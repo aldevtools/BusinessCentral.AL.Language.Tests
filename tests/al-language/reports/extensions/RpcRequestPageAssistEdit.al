@@ -118,6 +118,25 @@ codeunit 62057 "RPC Assist Edit Tests"
         Check('bopen;bag;h;[;assist;bag;];hend;row;');
     end;
 
+    // Measured on 27.5, 28.5 and 29.0: the report's trigger runs again under an extension without a request page trigger.
+    [Test]
+    [HandlerFunctions('HQ1A0')]
+    procedure AssistEdit_ReportTrigger_ExtAddsControlOnly()
+    begin
+        Start('ASSIST');
+        Observer.Observe('ok', Format(TryRunModal(Report::"RPC Q1A0")));
+        Check('bopen;bag;h;[;assist;bag;];hend;row;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HQ1B0')]
+    procedure AssistEdit_ReportTrigger_ExtLeavesRequestPage()
+    begin
+        Start('ASSIST');
+        Observer.Observe('ok', Format(TryRunModal(Report::"RPC Q1B0")));
+        Check('bopen;bag;h;[;assist;bag;];hend;row;');
+    end;
+
     [Test]
     [HandlerFunctions('HQ1N1')]
     procedure AssistEdit_ReportTrigger_NoExt_SourceTable()
@@ -267,6 +286,28 @@ codeunit 62057 "RPC Assist Edit Tests"
             RP.F1.Lookup()
         else
             RP.F1.AssistEdit();
+        Log.Add(']');
+        RP.OK().Invoke();
+        Log.Add('hend');
+    end;
+
+    [RequestPageHandler]
+    procedure HQ1A0(var RP: TestRequestPage "RPC Q1A0")
+    begin
+        Log.Add('h');
+        Log.Add('[');
+        RP.F1.AssistEdit();
+        Log.Add(']');
+        RP.OK().Invoke();
+        Log.Add('hend');
+    end;
+
+    [RequestPageHandler]
+    procedure HQ1B0(var RP: TestRequestPage "RPC Q1B0")
+    begin
+        Log.Add('h');
+        Log.Add('[');
+        RP.F1.AssistEdit();
         Log.Add(']');
         RP.OK().Invoke();
         Log.Add('hend');

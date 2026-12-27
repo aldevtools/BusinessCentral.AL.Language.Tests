@@ -972,3 +972,135 @@ reportextension 62067 "RPC F1G1" extends "RPC Q1G1"
     var
         EL: Codeunit "RPC Log";
 }
+
+// b = A: an extension whose request page only adds a control; b = B: an extension without a request page.
+report 62072 "RPC Q1A0"
+{
+    ProcessingOnly = true;
+    UseRequestPage = true;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            begin
+                L.Add('row');
+            end;
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(F1; Val)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnAssistEdit()
+                    begin
+                        L.Add('assist');
+                    end;
+                }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            L.Add('bopen');
+        end;
+
+        trigger OnAfterGetCurrRecord()
+        begin
+            L.Add('bag');
+        end;
+    }
+
+    var
+        L: Codeunit "RPC Log";
+        Val: Text[20];
+}
+
+reportextension 62072 "RPC F1A0" extends "RPC Q1A0"
+{
+    requestpage
+    {
+        layout
+        {
+            addlast(Content)
+            {
+                field(ExtF; ExtVal)
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+    }
+
+    var
+        ExtVal: Text[20];
+}
+
+report 62073 "RPC Q1B0"
+{
+    ProcessingOnly = true;
+    UseRequestPage = true;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            begin
+                L.Add('row');
+            end;
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(F1; Val)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnAssistEdit()
+                    begin
+                        L.Add('assist');
+                    end;
+                }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            L.Add('bopen');
+        end;
+
+        trigger OnAfterGetCurrRecord()
+        begin
+            L.Add('bag');
+        end;
+    }
+
+    var
+        L: Codeunit "RPC Log";
+        Val: Text[20];
+}
+
+reportextension 62073 "RPC F1B0" extends "RPC Q1B0"
+{
+    trigger OnPreReport()
+    begin
+    end;
+}
