@@ -422,8 +422,41 @@ table 74747 "LT TI Crm Row"
     }
 }
 
+// local object: TableType = CDS, served by the '@@test@@' CRM table connection
+table 74771 "LT TI Cds Row"
+{
+    TableType = CDS;
+    ExternalName = 'lt_tikindcds';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; EntityId; Guid)
+        {
+            ExternalName = 'lt_tikindcdsid';
+            ExternalType = 'Uniqueidentifier';
+        }
+        field(2; Name; Text[100])
+        {
+            ExternalName = 'lt_name';
+            ExternalType = 'String';
+        }
+        field(3; Amount; Decimal)
+        {
+            ExternalName = 'lt_amount';
+            ExternalType = 'Decimal';
+        }
+    }
+
+    keys
+    {
+        key(PK; EntityId) { Clustered = true; }
+    }
+}
+
 // local object: the in-memory log of the subscribers and triggers of the table-kind cells
-// singleinstance-shared-on-purpose: written by codeunit 74797 and the triggers, read by the one test codeunit 74798
+// singleinstance-shared-on-purpose: written by codeunit 74797 and the triggers, read by test codeunits 74798 and 74762;
+// every test there empties it before it asserts
 codeunit 74794 "LT TI Kind Log"
 {
     SingleInstance = true;
@@ -813,6 +846,66 @@ codeunit 74797 "LT TI Kind Event Subs"
     local procedure CrmAfterValidate()
     begin
         Add('Crm.OnAfterValidate');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TI Cds Row", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure CdsBeforeInsert()
+    begin
+        Add('Cds.OnBeforeInsert');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TI Cds Row", 'OnAfterInsertEvent', '', false, false)]
+    local procedure CdsAfterInsert()
+    begin
+        Add('Cds.OnAfterInsert');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TI Cds Row", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure CdsBeforeModify()
+    begin
+        Add('Cds.OnBeforeModify');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TI Cds Row", 'OnAfterModifyEvent', '', false, false)]
+    local procedure CdsAfterModify()
+    begin
+        Add('Cds.OnAfterModify');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TI Cds Row", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure CdsBeforeDelete()
+    begin
+        Add('Cds.OnBeforeDelete');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TI Cds Row", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure CdsAfterDelete()
+    begin
+        Add('Cds.OnAfterDelete');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TI Cds Row", 'OnBeforeRenameEvent', '', false, false)]
+    local procedure CdsBeforeRename()
+    begin
+        Add('Cds.OnBeforeRename');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TI Cds Row", 'OnAfterRenameEvent', '', false, false)]
+    local procedure CdsAfterRename()
+    begin
+        Add('Cds.OnAfterRename');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TI Cds Row", 'OnBeforeValidateEvent', 'Name', false, false)]
+    local procedure CdsBeforeValidate()
+    begin
+        Add('Cds.OnBeforeValidate');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TI Cds Row", 'OnAfterValidateEvent', 'Name', false, false)]
+    local procedure CdsAfterValidate()
+    begin
+        Add('Cds.OnAfterValidate');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::User, 'OnBeforeInsertEvent', '', false, false)]
