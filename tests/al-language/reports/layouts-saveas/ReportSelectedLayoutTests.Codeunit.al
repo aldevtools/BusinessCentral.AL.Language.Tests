@@ -5,7 +5,7 @@
 // the save, and which reporting events run (al-runner 12252). A layout named broken or bad cannot render.
 // BC versions: 27 - 29
 
-codeunit 79403 "RSL Pdf Tests"
+codeunit 79503 "RSL Pdf Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -19,7 +19,6 @@ codeunit 79403 "RSL Pdf Tests"
     local procedure Save(ReportId: Integer)
     begin
         Saves.TwoSaves(Observer, ReportId, ReportFormat::Pdf);
-        Observer.Finish();
     end;
 
     local procedure Select(LayoutName: Text[250])
@@ -32,6 +31,12 @@ codeunit 79403 "RSL Pdf Tests"
     begin
         Selection.ClearLayoutSelection();
         Save(Report::"RSL Two Working");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslFirstLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslFirstLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -40,6 +45,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslSecondLayout');
         Save(Report::"RSL Two Working");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslSecondLayout::{app},None,Yes);OnPreRendering;OnDocumentReady(No,RslSecondLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslFirstLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -47,6 +58,12 @@ codeunit 79403 "RSL Pdf Tests"
     begin
         Selection.ClearLayoutSelection();
         Save(Report::"RSL Broken Default");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -54,6 +71,12 @@ codeunit 79403 "RSL Pdf Tests"
     begin
         Selection.ClearLayoutSelection();
         Save(Report::"RSL Working Default");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -62,6 +85,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslBadLayout');
         Save(Report::"RSL Working Default");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslBadLayout::{app},None,Yes);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -70,6 +99,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Selection.SetSelectedLayout('RslBadLayout');
         Save(Report::"RSL Working Default");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslBadLayout,None,Yes);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -79,6 +114,12 @@ codeunit 79403 "RSL Pdf Tests"
         Select('RslBadLayout');
         Selection.ClearLayoutSelection();
         Save(Report::"RSL Working Default");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -87,6 +128,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslWorkingLayout');
         Save(Report::"RSL Broken Default");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslWorkingLayout::{app},None,Yes);OnPreRendering;OnDocumentReady(No,RslWorkingLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -95,6 +142,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Selection.SetSelectedLayout('RslWorkingLayout');
         Save(Report::"RSL Broken Default");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslWorkingLayout,None,Yes);OnPreRendering;OnDocumentReady(No,RslWorkingLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -105,6 +158,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Selection.SetSelectedLayout('RslWorkingLayout', NoApp);
         Save(Report::"RSL Broken Default");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslWorkingLayout,None,Yes);OnPreRendering;OnDocumentReady(No,RslWorkingLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -116,6 +175,12 @@ codeunit 79403 "RSL Pdf Tests"
         Evaluate(OtherApp, '{11111111-2222-3333-4444-555555555555}');
         Selection.SetSelectedLayout('RslWorkingLayout', OtherApp);
         Save(Report::"RSL Broken Default");
+        Observer.Expect('first', 'error [ReportNoLayout] Report 79401 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslWorkingLayout::{11111111-2222-3333-4444-555555555555},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -124,6 +189,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('rslworkinglayout');
         Save(Report::"RSL Broken Default");
+        Observer.Expect('first', 'error [ReportNoLayout] Report 79401 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(rslworkinglayout::{app},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -132,6 +203,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslNoSuchLayout');
         Save(Report::"RSL Working Default");
+        Observer.Expect('first', 'error [ReportNoLayout] Report 79402 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslNoSuchLayout::{app},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -140,6 +217,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Selection.SetSelectedLayout('RslNoSuchLayout');
         Save(Report::"RSL Working Default");
+        Observer.Expect('first', 'error [ReportNoLayout] Report 79402 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslNoSuchLayout,None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -148,6 +231,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslSecondLayout');
         Save(Report::"RSL Broken Default");
+        Observer.Expect('first', 'error [ReportNoLayout] Report 79401 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslSecondLayout::{app},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -156,6 +245,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('');
         Save(Report::"RSL Broken Default");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -165,6 +260,12 @@ codeunit 79403 "RSL Pdf Tests"
         Select('RslBadLayout');
         Select('RslGoodLayout');
         Save(Report::"RSL Working Default");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslGoodLayout::{app},None,Yes);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -174,6 +275,12 @@ codeunit 79403 "RSL Pdf Tests"
         Select('RslBadLayout');
         Select('');
         Save(Report::"RSL Working Default");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -182,6 +289,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslGoodLayout');
         Save(Report::"RSL Working Default");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslGoodLayout::{app},None,Yes);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -190,6 +303,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslBrokenLayout');
         Save(Report::"RSL Broken Default");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslBrokenLayout::{app},None,Yes);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -197,6 +316,12 @@ codeunit 79403 "RSL Pdf Tests"
     begin
         Selection.ClearLayoutSelection();
         Save(Report::"Chart of Accounts");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnDocumentReady(No,base);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnDocumentReady(No,base);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -205,6 +330,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslExtBroken');
         Save(Report::"Chart of Accounts");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslExtBroken::{app},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnDocumentReady(No,base);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -213,6 +344,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Selection.SetSelectedLayout('RslExtBroken');
         Save(Report::"Chart of Accounts");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslExtBroken,None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnDocumentReady(No,base);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -221,6 +358,12 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslExtWorking');
         Save(Report::"Chart of Accounts");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslExtWorking::{app},None,Yes);OnDocumentReady(No,RslExtWorking);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnDocumentReady(No,base);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -230,6 +373,12 @@ codeunit 79403 "RSL Pdf Tests"
         Select('RslExtBroken');
         Selection.ClearLayoutSelection();
         Save(Report::"Chart of Accounts");
+        Observer.Expect('first', 'ok pdf');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnDocumentReady(No,base);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok pdf');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnDocumentReady(No,base);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -238,7 +387,11 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslBadLayout');
         Saves.ReturnValueSave(Observer, Report::"RSL Working Default", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('returned', 'false empty');
+        Observer.Expect('error', 'rendering');
+        Observer.Expect('events', 'SelectReportLayoutCode(RslBadLayout::{app},None,Yes);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Verify();
     end;
 
     [Test]
@@ -247,7 +400,11 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslNoSuchLayout');
         Saves.ReturnValueSave(Observer, Report::"RSL Working Default", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('returned', 'false empty');
+        Observer.Expect('error', '[ReportNoLayout] Report 79402 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('events', 'SelectReportLayoutCode(RslNoSuchLayout::{app},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Verify();
     end;
 
     [Test]
@@ -255,7 +412,11 @@ codeunit 79403 "RSL Pdf Tests"
     begin
         Selection.ClearLayoutSelection();
         Saves.ReturnValueSave(Observer, Report::"RSL Broken Default", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('returned', 'false empty');
+        Observer.Expect('error', 'rendering');
+        Observer.Expect('events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Verify();
     end;
 
     [Test]
@@ -264,7 +425,11 @@ codeunit 79403 "RSL Pdf Tests"
         Selection.ClearLayoutSelection();
         Select('RslWorkingLayout');
         Saves.ReturnValueSave(Observer, Report::"RSL Broken Default", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('returned', 'true pdf');
+        Observer.Expect('error', '[] ');
+        Observer.Expect('events', 'SelectReportLayoutCode(RslWorkingLayout::{app},None,Yes);OnPreRendering;OnDocumentReady(No,RslWorkingLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Verify();
     end;
 
     [Test]
@@ -275,11 +440,16 @@ codeunit 79403 "RSL Pdf Tests"
         Saves.OneSave(Observer, 'xml', Report::"RSL Working Default", ReportFormat::Xml);
         Saves.Held(Observer);
         Saves.OneSave(Observer, 'pdf', Report::"RSL Working Default", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('xml', 'ok xml');
+        Observer.Expect('xml events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Expect('held', 'RslBadLayout|{app}');
+        Observer.Expect('pdf', 'error rendering');
+        Observer.Expect('pdf events', 'SelectReportLayoutCode(RslBadLayout::{app},None,Yes);OnPreRendering;');
+        Observer.Verify();
     end;
 }
 
-codeunit 79404 "RSL Word Tests"
+codeunit 79504 "RSL Word Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -296,41 +466,70 @@ codeunit 79404 "RSL Word Tests"
         if LayoutName <> '' then
             Selection.SetSelectedLayout(LayoutName, Log.AppId());
         Saves.TwoSaves(Observer, ReportId, ReportFormat::Word);
-        Observer.Finish();
     end;
 
     [Test]
     procedure BrokenDefault_NoSelection()
     begin
         Save('', Report::"RSL Broken Default");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure WorkingDefault_NoSelection()
     begin
         Save('', Report::"RSL Working Default");
+        Observer.Expect('first', 'ok zip');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok zip');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectWorking()
     begin
         Save('RslWorkingLayout', Report::"RSL Broken Default");
+        Observer.Expect('first', 'ok zip');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslWorkingLayout::{app},None,Yes);OnPreRendering;OnDocumentReady(No,RslWorkingLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectBroken()
     begin
         Save('RslBadLayout', Report::"RSL Working Default");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslBadLayout::{app},None,Yes);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok zip');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectUnknownName()
     begin
         Save('RslNoSuchLayout', Report::"RSL Working Default");
+        Observer.Expect('first', 'error [ReportNoLayout] Report 79402 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslNoSuchLayout::{app},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok zip');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 }
 
-codeunit 79405 "RSL Excel Tests"
+codeunit 79505 "RSL Excel Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -347,41 +546,70 @@ codeunit 79405 "RSL Excel Tests"
         if LayoutName <> '' then
             Selection.SetSelectedLayout(LayoutName, Log.AppId());
         Saves.TwoSaves(Observer, ReportId, ReportFormat::Excel);
-        Observer.Finish();
     end;
 
     [Test]
     procedure BrokenDefault_NoSelection()
     begin
         Save('', Report::"RSL Broken Default");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure WorkingDefault_NoSelection()
     begin
         Save('', Report::"RSL Working Default");
+        Observer.Expect('first', 'ok zip');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok zip');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectWorking()
     begin
         Save('RslWorkingLayout', Report::"RSL Broken Default");
+        Observer.Expect('first', 'ok zip');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslWorkingLayout::{app},None,Yes);OnPreRendering;OnDocumentReady(No,RslWorkingLayout);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error rendering');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectBroken()
     begin
         Save('RslBadLayout', Report::"RSL Working Default");
+        Observer.Expect('first', 'error rendering');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslBadLayout::{app},None,Yes);OnPreRendering;');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok zip');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectUnknownName()
     begin
         Save('RslNoSuchLayout', Report::"RSL Working Default");
+        Observer.Expect('first', 'error [ReportNoLayout] Report 79402 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslNoSuchLayout::{app},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok zip');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);OnPreRendering;OnDocumentReady(No,RslGoodLayout);');
+        Observer.Verify();
     end;
 }
 
-codeunit 79406 "RSL Xml Tests"
+codeunit 79506 "RSL Xml Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -398,41 +626,70 @@ codeunit 79406 "RSL Xml Tests"
         if LayoutName <> '' then
             Selection.SetSelectedLayout(LayoutName, Log.AppId());
         Saves.TwoSaves(Observer, ReportId, ReportFormat::Xml);
-        Observer.Finish();
     end;
 
     [Test]
     procedure BrokenDefault_NoSelection()
     begin
         Save('', Report::"RSL Broken Default");
+        Observer.Expect('first', 'ok xml');
+        Observer.Expect('first events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok xml');
+        Observer.Expect('second events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure WorkingDefault_NoSelection()
     begin
         Save('', Report::"RSL Working Default");
+        Observer.Expect('first', 'ok xml');
+        Observer.Expect('first events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'ok xml');
+        Observer.Expect('second events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectWorking()
     begin
         Save('RslWorkingLayout', Report::"RSL Broken Default");
+        Observer.Expect('first', 'ok xml');
+        Observer.Expect('first events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Expect('held', 'RslWorkingLayout|{app}');
+        Observer.Expect('second', 'ok xml');
+        Observer.Expect('second events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectBroken()
     begin
         Save('RslBadLayout', Report::"RSL Working Default");
+        Observer.Expect('first', 'ok xml');
+        Observer.Expect('first events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Expect('held', 'RslBadLayout|{app}');
+        Observer.Expect('second', 'ok xml');
+        Observer.Expect('second events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectUnknownName()
     begin
         Save('RslNoSuchLayout', Report::"RSL Working Default");
+        Observer.Expect('first', 'ok xml');
+        Observer.Expect('first events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Expect('held', 'RslNoSuchLayout|{app}');
+        Observer.Expect('second', 'ok xml');
+        Observer.Expect('second events', 'OnPreRendering;OnDocumentReady(No,);');
+        Observer.Verify();
     end;
 }
 
-codeunit 79407 "RSL Html Tests"
+codeunit 79507 "RSL Html Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -449,36 +706,65 @@ codeunit 79407 "RSL Html Tests"
         if LayoutName <> '' then
             Selection.SetSelectedLayout(LayoutName, Log.AppId());
         Saves.TwoSaves(Observer, ReportId, ReportFormat::Html);
-        Observer.Finish();
     end;
 
     [Test]
     procedure BrokenDefault_NoSelection()
     begin
         Save('', Report::"RSL Broken Default");
+        Observer.Expect('first', 'error [ReportUnsupportedFormat] The Html output format is not supported by the current report layout format.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error [ReportUnsupportedFormat] The Html output format is not supported by the current report layout format.');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure WorkingDefault_NoSelection()
     begin
         Save('', Report::"RSL Working Default");
+        Observer.Expect('first', 'error [ReportUnsupportedFormat] The Html output format is not supported by the current report layout format.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error [ReportUnsupportedFormat] The Html output format is not supported by the current report layout format.');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectWorking()
     begin
         Save('RslWorkingLayout', Report::"RSL Broken Default");
+        Observer.Expect('first', 'error [ReportUnsupportedFormat] The Html output format is not supported by the current report layout format.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslWorkingLayout::{app},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error [ReportUnsupportedFormat] The Html output format is not supported by the current report layout format.');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectBroken()
     begin
         Save('RslBadLayout', Report::"RSL Working Default");
+        Observer.Expect('first', 'error [ReportUnsupportedFormat] The Html output format is not supported by the current report layout format.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslBadLayout::{app},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error [ReportUnsupportedFormat] The Html output format is not supported by the current report layout format.');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);');
+        Observer.Verify();
     end;
 
     [Test]
     procedure SelectUnknownName()
     begin
         Save('RslNoSuchLayout', Report::"RSL Working Default");
+        Observer.Expect('first', 'error [ReportNoLayout] Report 79402 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('first events', 'SelectReportLayoutCode(RslNoSuchLayout::{app},None,Yes);');
+        Observer.Expect('held', '|{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('second', 'error [ReportUnsupportedFormat] The Html output format is not supported by the current report layout format.');
+        Observer.Expect('second events', 'SelectReportLayoutCode(,None,No);SelectedBuiltinLayoutType(None);');
+        Observer.Verify();
     end;
 }

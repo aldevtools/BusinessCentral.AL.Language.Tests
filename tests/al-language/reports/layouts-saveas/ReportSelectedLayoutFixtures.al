@@ -2,7 +2,7 @@
 // (al-runner 12252). A layout named broken holds the text box =Fields!DoesNotExist.Value, so it cannot render: a save that fails shows
 // that Business Central rendered that layout.
 
-codeunit 79400 "RSL Log"
+codeunit 79500 "RSL Log"
 {
     SingleInstance = true;
 
@@ -34,7 +34,7 @@ codeunit 79400 "RSL Log"
 }
 
 // Only logs, and only for the reports of this file and report "Chart of Accounts".
-codeunit 79401 "RSL Subscribers"
+codeunit 79501 "RSL Subscribers"
 {
     local procedure Ours(ObjectId: Integer): Boolean
     begin
@@ -70,11 +70,14 @@ codeunit 79401 "RSL Subscribers"
             exit;
         if ObjectPayload.Get('layoutname', Token) then
             Name := Token.AsValue().AsText();
+        // The built-in layout of the base report is named differently from one version to the next.
+        if (ObjectId = Report::"Chart of Accounts") and not Name.StartsWith('Rsl') then
+            Name := 'base';
         Log.Add('OnDocumentReady(' + Format(Success) + ',' + Name + ')');
     end;
 }
 
-codeunit 79402 "RSL Saves"
+codeunit 79502 "RSL Saves"
 {
     var
         Log: Codeunit "RSL Log";
@@ -99,7 +102,7 @@ codeunit 79402 "RSL Saves"
         if TrySaveStatement(ReportId, Fmt, TempBlob) then
             Result := 'ok ' + Head(TempBlob)
         else
-            Result := 'error [' + GetLastErrorCode() + '] ' + GetLastErrorText();
+            Result := 'error ' + LastError();
         Observer.Observe(Name, Result);
         Observer.Observe(Name + ' events', Log.All());
     end;
@@ -118,7 +121,7 @@ codeunit 79402 "RSL Saves"
         ClearLastError();
         Saved := Report.SaveAs(ReportId, '', Fmt, OutS, RecRef);
         Observer.Observe('returned', Format(Saved, 0, 9) + ' ' + Head(TempBlob));
-        Observer.Observe('error', '[' + GetLastErrorCode() + '] ' + GetLastErrorText());
+        Observer.Observe('error', LastError());
         Observer.Observe('events', Log.All());
         Held(Observer);
         Selection.ClearLayoutSelection();
@@ -132,6 +135,15 @@ codeunit 79402 "RSL Saves"
         AppIdText := Format(Selection.GetSelectedAppID());
         AppIdText := AppIdText.Replace(Format(Log.AppId()), '{app}');
         Observer.Observe('held', Selection.GetSelectedLayout() + '|' + AppIdText);
+    end;
+
+    // A failing render: only the error code area is kept. The text and the rest of the code come from the report renderer of the
+    // server, which differs between builds. The other errors come from Business Central itself and are kept whole.
+    local procedure LastError(): Text
+    begin
+        if GetLastErrorCode().StartsWith('ReportingService') then
+            exit('rendering');
+        exit('[' + GetLastErrorCode() + '] ' + GetLastErrorText());
     end;
 
     [TryFunction]
