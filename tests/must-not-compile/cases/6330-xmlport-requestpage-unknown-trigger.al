@@ -1,5 +1,6 @@
 // @expect AL0162 | 'OnNothing' is not a valid trigger
 // A trigger name that no page has, in the request page of an XMLport.
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-request-pages
 table 57735 "MNC RPT Table 6330"
 {
     fields

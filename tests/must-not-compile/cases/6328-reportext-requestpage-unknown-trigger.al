@@ -1,5 +1,7 @@
 // @expect AL0162 | 'OnNothing' is not a valid trigger
-// A trigger name that no page has, in the request page of a reportextension. OnInit is pinned there by 5410, OnFindRecord and OnNextRecord by 0948 and 0949.
+// A trigger name that no page has, in the request page of a reportextension.
+// OnInit is pinned there by 5410, OnFindRecord and OnNextRecord by 0948 and 0949.
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 table 57730 "MNC RPT Table 6328"
 {
     fields
