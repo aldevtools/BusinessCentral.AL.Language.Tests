@@ -48,7 +48,13 @@
 // Commits, one action in the new transaction), datatypes/record/modify/Y76StaleBuffers.al and datatypes/record/find/Y89StaleFind.al (an Insert of another
 // row plus one more action), record/crud/Y27StaleOtherVarTests.al and Y27StaleOwnInsertMore.al (the row modified in the new transaction),
 // datatypes/record/modify/TestRecordStaleBufferWrite.al (the committed-read buffer at one Commit), record/crud/StaleTwoCommitsOtherVars.al (the reporter's
-// sequence with `if Codeunit.Run`).
+// sequence with `if Codeunit.Run`), record/crud/CodeunitRunTableNoWrites.al (codeunit "CRT Stale Other Row Tests": one read under a
+// ReadIsolation as the last step, at one Commit) and record/crud/StaleOtherRowLocksElsewhere.al (locks on other tables at 1 and 4 Commits,
+// with and without another row written: the outcomes of the OtherRowWritten and OtherTableOnly tests with kr and kg here). Those two make
+// the buffer stale with the write of a partial record; the locking-read cells here do it with a full Modify(false). New here: a Modify of
+// the row read under the lock (kn), RepeatableRead of another table (kp), 2 Commits, locking reads of the own table at 2 and 4 Commits
+// or before the write of the other row, LockTable or a write of the row itself beside a locking read, the insert-only buffer, and
+// Modify(false) and Delete(false) as the stale write.
 // BC versions: 27+
 
 table 97290 "REC StaleMx Row"
@@ -1282,8 +1288,9 @@ codeunit 97291 "REC StaleMx Probe"
 
     // Reads under a locking ReadIsolation in the open transaction (al-runner issue 6924). BC lets one partner test write through a buffer
     // that is stale after four Commits; its open transaction takes numbers from No. Series under UpdLock and writes another row of the table.
-    // Next to it: CodeunitRunTableNoWrites.al has one locking read as the last step at 1 Commit, and LTWBP4StaleBuffer.Codeunit.al one
-    // locking read of another table at 4 Commits without a write of the table.
+    // Next to it: CodeunitRunTableNoWrites.al has one locking read as the last step at 1 Commit, StaleOtherRowLocksElsewhere.al has locks
+    // on other tables at 1 and 4 Commits, and LTWBP4StaleBuffer.Codeunit.al one locking read of another table at 4 Commits without a write
+    // of the table.
 
     [Test]
     procedure StaleMx_LockingRead_OtherRowWritten_1C_Written()
