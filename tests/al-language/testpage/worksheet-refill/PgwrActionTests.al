@@ -16,6 +16,8 @@
 //   on a later row, at most 20 from that row on and at most 20 before it. An empty page a header field fills
 //   reads the rows and then the first once. From 21 held rows or more, a Fill to two rows is read twice over.
 //   Rewriting the same rows or moving to the first reads the same with and without CurrPage.Update (measured: 2 and 3 rows, S2).
+// ZoneFill, ZoneFillMid, ZoneFillLast: the header field leaves Rec on the first, the middle or the last new row; a Cur suffix is
+//   the same page with OnAfterGetCurrRecord.
 // Names: W_<action>_<open mode>_H<rows held>_S<row the client stands on>_<read before the action>[_N<new rows>].
 // Not measured: other row triggers, other page shapes, more than 31 rows.
 
@@ -37,6 +39,17 @@ codeunit 94497 "PGWR Action Reads Tests"
     end;
 
     local procedure Walk(var Ws: TestPage "PGWR Actions") Rows: Text
+    var
+        Steps: Integer;
+    begin
+        if not Ws.First() then
+            exit;
+        repeat
+            Rows += Ws.RowKey.Value() + ' ';
+            Steps += 1;
+        until (not Ws.Next()) or (Steps > 60);
+    end;
+    local procedure WalkCur(var Ws: TestPage "PGWR Actions Cur") Rows: Text
     var
         Steps: Integer;
     begin
@@ -2005,5 +2018,483 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Expect('rows', '10 20 30 ');
         Observer.Expect('walk log', '');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_ZoneFillMid_Edit_H0_S1_None_N4()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(4);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneMid.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillLast_Edit_H0_S1_None_N4()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(4);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneLast.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillCur_Edit_H0_S1_None_N4()
+    var
+        Ws: TestPage "PGWR Actions Cur";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(4);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.Zone.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', WalkCur(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillMidCur_Edit_H0_S1_None_N4()
+    var
+        Ws: TestPage "PGWR Actions Cur";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(4);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneMid.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', WalkCur(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillLastCur_Edit_H0_S1_None_N4()
+    var
+        Ws: TestPage "PGWR Actions Cur";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(4);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneLast.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', WalkCur(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillMid_Edit_H0_S1_None_N19()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(19);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneMid.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillLast_Edit_H0_S1_None_N19()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(19);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneLast.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillCur_Edit_H0_S1_None_N19()
+    var
+        Ws: TestPage "PGWR Actions Cur";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(19);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.Zone.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', WalkCur(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillMidCur_Edit_H0_S1_None_N19()
+    var
+        Ws: TestPage "PGWR Actions Cur";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(19);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneMid.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', WalkCur(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillLastCur_Edit_H0_S1_None_N19()
+    var
+        Ws: TestPage "PGWR Actions Cur";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(19);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneLast.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', WalkCur(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillMid_Edit_H0_S1_None_N20()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(20);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneMid.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillLast_Edit_H0_S1_None_N20()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(20);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneLast.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillCur_Edit_H0_S1_None_N20()
+    var
+        Ws: TestPage "PGWR Actions Cur";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(20);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.Zone.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', WalkCur(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillMidCur_Edit_H0_S1_None_N20()
+    var
+        Ws: TestPage "PGWR Actions Cur";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(20);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneMid.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', WalkCur(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_ZoneFillLastCur_Edit_H0_S1_None_N20()
+    var
+        Ws: TestPage "PGWR Actions Cur";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(0, 0, 0);
+        AddKeys(20);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.ZoneLast.SetValue('X');
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', WalkCur(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_Fill_Edit_H21_S1_None()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(21, 0, 0);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.Fill.Invoke();
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_Fill_Edit_H31_S1_None()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(31, 0, 0);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Ws.Fill.Invoke();
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_Nothing_Edit_H100_S2_None()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(100, 0, 0);
+        Ws.OpenEdit();
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        Ws.Nothing.Invoke();
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_Fill_Edit_H100_S2_None()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(100, 0, 0);
+        Ws.OpenEdit();
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        Ws.Fill.Invoke();
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure W_Keep_Edit_H100_S2_None()
+    var
+        Ws: TestPage "PGWR Actions";
+        Observer: Codeunit "Probe Observer";
+        Moved: Boolean;
+    begin
+        Log.Setup(100, 0, 0);
+        Ws.OpenEdit();
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        Ws.Keep.Invoke();
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('shown', Ws.RowKey.Value());
+        Observer.Observe('shown log', Log.Take());
+        Moved := Ws.Next();
+        Observer.Observe('next', Format(Moved) + '|' + Ws.RowKey.Value());
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
     end;
 }

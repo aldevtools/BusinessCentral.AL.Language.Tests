@@ -16,6 +16,8 @@
 //   on a later row, at most 20 from that row on and at most 20 before it. An empty page a header field fills
 //   reads the rows and then the first once. From 21 held rows or more, a Fill to two rows is read twice over.
 //   Rewriting the same rows or moving to the first reads the same with and without CurrPage.Update (measured: 2 and 3 rows, S2).
+// ZoneFill, ZoneFillMid, ZoneFillLast: the header field leaves Rec on the first, the middle or the last new row; a Cur suffix is
+//   the same page with OnAfterGetCurrRecord.
 // Names: W_<action>_<open mode>_H<rows held>_S<row the client stands on>_<read before the action>[_N<new rows>].
 // Not measured: other row triggers, other page shapes, more than 31 rows.
 
@@ -42,6 +44,32 @@ page 94496 "PGWR Actions"
                 begin
                     Log.Add('T');
                     Refill();
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            field(ZoneMid; ZoneMid)
+            {
+                Caption = 'ZoneMid';
+
+                trigger OnValidate()
+                begin
+                    Log.Add('T');
+                    Refill();
+                    if Rec.Get(100 + Rec.Count() div 2) then;
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            field(ZoneLast; ZoneLast)
+            {
+                Caption = 'ZoneLast';
+
+                trigger OnValidate()
+                begin
+                    Log.Add('T');
+                    Refill();
+                    if Rec.FindLast() then;
                     CurrPage.Update(false);
                     Log.Add('E');
                 end;
@@ -175,6 +203,211 @@ page 94496 "PGWR Actions"
     var
         Log: Codeunit "PGWR Log";
         Zone: Code[10];
+        ZoneMid: Code[10];
+        ZoneLast: Code[10];
+
+    local procedure Refill()
+    var
+        NewKey: Integer;
+    begin
+        Rec.DeleteAll();
+        foreach NewKey in Log.Keys() do begin
+            Rec."Key" := NewKey;
+            Rec.Insert();
+        end;
+        if Rec.FindFirst() then;
+    end;
+}
+
+page 94498 "PGWR Actions Cur"
+{
+    PageType = Worksheet;
+    SourceTable = "PGWR Row";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    ModifyAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Zone; Zone)
+            {
+                Caption = 'Zone';
+
+                trigger OnValidate()
+                begin
+                    Log.Add('T');
+                    Refill();
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            field(ZoneMid; ZoneMid)
+            {
+                Caption = 'ZoneMid';
+
+                trigger OnValidate()
+                begin
+                    Log.Add('T');
+                    Refill();
+                    if Rec.Get(100 + Rec.Count() div 2) then;
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            field(ZoneLast; ZoneLast)
+            {
+                Caption = 'ZoneLast';
+
+                trigger OnValidate()
+                begin
+                    Log.Add('T');
+                    Refill();
+                    if Rec.FindLast() then;
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            repeater(Lines)
+            {
+                Editable = false;
+                field(RowKey; Rec."Key") { Caption = 'Key'; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Nothing)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    Log.Add('E');
+                end;
+            }
+            action(NothingUpd)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            action(MoveFirst)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    if Rec.FindFirst() then;
+                    Log.Add('E');
+                end;
+            }
+            action(Keep)
+            {
+                trigger OnAction()
+                var
+                    I: Integer;
+                begin
+                    Log.Add('T');
+                    Rec.DeleteAll();
+                    for I := 1 to Log.RowsAtOpen() do begin
+                        Rec."Key" := I * 10;
+                        Rec.Insert();
+                    end;
+                    if Rec.FindFirst() then;
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            action(FillMany)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    Refill();
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            action(MoveFirstUpd)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    if Rec.FindFirst() then;
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+            action(KeepNoUpd)
+            {
+                trigger OnAction()
+                var
+                    I: Integer;
+                begin
+                    Log.Add('T');
+                    Rec.DeleteAll();
+                    for I := 1 to Log.RowsAtOpen() do begin
+                        Rec."Key" := I * 10;
+                        Rec.Insert();
+                    end;
+                    if Rec.FindFirst() then;
+                    Log.Add('E');
+                end;
+            }
+            action(Fill)
+            {
+                trigger OnAction()
+                begin
+                    Log.Add('T');
+                    Rec.DeleteAll();
+                    Rec."Key" := 101;
+                    Rec.Insert();
+                    Rec."Key" := 102;
+                    Rec.Insert();
+                    if Rec.FindFirst() then;
+                    CurrPage.Update(false);
+                    Log.Add('E');
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        I: Integer;
+    begin
+        Log.Add('O');
+        for I := 1 to Log.RowsAtOpen() do begin
+            Rec."Key" := I * 10;
+            Rec.Insert();
+        end;
+        if Rec.FindFirst() then;
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C' + Format(Rec."Key"));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R' + Format(Rec."Key"));
+    end;
+
+    var
+        Log: Codeunit "PGWR Log";
+        Zone: Code[10];
+        ZoneMid: Code[10];
+        ZoneLast: Code[10];
 
     local procedure Refill()
     var
