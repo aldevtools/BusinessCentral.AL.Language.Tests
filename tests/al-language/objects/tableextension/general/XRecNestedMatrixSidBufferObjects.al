@@ -21,6 +21,8 @@ table 80654 "LT XN7B Row"
     begin
         if State.Take('OnModify') then
             Rec.SystemId := CreateGuid();
+        if State.Take('NullOnModify') then
+            Clear(Rec.SystemId);
     end;
 
     trigger OnRename()
@@ -29,6 +31,8 @@ table 80654 "LT XN7B Row"
     begin
         if State.Take('OnRename') then
             Rec.SystemId := CreateGuid();
+        if State.Take('NullOnRename') then
+            Clear(Rec.SystemId);
     end;
 }
 
@@ -52,6 +56,8 @@ codeunit 80656 "LT XN7B Subs"
     begin
         if State.Take('OnBeforeMod') then
             Rec.SystemId := CreateGuid();
+        if State.Take('NullOnBeforeMod') then
+            Clear(Rec.SystemId);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"LT XN7B Row", 'OnAfterModifyEvent', '', false, false)]
@@ -61,6 +67,8 @@ codeunit 80656 "LT XN7B Subs"
     begin
         if State.Take('OnAfterMod') then
             Rec.SystemId := CreateGuid();
+        if State.Take('NullOnAfterMod') then
+            Clear(Rec.SystemId);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"LT XN7B Row", 'OnBeforeRenameEvent', '', false, false)]
@@ -70,6 +78,8 @@ codeunit 80656 "LT XN7B Subs"
     begin
         if State.Take('OnBeforeRen') then
             Rec.SystemId := CreateGuid();
+        if State.Take('NullOnBeforeRen') then
+            Clear(Rec.SystemId);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"LT XN7B Row", 'OnAfterRenameEvent', '', false, false)]
@@ -79,6 +89,8 @@ codeunit 80656 "LT XN7B Subs"
     begin
         if State.Take('OnAfterRen') then
             Rec.SystemId := CreateGuid();
+        if State.Take('NullOnAfterRen') then
+            Clear(Rec.SystemId);
     end;
 }
 

@@ -15,6 +15,9 @@ codeunit 80658 "LT XN7B Tests"
         Assert: Codeunit Assert;
         State: Codeunit "LT XN7B State";
         Got: Text;
+        TmpOth: Guid;
+        TmpOut: Guid;
+        Preset: Boolean;
 
     local procedure Port(P: Text; Xml: Text)
     var
@@ -7991,5 +7994,720 @@ codeunit 80658 "LT XN7B Tests"
             State.Dump(A);
             Error('DONE');
         end;
+    end;
+
+    // SidStored_*: which SystemId the stored row and the variable have after Rename, Rename to the key the row has,
+    // and Modify. Rows OTH and OUT; "x/oth" is row or variable x with the SystemId of row OTH, "/0" the null GUID.
+    // Measured in a standalone app on BC 27.5, 28.5 and 29.0.
+
+    [Test]
+    procedure SidStored_Plain()
+    begin
+        Got := '';
+        SR_All('Plain');
+        Assert.AreEqual(OwnIdAllOps(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_Tf()
+    begin
+        Got := '';
+        SR_Ren3('Tf');
+        Assert.AreEqual(
+            'Ren: OK var R2/out rows OUT/out/ R2/oth/mod; Reni: OK t var R2/out rows OUT/out/ R2/oth/mod; RenSame: OK var OTH/out rows OTH/oth/mod OUT/out/; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TfFreshDstOwn()
+    begin
+        Got := '';
+        SR_Ren3('TfFreshDstOwn');
+        Assert.AreEqual(OwnIdRenames(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TfTabFresh()
+    begin
+        Got := '';
+        SR_Ren3('TfTabFresh');
+        Assert.AreEqual(OwnIdRenames(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_AsgFresh()
+    begin
+        Got := '';
+        SR_Ren3('AsgFresh');
+        Assert.AreEqual(OwnIdRenames(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempHand()
+    begin
+        Got := '';
+        SR_Ren3('TempHand');
+        Assert.AreEqual(OwnIdRenames(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempHandHeld()
+    begin
+        Got := '';
+        SR_Ren3('TempHandHeld');
+        Assert.AreEqual(OwnIdRenames(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempHandFind()
+    begin
+        Got := '';
+        SR_Ren3('TempHandFind');
+        Assert.AreEqual(OwnIdRenames(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_ClearK()
+    begin
+        Got := '';
+        SR_Ren3('ClearK');
+        Assert.AreEqual(OwnIdRenames(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_InsNo()
+    begin
+        Got := '';
+        SR_Ren3('InsNo');
+        Assert.AreEqual(OwnIdRenames(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_InsNoHeldSame()
+    begin
+        Got := '';
+        SR_Ren3('InsNoHeldSame');
+        Assert.AreEqual(OwnIdRenames(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_InsNoTemp()
+    begin
+        Got := '';
+        SR_Ren3('InsNoTemp');
+        Assert.AreEqual(OwnIdRenames(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_SidNull()
+    begin
+        Got := '';
+        SR_All('SidNull');
+        Assert.AreEqual(NullIdAllOps(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_InitSame()
+    begin
+        Got := '';
+        SR_All('InitSame');
+        Assert.AreEqual(NullIdAllOps(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_InitSid()
+    begin
+        Got := '';
+        SR_All('InitSid');
+        Assert.AreEqual(NullIdAllOps(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_FreshSid()
+    begin
+        Got := '';
+        SR_All('FreshSid');
+        Assert.AreEqual(OwnIdAllOps(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_KeyOther()
+    begin
+        Got := '';
+        SR_All('KeyOther');
+        Assert.AreEqual(
+            'Mod: OK var OTH/oth rows OTH/oth/mod OUT/out/; Modi: OK t var OTH/oth rows OTH/oth/mod OUT/out/; ModT: OK var OTH/oth rows OTH/oth/mod OUT/out/; ' +
+            'Ren: OK var R2/oth rows OUT/out/ R2/oth/mod; Reni: OK t var R2/oth rows OUT/out/ R2/oth/mod; RenSame: OK var OTH/oth rows OTH/oth/mod OUT/out/; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_GetNull()
+    begin
+        Got := '';
+        SR_All('GetNull');
+        Assert.AreEqual(
+            'Mod: OK var OTH/0 rows OTH/oth/mod OUT/out/; Modi: OK t var OTH/0 rows OTH/oth/mod OUT/out/; ModT: OK var OTH/0 rows OTH/oth/mod OUT/out/; ' +
+            'Ren: OK var R2/0 rows OUT/out/ R2/oth/mod; Reni: OK t var R2/0 rows OUT/out/ R2/oth/mod; RenSame: OK var OTH/0 rows OTH/oth/mod OUT/out/; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_NullOnBeforeMod()
+    begin
+        Got := '';
+        SR_TrigMod('NullOnBeforeMod');
+        Assert.AreEqual(
+            'Fresh Mod: OK * var OUT/out rows OTH/oth/ OUT/out/mod; Fresh Modi: OK * t var OUT/out rows OTH/oth/ OUT/out/mod; Fresh ModT: OK * var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Plain Mod: OK * var OUT/0 rows OTH/oth/ OUT/out/mod; Plain Modi: OK * t var OUT/0 rows OTH/oth/ OUT/out/mod; Plain ModT: OK * var OUT/0 rows OTH/oth/ OUT/out/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_NullOnModify()
+    begin
+        Got := '';
+        SR_TrigMod('NullOnModify');
+        Assert.AreEqual(
+            'Fresh Mod: OK var OUT/out rows OTH/oth/ OUT/out/mod; Fresh Modi: OK t var OUT/out rows OTH/oth/ OUT/out/mod; Fresh ModT: OK * var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Plain Mod: OK var OUT/out rows OTH/oth/ OUT/out/mod; Plain Modi: OK t var OUT/out rows OTH/oth/ OUT/out/mod; Plain ModT: OK * var OUT/0 rows OTH/oth/ OUT/out/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_NullOnAfterMod()
+    begin
+        Got := '';
+        SR_TrigMod('NullOnAfterMod');
+        Assert.AreEqual(
+            'Fresh Mod: OK * var OUT/0 rows OTH/oth/ OUT/out/mod; Fresh Modi: OK * t var OUT/0 rows OTH/oth/ OUT/out/mod; Fresh ModT: OK * var OUT/0 rows OTH/oth/ OUT/out/mod; ' +
+            'Plain Mod: OK * var OUT/0 rows OTH/oth/ OUT/out/mod; Plain Modi: OK * t var OUT/0 rows OTH/oth/ OUT/out/mod; Plain ModT: OK * var OUT/0 rows OTH/oth/ OUT/out/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_NullOnBeforeRen()
+    begin
+        Got := '';
+        SR_TrigRen('NullOnBeforeRen');
+        Assert.AreEqual(NulledBeforeRename(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_NullOnRename()
+    begin
+        Got := '';
+        SR_TrigRen('NullOnRename');
+        Assert.AreEqual(NulledBeforeRename(), Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_NullOnAfterRen()
+    begin
+        Got := '';
+        SR_TrigRen('NullOnAfterRen');
+        Assert.AreEqual(
+            'Fresh Ren: OK * var R2/0 rows OTH/oth/ R2/out/mod; Fresh Reni: OK * t var R2/0 rows OTH/oth/ R2/out/mod; Fresh RenSame: OK * var OUT/0 rows OTH/oth/ OUT/out/mod; ' +
+            'Plain Ren: OK * var R2/0 rows OTH/oth/ R2/out/mod; Plain Reni: OK * t var R2/0 rows OTH/oth/ R2/out/mod; Plain RenSame: OK * var OUT/0 rows OTH/oth/ OUT/out/mod; ',
+            Got, 'answers');
+    end;
+
+    // Temporary records. S, A and V share one temporary table (Copy with ShareTable). The rows of a plain Insert()
+    // have the null SystemId ("seed 0 0"); SidStored_TempRecId_* insert rows that carry a SystemId.
+    // SidStored_TempRecId_* were measured on BC 28.5 only.
+
+    [Test]
+    procedure SidStored_TempRec_Ren_Own()
+    begin
+        Got := '';
+        Preset := false;
+        SR_TempRen('Get', 'Own');
+        Assert.AreEqual(
+            'Get Own Ren: OK seed 0 0 var R2/0 rows OTH/0/ R2/0/mod; Get Own Reni: OK seed 0 0 t var R2/0 rows OTH/0/ R2/0/mod; Get Own RenSame: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRec_Ren_Nulled()
+    begin
+        Got := '';
+        Preset := false;
+        SR_TempRen('Get', 'Null');
+        SR_TempRen('Init', 'Null');
+        SR_TempRen('Fresh', 'Own');
+        Assert.AreEqual(
+            'Get Null Ren: OK seed 0 0 var R2/0 rows OTH/0/ R2/0/mod; Get Null Reni: OK seed 0 0 t var R2/0 rows OTH/0/ R2/0/mod; Get Null RenSame: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ' +
+            'Init Null Ren: OK seed 0 0 var R2/0 rows OTH/0/ R2/0/mod; Init Null Reni: OK seed 0 0 t var R2/0 rows OTH/0/ R2/0/mod; Init Null RenSame: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ' +
+            'Fresh Own Ren: OK seed 0 0 var R2/0 rows OTH/0/ R2/0/mod; Fresh Own Reni: OK seed 0 0 t var R2/0 rows OTH/0/ R2/0/mod; Fresh Own RenSame: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRec_Ren_Other()
+    begin
+        Got := '';
+        Preset := false;
+        SR_TempRen('Get', 'New');
+        SR_TempRen('Get', 'Oth');
+        SR_TempRen('Fresh', 'New');
+        Assert.AreEqual(
+            'Get New Ren: OK seed 0 0 var R2/0 rows OTH/0/ R2/0/mod; Get New Reni: OK seed 0 0 t var R2/0 rows OTH/0/ R2/0/mod; Get New RenSame: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ' +
+            'Get Oth Ren: OK seed 0 0 var R2/0 rows OTH/0/ R2/0/mod; Get Oth Reni: OK seed 0 0 t var R2/0 rows OTH/0/ R2/0/mod; Get Oth RenSame: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ' +
+            'Fresh New Ren: OK seed 0 0 var R2/0 rows OTH/0/ R2/0/mod; Fresh New Reni: OK seed 0 0 t var R2/0 rows OTH/0/ R2/0/mod; Fresh New RenSame: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRec_Mod_Own()
+    begin
+        Got := '';
+        Preset := false;
+        SR_TempMod('Get', 'Own');
+        Assert.AreEqual(
+            'Get Own Mod: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; Get Own Modi: OK seed 0 0 t var OUT/0 rows OTH/0/ OUT/0/mod; Get Own ModT: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRec_Mod_Nulled()
+    begin
+        Got := '';
+        Preset := false;
+        SR_TempMod('Get', 'Null');
+        SR_TempMod('Init', 'Null');
+        SR_TempMod('Fresh', 'Own');
+        Assert.AreEqual(
+            'Get Null Mod: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; Get Null Modi: OK seed 0 0 t var OUT/0 rows OTH/0/ OUT/0/mod; Get Null ModT: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ' +
+            'Init Null Mod: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; Init Null Modi: OK seed 0 0 t var OUT/0 rows OTH/0/ OUT/0/mod; Init Null ModT: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ' +
+            'Fresh Own Mod: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; Fresh Own Modi: OK seed 0 0 t var OUT/0 rows OTH/0/ OUT/0/mod; Fresh Own ModT: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRec_Mod_Other()
+    begin
+        Got := '';
+        Preset := false;
+        SR_TempMod('Get', 'New');
+        SR_TempMod('Get', 'Oth');
+        SR_TempMod('Fresh', 'New');
+        Assert.AreEqual(
+            'Get New Mod: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; Get New Modi: OK seed 0 0 t var OUT/0 rows OTH/0/ OUT/0/mod; Get New ModT: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ' +
+            'Get Oth Mod: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; Get Oth Modi: OK seed 0 0 t var OUT/0 rows OTH/0/ OUT/0/mod; Get Oth ModT: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ' +
+            'Fresh New Mod: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; Fresh New Modi: OK seed 0 0 t var OUT/0 rows OTH/0/ OUT/0/mod; Fresh New ModT: OK seed 0 0 var OUT/0 rows OTH/0/ OUT/0/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRecId_Ren_Own()
+    begin
+        Got := '';
+        Preset := true;
+        SR_TempRen('Get', 'Own');
+        Assert.AreEqual(
+            'Get Own Ren: OK seed oth out var R2/out rows OTH/oth/ R2/out/mod; Get Own Reni: OK seed oth out t var R2/out rows OTH/oth/ R2/out/mod; Get Own RenSame: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRecId_Ren_Nulled()
+    begin
+        Got := '';
+        Preset := true;
+        SR_TempRen('Get', 'Null');
+        SR_TempRen('Init', 'Null');
+        SR_TempRen('Fresh', 'Own');
+        Assert.AreEqual(
+            'Get Null Ren: OK seed oth out var R2/out rows OTH/oth/ R2/out/mod; Get Null Reni: OK seed oth out t var R2/out rows OTH/oth/ R2/out/mod; Get Null RenSame: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Init Null Ren: OK seed oth out var R2/out rows OTH/oth/ R2/out/mod; Init Null Reni: OK seed oth out t var R2/out rows OTH/oth/ R2/out/mod; Init Null RenSame: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Fresh Own Ren: OK seed oth out var R2/out rows OTH/oth/ R2/out/mod; Fresh Own Reni: OK seed oth out t var R2/out rows OTH/oth/ R2/out/mod; Fresh Own RenSame: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRecId_Ren_Other()
+    begin
+        Got := '';
+        Preset := true;
+        SR_TempRen('Get', 'New');
+        SR_TempRen('Get', 'Oth');
+        SR_TempRen('Fresh', 'New');
+        Assert.AreEqual(
+            'Get New Ren: OK seed oth out var R2/out rows OTH/oth/ R2/out/mod; Get New Reni: OK seed oth out t var R2/out rows OTH/oth/ R2/out/mod; Get New RenSame: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Get Oth Ren: OK seed oth out var R2/out rows OTH/oth/ R2/out/mod; Get Oth Reni: OK seed oth out t var R2/out rows OTH/oth/ R2/out/mod; Get Oth RenSame: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Fresh New Ren: OK seed oth out var R2/out rows OTH/oth/ R2/out/mod; Fresh New Reni: OK seed oth out t var R2/out rows OTH/oth/ R2/out/mod; Fresh New RenSame: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRecId_Mod_Own()
+    begin
+        Got := '';
+        Preset := true;
+        SR_TempMod('Get', 'Own');
+        Assert.AreEqual(
+            'Get Own Mod: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; Get Own Modi: OK seed oth out t var OUT/out rows OTH/oth/ OUT/out/mod; Get Own ModT: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRecId_Mod_Nulled()
+    begin
+        Got := '';
+        Preset := true;
+        SR_TempMod('Get', 'Null');
+        SR_TempMod('Init', 'Null');
+        SR_TempMod('Fresh', 'Own');
+        Assert.AreEqual(
+            'Get Null Mod: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; Get Null Modi: OK seed oth out t var OUT/out rows OTH/oth/ OUT/out/mod; Get Null ModT: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Init Null Mod: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; Init Null Modi: OK seed oth out t var OUT/out rows OTH/oth/ OUT/out/mod; Init Null ModT: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Fresh Own Mod: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; Fresh Own Modi: OK seed oth out t var OUT/out rows OTH/oth/ OUT/out/mod; Fresh Own ModT: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ',
+            Got, 'answers');
+    end;
+
+    [Test]
+    procedure SidStored_TempRecId_Mod_Other()
+    begin
+        Got := '';
+        Preset := true;
+        SR_TempMod('Get', 'New');
+        SR_TempMod('Get', 'Oth');
+        SR_TempMod('Fresh', 'New');
+        Assert.AreEqual(
+            'Get New Mod: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; Get New Modi: OK seed oth out t var OUT/out rows OTH/oth/ OUT/out/mod; Get New ModT: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Get Oth Mod: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; Get Oth Modi: OK seed oth out t var OUT/out rows OTH/oth/ OUT/out/mod; Get Oth ModT: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Fresh New Mod: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; Fresh New Modi: OK seed oth out t var OUT/out rows OTH/oth/ OUT/out/mod; Fresh New ModT: OK seed oth out var OUT/out rows OTH/oth/ OUT/out/mod; ',
+            Got, 'answers');
+    end;
+
+    local procedure OwnIdAllOps(): Text
+    begin
+        exit(
+            'Mod: OK var OUT/out rows OTH/oth/ OUT/out/mod; Modi: OK t var OUT/out rows OTH/oth/ OUT/out/mod; ModT: OK var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            OwnIdRenames());
+    end;
+
+    local procedure OwnIdRenames(): Text
+    begin
+        exit('Ren: OK var R2/out rows OTH/oth/ R2/out/mod; Reni: OK t var R2/out rows OTH/oth/ R2/out/mod; RenSame: OK var OUT/out rows OTH/oth/ OUT/out/mod; ');
+    end;
+
+    local procedure NullIdAllOps(): Text
+    begin
+        exit(
+            'Mod: OK var OUT/0 rows OTH/oth/ OUT/out/mod; Modi: OK t var OUT/0 rows OTH/oth/ OUT/out/mod; ModT: OK var OUT/0 rows OTH/oth/ OUT/out/mod; ' +
+            'Ren: OK var R2/0 rows OTH/oth/ R2/out/mod; Reni: OK t var R2/0 rows OTH/oth/ R2/out/mod; RenSame: OK var OUT/0 rows OTH/oth/ OUT/out/mod; ');
+    end;
+
+    local procedure NulledBeforeRename(): Text
+    begin
+        exit(
+            'Fresh Ren: OK * var R2/out rows OTH/oth/ R2/out/mod; Fresh Reni: OK * t var R2/out rows OTH/oth/ R2/out/mod; Fresh RenSame: OK * var OUT/out rows OTH/oth/ OUT/out/mod; ' +
+            'Plain Ren: OK * var R2/0 rows OTH/oth/ R2/out/mod; Plain Reni: OK * t var R2/0 rows OTH/oth/ R2/out/mod; Plain RenSame: OK * var OUT/0 rows OTH/oth/ OUT/out/mod; ');
+    end;
+
+    local procedure SR_Ren3(Src: Text)
+    begin
+        SR_Run(Src, '', 'Ren');
+        SR_Run(Src, '', 'Reni');
+        SR_Run(Src, '', 'RenSame');
+    end;
+
+    local procedure SR_All(Src: Text)
+    begin
+        SR_Run(Src, '', 'Mod');
+        SR_Run(Src, '', 'Modi');
+        SR_Run(Src, '', 'ModT');
+        SR_Ren3(Src);
+    end;
+
+    local procedure SR_TrigMod(Arm: Text)
+    begin
+        SR_Run('Fresh', Arm, 'Mod');
+        SR_Run('Fresh', Arm, 'Modi');
+        SR_Run('Fresh', Arm, 'ModT');
+        SR_Run('Plain', Arm, 'Mod');
+        SR_Run('Plain', Arm, 'Modi');
+        SR_Run('Plain', Arm, 'ModT');
+    end;
+
+    local procedure SR_TrigRen(Arm: Text)
+    begin
+        SR_Run('Fresh', Arm, 'Ren');
+        SR_Run('Fresh', Arm, 'Reni');
+        SR_Run('Fresh', Arm, 'RenSame');
+        SR_Run('Plain', Arm, 'Ren');
+        SR_Run('Plain', Arm, 'Reni');
+        SR_Run('Plain', Arm, 'RenSame');
+    end;
+
+    local procedure SR_Run(Src: Text; Arm: Text; Op: Text)
+    begin
+        State.Seed();
+        SR_Cell(Src, Arm, Op);
+        if Arm <> '' then
+            Got += Src + ' ';
+        Got += Op + ': ' + DelChr(State.Answer(), '>', ' ') + '; ';
+    end;
+
+    local procedure SR_Cell(Src: Text; Arm: Text; Op: Text)
+    var
+        A: Record "LT XN7B Row";
+        B: Record "LT XN7B Row";
+        TT: Record "LT XN7B Row" temporary;
+        O: Record "LT XN7B Other";
+    begin
+        asserterror begin
+            case Src of
+                'Plain':
+                    A.Get('OUT');
+                'Fresh':
+                    A.K := 'OUT';
+                'Tf':
+                    begin
+                        A.Get('OUT');
+                        B.Get('OTH');
+                        A.TransferFields(B);
+                    end;
+                'TfFreshDstOwn':
+                    begin
+                        B.Get('OUT');
+                        A.TransferFields(B);
+                    end;
+                'TfTabFresh':
+                    begin
+                        O.Get('OUT');
+                        A.TransferFields(O);
+                    end;
+                'AsgFresh':
+                    begin
+                        A.Get('OUT');
+                        B.Get('OTH');
+                        Clear(B);
+                        B.K := 'OUT';
+                        A := B;
+                    end;
+                'TempHand':
+                    begin
+                        TT.K := 'OUT';
+                        TT.Insert();
+                        State.Tmp(TT.SystemId);
+                        A := TT;
+                    end;
+                'TempHandHeld':
+                    begin
+                        A.Get('OUT');
+                        B.Get('OTH');
+                        TT.K := 'OUT';
+                        TT.Insert();
+                        State.Tmp(TT.SystemId);
+                        A := TT;
+                    end;
+                'TempHandFind':
+                    begin
+                        A.Get('OUT');
+                        B.Get('OTH');
+                        TT.K := 'OUT';
+                        TT.Insert();
+                        State.Tmp(TT.SystemId);
+                        TT.FindFirst();
+                        A := TT;
+                    end;
+                'ClearK':
+                    begin
+                        A.Get('OTH');
+                        Clear(A);
+                        A.K := 'OUT';
+                    end;
+                'InsNo':
+                    begin
+                        A.K := 'OUT';
+                        if A.Insert() then;
+                    end;
+                'InsNoHeldSame':
+                    begin
+                        A.Get('OUT');
+                        if A.Insert() then;
+                    end;
+                'InsNoTemp':
+                    begin
+                        TT.K := 'OUT';
+                        TT.Insert();
+                        State.Tmp(TT.SystemId);
+                        TT.FindFirst();
+                        A := TT;
+                        if A.Insert() then;
+                    end;
+                'SidNull':
+                    begin
+                        A.Get('OUT');
+                        Clear(A.SystemId);
+                    end;
+                'InitSame':
+                    begin
+                        A.Get('OUT');
+                        A.Init();
+                    end;
+                'InitSid':
+                    begin
+                        A.Get('OUT');
+                        A.SystemId := CreateGuid();
+                        A.Init();
+                    end;
+                'FreshSid':
+                    begin
+                        A.K := 'OUT';
+                        A.SystemId := CreateGuid();
+                    end;
+                'KeyOther':
+                    begin
+                        A.Get('OUT');
+                        A.K := 'NEW';
+                        A.K := 'OTH';
+                    end;
+                'GetNull':
+                    begin
+                        A.Get('OTH');
+                        Clear(A.SystemId);
+                    end;
+            end;
+            A.Val := 'mod';
+            if Arm <> '' then
+                State.Arm(Arm);
+            case Op of
+                'Mod':
+                    A.Modify();
+                'Modi':
+                    if A.Modify() then
+                        State.Note('t')
+                    else
+                        State.Note('f');
+                'ModT':
+                    A.Modify(true);
+                'Ren':
+                    A.Rename('R2');
+                'Reni':
+                    if A.Rename('R2') then
+                        State.Note('t')
+                    else
+                        State.Note('f');
+                'RenSame':
+                    A.Rename(A.K);
+            end;
+            State.Dump(A);
+            Error('DONE');
+        end;
+    end;
+
+    local procedure SR_TempRen(Src: Text; Id: Text)
+    begin
+        SR_Temp(Src, Id, 'Ren');
+        SR_Temp(Src, Id, 'Reni');
+        SR_Temp(Src, Id, 'RenSame');
+    end;
+
+    local procedure SR_TempMod(Src: Text; Id: Text)
+    begin
+        SR_Temp(Src, Id, 'Mod');
+        SR_Temp(Src, Id, 'Modi');
+        SR_Temp(Src, Id, 'ModT');
+    end;
+
+    local procedure SR_Temp(Src: Text; Id: Text; Op: Text)
+    begin
+        State.Seed();
+        SR_TempCell(Src, Id, Op);
+        Got += Src + ' ' + Id + ' ' + Op + ': ' + DelChr(State.Answer(), '>', ' ') + '; ';
+    end;
+
+    local procedure SR_TempCell(Src: Text; Id: Text; Op: Text)
+    var
+        S: Record "LT XN7B Row" temporary;
+        A: Record "LT XN7B Row" temporary;
+        V: Record "LT XN7B Row" temporary;
+        Seen: Text;
+    begin
+        asserterror begin
+            S.K := 'OTH';
+            if Preset then begin
+                S.SystemId := CreateGuid();
+                S.Insert(false, true);
+            end else
+                S.Insert();
+            TmpOth := S.SystemId;
+            Clear(S);
+            S.K := 'OUT';
+            if Preset then begin
+                S.SystemId := CreateGuid();
+                S.Insert(false, true);
+            end else
+                S.Insert();
+            TmpOut := S.SystemId;
+            State.Note('seed ' + TempLabel(TmpOth) + ' ' + TempLabel(TmpOut));
+            A.Copy(S, true);
+            Clear(A);
+            case Src of
+                'Get':
+                    A.Get('OUT');
+                'Init':
+                    begin
+                        A.Get('OUT');
+                        A.Init();
+                    end;
+                'Fresh':
+                    A.K := 'OUT';
+            end;
+            case Id of
+                'Null':
+                    Clear(A.SystemId);
+                'New':
+                    A.SystemId := CreateGuid();
+                'Oth':
+                    A.SystemId := TmpOth;
+            end;
+            A.Val := 'mod';
+            case Op of
+                'Mod':
+                    A.Modify();
+                'Modi':
+                    if A.Modify() then
+                        State.Note('t')
+                    else
+                        State.Note('f');
+                'ModT':
+                    A.Modify(true);
+                'Ren':
+                    A.Rename('R2');
+                'Reni':
+                    if A.Rename('R2') then
+                        State.Note('t')
+                    else
+                        State.Note('f');
+                'RenSame':
+                    A.Rename(A.K);
+            end;
+            Seen := 'var ' + A.K + '/' + TempLabel(A.SystemId) + ' rows';
+            V.Copy(A, true);
+            V.Reset();
+            if V.FindSet() then
+                repeat
+                    Seen += ' ' + V.K + '/' + TempLabel(V.SystemId) + '/' + V.Val;
+                until V.Next() = 0;
+            State.Note(Seen);
+            Error('DONE');
+        end;
+    end;
+
+    local procedure TempLabel(G: Guid): Text
+    begin
+        case true of
+            IsNullGuid(G):
+                exit('0');
+            G = TmpOth:
+                exit('oth');
+            G = TmpOut:
+                exit('out');
+        end;
+        exit('n');
     end;
 }
