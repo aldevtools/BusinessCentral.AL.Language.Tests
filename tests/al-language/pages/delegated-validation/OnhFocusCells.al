@@ -1,6 +1,10 @@
 // SetValue on a variable control of a new record: page types, control positions, triggers and record states. The trace
 // is NEW (page OnNewRecord), INS (page OnInsertRecord), T-I and T-M (table triggers) and V (the control's validation,
 // with whether a header could be read by the page's key and the number of stored headers at that moment).
+// Measured on BC 27.5, 28.5 and 29.0 (identical). The expected values are the measured text of the standalone probe
+// app. The two Worksheet tests assert the error that BC raised at OpenNew, in an asserterror form.
+// Scope: in-scope (Cloud-compatible)
+// Fixtures used: the tables and pages of this file. More cells of the same fixtures: OnhOpenModeTests.al.
 
 table 78427 "ONH Log Row"
 {
@@ -553,7 +557,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=1) n=1 [DOC-01||SCANNED] closed: NEW,INS,T-I,V(found=Yes n=1),T-M n=1 [DOC-01||SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -567,7 +571,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=1) n=1 [DOC-01||] closed: NEW,INS,T-I,V(found=Yes n=1),T-M n=1 [DOC-01||]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -581,7 +585,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I n=1 [DOC-01||] closed: NEW,INS,T-I,T-M n=1 [DOC-01||]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -595,7 +599,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,V(found=No n=0) n=0 closed: NEW,V(found=No n=0) n=0', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -609,7 +613,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=1) n=1 [DOC-01||SCANNED] closed: NEW,INS,T-I,V(found=Yes n=1),T-M n=1 [DOC-01||SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -623,35 +627,29 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=1) n=1 [DOC-01||SCANNED] closed: NEW,INS,T-I,V(found=Yes n=1),T-M n=1 [DOC-01||SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
     procedure Worksheet_VariableInRepeater()
     var
         P: TestPage "ONH Log Worksheet";
-        F: Text;
     begin
         Initialize();
-        P.OpenNew();
-        P.Scan.SetValue('SCANNED');
-        F := State();
-        P.Close();
-        Check('', F + ' closed: ' + State());
+        Commit();
+        asserterror P.OpenNew();
+        Check('The view mode ''Create'' is not supported by the page ID ''78486''.', GetLastErrorText());
     end;
 
     [Test]
     procedure Worksheet_VariableAboveRepeater()
     var
         P: TestPage "ONH Log Worksheet Top";
-        F: Text;
     begin
         Initialize();
-        P.OpenNew();
-        P.Scan.SetValue('SCANNED');
-        F := State();
-        P.Close();
-        Check('', F + ' closed: ' + State());
+        Commit();
+        asserterror P.OpenNew();
+        Check('The view mode ''Create'' is not supported by the page ID ''78487''.', GetLastErrorText());
     end;
 
     [Test]
@@ -665,7 +663,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=1) n=1 [DOC-01||SCANNED] closed: NEW,INS,T-I,V(found=Yes n=1),T-M n=1 [DOC-01||SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -679,7 +677,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=1) n=1 [DOC-01||SCANNED] closed: NEW,INS,T-I,V(found=Yes n=1),T-M n=1 [DOC-01||SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -693,7 +691,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=1) n=1 [DOC-01||SCANNED] closed: NEW,INS,T-I,V(found=Yes n=1),T-M n=1 [DOC-01||SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -707,53 +705,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
-    end;
-
-    [Test]
-    procedure OnInsertRecordFalse()
-    var
-        P: TestPage "ONH Log Doc InsFalse";
-        F: Text;
-    begin
-        Initialize();
-        P.OpenNew();
-        P.Scan.SetValue('SCANNED');
-        F := State();
-        P.Close();
-        Check('', F + ' closed: ' + State());
-    end;
-
-    [Test]
-    procedure TableOnInsertRaises()
-    var
-        P: TestPage "ONH Log Doc InsErr";
-        F: Text;
-    begin
-        Initialize();
-        P.OpenNew();
-        P.Scan.SetValue('SCANNED');
-        F := Log.Get();
-        P.Close();
-        Check('', F + ' closed: ' + Log.Get());
-    end;
-
-    [Test]
-    procedure TableOnInsertRaises_Error()
-    var
-        P: TestPage "ONH Log Doc InsErr";
-        F: Text;
-    begin
-        Initialize();
-        Commit();
-        P.OpenNew();
-        asserterror P.Scan.SetValue('SCANNED');
-        F := 'error: ' + GetLastErrorText() + ' trace: ' + Log.Get();
-        F += ' key={' + P.DocumentNo.Value() + '}';
-        ClearLastError();
-        Log.Reset();
-        asserterror P.Scan.SetValue('AGAIN');
-        Check('', F + ' second error: ' + GetLastErrorText() + ' trace: ' + Log.Get());
+        Check('NEW,INS,T-I,V(found=Yes n=1) n=1 [DOC-01||SCANNED] closed: NEW,INS,T-I,V(found=Yes n=1),T-M n=1 [DOC-01||SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -769,7 +721,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=2) n=2 [||] [DOC-01||SCANNED] closed: NEW,INS,T-I,V(found=Yes n=2),T-M n=2 [||] [DOC-01||SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -783,7 +735,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.Activate();
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I n=1 [DOC-01||] closed: NEW,INS,T-I n=1 [DOC-01||]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -797,7 +749,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.BaseScan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=1) n=1 [DOC-01||SCANNED] closed: NEW,INS,T-I,V(found=Yes n=1),T-M n=1 [DOC-01||SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -811,7 +763,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.OwnScan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=1) n=1 [DOC-01||SCANNED] closed: NEW,INS,T-I,V(found=Yes n=1),T-M n=1 [DOC-01||SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -825,7 +777,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,V(found=No n=0) n=0 closed: NEW,V(found=No n=0) n=0', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -843,7 +795,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,V(found=Yes n=2) n=2 [DOC-01||SCANNED] [EXISTING||] closed: NEW,INS,T-I,V(found=Yes n=2),T-M n=2 [DOC-01||SCANNED] [EXISTING||]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -858,7 +810,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         P.Scan.SetValue('SCANNED');
         F := State();
         P.Close();
-        Check('', F + ' closed: ' + State());
+        Check('NEW,INS,T-I,T-M,V(found=Yes n=1) n=1 [DOC-01|M|SCANNED] closed: NEW,INS,T-I,T-M,V(found=Yes n=1),T-M n=1 [DOC-01|M|SCANNED]', F + ' closed: ' + State());
     end;
 
     [Test]
@@ -870,7 +822,7 @@ codeunit 78669 "ONH Focus Cell Tests"
         Commit();
         P.OpenNew();
         asserterror P.Scan.SetValue('SCANNED');
-        Check('', 'error: ' + GetLastErrorText() + ' trace: ' + Log.Get() + ' key={' + P.DocumentNo.Value() + '}');
+        Check('error: Validation error for Field: Scan,  Message = ''ONH scan refused'' trace: NEW,INS,T-I,V key={DOC-01}', 'error: ' + GetLastErrorText() + ' trace: ' + Log.Get() + ' key={' + P.DocumentNo.Value() + '}');
     end;
 
     local procedure Initialize()
