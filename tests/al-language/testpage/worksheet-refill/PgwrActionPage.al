@@ -12,6 +12,9 @@
 //   the first row, with no Next, once. After the trigger, with Rec on the first row, the client reads it, each row and it again.
 //   With Rec left on a later row it reads that row, the rows from it on, that row again when rows follow it, then the rows before, nearest first.
 //   A read by AssertEquals, Caption or Visible before the Fill action reads the same way (AssertEquals also from the third row).
+// A load is 20 rows: after the trigger the client reads at most 20 rows, then the first again. An empty page a header field fills
+//   reads the rows and then the first once. From 21 held rows or more, a Fill to two rows is read twice over.
+//   Rewriting the same rows or moving to the first reads the same with and without CurrPage.Update.
 // Names: W_<action>_<open mode>_H<rows held>_S<row the client stands on>_<read before the action>.
 // Not measured: other row triggers, other page shapes, more than 31 rows.
 

@@ -12,6 +12,9 @@
 //   the first row, with no Next, once. After the trigger, with Rec on the first row, the client reads it, each row and it again.
 //   With Rec left on a later row it reads that row, the rows from it on, that row again when rows follow it, then the rows before, nearest first.
 //   A read by AssertEquals, Caption or Visible before the Fill action reads the same way (AssertEquals also from the third row).
+// A load is 20 rows: after the trigger the client reads at most 20 rows, then the first again. An empty page a header field fills
+//   reads the rows and then the first once. From 21 held rows or more, a Fill to two rows is read twice over.
+//   Rewriting the same rows or moving to the first reads the same with and without CurrPage.Update.
 // Names: W_<action>_<open mode>_H<rows held>_S<row the client stands on>_<read before the action>.
 // Not measured: other row triggers, other page shapes, more than 31 rows.
 
@@ -689,7 +692,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R20;R20;R30;R40;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|30');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -713,7 +724,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -737,7 +756,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R10;R10;R20;R30;R40;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -762,7 +789,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R103;R104;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -786,7 +821,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('action log', 'T;E;R101;R102;R103;R104;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -810,7 +853,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R20;R20;R30;R40;R50;R60;R70;R80;R90;R100;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|30');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -834,7 +885,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -858,7 +917,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R10;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -883,7 +950,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -907,7 +982,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('action log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -931,7 +1014,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R20;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|30');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -955,7 +1046,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -979,7 +1078,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R10;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1004,7 +1111,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1028,7 +1143,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('action log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1052,7 +1175,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R20;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|30');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 200 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1076,7 +1207,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1100,7 +1239,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R10;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 200 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1125,7 +1272,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1149,7 +1304,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('action log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1173,7 +1336,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R20;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R210;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|30');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 200 210 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1197,7 +1368,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1221,7 +1400,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R10;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 200 210 ');
+        Observer.Expect('walk log', 'R190;R200;R210;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1246,7 +1433,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 ');
+        Observer.Expect('walk log', 'R119;R120;R121;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1270,7 +1465,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('action log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 ');
+        Observer.Expect('walk log', 'R119;R120;R121;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1294,7 +1497,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R20;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R210;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|30');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 200 210 220 230 240 250 260 270 280 290 300 310 ');
+        Observer.Expect('walk log', 'R200;R210;R220;R230;R240;R250;R260;R270;R280;R290;R300;R310;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1318,7 +1529,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R101;R101;R102;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1342,7 +1561,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R10;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 200 210 220 230 240 250 260 270 280 290 300 310 ');
+        Observer.Expect('walk log', 'R190;R200;R210;R220;R230;R240;R250;R260;R270;R280;R290;R300;R310;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1367,7 +1594,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 ');
+        Observer.Expect('walk log', 'R119;R120;R121;R122;R123;R124;R125;R126;R127;R128;R129;R130;R131;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1391,7 +1626,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('action log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 ');
+        Observer.Expect('walk log', 'R119;R120;R121;R122;R123;R124;R125;R126;R127;R128;R129;R130;R131;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1415,7 +1658,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R10;T;E;R101;R101;R102;R103;R104;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1439,7 +1690,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R10;T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1463,7 +1722,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R10;T;E;R101;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 ');
+        Observer.Expect('walk log', 'R119;R120;R121;R122;R123;R124;R125;R126;R127;R128;R129;R130;R131;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1495,7 +1762,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R100;R100;T;E;R100;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R100;R90;R80;R70;R60;R50;R40;R30;R20;R10;');
+        Observer.Expect('shown', '100');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|110');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 200 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1537,7 +1812,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;');
+        Observer.Expect('action log', 'R200;R200;T;E;R200;R200;R190;R180;R170;R160;R150;R140;R130;R120;R110;R100;R90;R80;R70;R60;R50;R40;R30;R20;R10;');
+        Observer.Expect('shown', '200');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'No|200');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 200 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1584,7 +1867,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R40;R50;R60;R70;R80;R90;R100;R110;R120;R130;R140;R150;R160;R170;R180;R190;R200;R10;R190;R200;R210;R220;R230;R240;R250;R260;R270;R280;R290;R300;R310;');
+        Observer.Expect('action log', 'R250;R250;T;E;R250;R250;R260;R270;R280;R290;R300;R310;R250;R240;R230;R220;R210;R200;R190;R180;R170;R160;R150;R140;R130;R120;R110;R100;R90;R80;R70;R60;R50;');
+        Observer.Expect('shown', '250');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|260');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 200 210 220 230 240 250 260 270 280 290 300 310 ');
+        Observer.Expect('walk log', 'R260;R50;R40;R30;R20;R10;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1608,7 +1899,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R10;R10;R20;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1632,7 +1931,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R10;R10;R20;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1656,7 +1963,15 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R10;R10;R20;R30;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1680,6 +1995,14 @@ codeunit 94497 "PGWR Action Reads Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R10;');
+        Observer.Expect('action log', 'R20;R20;T;E;R10;R10;R20;R30;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('shown log', '');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 }
