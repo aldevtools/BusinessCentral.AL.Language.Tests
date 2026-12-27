@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 93870 - 93885
+// Fixtures used: Probe Observer (69160); own objects 94480 - 94495
 // local object: the page's triggers and properties are what the tests check
 // BC versions: 27.5, 28.5, 29.0
 // Observe round: no value is asserted yet.
 
-codeunit 93882 "PGWR Gone AGR Tests"
+codeunit 94492 "PGWR Gone AGR Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1599,7 +1599,7 @@ codeunit 93882 "PGWR Gone AGR Tests"
     end;
 }
 
-codeunit 93883 "PGWR Gone AGCR Tests"
+codeunit 94493 "PGWR Gone AGCR Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2755,7 +2755,7 @@ codeunit 93883 "PGWR Gone AGCR Tests"
     end;
 }
 
-codeunit 93884 "PGWR Gone BOTH Tests"
+codeunit 94494 "PGWR Gone BOTH Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4349,7 +4349,7 @@ codeunit 93884 "PGWR Gone BOTH Tests"
     end;
 }
 
-codeunit 93885 "PGWR Gone NONE Tests"
+codeunit 94495 "PGWR Gone NONE Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

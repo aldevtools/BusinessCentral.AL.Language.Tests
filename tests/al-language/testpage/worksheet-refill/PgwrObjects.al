@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 93870 - 93885
+// Fixtures used: Probe Observer (69160); own objects 94480 - 94495
 // local object: the page's triggers and properties are what the tests check
 // BC versions: 27.5, 28.5, 29.0
 // Observe round: no value is asserted yet.
 
-table 93870 "PGWR Row"
+table 94480 "PGWR Row"
 {
     DataClassification = SystemMetadata;
 
@@ -21,7 +21,7 @@ table 93870 "PGWR Row"
 }
 
 // singleinstance-shared-on-purpose: every test starts with Setup, which resets all of its state.
-codeunit 93876 "PGWR Log"
+codeunit 94486 "PGWR Log"
 {
     SingleInstance = true;
 
@@ -79,7 +79,7 @@ codeunit 93876 "PGWR Log"
     end;
 }
 
-page 93871 "PGWR Row Trigger"
+page 94481 "PGWR Row Trigger"
 {
     PageType = Worksheet;
     SourceTable = "PGWR Row";
@@ -177,7 +177,7 @@ page 93871 "PGWR Row Trigger"
     end;
 }
 
-page 93872 "PGWR Curr Trigger"
+page 94482 "PGWR Curr Trigger"
 {
     PageType = Worksheet;
     SourceTable = "PGWR Row";
@@ -275,7 +275,7 @@ page 93872 "PGWR Curr Trigger"
     end;
 }
 
-page 93873 "PGWR Both Triggers"
+page 94483 "PGWR Both Triggers"
 {
     PageType = Worksheet;
     SourceTable = "PGWR Row";
@@ -378,7 +378,7 @@ page 93873 "PGWR Both Triggers"
     end;
 }
 
-page 93874 "PGWR No Triggers"
+page 94484 "PGWR No Triggers"
 {
     PageType = Worksheet;
     SourceTable = "PGWR Row";
@@ -471,7 +471,7 @@ page 93874 "PGWR No Triggers"
     end;
 }
 
-page 93875 "PGWR No Open Trigger"
+page 94485 "PGWR No Open Trigger"
 {
     PageType = Worksheet;
     SourceTable = "PGWR Row";
