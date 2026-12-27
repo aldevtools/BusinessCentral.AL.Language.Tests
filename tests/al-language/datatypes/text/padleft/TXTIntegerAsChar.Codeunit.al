@@ -2,7 +2,8 @@
 // Scope: in-scope
 // Fixtures used: codeunit 69160 "Probe Observer"
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#11921. Values measured on a local BC 28.5; the CI run of this file
-//   measures them on the other versions.
+//   measures them on the other versions. BC does not compile a record's GetRangeMin of a Text or Code field as the fill
+//   (AL0133, also for a length of 1), so no case passes one.
 // Result: the fill argument of Text.PadLeft and Text.PadRight is a Char. A number passed as the fill is converted into that
 //   Char: PadLeft(4, 0) fills with the character with code 0, not with the digit '0'. A Byte 255 gives character 160, as in any
 //   Byte to Char conversion. A number that does not fit a Char raises ConversionCast, also when the width needs no fill.
@@ -1783,6 +1784,150 @@ codeunit 78095 "TXT Integer As Char Tests"
         Observer.Expect('left|text', 'Overflow under conversion of System.Int32 value 2147483647 to System.Char.');
         Observer.Expect('left|code', 'ConversionCast');
         Observer.Verify();
+    end;
+
+    // A digit text beyond Int32, as Text and as Code.
+    [Test]
+    procedure Pad_VariantErrorText2147483648()
+    var
+        Value: Text;
+        Fill: Variant;
+    begin
+        Value := '2147483648';
+        Fill := Value;
+        ObserveBothSides('', Fill);
+        Observer.Expect('left|text', 'The expression Variant cannot be type-converted to a Char value.');
+        Observer.Expect('left|code', 'TypeConversion:Overflow');
+        Observer.Expect('right|text', 'The expression Variant cannot be type-converted to a Char value.');
+        Observer.Expect('right|code', 'TypeConversion:Overflow');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_VariantErrorCode2147483648()
+    var
+        Value: Code[10];
+        Fill: Variant;
+    begin
+        Value := '2147483648';
+        Fill := Value;
+        ObserveBothSides('', Fill);
+        Observer.Expect('left|text', 'The expression Variant cannot be type-converted to a Char value.');
+        Observer.Expect('left|code', 'TypeConversion:Overflow');
+        Observer.Expect('right|text', 'The expression Variant cannot be type-converted to a Char value.');
+        Observer.Expect('right|code', 'TypeConversion:Overflow');
+        Observer.Verify();
+    end;
+
+    // The ends of the digit text ranges with PadRight, as Text and as Code.
+    [Test]
+    procedure PadRight_VariantDigitTextEnds()
+    var
+        TextValue: Text;
+        CodeValue: Code[10];
+    begin
+        TextValue := '65535';
+        ObserveRight('text65535', TextValue);
+        CodeValue := '65535';
+        ObserveRight('code65535', CodeValue);
+        TextValue := '65536';
+        ObserveRight('text65536', TextValue);
+        CodeValue := '65536';
+        ObserveRight('code65536', CodeValue);
+        TextValue := '2147483647';
+        ObserveRight('textMax', TextValue);
+        CodeValue := '2147483647';
+        ObserveRight('codeMax', CodeValue);
+        Observer.Expect('text65535', '4: 97 98 65535 65535');
+        Observer.Expect('code65535', '4: 97 98 65535 65535');
+        Observer.Expect('text65536|text', 'Overflow under conversion of System.Int32 value 65536 to System.Char.');
+        Observer.Expect('text65536|code', 'ConversionCast');
+        Observer.Expect('code65536|text', 'Overflow under conversion of System.Int32 value 65536 to System.Char.');
+        Observer.Expect('code65536|code', 'ConversionCast');
+        Observer.Expect('textMax|text', 'Overflow under conversion of System.Int32 value 2147483647 to System.Char.');
+        Observer.Expect('textMax|code', 'ConversionCast');
+        Observer.Expect('codeMax|text', 'Overflow under conversion of System.Int32 value 2147483647 to System.Char.');
+        Observer.Expect('codeMax|code', 'ConversionCast');
+        Observer.Verify();
+    end;
+
+    // A record's GetRangeMin of a Text or Code field does not compile as the fill; held by a Variant it pads.
+    [Test]
+    procedure Pad_VariantRecordRangeBounds()
+    var
+        Row: Record "TXT Pad Fill Row" temporary;
+        Fill: Variant;
+    begin
+        Row.SetRange(TextValue, 'x');
+        Row.SetRange(CodeValue, 'x');
+        Fill := Row.GetRangeMin(TextValue);
+        ObserveBothSides('textMin ', Fill);
+        Fill := Row.GetRangeMax(CodeValue);
+        ObserveBothSides('codeMax ', Fill);
+        Observer.Expect('textMin left', '4: 120 120 97 98');
+        Observer.Expect('textMin right', '4: 97 98 120 120');
+        Observer.Expect('codeMax left', '4: 88 88 97 98');
+        Observer.Expect('codeMax right', '4: 97 98 88 88');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PadRight_FieldRefTextBounds()
+    var
+        Row: Record "TXT Pad Fill Row" temporary;
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        RecRef.GetTable(Row);
+        FldRef := RecRef.Field(Row.FieldNo(TextValue));
+        FldRef.SetRange('x');
+        if TryPadRightRangeMin(FldRef, Result) then
+            Observer.Observe('min', Codes(Result))
+        else
+            Observer.ObserveError('min');
+        if TryPadRightRangeMax(FldRef, Result) then
+            Observer.Observe('max', Codes(Result))
+        else
+            Observer.ObserveError('max');
+        Observer.Expect('min|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.Char.');
+        Observer.Expect('min|code', 'Conversion');
+        Observer.Expect('max|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.Char.');
+        Observer.Expect('max|code', 'Conversion');
+        Observer.Verify();
+    end;
+
+    local procedure ObserveBothSides(Prefix: Text; Fill: Variant)
+    var
+        Result: Text;
+    begin
+        if TryPadLeftVariant(Fill, Result) then
+            Observer.Observe(Prefix + 'left', Codes(Result))
+        else
+            Observer.ObserveError(Prefix + 'left');
+        ObserveRight(Prefix + 'right', Fill);
+    end;
+
+    local procedure ObserveRight(Name: Text; Fill: Variant)
+    var
+        Result: Text;
+    begin
+        if TryPadRightVariant(Fill, Result) then
+            Observer.Observe(Name, Codes(Result))
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryPadRightRangeMin(FldRef: FieldRef; var Result: Text)
+    begin
+        Result := 'ab'.PadRight(4, FldRef.GetRangeMin);
+    end;
+
+    [TryFunction]
+    local procedure TryPadRightRangeMax(FldRef: FieldRef; var Result: Text)
+    begin
+        Result := 'ab'.PadRight(4, FldRef.GetRangeMax);
     end;
 
     [TryFunction]
