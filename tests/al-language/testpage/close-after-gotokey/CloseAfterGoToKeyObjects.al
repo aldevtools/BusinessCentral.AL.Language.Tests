@@ -94,6 +94,64 @@ page 62859 "TPG LGK List"
                     Log.Add('done');
                 end;
             }
+            action(UpdateTrue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    CurrPage.Update(true);
+                    Log.Add('done');
+                end;
+            }
+            action(SaveRecord)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    CurrPage.SaveRecord();
+                    Log.Add('done');
+                end;
+            }
+            action(AssignUpdateTrue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'u';
+                    CurrPage.Update(true);
+                    Log.Add('done');
+                end;
+            }
+            action(AssignSaveRecord)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'u';
+                    CurrPage.SaveRecord();
+                    Log.Add('done');
+                end;
+            }
+            action(AssignUpdateFalse)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('E(' + Rec."No." + '.' + Rec.Name + ')');
+                    Rec.Name := 'u';
+                    CurrPage.Update(false);
+                    Log.Add('done');
+                end;
+            }
         }
     }
 
