@@ -2024,12 +2024,31 @@ codeunit 93984 "XA HXB Tests"
         Check('o[0,0,5,V,A,T,i;]f[1,1,5,V,A,T,r;]g[0,0,5,V,A,T,i;]t[1,1,5,V,A,T,r;]n[0,0,5,V,A,T,i;]G[1,1,5,V,A,T,r;0,0,5,V,A,T,i;3,3,5,V,A,T,r;]T[1,1,5,V,A,T,r;]N[0,0,5,V,A,T,i;]');
     end;
 
+    local procedure Check(Expected: Text)
+    begin
+        Observer.Observe('log', Log.Taken());
+        Observer.Expect('log', Expected);
+        Observer.Verify();
+    end;
+}
+
+// A filter that a part sets in filter group 1 stays on its table for the rest of the session. A later test of the same
+// codeunit would run its setup under that filter, so the second group 1 cell has its own test codeunit, log and pages.
+codeunit 93998 "XA HXB Group One Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Log: Codeunit "XA HXB Log A";
+        Observer: Codeunit "Probe Observer";
+
     [Test]
     procedure FB_A_S00_SR_1()
     var
-        P: TestPage "XA HXB H FB A S00";
+        P: TestPage "XA HXB H FB A S00 SR1";
     begin
-        Log.Initialize('SR', 1, 'code');
+        Log.Initialize(1);
         P.OpenEdit();
         Log.Mark('o');
         P.Fill.Invoke();
