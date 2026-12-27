@@ -260,12 +260,12 @@ codeunit 97290 "REC StaleMx Ops"
     // A locking Get by the RecordId of a row, built without a read.
     local procedure GetById(EntryNo: Integer; Level: IsolationLevel)
     var
-        Key: Record "REC StaleMx Row";
+        KeyRow: Record "REC StaleMx Row";
         Row: Record "REC StaleMx Row";
     begin
-        Key."Entry No." := EntryNo;
+        KeyRow."Entry No." := EntryNo;
         Row.ReadIsolation := Level;
-        Row.Get(Key.RecordId);
+        Row.Get(KeyRow.RecordId);
     end;
 }
 
