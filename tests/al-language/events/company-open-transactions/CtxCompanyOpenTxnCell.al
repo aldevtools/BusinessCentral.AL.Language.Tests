@@ -2,6 +2,17 @@
 #if BC28PLUS
 codeunit 70246 "LT CTX Cell"
 {
+    var
+        LoginA: Text;
+        LoginB: Text;
+
+    procedure MeasureLogin(AL: Text; BL: Text): Text
+    begin
+        LoginA := AL;
+        LoginB := BL;
+        exit(Measure('', '', '', '', ''));
+    end;
+
     procedure Measure(AO: Text; BO: Text; AC: Text; BC: Text; Child: Text): Text
     var
         Cfg: Record "LT CTX Arm";
@@ -24,6 +35,10 @@ codeunit 70246 "LT CTX Cell"
         Cfg.AC := CopyStr(AC, 1, 250);
         Cfg.BC := CopyStr(BC, 1, 250);
         Cfg.Child := CopyStr(Child, 1, 250);
+        Cfg.AL := CopyStr(LoginA, 1, 250);
+        Cfg.BL := CopyStr(LoginB, 1, 250);
+        LoginA := '';
+        LoginB := '';
         Cfg.Insert();
         Commit();
         ClearLastError();

@@ -1,7 +1,8 @@
 // The plain CalcFields and foreach cells of "LT CTX Tests" (CtxCompanyOpenTxnTests.al, which explains the cells and their names).
 // This is in a codeunit of its own, because the cells need a table that no earlier test used.
 // The server's data cache decides these cells: the first of each read starts the transaction, the later ones do not. So all plain reads of
-// "LT CTX Lock" through CalcFields and of "LT CTX None" are here, in the measured order, and no other codeunit reads these two tables that way.
+// "LT CTX Lock" through CalcFields and of "LT CTX None" are here and in "LT CTX First Read Kept Tests" (99505), which runs first and holds
+// the two cells whose answer depends on what earlier codeunits read. No other codeunit reads these two tables that way.
 // BC result: measured on BC 28.5, one Expect per cell.
 // BC 28 and later only, for the reason given in CtxCompanyOpenTxnTests.al.
 #if BC28PLUS
@@ -22,14 +23,6 @@ codeunit 99999 "LT CTX First Read Tests"
     end;
 
     [Test]
-    procedure Read_CALC_U()
-    begin
-        Cell('Read_CALC_U', 'CALC,W', 'W,TXU,T', '', '', '');
-        Observer.Expect('Read_CALC_U', 'A.OPEN: CALC=0 W=false; B.OPEN: W=false TXU=E:DB:CannotChangeTransactionType T=UpdateNoLocks; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Read_CALC_B()
     begin
         Cell('Read_CALC_B', 'CALC,W', 'W,TXB,T', '', '', '');
@@ -42,14 +35,6 @@ codeunit 99999 "LT CTX First Read Tests"
     begin
         Cell('ReadSame_CALC_U', '', 'CALC,W,TXU,T', '', '', '');
         Observer.Expect('ReadSame_CALC_U', 'B.OPEN: CALC=0 W=false TXU=ok T=Update; RUN: T=UpdateNoLocks W=false || rows=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Read_FEFINDSET_U()
-    begin
-        Cell('Read_FEFINDSET_U', 'FE:FINDSET,W', 'W,TXU,T', '', '', '');
-        Observer.Expect('Read_FEFINDSET_U', 'A.OPEN: FE:FINDSET=false W=false; B.OPEN: W=false TXU=E:DB:CannotChangeTransactionType T=UpdateNoLocks; RUN: T=UpdateNoLocks W=false || rows=0');
         Observer.Verify();
     end;
 

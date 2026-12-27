@@ -15,6 +15,8 @@ table 86690 "LT CTX Arm"
         field(4; AC; Text[250]) { }
         field(5; BC; Text[250]) { }
         field(6; Child; Text[250]) { }
+        field(7; AL; Text[250]) { }
+        field(8; BL; Text[250]) { }
     }
     keys { key(K; PK) { } }
 }
@@ -180,6 +182,8 @@ codeunit 86690 "LT CTX XA State"
         Prg.Add('B.OPEN', Cfg.BO);
         Prg.Add('A.COMPL', Cfg.AC);
         Prg.Add('B.COMPL', Cfg.BC);
+        Prg.Add('A.LOGIN', Cfg.AL);
+        Prg.Add('B.LOGIN', Cfg.BL);
         Cfg.Delete();
         R.PK := 'CHILDPRG';
         R.Val := Cfg.Child;
@@ -248,6 +252,8 @@ codeunit 86690 "LT CTX XA State"
         LogV += Tag + ':';
         foreach Op in P.Split(',') do begin
             Res := '';
+            if Op.StartsWith('PL:') then
+                LockCacheTable(Op);
             case Op of
                 'INSERT':
                     begin
@@ -257,6 +263,8 @@ codeunit 86690 "LT CTX XA State"
                     end;
                 'SLEEP':
                     Sleep(3000);
+                'COMMIT':
+                    Commit();
                 else
                     if not TryOp(Op, Res) then begin
                         Res := 'E:' + GetLastErrorCode();
@@ -268,6 +276,15 @@ codeunit 86690 "LT CTX XA State"
             LogV += ' ' + Op + '=' + Res;
         end;
         LogV += '; ';
+    end;
+
+    local procedure LockCacheTable(Op: Text)
+    var
+        CacheOps: Codeunit "LT CTX XA Cache Ops";
+        N: Integer;
+    begin
+        Evaluate(N, Op.Substring(4));
+        CacheOps.LockLate(N);
     end;
 
     [TryFunction]
@@ -295,10 +312,21 @@ codeunit 86690 "LT CTX XA State"
         Rd: Record "LT CTX Read";
         Tmp: Record "LT CTX Read" temporary;
         R: Record "LT CTX Result";
+        CacheOps: Codeunit "LT CTX XA Cache Ops";
         RR: RecordRef;
         Id: Integer;
     begin
         case true of
+            Op.StartsWith('PE:'):
+                begin
+                    Evaluate(Id, Op.Substring(4));
+                    CacheOps.Early(Id, Res);
+                end;
+            Op.StartsWith('PL:'), Op.StartsWith('PG:'):
+                begin
+                    Evaluate(Id, Op.Substring(4));
+                    CacheOps.Later(Id, Res);
+                end;
             Op = 'T':
                 Res := Format(CurrentTransactionType);
             Op = 'W':
@@ -509,6 +537,14 @@ codeunit 86691 "LT CTX XA Subs"
         St: Codeunit "LT CTX XA State";
     begin
         St.Run('A', 'COMPL');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterLogin', '', false, false)]
+    local procedure OnLogin()
+    var
+        St: Codeunit "LT CTX XA State";
+    begin
+        St.Run('A', 'LOGIN');
     end;
 }
 
