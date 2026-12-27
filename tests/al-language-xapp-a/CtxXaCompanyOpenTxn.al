@@ -73,7 +73,7 @@ table 86695 "LT CTX Result"
 }
 
 // Company-open first-read table 1 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
-table 93960 "LT CTX First 1"
+table 99515 "LT CTX First 1"
 {
     DataPerCompany = false;
     InherentPermissions = RIMDX;
@@ -83,7 +83,7 @@ table 93960 "LT CTX First 1"
 }
 
 // Company-open first-read table 2 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
-table 93961 "LT CTX First 2"
+table 99516 "LT CTX First 2"
 {
     DataPerCompany = false;
     InherentPermissions = RIMDX;
@@ -93,7 +93,7 @@ table 93961 "LT CTX First 2"
 }
 
 // Company-open first-read table 3 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
-table 93962 "LT CTX First 3"
+table 99517 "LT CTX First 3"
 {
     DataPerCompany = false;
     InherentPermissions = RIMDX;
@@ -103,7 +103,7 @@ table 93962 "LT CTX First 3"
 }
 
 // Company-open first-read table 4 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
-table 93963 "LT CTX First 4"
+table 99518 "LT CTX First 4"
 {
     DataPerCompany = false;
     InherentPermissions = RIMDX;
@@ -113,7 +113,7 @@ table 93963 "LT CTX First 4"
 }
 
 // Company-open first-read table 5 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
-table 93964 "LT CTX First 5"
+table 99519 "LT CTX First 5"
 {
     DataPerCompany = false;
     InherentPermissions = RIMDX;
@@ -123,7 +123,7 @@ table 93964 "LT CTX First 5"
 }
 
 // Company-open first-read table 6 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
-table 93965 "LT CTX First 6"
+table 99520 "LT CTX First 6"
 {
     DataPerCompany = false;
     InherentPermissions = RIMDX;
@@ -133,7 +133,7 @@ table 93965 "LT CTX First 6"
 }
 
 // Company-open first-read table 7 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
-table 93966 "LT CTX First 7"
+table 99521 "LT CTX First 7"
 {
     DataPerCompany = false;
     InherentPermissions = RIMDX;
@@ -143,7 +143,7 @@ table 93966 "LT CTX First 7"
 }
 
 // Company-open first-read table 8 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
-table 93967 "LT CTX First 8"
+table 99522 "LT CTX First 8"
 {
     DataPerCompany = false;
     InherentPermissions = RIMDX;
