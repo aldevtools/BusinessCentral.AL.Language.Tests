@@ -16,7 +16,8 @@
 //   accepted, or the error text and code.
 // Probe QC: conditions filter() on the field's own value, written with a quoted value made of quote characters (own tables 67801 and
 //   67802, TableRelationQuotedCondition.Objects.al; QC_ tests in codeunit 74068): Validate, TestPage SetValue, FieldRef.Relation
-//   and a rename of the target. Result on BC 27.5, 28.5 and 29.0: the AL string is read first and the filter grammar reads the
+//   and a rename of the target. A second round (QC_Old_) asks whether a condition on the validated field is tested with the old or
+//   the new value (fields NeCode and Arms). Result on BC 27.5, 28.5 and 29.0: the AL string is read first and the filter grammar reads the
 //   result, so filter(<> '''''''''''''') compares with two quote characters.
 // BC versions: 27, 28, 29 by CI
 
@@ -1592,7 +1593,7 @@ codeunit 74068 "LT Table Relation Quotes"
         Olds.Add('AAA');
         Olds.Add('''''');
         foreach Old in Olds do
-            Obs.Observe('from ' + Old, QcFromOld(FieldNo, Old, '''''') + QcFromOld(FieldNo, Old, 'AAA') + QcFromOld(FieldNo, Old, 'BBB') + QcFromOld(FieldNo, Old, 'X'));
+            Obs.Observe('from ' + Old, QcFromOld(FieldNo, Old, '''''') + QcFromOld(FieldNo, Old, 'AAA') + QcFromOld(FieldNo, Old, 'BBB') + QcFromOld(FieldNo, Old, 'X') + QcFromOld(FieldNo, Old, ''));
     end;
 
     [Test]

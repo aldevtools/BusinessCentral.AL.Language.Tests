@@ -1,6 +1,7 @@
 // Objects of the QC probes (tests QC_* in codeunit 74068 "LT Table Relation Quotes").
 // local object: the if (...) condition of each TableRelation is what the tests check.
-// Each condition is a filter() on the field's own value, written with a quoted value made of quote characters.
+// Each condition is a filter() on the field's own value: written with a quoted value made of quote characters, except NeCode and
+// Arms, which name ordinary codes.
 
 table 67801 "REC QC Target"
 {
