@@ -440,37 +440,185 @@ codeunit 96544 "PKF Evaluate Time Forms"
 
     [Test]
     procedure AfterDate_StatementForm_DateError()
+    var
+        Clocks: Text;
     begin
         // BC follows no rule seen so far between this error and the DateTime's own, so each measured text is listed.
-        AssertAllInvalidDate('12:00. PM|12:00, PM|13:00. PM|13:00, PM|9:05. PM|9:05, PM|12:00. AM|12:00. A|12:00.PM|12:00.. PM');
-        AssertAllInvalidDate('12:00 . PM|12:00:00. PM|13:00:00. PM|13:00:00.000. PM|12:00:00.000. PM|.13:00. PM|.12:00. PM');
-        AssertAllInvalidDate('.9 PM|,11 PM|.11:00 PM|.12 AM|PM 13:00|PM 12:00.|PM 13 PM|12:00.|12:00,|13:00.|13:00,|12:00:00.');
-        AssertAllInvalidDate('9:05.|12:00..|12:00 .|.12:00|.13:00|.12:00.|.13:00.|12:00, AM|12:00, A|9:05. AM|9:05. A');
-        AssertAllInvalidDate('12:00:00. AM|12:00:00, PM|13:00:00, PM|13:00. A|12:00.  PM|12:00.. AM|12:00 , PM|12:00:00.. PM');
-        AssertAllInvalidDate('12:00., PM|12:00,. PM|12:00. . PM|23:00 A|.9 AM|,12 AM|..11 PM|. 11 PM|,9.05 PM|.9.05 PM|.9:05 PM');
-        AssertAllInvalidDate('.9:05:06 PM|.11 05 PM|.9:05 AM|.12:00 AM|.12:00, PM|.12:00. AM|,12:00. PM|.9:05. PM|.12:00:00. PM');
-        AssertAllInvalidDate('..12:00. PM|. 12:00. PM|., 12 PM|.11pm|PM 12:00|PM 9:05|PM 13:00.|PM 13:00,|PM 12:00,|PM 9:05.');
-        AssertAllInvalidDate('PM 13:00:00|PM 12:00:00.|PM 13 AM|PM 12 PM|PM 9 PM|PM  13:00|PM .13:00');
+        foreach Clocks in DateErrorClocks() do
+            AssertAllInvalidDate(Clocks);
+        AssertAllInvalidDate('0:00. PM|PM 0:00');
     end;
 
     [Test]
     procedure AfterDate_StatementForm_TypeError()
+    var
+        Clocks: Text;
     begin
-        AssertAllDateTimeRefused('13:05 AM|13:05:06 AM|13.05 AM|13.05.06 AM|13; PM|13- PM|12; PM|12- PM|9: PM|9, PM|13. P|13. AM');
-        AssertAllDateTimeRefused('13. A|12. P|12. AM|13: P|13: AM|12: P|12: AM|13, P|12:PM|24. PM|24: PM|13.. PM|13 . PM|13 , PM');
-        AssertAllDateTimeRefused('12:00: PM|12:00; PM|12:00- PM|13:00; PM|13:00- PM|9:05: PM|12:00. P|12:00: P|12:00: AM');
-        AssertAllDateTimeRefused('12:00: A|13:00. P|13:00. AM|13:00: P|13:00: AM|12:00:PM|12:60. PM|13:60: PM|12:00 : PM');
-        AssertAllDateTimeRefused('24:00. PM|12.00. PM|12.00: PM|12.00, PM|12.00; PM|13.05: PM|13.05, PM|13.05- PM|9.05. PM');
-        AssertAllDateTimeRefused('9.05: PM|13 05. PM|13 05: PM|12 00. PM|13,05. PM|13,05, PM|12,00. PM|13;05. PM|13-05. PM');
-        AssertAllDateTimeRefused('13:00.05. PM|13.05. P|13.05. AM|12.00. P|12:00:00: PM|13:00:00: PM|13.05.06. PM|12.00.00. PM');
-        AssertAllDateTimeRefused('13:00:00.000: PM|1300. PM|1200: PM|13:00.000. PM|.13: PM|.13, PM|.12. PM|.12: PM|.9. PM');
-        AssertAllDateTimeRefused(',13. PM|,13: PM|;13. PM|;13: PM|;12. PM|;12 PM|. 13. PM|..13. PM|.13:00: PM|.12:00: PM');
-        AssertAllDateTimeRefused(';13:00: PM|;13:00. PM|;12:00. PM|.13.05. PM|.12.05. PM|;13.05. PM|,13:00: PM|.13 P|.13 AM');
-        AssertAllDateTimeRefused('.13. P|.12:00. P|;13. P|PM 13.|PM 9.05.|PM .13|PM .13.|PM 13. PM|PM 12:00. PM|PM 13 .');
-        AssertAllDateTimeRefused('12:00;|12:00-|.9|,13|13.|9.|12:00, P|9:05. P|12:00:00. P|13:00, AM|12:00.. P|12:60, PM');
-        AssertAllDateTimeRefused('12:00.: PM|12:00:. PM|12.00. AM|12.00. A|12, AM|12. A|.12 A|.9 A|.13 A|.12 P|.9 P');
-        AssertAllDateTimeRefused('.13:00 AM|.;12 PM|;.12 PM|.:12 PM|PM 13.05|PM 13 05|PM 13 P|PM 13:00 PM|PM 24:00|PM 13:60');
-        AssertAllDateTimeRefused('PM .11|PM 13.00.00|PM 13;00|PM 13-00|PM 13 A');
+        foreach Clocks in TypeErrorClocks() do
+            AssertAllDateTimeRefused(Clocks);
+    end;
+
+    // The two tests below take every listed text with another first number of the same length and range (0, 5 and 9;
+    // 00, 05 and 12; 13, 18 and 23; 24 and 99) and with AM or PM in another casing. The error stays the listed one.
+    [Test]
+    procedure AfterDate_StatementForm_FirstNumberAndCasing()
+    begin
+        AssertVariants(false);
+    end;
+
+    [Test]
+    procedure AfterDate_StatementForm_MixedCasing()
+    begin
+        AssertVariants(true);
+    end;
+
+    local procedure DateErrorClocks() Lists: List of [Text]
+    begin
+        Lists.Add('12:00. PM|12:00, PM|13:00. PM|13:00, PM|9:05. PM|9:05, PM|12:00. AM|12:00. A|12:00.PM|12:00.. PM');
+        Lists.Add('12:00 . PM|12:00:00. PM|13:00:00. PM|13:00:00.000. PM|12:00:00.000. PM|.13:00. PM|.12:00. PM');
+        Lists.Add('.9 PM|,11 PM|.11:00 PM|.12 AM|PM 13:00|PM 12:00.|PM 13 PM|12:00.|12:00,|13:00.|13:00,|12:00:00.');
+        Lists.Add('9:05.|12:00..|12:00 .|.12:00|.13:00|.12:00.|.13:00.|12:00, AM|12:00, A|9:05. AM|9:05. A');
+        Lists.Add('12:00:00. AM|12:00:00, PM|13:00:00, PM|13:00. A|12:00.  PM|12:00.. AM|12:00 , PM|12:00:00.. PM');
+        Lists.Add('12:00., PM|12:00,. PM|12:00. . PM|23:00 A|.9 AM|,12 AM|..11 PM|. 11 PM|,9.05 PM|.9.05 PM|.9:05 PM');
+        Lists.Add('.9:05:06 PM|.11 05 PM|.9:05 AM|.12:00 AM|.12:00, PM|.12:00. AM|,12:00. PM|.9:05. PM|.12:00:00. PM');
+        Lists.Add('..12:00. PM|. 12:00. PM|., 12 PM|.11pm|PM 12:00|PM 9:05|PM 13:00.|PM 13:00,|PM 12:00,|PM 9:05.');
+        Lists.Add('PM 13:00:00|PM 12:00:00.|PM 13 AM|PM 12 PM|PM 9 PM|PM  13:00|PM .13:00');
+        Lists.Add('13:05 pm|13:05:06 pm|13:05 Pm|12:00. pm|12:00. Pm|12:00. am|12:00. a|.9 pm|00:00. PM|.0 PM');
+    end;
+
+    local procedure TypeErrorClocks() Lists: List of [Text]
+    begin
+        Lists.Add('13:05 AM|13:05:06 AM|13.05 AM|13.05.06 AM|13; PM|13- PM|12; PM|12- PM|9: PM|9, PM|13. P|13. AM');
+        Lists.Add('13. A|12. P|12. AM|13: P|13: AM|12: P|12: AM|13, P|12:PM|24. PM|24: PM|13.. PM|13 . PM|13 , PM');
+        Lists.Add('12:00: PM|12:00; PM|12:00- PM|13:00; PM|13:00- PM|9:05: PM|12:00. P|12:00: P|12:00: AM');
+        Lists.Add('12:00: A|13:00. P|13:00. AM|13:00: P|13:00: AM|12:00:PM|12:60. PM|13:60: PM|12:00 : PM');
+        Lists.Add('24:00. PM|12.00. PM|12.00: PM|12.00, PM|12.00; PM|13.05: PM|13.05, PM|13.05- PM|9.05. PM');
+        Lists.Add('9.05: PM|13 05. PM|13 05: PM|12 00. PM|13,05. PM|13,05, PM|12,00. PM|13;05. PM|13-05. PM');
+        Lists.Add('13:00.05. PM|13.05. P|13.05. AM|12.00. P|12:00:00: PM|13:00:00: PM|13.05.06. PM|12.00.00. PM');
+        Lists.Add('13:00:00.000: PM|1300. PM|1200: PM|13:00.000. PM|.13: PM|.13, PM|.12. PM|.12: PM|.9. PM');
+        Lists.Add(',13. PM|,13: PM|;13. PM|;13: PM|;12. PM|;12 PM|. 13. PM|..13. PM|.13:00: PM|.12:00: PM');
+        Lists.Add(';13:00: PM|;13:00. PM|;12:00. PM|.13.05. PM|.12.05. PM|;13.05. PM|,13:00: PM|.13 P|.13 AM');
+        Lists.Add('.13. P|.12:00. P|;13. P|PM 13.|PM 9.05.|PM .13|PM .13.|PM 13. PM|PM 12:00. PM|PM 13 .');
+        Lists.Add('12:00;|12:00-|.9|,13|13.|9.|12:00, P|9:05. P|12:00:00. P|13:00, AM|12:00.. P|12:60, PM');
+        Lists.Add('12:00.: PM|12:00:. PM|12.00. AM|12.00. A|12, AM|12. A|.12 A|.9 A|.13 A|.12 P|.9 P');
+        Lists.Add('.13:00 AM|.;12 PM|;.12 PM|.:12 PM|PM 13.05|PM 13 05|PM 13 P|PM 13:00 PM|PM 24:00|PM 13:60');
+        Lists.Add('PM .11|PM 13.00.00|PM 13;00|PM 13-00|PM 13 A|12:00. p|.9 p|00:60 PM');
+    end;
+
+    local procedure AssertVariants(MixedCasing: Boolean)
+    var
+        Clocks: Text;
+        Clock: Text;
+        Variant: Text;
+    begin
+        foreach Clocks in DateErrorClocks() do
+            foreach Clock in Clocks.Split('|') do
+                foreach Variant in Variants(Clock, MixedCasing) do
+                    AssertDateTimeInvalidDate('06/15/25 ' + Variant);
+        foreach Clocks in TypeErrorClocks() do
+            foreach Clock in Clocks.Split('|') do
+                foreach Variant in Variants(Clock, MixedCasing) do
+                    AssertDateTimeRefused('06/15/25 ' + Variant);
+    end;
+
+    local procedure Variants(Clock: Text, MixedCasing: Boolean) Result: List of [Text]
+    var
+        Numbers: List of [Text];
+        Number: Text;
+        Text: Text;
+        Start: Integer;
+        Length: Integer;
+        i: Integer;
+    begin
+        for i := StrLen(Clock) downto 1 do
+            if Clock[i] in ['0' .. '9'] then
+                Start := i;
+        while IsDigitAt(Clock, Start + Length) do
+            Length += 1;
+        // Of three or more digits, the last two stay.
+        if Length <= 2 then
+            Numbers := FirstNumbers(CopyStr(Clock, Start, Length))
+        else begin
+            Length -= 2;
+            case Length of
+                1:
+                    Numbers := '0|9'.Split('|');
+                2:
+                    Numbers := '00|12|13'.Split('|');
+            end;
+            if not Numbers.Contains(CopyStr(Clock, Start, Length)) then
+                Numbers.Add(CopyStr(Clock, Start, Length));
+        end;
+        foreach Number in Numbers do begin
+            Text := CopyStr(Clock, 1, Start - 1) + Number + CopyStr(Clock, Start + Length);
+            if MixedCasing then
+                AddMixedCasings(Text, Result)
+            else
+                AddCasings(Text, Result);
+        end;
+    end;
+
+    local procedure IsDigitAt(Clock: Text; Position: Integer): Boolean
+    begin
+        if Position > StrLen(Clock) then
+            exit(false);
+        exit(Clock[Position] in ['0' .. '9']);
+    end;
+
+    local procedure FirstNumbers(Written: Text) Numbers: List of [Text]
+    var
+        Value: Integer;
+    begin
+        Evaluate(Value, Written);
+        case true of
+            StrLen(Written) = 1:
+                Numbers := '0|5|9'.Split('|');
+            Value <= 12:
+                Numbers := '00|05|12'.Split('|');
+            Value <= 23:
+                Numbers := '13|18|23'.Split('|');
+            else
+                Numbers := '24|99'.Split('|');
+        end;
+        if not Numbers.Contains(Written) then
+            Numbers.Add(Written);
+    end;
+
+    local procedure AddCasings(Clock: Text; var Result: List of [Text])
+    begin
+        Result.Add(Clock);
+        if LowerCase(Clock).EndsWith('pm') then
+            AddEndings(Clock, 'PM|pm|Pm', Result)
+        else
+            if LowerCase(Clock).EndsWith('am') then
+                AddEndings(Clock, 'AM|am', Result)
+            else
+                if LowerCase(Clock).EndsWith('p') then
+                    AddEndings(Clock, 'P|p', Result)
+                else
+                    if LowerCase(Clock).EndsWith('a') then
+                        AddEndings(Clock, 'A|a', Result);
+    end;
+
+    local procedure AddMixedCasings(Clock: Text; var Result: List of [Text])
+    var
+        Head: Text;
+    begin
+        if LowerCase(Clock).EndsWith('pm') then
+            AddEndings(Clock, 'pM', Result);
+        if LowerCase(Clock).EndsWith('am') then
+            AddEndings(Clock, 'Am|aM', Result);
+        if Clock.StartsWith('PM ') then
+            foreach Head in 'pm|Pm|pM'.Split('|') do
+                Result.Add(Head + CopyStr(Clock, 3));
+    end;
+
+    local procedure AddEndings(Clock: Text; Endings: Text; var Result: List of [Text])
+    var
+        Ending: Text;
+    begin
+        foreach Ending in Endings.Split('|') do
+            Result.Add(CopyStr(Clock, 1, StrLen(Clock) - StrLen(Ending)) + Ending);
     end;
 
     [Test]
