@@ -45,7 +45,7 @@ codeunit 93111 "PTH Log"
     end;
 }
 
-codeunit 93112 "PTH Pub"
+codeunit 94171 "PTH Pub"
 {
     procedure Raise(Tag: Text)
     var
@@ -61,7 +61,7 @@ codeunit 93112 "PTH Pub"
     end;
 }
 
-codeunit 93113 "PTH Sub"
+codeunit 94172 "PTH Sub"
 {
     EventSubscriberInstance = Manual;
 
@@ -83,7 +83,7 @@ codeunit 93113 "PTH Sub"
     end;
 }
 
-codeunit 93116 "PTH Holder"
+codeunit 94173 "PTH Holder"
 {
     var
         Sub: Codeunit "PTH Sub";
@@ -164,7 +164,7 @@ page 93112 "PTH Host"
     }
 }
 
-codeunit 93117 "PTH Held Binding Tests"
+codeunit 94174 "PTH Held Binding Tests"
 {
     Subtype = Test;
 
