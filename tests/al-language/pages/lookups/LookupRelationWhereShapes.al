@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler over a TableRelation with where().
-// Fixtures used: Probe Observer (codeunit 69160); own tables 67720-67724, table extension 67720, pages 67759-67765, codeunit 67255
+// Fixtures used: Probe Observer (codeunit 69160); own tables 67720-67724, table extension 67720, pages 67759-67766, codeunit 67255
 // local object: the relations, the lookup lists and the host shapes are what the cells vary
 // Area: Lookup() over where(): two conditions on a subpage field, a row added in the list (al-runner issue 12007), and a
 //   page variable control (al-runner issue 12329).
@@ -37,6 +37,11 @@ table 67721 "VLW Doc Line"
         {
             DataClassification = SystemMetadata;
             TableRelation = "VLW Variant"."Code" where("Item No." = field("Item No."), "Code" = filter(<> ''));
+        }
+        field(5; "No Where Variant"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "VLW Variant"."Code";
         }
     }
 
@@ -171,6 +176,7 @@ page 67761 "VLW Doc Lines"
                 field(VLWVariant; Rec."VLW Variant") { ApplicationArea = All; }
                 field(VLWVariantOne; Rec."VLW Variant One") { ApplicationArea = All; }
                 field(BaseVariant; Rec."Base Variant") { ApplicationArea = All; }
+                field(NoWhereVariant; Rec."No Where Variant") { ApplicationArea = All; }
             }
         }
     }
@@ -193,6 +199,23 @@ page 67762 "VLW Doc Page"
                 ApplicationArea = All;
                 SubPageLink = "Doc No." = field("No.");
             }
+        }
+    }
+}
+
+page 67766 "VLW Line Card"
+{
+    PageType = Card;
+    SourceTable = "VLW Doc Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Item No."; Rec."Item No.") { ApplicationArea = All; }
+            field(VLWVariant; Rec."VLW Variant") { ApplicationArea = All; }
         }
     }
 }
@@ -607,6 +630,73 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P.Lines.BaseVariant.Lookup();
     end;
 
+    // CLAIM: A relation without where() on a subpage field.
+    [Test]
+    [HandlerFunctions('WalkVariants')]
+    procedure TestField_Lookup_LinesNoWhere_Outcome()
+    var
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+        Extra: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.NoWhereVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesNoWhere_Outcome(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
+        Value := P.Lines.NoWhereVariant.Value();
+        Extra := '';
+        P.Close();
+        Observer.Observe('TestField_Lookup_LinesNoWhere_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesNoWhere_Outcome(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.NoWhereVariant.Lookup();
+    end;
+
+    // CLAIM: The two-condition extension field on a card, not on a subpage.
+    [Test]
+    [HandlerFunctions('WalkVariants')]
+    procedure TestField_Lookup_CardExtField_Outcome()
+    var
+        P: TestPage "VLW Line Card";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+        Extra: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        Before := P.VLWVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_CardExtField_Outcome(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
+        Value := P.VLWVariant.Value();
+        Extra := '';
+        P.Close();
+        Observer.Observe('TestField_Lookup_CardExtField_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_CardExtField_Outcome(var P: TestPage "VLW Line Card")
+    begin
+        P.VLWVariant.Lookup();
+    end;
+
     // CLAIM: A row added with New on a where() lookup list and picked with OK is written to the field.
     [Test]
     [HandlerFunctions('NewOk')]
@@ -981,7 +1071,7 @@ codeunit 67255 "VLW Lookup Where Shapes"
     [ModalPageHandler]
     procedure WalkVariants(var L: TestPage "VLW Variants")
     begin
-        Seen += 'open ';
+        Seen += 'open caption=' + L.Caption() + ' ';
         if L.First() then
             repeat
                 Seen += 'row=' + L."Item No.".Value() + '/' + L."Code".Value() + ' ';
