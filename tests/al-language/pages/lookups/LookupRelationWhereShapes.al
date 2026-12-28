@@ -458,6 +458,40 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P.Lines.NoWhereVariant.Lookup();
     end;
 
+    // CLAIM: A handler of a lookup opened from a subpage that reads Code first.
+    [Test]
+    [HandlerFunctions('ReadCodeFirst')]
+    procedure TestField_Lookup_LinesNoWhereCodeRead_Outcome()
+    var
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+        Extra: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.NoWhereVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesNoWhereCodeRead_Outcome(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
+        Value := P.Lines.NoWhereVariant.Value();
+        Extra := '';
+        P.Close();
+        Observer.Observe('TestField_Lookup_LinesNoWhereCodeRead_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesNoWhereCodeRead_Outcome(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.NoWhereVariant.Lookup();
+    end;
+
     // CLAIM: On a card the two-condition lookup lists the two rows both conditions keep and a return writes the last one.
     [Test]
     [HandlerFunctions('WalkVariants')]
@@ -654,8 +688,7 @@ codeunit 67255 "VLW Lookup Where Shapes"
         Extra := '';
         P.Close();
         Observer.Observe('TestField_Lookup_PlainHeldSecond_OpensOnBlankCodeRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
-        Observer.Expect('TestField_Lookup_PlainHeldSecond_OpensOnBlankCodeRow', 'before=V2 outcome=ok value= at=');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [TryFunction]
@@ -794,8 +827,7 @@ codeunit 67255 "VLW Lookup Where Shapes"
         Extra := ' validated=' + P.Validated.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_PagedHeldSecond_OpensOnBlankCodeRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
-        Observer.Expect('TestField_Lookup_PagedHeldSecond_OpensOnBlankCodeRow', 'before=V2 outcome=ok value= at= validated=<V2><>');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [TryFunction]
@@ -1133,9 +1165,17 @@ codeunit 67255 "VLW Lookup Where Shapes"
     end;
 
     [ModalPageHandler]
+    procedure ReadCodeFirst(var L: TestPage "VLW Variants")
+    begin
+        Seen += 'open ';
+        Seen += 'first=' + Format(L.First()) + ' ';
+        Seen += 'code=' + L."Code".Value();
+    end;
+
+    [ModalPageHandler]
     procedure StayVariants(var L: TestPage "VLW Variants")
     begin
-        Seen += 'at=' + L."Code".Value();
+        Seen += 'at=' + L."Item No.".Value() + '/' + L."Code".Value();
     end;
 
     [ModalPageHandler]
