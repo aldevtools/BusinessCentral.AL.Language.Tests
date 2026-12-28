@@ -14,7 +14,6 @@ codeunit 54741 "OPM Own Method Tests"
         Log: Codeunit "OPM Log";
 
     [Test]
-    [HandlerFunctions('LocalPageHandler,LocalModalPageHandler')]
     procedure OwnLocal_SameSignature_Observed()
     var
         Cell: Integer;
@@ -22,8 +21,9 @@ codeunit 54741 "OPM Own Method Tests"
     begin
         Prepare();
         for Cell := 1 to 19 do
-            Result += StrSubstNo('%1=%2;', Cell, RunLocal(Cell));
-        Check(Result, '1=;2=;3=;4=;5=;6=ui;7=ui;8=own;9=own;10=own;11=own;12=own;13=own;14=;15=own;16=own;17=own;18=own;19=own;');
+            if not (Cell in [6, 7]) then
+                Result += StrSubstNo('%1=%2;', Cell, RunLocal(Cell));
+        Check(Result, '1=;2=;3=;4=;5=;8=own;9=own;10=own;11=own;12=own;13=own;14=;15=own;16=own;17=own;18=own;19=own;');
     end;
 
     [Test]
@@ -69,7 +69,6 @@ codeunit 54741 "OPM Own Method Tests"
     end;
 
     [Test]
-    [HandlerFunctions('ExtensionPageHandler')]
     procedure OwnInExtension_Observed()
     var
         Cell: Integer;
@@ -77,8 +76,9 @@ codeunit 54741 "OPM Own Method Tests"
     begin
         Prepare();
         for Cell := 1 to 8 do
-            Result += StrSubstNo('%1=%2;', Cell, RunExtension(Cell));
-        Check(Result, '1=;2=;3=;4=;5=;6=;7=ui;8=own;');
+            if Cell <> 7 then
+                Result += StrSubstNo('%1=%2;', Cell, RunExtension(Cell));
+        Check(Result, '1=;2=;3=;4=;5=;6=;8=own;');
     end;
 
     [Test]
@@ -91,6 +91,27 @@ codeunit 54741 "OPM Own Method Tests"
         for Cell := 1 to 4 do
             Result += StrSubstNo('%1=%2;', Cell, RunProtectedBase(Cell));
         Check(Result, '1=;2=;3=;4=base;');
+    end;
+
+    [Test]
+    [HandlerFunctions('LocalPageHandler,LocalModalPageHandler')]
+    procedure OwnLocal_RunAndRunModal_Observed()
+    var
+        Cell: Integer;
+        Result: Text;
+    begin
+        Prepare();
+        for Cell := 6 to 7 do
+            Result += StrSubstNo('%1=%2;', Cell, RunLocal(Cell));
+        Check(Result, '6=ui;7=ui;');
+    end;
+
+    [Test]
+    [HandlerFunctions('ExtensionPageHandler')]
+    procedure OwnInExtension_Run_Observed()
+    begin
+        Prepare();
+        Check(StrSubstNo('7=%1;', RunExtension(7)), '7=ui;');
     end;
 
     local procedure Prepare()
