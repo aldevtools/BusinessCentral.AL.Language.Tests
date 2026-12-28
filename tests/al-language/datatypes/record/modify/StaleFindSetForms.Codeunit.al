@@ -4,7 +4,7 @@
 // local object: the tests must commit, and the row table needs an OnModify trigger that counts.
 // Claim: FindSet(true) in any of these forms, beside a locking ReadIsolation read, does not decide a write through a stale record
 //   buffer: without a write of another row of the table the write raises DB:RecordChanged, with one it goes through.
-//   The forms are those corpus pull request 3018 does not have: FindSet(true, true), FindSet(true) and Find('-') under
+//   The forms are those corpus pull request 3018 does not have: FindSet(true, true), FindSet(true, false), FindSet(true) and Find('-') under
 //   ReadIsolation UpdLock, a FindSet(true) of the table itself that finds no row, one on a temporary record, and one of an
 //   earlier transaction.
 // Method (as in 3018): a cell builds a buffer (its own Insert and Modify of row 6), another variable makes it stale before the
@@ -14,6 +14,7 @@
 //   om   Modify(false) of row 8
 //   kn   ReadIsolation UpdLock, FindLast on the other table, then Modify of it
 //   tt   FindSet(true, true) on the other table                          rtt  FindSet(true, true) on the row table, filtered to row 8
+//   tf   FindSet(true, false) on the other table                         rtf  FindSet(true, false) on the row table, filtered to row 8
 //   ds   UpdLock, FindSet(true) on the other table                       rds  UpdLock, FindSet(true) on the row table, filtered to row 8
 //   dm   UpdLock, Find('-') on the other table                           rdm  UpdLock, Find('-') on the row table, filtered to row 8
 //   re   FindSet(true) on the row table that finds no row                ra   FindSet(true) on the row table, read to the end
@@ -99,6 +100,17 @@ codeunit 82096 "REC StaleFsX Ops"
                 begin
                     Row.SetRange("Entry No.", 8);
                     Row.FindSet(true, true);
+                end;
+            'tf':
+                begin
+                    Other.FindSet(true, false);
+                    repeat
+                    until Other.Next() = 0;
+                end;
+            'rtf':
+                begin
+                    Row.SetRange("Entry No.", 8);
+                    Row.FindSet(true, false);
                 end;
             'ds':
                 begin
@@ -302,6 +314,25 @@ codeunit 82097 "REC StaleFsX Probe"
     end;
 
     [Test]
+    procedure StaleFsX_NoKeyForm_1C()
+    // CLAIM: FindSet(true, false) of either table does not let the stale Modify through; a write of another row does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'tf', 'rm C tf');
+        Cell(Observer, 'kn_tf', 'rm C kn tf');
+        Cell(Observer, 'rtf', 'rm C rtf');
+        Cell(Observer, 'kn_rtf', 'rm C kn rtf');
+        Cell(Observer, 'kn_tf_om', 'rm C kn tf om');
+        Refused(Observer, 'tf', 'o1|0|1|1 buf=2');
+        Refused(Observer, 'kn_tf', 'o1|0|1|1 buf=2');
+        Refused(Observer, 'rtf', 'o1|0|1|1 buf=2');
+        Refused(Observer, 'kn_rtf', 'o1|0|1|1 buf=2');
+        Written(Observer, 'kn_tf_om');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure StaleFsX_UpdLockFindSet_1C()
     // CLAIM: FindSet(true) under ReadIsolation UpdLock of either table does not let the stale Modify through.
     var
@@ -374,6 +405,10 @@ codeunit 82097 "REC StaleFsX Probe"
         Cell(Observer, 'kn_rdm', 'C rm C kn rdm');
         Cell(Observer, 'kn_re', 'C rm C kn re');
         Cell(Observer, 'kn_tp', 'C rm C kn tp');
+        Cell(Observer, 'kn_tf', 'C rm C kn tf');
+        Cell(Observer, 'kn_rtf', 'C rm C kn rtf');
+        Refused(Observer, 'kn_tf', 'o2|0|1|1 buf=2');
+        Refused(Observer, 'kn_rtf', 'o2|0|1|1 buf=2');
         Refused(Observer, 'kn_tt', 'o2|0|1|1 buf=2');
         Refused(Observer, 'kn_rtt', 'o2|0|1|1 buf=2');
         Refused(Observer, 'kn_ds', 'o2|0|1|1 buf=2');
