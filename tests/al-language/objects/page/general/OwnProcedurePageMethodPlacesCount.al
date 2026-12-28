@@ -4,7 +4,7 @@
 // Three and five own procedures of the name, in page code and page extension code: with an overload without parameters
 // among them ("P"), and where every overload takes parameters ("N"). A cell is `number=log[error]`: `[]` means BC ran
 // the platform method. Cells: 1 SaveRecord(), 3 Update(), 5 Update(false). Measured on BC 28.5.
-page 65340 "OPM3 P3"
+page 65710 "OPM3 P3"
 {
     PageType = Card;
     SourceTable = "OPM2 Row";
@@ -39,7 +39,7 @@ page 65340 "OPM3 P3"
     local procedure Update(T: Text) begin Log.Add('own3'); end;
 }
 
-page 65341 "OPM3 P5"
+page 65711 "OPM3 P5"
 {
     PageType = Card;
     SourceTable = "OPM2 Row";
@@ -78,7 +78,7 @@ page 65341 "OPM3 P5"
     local procedure Update(T: Text; U: Text) begin Log.Add('own5'); end;
 }
 
-page 65342 "OPM3 N3"
+page 65712 "OPM3 N3"
 {
     PageType = Card;
     SourceTable = "OPM2 Row";
@@ -113,7 +113,7 @@ page 65342 "OPM3 N3"
     local procedure Update(I: Integer; J: Integer) begin Log.Add('own4'); end;
 }
 
-page 65343 "OPM3 N5"
+page 65713 "OPM3 N5"
 {
     PageType = Card;
     SourceTable = "OPM2 Row";
@@ -121,147 +121,6 @@ page 65343 "OPM3 N5"
     actions
     {
         area(Processing)
-        {
-            action(Go)
-            {
-                ApplicationArea = All;
-                trigger OnAction()
-                begin
-                    case Log.Which() of
-                        1: CurrPage.SaveRecord();
-                        3: CurrPage.Update();
-                        5: CurrPage.Update(false);
-                    end;
-                end;
-            }
-        }
-    }
-
-    var
-        Log: Codeunit "OPM2 Log";
-
-    local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
-    local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
-    local procedure SaveRecord(I: Integer; J: Integer) begin Log.Add('own4'); end;
-    local procedure SaveRecord(T: Text; U: Text) begin Log.Add('own5'); end;
-    local procedure SaveRecord(I: Integer; T: Text) begin Log.Add('own6'); end;
-    local procedure Update(I: Integer) begin Log.Add('own2'); end;
-    local procedure Update(T: Text) begin Log.Add('own3'); end;
-    local procedure Update(I: Integer; J: Integer) begin Log.Add('own4'); end;
-    local procedure Update(T: Text; U: Text) begin Log.Add('own5'); end;
-    local procedure Update(I: Integer; T: Text) begin Log.Add('own6'); end;
-}
-
-page 65344 "OPM3 XP3" { PageType = Card; SourceTable = "OPM2 Row"; }
-page 65345 "OPM3 XP5" { PageType = Card; SourceTable = "OPM2 Row"; }
-page 65346 "OPM3 XN3" { PageType = Card; SourceTable = "OPM2 Row"; }
-page 65347 "OPM3 XN5" { PageType = Card; SourceTable = "OPM2 Row"; }
-
-pageextension 65340 "OPM3 XP3 Ext" extends "OPM3 XP3"
-{
-    actions
-    {
-        addlast(Processing)
-        {
-            action(Go)
-            {
-                ApplicationArea = All;
-                trigger OnAction()
-                begin
-                    case Log.Which() of
-                        1: CurrPage.SaveRecord();
-                        3: CurrPage.Update();
-                        5: CurrPage.Update(false);
-                    end;
-                end;
-            }
-        }
-    }
-
-    var
-        Log: Codeunit "OPM2 Log";
-
-    local procedure SaveRecord() begin Log.Add('own'); end;
-    local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
-    local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
-    local procedure Update() begin Log.Add('own'); end;
-    local procedure Update(I: Integer) begin Log.Add('own2'); end;
-    local procedure Update(T: Text) begin Log.Add('own3'); end;
-}
-
-pageextension 65341 "OPM3 XP5 Ext" extends "OPM3 XP5"
-{
-    actions
-    {
-        addlast(Processing)
-        {
-            action(Go)
-            {
-                ApplicationArea = All;
-                trigger OnAction()
-                begin
-                    case Log.Which() of
-                        1: CurrPage.SaveRecord();
-                        3: CurrPage.Update();
-                        5: CurrPage.Update(false);
-                    end;
-                end;
-            }
-        }
-    }
-
-    var
-        Log: Codeunit "OPM2 Log";
-
-    local procedure SaveRecord() begin Log.Add('own'); end;
-    local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
-    local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
-    local procedure SaveRecord(I: Integer; J: Integer) begin Log.Add('own4'); end;
-    local procedure SaveRecord(T: Text; U: Text) begin Log.Add('own5'); end;
-    local procedure Update() begin Log.Add('own'); end;
-    local procedure Update(I: Integer) begin Log.Add('own2'); end;
-    local procedure Update(T: Text) begin Log.Add('own3'); end;
-    local procedure Update(I: Integer; J: Integer) begin Log.Add('own4'); end;
-    local procedure Update(T: Text; U: Text) begin Log.Add('own5'); end;
-}
-
-pageextension 65342 "OPM3 XN3 Ext" extends "OPM3 XN3"
-{
-    actions
-    {
-        addlast(Processing)
-        {
-            action(Go)
-            {
-                ApplicationArea = All;
-                trigger OnAction()
-                begin
-                    case Log.Which() of
-                        1: CurrPage.SaveRecord();
-                        3: CurrPage.Update();
-                        5: CurrPage.Update(false);
-                    end;
-                end;
-            }
-        }
-    }
-
-    var
-        Log: Codeunit "OPM2 Log";
-
-    local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
-    local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
-    local procedure SaveRecord(I: Integer; J: Integer) begin Log.Add('own4'); end;
-    local procedure Update(I: Integer) begin Log.Add('own2'); end;
-    local procedure Update(T: Text) begin Log.Add('own3'); end;
-    local procedure Update(I: Integer; J: Integer) begin Log.Add('own4'); end;
-}
-
-pageextension 65343 "OPM3 XN5 Ext" extends "OPM3 XN5"
-{
-    actions
-    {
-        addlast(Processing)
         {
             action(Go)
             {
@@ -293,7 +152,148 @@ pageextension 65343 "OPM3 XN5 Ext" extends "OPM3 XN5"
     local procedure Update(I: Integer; T: Text) begin Log.Add('own6'); end;
 }
 
-codeunit 65340 "OPM3 Own Method Count Tests"
+page 65714 "OPM3 XP3" { PageType = Card; SourceTable = "OPM2 Row"; }
+page 65715 "OPM3 XP5" { PageType = Card; SourceTable = "OPM2 Row"; }
+page 65716 "OPM3 XN3" { PageType = Card; SourceTable = "OPM2 Row"; }
+page 65717 "OPM3 XN5" { PageType = Card; SourceTable = "OPM2 Row"; }
+
+pageextension 65710 "OPM3 XP3 Ext" extends "OPM3 XP3"
+{
+    actions
+    {
+        addlast(Processing)
+        {
+            action(Go)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    case Log.Which() of
+                        1: CurrPage.SaveRecord();
+                        3: CurrPage.Update();
+                        5: CurrPage.Update(false);
+                    end;
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "OPM2 Log";
+
+    local procedure SaveRecord() begin Log.Add('own'); end;
+    local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
+    local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
+    local procedure Update() begin Log.Add('own'); end;
+    local procedure Update(I: Integer) begin Log.Add('own2'); end;
+    local procedure Update(T: Text) begin Log.Add('own3'); end;
+}
+
+pageextension 65711 "OPM3 XP5 Ext" extends "OPM3 XP5"
+{
+    actions
+    {
+        addlast(Processing)
+        {
+            action(Go)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    case Log.Which() of
+                        1: CurrPage.SaveRecord();
+                        3: CurrPage.Update();
+                        5: CurrPage.Update(false);
+                    end;
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "OPM2 Log";
+
+    local procedure SaveRecord() begin Log.Add('own'); end;
+    local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
+    local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
+    local procedure SaveRecord(I: Integer; J: Integer) begin Log.Add('own4'); end;
+    local procedure SaveRecord(T: Text; U: Text) begin Log.Add('own5'); end;
+    local procedure Update() begin Log.Add('own'); end;
+    local procedure Update(I: Integer) begin Log.Add('own2'); end;
+    local procedure Update(T: Text) begin Log.Add('own3'); end;
+    local procedure Update(I: Integer; J: Integer) begin Log.Add('own4'); end;
+    local procedure Update(T: Text; U: Text) begin Log.Add('own5'); end;
+}
+
+pageextension 65712 "OPM3 XN3 Ext" extends "OPM3 XN3"
+{
+    actions
+    {
+        addlast(Processing)
+        {
+            action(Go)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    case Log.Which() of
+                        1: CurrPage.SaveRecord();
+                        3: CurrPage.Update();
+                        5: CurrPage.Update(false);
+                    end;
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "OPM2 Log";
+
+    local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
+    local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
+    local procedure SaveRecord(I: Integer; J: Integer) begin Log.Add('own4'); end;
+    local procedure Update(I: Integer) begin Log.Add('own2'); end;
+    local procedure Update(T: Text) begin Log.Add('own3'); end;
+    local procedure Update(I: Integer; J: Integer) begin Log.Add('own4'); end;
+}
+
+pageextension 65713 "OPM3 XN5 Ext" extends "OPM3 XN5"
+{
+    actions
+    {
+        addlast(Processing)
+        {
+            action(Go)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    case Log.Which() of
+                        1: CurrPage.SaveRecord();
+                        3: CurrPage.Update();
+                        5: CurrPage.Update(false);
+                    end;
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "OPM2 Log";
+
+    local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
+    local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
+    local procedure SaveRecord(I: Integer; J: Integer) begin Log.Add('own4'); end;
+    local procedure SaveRecord(T: Text; U: Text) begin Log.Add('own5'); end;
+    local procedure SaveRecord(I: Integer; T: Text) begin Log.Add('own6'); end;
+    local procedure Update(I: Integer) begin Log.Add('own2'); end;
+    local procedure Update(T: Text) begin Log.Add('own3'); end;
+    local procedure Update(I: Integer; J: Integer) begin Log.Add('own4'); end;
+    local procedure Update(T: Text; U: Text) begin Log.Add('own5'); end;
+    local procedure Update(I: Integer; T: Text) begin Log.Add('own6'); end;
+}
+
+codeunit 65710 "OPM3 Own Method Count Tests"
 {
     Subtype = Test;
 
