@@ -1,6 +1,6 @@
 // The parts, subscribers and hosts of codeunit "PGR Provider Part Tests".
 // The linked part is editable.
-page 94091"PGR Det Edit"
+page 94091 "PGR Det Edit"
 {
     PageType = ListPart;
     SourceTable = "PGR Detail";
@@ -56,7 +56,7 @@ page 94091"PGR Det Edit"
 }
 
 // The linked part is read-only and has OnNewRecord, subscribers and an action.
-page 94092"PGR Det New"
+page 94092 "PGR Det New"
 {
     PageType = ListPart;
     SourceTable = "PGR Detail";
@@ -106,7 +106,7 @@ page 94092"PGR Det New"
         Log: Codeunit "PGR Log";
 }
 
-codeunit 94052"PGR Subscribers"
+codeunit 94052 "PGR Subscribers"
 {
     [EventSubscriber(ObjectType::Page, Page::"PGR Det New", OnNewRecordEvent, '', false, false)]
     local procedure DetNewOnNewRecord(var Rec: Record "PGR Detail"; BelowxRec: Boolean; var xRec: Record "PGR Detail")
@@ -125,7 +125,7 @@ codeunit 94052"PGR Subscribers"
     end;
 }
 
-page 94093"PGR Card New"
+page 94093 "PGR Card New"
 {
     PageType = CardPart;
     SourceTable = "PGR Detail";
@@ -163,7 +163,7 @@ page 94093"PGR Card New"
         Log: Codeunit "PGR Log";
 }
 
-page 94094"PGR Card Edit"
+page 94094 "PGR Card Edit"
 {
     PageType = CardPart;
     SourceTable = "PGR Detail";
@@ -201,7 +201,7 @@ page 94094"PGR Card Edit"
 }
 
 // A CardPart as the Provider.
-page 94095"PGR Line Card"
+page 94095 "PGR Line Card"
 {
     PageType = CardPart;
     SourceTable = "PGR Line";
@@ -214,7 +214,7 @@ page 94095"PGR Line Card"
     }
 }
 
-page 94096"PGR Host Det Edit"
+page 94096 "PGR Host Det Edit"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -237,7 +237,7 @@ page 94096"PGR Host Det Edit"
     }
 }
 
-page 94097"PGR Host Det Edit Content"
+page 94097 "PGR Host Det Edit Content"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -257,7 +257,7 @@ page 94097"PGR Host Det Edit Content"
     }
 }
 
-page 94098"PGR Host Det New"
+page 94098 "PGR Host Det New"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -280,7 +280,7 @@ page 94098"PGR Host Det New"
     }
 }
 
-page 94099"PGR Host Card New"
+page 94099 "PGR Host Card New"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -303,7 +303,7 @@ page 94099"PGR Host Card New"
     }
 }
 
-page 94100"PGR Host Card Edit"
+page 94100 "PGR Host Card Edit"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -326,7 +326,7 @@ page 94100"PGR Host Card Edit"
     }
 }
 
-page 94101"PGR Host Card Provider"
+page 94101 "PGR Host Card Provider"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -349,7 +349,7 @@ page 94101"PGR Host Card Provider"
     }
 }
 
-page 94102"PGR Host Edit Provider FB"
+page 94102 "PGR Host Edit Provider FB"
 {
     PageType = Document;
     SourceTable = "PGR Header";

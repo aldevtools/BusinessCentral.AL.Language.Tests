@@ -9,7 +9,7 @@
 //   1 OpenView, move to a header without lines       3 OpenEdit, move to a header without lines
 //   5 OpenView, no header stored                     6 OpenNew
 // Measured on BC 28.5.
-codeunit 94054"PGR Provider Part Tests"
+codeunit 94054 "PGR Provider Part Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

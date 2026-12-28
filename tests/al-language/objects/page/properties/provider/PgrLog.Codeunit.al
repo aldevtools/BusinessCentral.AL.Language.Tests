@@ -2,7 +2,7 @@
 // what the trigger read from Rec. Letters A to N are built in Known(); a report that is none of them
 // is written out in full, so a failing test shows it.
 // singleinstance-shared-on-purpose: the log is not under test; every test calls Reset() before it opens its page.
-codeunit 94051"PGR Log"
+codeunit 94051 "PGR Log"
 {
     SingleInstance = true;
 
