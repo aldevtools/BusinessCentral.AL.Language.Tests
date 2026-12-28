@@ -13,10 +13,14 @@
 // The linked part differs from the plain one in four facts measured as one bundle: SubPageLink, SourceTableView,
 // InsertAllowed = false and DeleteAllowed = false.
 // Not measured: a part with OnFindRecord, OnNextRecord or OnAfterGetCurrRecord, a stored (not temporary) part, a host over a
-//   temporary table, a host that is not a Card, a CardPart, more than one part, a fill from an action or a host field trigger
+//   temporary table, a host that is not a Card, a CardPart, more than one part (codeunit 68602), a fill from an action or a host field trigger
 //   other than a page variable control, a changed key of the current row, the four linked facts one at a time, several rows
 //   with no CurrPage.Update or with Update(true) or two calls, kept rows with several rows, Update(true) or two calls, a linked part
 //   with several rows, and kept rows, Update(true), several rows or no read before the change on the other two Cards.
+// Codeunit 68603 is an observe round (Fact and Result are codeunit 68602's): the shape of the reported page as one bundle, a
+//   card opened by a page variable (SetTableView, SetRecord, Trap, Run; the variable goes out of scope after the open), the
+//   linked part with a page extension, a second part nothing fills, a fill in OnOpenPage, an action before the change and the
+//   control set twice.
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -960,6 +964,7 @@ codeunit 68603 "PAG VR Full Tests"
     local procedure Full(RunVariable: Boolean; ActionBefore: Boolean; Twice: Boolean)
     var
         Card: TestPage "PAG VR Full Card";
+        Value: Text;
     begin
         if not TryOpen(Card, RunVariable) then
             Observer.ObserveError('openError');
@@ -974,6 +979,12 @@ codeunit 68603 "PAG VR Full Tests"
         if not TrySet(Card, 2) then
             Observer.ObserveError('setError');
         Observer.Observe('set', Log.Take());
+        // What the part shows with no move first
+        if TryStanding(Card, Value) then
+            Observer.Observe('standing', Value)
+        else
+            Observer.ObserveError('standing');
+        Observer.Observe('standingLog', Log.Take());
         Read('first', Card);
         Observer.Observe('firstLog', Log.Take());
         if Twice then begin
@@ -996,6 +1007,12 @@ codeunit 68603 "PAG VR Full Tests"
             Observer.Observe(Name, Value)
         else
             Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryStanding(var Card: TestPage "PAG VR Full Card"; var Value: Text)
+    begin
+        Value := Card.Lines.Figure.Value();
     end;
 
     [TryFunction]
@@ -1034,7 +1051,8 @@ codeunit 68603 "PAG VR Full Tests"
             Card.OpenEdit();
             exit;
         end;
-        Head.Get('H1');
+        Head.SetRange("No.", 'H1');
+        Head.FindFirst();
         CardPage.SetTableView(Head);
         CardPage.SetRecord(Head);
         Card.Trap();
