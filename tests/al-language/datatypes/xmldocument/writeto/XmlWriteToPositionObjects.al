@@ -1,5 +1,5 @@
-// Fixtures of the XML WriteTo position tests (XmlWriteToStreamPosition.al, XmlWriteToOverOldBytes.al, XmlWriteToPositionForms.al and
-// al-language-onprem/datatypes/file/data-type/XmlWriteToFilePosition.al).
+// Fixtures of the XML WriteTo position tests (XmlWriteToStreamPosition.al, XmlWriteToOverOldBytes.al, XmlWriteToPositionForms.al,
+// XmlWriteToWritersBehind.al and al-language-onprem/datatypes/file/data-type/XmlWriteToFilePosition.al).
 //
 // Every result is a text "first=<length after the first WriteTo> blob=<length at the end>:<bytes>". The bytes are exact: a printable
 // ASCII byte stands for itself, CR is \r, LF is \n, and every other byte (also \ { } and the apostrophe) is its hex value in braces.
@@ -19,6 +19,7 @@ table 96749 "XWP Rec"
         field(1; PK; Integer) { }
         field(2; Data; Blob) { }
         field(3; Txt; Text[20]) { }
+        field(4; Pic; Media) { }
     }
     keys
     {
