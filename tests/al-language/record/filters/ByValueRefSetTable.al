@@ -42,7 +42,7 @@ table 87681 "BVS Line"
     }
 }
 
-codeunit 87682 "BVS Log"
+codeunit 87685 "BVS Log"
 {
     SingleInstance = true;
 
@@ -336,6 +336,25 @@ report 87612 "BVS Saved Document"
 codeunit 87684 "BVS Tests"
 {
     Subtype = Test;
+
+    // Started by Report.SaveAs with a RecordRef that holds SetRecFilter, the data item filtering in its DataItemTableView:
+    // the by-value parameter (p) and the record SetTable fills from it (s).
+    [Test]
+    procedure View_SaveAsRecordRefDataItemView()
+    var
+        Header: Record "BVS Header";
+        Target: Record "BVS Header" temporary;
+        RecRef: RecordRef;
+        OutStr: OutStream;
+    begin
+        Seed();
+        Header.Get('A');
+        Header.SetRecFilter();
+        RecRef.GetTable(Header);
+        Target.Work.CreateOutStream(OutStr);
+        Report.SaveAs(Report::"BVS Saved Document", '', ReportFormat::Xml, OutStr, RecRef);
+        Expect('p f={} grp=0 mo=No n=2 key=No. asc=Yes;s no=A f={} grp=0 mo=No n=2 key=No. asc=Yes;');
+    end;
 
     local procedure Seed()
     var
