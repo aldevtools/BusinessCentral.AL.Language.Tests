@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-editable-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 68090, pages 68091 to 68098, test codeunit 68099
+// Fixtures used: Probe Observer (codeunit 69160); own table 69150, pages 69151 to 69158, test codeunit 69159
 // Probe (al-runner issue 12096): how the row count of the source table and the variable names change the answer to an
 //   Editable written with `xor`. Observe round.
 // Not measured: Visible, Enabled and HideValue; other page types.
@@ -8,7 +8,7 @@
 // local object: the rows and the variable names of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
-table 68090 "PGC XorCount Row"
+table 69150 "PGC XorCount Row"
 {
     DataClassification = SystemMetadata;
 
@@ -22,7 +22,7 @@ table 68090 "PGC XorCount Row"
     }
 }
 
-page 68091 "PGC XorCount CardRows"
+page 69151 "PGC XorCount CardRows"
 {
     PageType = Card;
     SourceTable = "PGC XorCount Row";
@@ -62,7 +62,7 @@ page 68091 "PGC XorCount CardRows"
         VarText: Text[30];
 }
 
-page 68092 "PGC XorCount ListRows"
+page 69152 "PGC XorCount ListRows"
 {
     PageType = List;
     SourceTable = "PGC XorCount Row";
@@ -105,7 +105,7 @@ page 68092 "PGC XorCount ListRows"
         VarText: Text[30];
 }
 
-page 68093 "PGC XorCount Short"
+page 69153 "PGC XorCount Short"
 {
     PageType = Card;
 
@@ -144,7 +144,7 @@ page 68093 "PGC XorCount Short"
         VarText: Text[30];
 }
 
-page 68094 "PGC XorCount Long"
+page 69154 "PGC XorCount Long"
 {
     PageType = Card;
 
@@ -183,7 +183,7 @@ page 68094 "PGC XorCount Long"
         VarText: Text[30];
 }
 
-page 68095 "PGC XorCount ShortLong"
+page 69155 "PGC XorCount ShortLong"
 {
     PageType = Card;
 
@@ -222,7 +222,7 @@ page 68095 "PGC XorCount ShortLong"
         VarText: Text[30];
 }
 
-page 68096 "PGC XorCount LongShort"
+page 69156 "PGC XorCount LongShort"
 {
     PageType = Card;
 
@@ -261,7 +261,7 @@ page 68096 "PGC XorCount LongShort"
         VarText: Text[30];
 }
 
-page 68097 "PGC XorCount Underscore"
+page 69157 "PGC XorCount Underscore"
 {
     PageType = Card;
 
@@ -300,7 +300,7 @@ page 68097 "PGC XorCount Underscore"
         VarText: Text[30];
 }
 
-page 68098 "PGC XorCount Quoted"
+page 69158 "PGC XorCount Quoted"
 {
     PageType = Card;
 
@@ -339,7 +339,7 @@ page 68098 "PGC XorCount Quoted"
         VarText: Text[30];
 }
 
-codeunit 68099 "PGC XorCount Tests"
+codeunit 69159 "PGC XorCount Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
