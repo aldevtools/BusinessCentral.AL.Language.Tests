@@ -247,6 +247,8 @@ pageextension 96293 "PTA Named Ext" extends "PTA Named Base"
         S.Log('i');
         if S.Mode() = 'read' then
             S.Log(Format(Result));
+        if S.Mode() = 'not' then
+            Result := not Result;
     end;
 
     trigger OnModifyRecord() Result: Boolean
@@ -291,6 +293,8 @@ page 96294 "PTA Named"
                 exit(Result);
             'var':
                 S.LogVar(Result);
+            'not':
+                Result := not Result;
         end;
     end;
 
@@ -537,6 +541,38 @@ codeunit 96311 "PTA Trigger Answer Tests"
     procedure Modify_NamedCleared_Vetoes()
     begin
         ModifyNamed('clear', 'a', 'm;');
+    end;
+
+    [Test]
+    procedure Insert_NamedNegated_Vetoes()
+    var
+        P: TestPage "PTA Named";
+    begin
+        Start('not');
+        P.OpenNew();
+        P.Id.SetValue(1);
+        asserterror P.Name.SetValue('b');
+        AssertNotInserted();
+    end;
+
+    [Test]
+    procedure Insert_NamedNegatedInExtension_Vetoes()
+    var
+        P: TestPage "PTA Named Base";
+    begin
+        Start('not');
+        P.OpenNew();
+        P.Id.SetValue(1);
+        asserterror P.Name.SetValue('b');
+        AssertNotInserted();
+    end;
+
+    local procedure AssertNotInserted()
+    var
+        Row: Record "PTA Row";
+    begin
+        Assert.ExpectedError('Validation error for Field: ');
+        Assert.AreEqual(0, Row.Count(), 'rows');
     end;
 
     local procedure InsertNamed(Mode: Text; Trace: Text)
