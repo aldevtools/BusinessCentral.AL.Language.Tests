@@ -1,6 +1,7 @@
 // The log of the "PGR" tests. A page trigger writes "name@letter". The letter stands for one filter report:
 // what the trigger read from Rec. Letters A to N are built in Known(); a report that is none of them
 // is written out in full, so a failing test shows it.
+// singleinstance-shared-on-purpose: the log is not under test; every test calls Reset() before it opens its page.
 codeunit 75029 "PGR Log"
 {
     SingleInstance = true;
