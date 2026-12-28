@@ -14,6 +14,9 @@
 //   74068). Field Arms: if (Type = const("B C")) T1 else if (Type = filter(<> "B C" & <> D)) T2; field BlankOr: if (Type = filter(" " | A))
 //   T1 else T2. Type is an Option " ",A,"B C",D. Validate with a code of T1, a code of T2, an empty code and a missing code for every Type:
 //   accepted, or the error text and code.
+// Probe QC: conditions filter() on the field's own value, written with a quoted value made of quote characters (own tables 67801 and
+//   67802, TableRelationQuotedCondition.Objects.al; QC_ tests in codeunit 74068): Validate, TestPage SetValue, FieldRef.Relation
+//   and a rename of the target.
 // BC versions: 27, 28, 29 by CI
 
 enum 74065 "LT TQ Kind"
@@ -1240,7 +1243,7 @@ codeunit 74068 "LT Table Relation Quotes"
         Obs.Verify();
     end;
 
-    // QC: if (F = filter(<> 'quoted value of quote characters')) on a Code field. Validate of a value of 0, 1, 2, 3 and 6 quote characters and
+    // QC: if (F = filter(<> 'quoted value of quote characters')) on a Code field. Validate of a value of 0, 1, 2, 3, 4, 6 and 8 quote characters and
     // of a code the target does not have: accepted (no relation is checked, or the code exists), or the error code.
     [TryFunction]
     local procedure QcTryValidate(FieldNo: Integer; Value: Code[20])
@@ -1357,6 +1360,9 @@ codeunit 74068 "LT Table Relation Quotes"
         Setup.NeQ2 := '''';
         Ref.GetTable(Setup);
         Obs.Observe('relation Q1', Format(Ref.Field(4).Relation()));
+        Setup.NeQ2 := '''''''''''''';
+        Ref.GetTable(Setup);
+        Obs.Observe('relation Q6', Format(Ref.Field(4).Relation()));
         Setup.NeQ2 := 'X';
         Ref.GetTable(Setup);
         Obs.Observe('relation X', Format(Ref.Field(4).Relation()));
