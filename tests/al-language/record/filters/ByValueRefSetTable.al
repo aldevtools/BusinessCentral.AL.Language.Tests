@@ -19,7 +19,7 @@ table 87680 "BVS Header"
         field(5; "Entries"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count("BVS Line" where("Header No." = field("No.")));
+            CalcFormula = count("BVRS Line" where("Header No." = field("No.")));
         }
     }
     keys
@@ -29,7 +29,7 @@ table 87680 "BVS Header"
     }
 }
 
-table 87681 "BVS Line"
+table 87681 "BVRS Line"
 {
     fields
     {
@@ -42,7 +42,7 @@ table 87681 "BVS Line"
     }
 }
 
-codeunit 87685 "BVS Log"
+codeunit 87685 "BVRS Log"
 {
     SingleInstance = true;
 
@@ -72,12 +72,12 @@ codeunit 87685 "BVS Log"
     end;
 }
 
-codeunit 87683 "BVS Reader"
+codeunit 87683 "BVRS Reader"
 {
     procedure Read(RecVariant: Variant)
     var
         Header: Record "BVS Header";
-        Log: Codeunit "BVS Log";
+        Log: Codeunit "BVRS Log";
         RecRef: RecordRef;
         NoteLoaded: Boolean;
     begin
@@ -110,7 +110,7 @@ report 87604 "BVS Plain"
 
     local procedure ByValue(Rec: Record "BVS Header")
     var
-        Reader: Codeunit "BVS Reader";
+        Reader: Codeunit "BVRS Reader";
     begin
         Reader.Read(Rec);
     end;
@@ -141,7 +141,7 @@ report 87605 "BVS Nested View"
 
     local procedure ByValue(Rec: Record "BVS Header")
     var
-        Reader: Codeunit "BVS Reader";
+        Reader: Codeunit "BVRS Reader";
     begin
         Reader.Read(Rec);
     end;
@@ -171,7 +171,7 @@ report 87606 "BVS Set Ascending"
 
     local procedure ByValue(Rec: Record "BVS Header")
     var
-        Reader: Codeunit "BVS Reader";
+        Reader: Codeunit "BVRS Reader";
     begin
         Reader.Read(Rec);
     end;
@@ -200,7 +200,7 @@ report 87607 "BVS Auto Calc"
 
     local procedure ByValue(Rec: Record "BVS Header")
     var
-        Reader: Codeunit "BVS Reader";
+        Reader: Codeunit "BVRS Reader";
     begin
         Reader.Read(Rec);
     end;
@@ -229,7 +229,7 @@ report 87608 "BVS Load Fields"
 
     local procedure ByValue(Rec: Record "BVS Header")
     var
-        Reader: Codeunit "BVS Reader";
+        Reader: Codeunit "BVRS Reader";
     begin
         Reader.Read(Rec);
     end;
@@ -260,7 +260,7 @@ report 87609 "BVS Group Three"
 
     local procedure ByValue(Rec: Record "BVS Header")
     var
-        Reader: Codeunit "BVS Reader";
+        Reader: Codeunit "BVRS Reader";
     begin
         Reader.Read(Rec);
     end;
@@ -292,7 +292,7 @@ report 87610 "BVS Marks"
 
     local procedure ByValue(Rec: Record "BVS Header")
     var
-        Reader: Codeunit "BVS Reader";
+        Reader: Codeunit "BVRS Reader";
     begin
         Reader.Read(Rec);
     end;
@@ -321,7 +321,7 @@ report 87612 "BVS Saved Document"
     local procedure ByValue(Rec: Record "BVS Header")
     var
         Header: Record "BVS Header";
-        Log: Codeunit "BVS Log";
+        Log: Codeunit "BVRS Log";
         RecRef: RecordRef;
     begin
         Log.Set(StrSubstNo('p f={%1} grp=%2 mo=%3', Rec.GetFilters(), Rec.FilterGroup(), Rec.MarkedOnly()));
@@ -333,7 +333,7 @@ report 87612 "BVS Saved Document"
     end;
 }
 
-codeunit 87684 "BVS Tests"
+codeunit 87684 "BVRS Tests"
 {
     Subtype = Test;
 
@@ -359,8 +359,8 @@ codeunit 87684 "BVS Tests"
     local procedure Seed()
     var
         Header: Record "BVS Header";
-        Line: Record "BVS Line";
-        Log: Codeunit "BVS Log";
+        Line: Record "BVRS Line";
+        Log: Codeunit "BVRS Log";
     begin
         Header.DeleteAll();
         Line.DeleteAll();
@@ -383,7 +383,7 @@ codeunit 87684 "BVS Tests"
 
     local procedure Expect(Expected: Text)
     var
-        Log: Codeunit "BVS Log";
+        Log: Codeunit "BVRS Log";
         Got: Text;
     begin
         Got := Log.Take();
@@ -466,7 +466,7 @@ codeunit 87684 "BVS Tests"
     local procedure RunView(ReportId: Integer; Loaded: Text; Entries: Integer)
     var
         Header: Record "BVS Header";
-        Log: Codeunit "BVS Log";
+        Log: Codeunit "BVRS Log";
     begin
         Seed();
         Header.SetRange("No.", 'A');
@@ -520,7 +520,7 @@ codeunit 87684 "BVS Tests"
 
     local procedure ByValue(Rec: Record "BVS Header")
     var
-        Reader: Codeunit "BVS Reader";
+        Reader: Codeunit "BVRS Reader";
     begin
         Reader.Read(Rec);
     end;
