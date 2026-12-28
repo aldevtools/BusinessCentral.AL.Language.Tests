@@ -116,11 +116,6 @@ tableextension 67720 "VLW Doc Line Ext" extends "VLW Doc Line"
             DataClassification = SystemMetadata;
             TableRelation = "VLW Variant"."Code" where("Item No." = field("Item No."), "Code" = filter(<> ''));
         }
-        field(67721; "VLW Variant One"; Code[10])
-        {
-            DataClassification = SystemMetadata;
-            TableRelation = "VLW Variant"."Code" where("Item No." = field("Item No."));
-        }
     }
 }
 
@@ -178,7 +173,6 @@ page 67761 "VLW Doc Lines"
             {
                 field("Item No."; Rec."Item No.") { ApplicationArea = All; }
                 field(VLWVariant; Rec."VLW Variant") { ApplicationArea = All; }
-                field(VLWVariantOne; Rec."VLW Variant One") { ApplicationArea = All; }
                 field(BaseVariant; Rec."Base Variant") { ApplicationArea = All; }
                 field(NoWhereVariant; Rec."No Where Variant") { ApplicationArea = All; }
             }
@@ -635,10 +629,10 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P.VariantCode.Lookup();
     end;
 
-    // CLAIM: On a plain card a where() variable lookup over a held value opens on the first row and a return writes it.
+    // CLAIM: On a plain card a where() variable lookup over a held value opens on a row with a blank Code and a return writes the blank.
     [Test]
     [HandlerFunctions('StayVariants')]
-    procedure TestField_Lookup_PlainHeldSecond_OpensOnBlankRow()
+    procedure TestField_Lookup_PlainHeldSecond_OpensOnBlankCodeRow()
     var
         P: TestPage "VLW Plain Plan";
         Outcome: Text;
@@ -652,20 +646,20 @@ codeunit 67255 "VLW Lookup Where Shapes"
         Before := P.VariantCode.Value();
         ClearLastError();
         Commit();
-        if Try_PlainHeldSecond_OpensOnBlankRow(P) then
+        if Try_PlainHeldSecond_OpensOnBlankCodeRow(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.VariantCode.Value();
         Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_PlainHeldSecond_OpensOnBlankRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
-        Observer.Expect('TestField_Lookup_PlainHeldSecond_OpensOnBlankRow', 'before=V2 outcome=ok value= at=');
+        Observer.Observe('TestField_Lookup_PlainHeldSecond_OpensOnBlankCodeRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
+        Observer.Expect('TestField_Lookup_PlainHeldSecond_OpensOnBlankCodeRow', 'before=V2 outcome=ok value= at=');
         Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_PlainHeldSecond_OpensOnBlankRow(var P: TestPage "VLW Plain Plan")
+    local procedure Try_PlainHeldSecond_OpensOnBlankCodeRow(var P: TestPage "VLW Plain Plan")
     begin
         P.VariantCode.Lookup();
     end;
@@ -775,10 +769,10 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P.VariantCode.Lookup();
     end;
 
-    // CLAIM: On a card with page properties, a part and triggers a where() variable lookup over a held value opens on the first row and a return writes it.
+    // CLAIM: On a card with page properties, a part and triggers a where() variable lookup over a held value opens on a row with a blank Code and a return writes the blank.
     [Test]
     [HandlerFunctions('StayVariants')]
-    procedure TestField_Lookup_PagedHeldSecond_OpensOnBlankRow()
+    procedure TestField_Lookup_PagedHeldSecond_OpensOnBlankCodeRow()
     var
         P: TestPage "VLW Plan";
         Outcome: Text;
@@ -792,20 +786,20 @@ codeunit 67255 "VLW Lookup Where Shapes"
         Before := P.VariantCode.Value();
         ClearLastError();
         Commit();
-        if Try_PagedHeldSecond_OpensOnBlankRow(P) then
+        if Try_PagedHeldSecond_OpensOnBlankCodeRow(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.VariantCode.Value();
         Extra := ' validated=' + P.Validated.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_PagedHeldSecond_OpensOnBlankRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
-        Observer.Expect('TestField_Lookup_PagedHeldSecond_OpensOnBlankRow', 'before=V2 outcome=ok value= at= validated=<V2><>');
+        Observer.Observe('TestField_Lookup_PagedHeldSecond_OpensOnBlankCodeRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
+        Observer.Expect('TestField_Lookup_PagedHeldSecond_OpensOnBlankCodeRow', 'before=V2 outcome=ok value= at= validated=<V2><>');
         Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_PagedHeldSecond_OpensOnBlankRow(var P: TestPage "VLW Plan")
+    local procedure Try_PagedHeldSecond_OpensOnBlankCodeRow(var P: TestPage "VLW Plan")
     begin
         P.VariantCode.Lookup();
     end;
@@ -1200,8 +1194,6 @@ codeunit 67255 "VLW Lookup Where Shapes"
 
     [ModalPageHandler]
     procedure PickLast(var L: TestPage "VLW Variants")
-    var
-        Rows: Integer;
     begin
         Seen += 'last=' + Format(L.Last());
         L.OK().Invoke();
@@ -1209,8 +1201,6 @@ codeunit 67255 "VLW Lookup Where Shapes"
 
     [ModalPageHandler]
     procedure PickFirst(var L: TestPage "VLW Variants")
-    var
-        Rows: Integer;
     begin
         Seen += 'first=' + Format(L.First());
         L.OK().Invoke();
@@ -1218,16 +1208,12 @@ codeunit 67255 "VLW Lookup Where Shapes"
 
     [ModalPageHandler]
     procedure LastOnly(var L: TestPage "VLW Variants")
-    var
-        Rows: Integer;
     begin
         Seen += 'last=' + Format(L.Last());
     end;
 
     [ModalPageHandler]
     procedure LastCancel(var L: TestPage "VLW Variants")
-    var
-        Rows: Integer;
     begin
         Seen += 'last=' + Format(L.Last());
         L.Cancel().Invoke();
