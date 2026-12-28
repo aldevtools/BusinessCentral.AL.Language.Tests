@@ -236,6 +236,11 @@ codeunit 96952 "LT VTM Events"
     procedure OnVar(var V: Variant; var T: Text)
     begin
     end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnByValue(P: Variant; var T: Text)
+    begin
+    end;
 }
 
 codeunit 96953 "LT VTM Sub"
@@ -263,6 +268,16 @@ codeunit 96953 "LT VTM Sub"
         T += 'subvar[' + Obs.One(L) + ']';
         Obs.Ins(L, 22);
         T += ' v=' + Obs.N(V);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT VTM Events", OnByValue, '', false, false)]
+    local procedure HandleByValue(P: Variant; var T: Text)
+    var
+        Obs: Codeunit "LT VTM Obs";
+    begin
+        T += 'sub=' + Obs.N(P);
+        Obs.Ins(P, 31);
+        T += ' ins=' + Obs.N(P);
     end;
 }
 
