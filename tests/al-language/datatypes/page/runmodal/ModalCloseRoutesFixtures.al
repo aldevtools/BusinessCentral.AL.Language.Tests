@@ -48,13 +48,25 @@ codeunit 87015 "LT MXR Trace"
         Mark(Label + '.qe(' + Format(AllowClose) + ')');
         if StrPos(Veto, ',' + Label + ',') > 0 then
             AllowClose := false;
-        if Label <> '1V' then
+        if (Label <> '1V') and (Label <> '1C') then
             exit;
         if Mode = 'error' then
             Error('SUBERR');
+        // The same raise after the subscriber inserted a row, so a test can see whether the write stays.
+        if Mode = 'error-write' then
+            WriteThenRaise();
         if Mode = 'confirm' then
             if Confirm('SUBQ') then
                 Mark('answer=Yes');
+    end;
+
+    local procedure WriteThenRaise()
+    var
+        Row: Record "LT MXR Row";
+    begin
+        Row."No." := 'W' + Format(Row.Count());
+        Row.Insert();
+        Error('SUBERR');
     end;
 
     procedure Mark(Text: Text)
@@ -517,6 +529,62 @@ page 95569 "LT MXR HB"
         area(Content) { part(P2; "LT MXR V2") { ApplicationArea = All; } }
         area(FactBoxes) { part(P1; "LT MXR V1") { ApplicationArea = All; } }
     }
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        exit(T.Query('H', CloseAction));
+    end;
+}
+
+page 95570 "LT MXR VD"
+{
+    PageType = Document;
+    SourceTable = "LT MXR Hdr";
+    layout { area(Content) { part(P1; "LT MXR V1") { ApplicationArea = All; } part(P2; "LT MXR V2") { ApplicationArea = All; } } }
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        exit(T.Query('H', CloseAction));
+    end;
+}
+
+page 95571 "LT MXR VL"
+{
+    PageType = List;
+    SourceTable = "LT MXR Hdr";
+    layout { area(Content) { repeater(R) { field(Id; Rec.Id) { ApplicationArea = All; } } part(P1; "LT MXR V1") { ApplicationArea = All; } part(P2; "LT MXR V2") { ApplicationArea = All; } } }
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        exit(T.Query('H', CloseAction));
+    end;
+}
+
+page 95572 "LT MXR VP"
+{
+    PageType = ListPlus;
+    SourceTable = "LT MXR Hdr";
+    layout { area(Content) { part(P1; "LT MXR V1") { ApplicationArea = All; } part(P2; "LT MXR V2") { ApplicationArea = All; } } }
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        exit(T.Query('H', CloseAction));
+    end;
+}
+
+page 95573 "LT MXR VW"
+{
+    PageType = Worksheet;
+    SourceTable = "LT MXR Hdr";
+    layout { area(Content) { part(P1; "LT MXR V1") { ApplicationArea = All; } part(P2; "LT MXR V2") { ApplicationArea = All; } } }
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var

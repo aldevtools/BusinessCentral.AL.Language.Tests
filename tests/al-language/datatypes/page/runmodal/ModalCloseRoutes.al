@@ -1154,4 +1154,498 @@ codeunit 87017 "LT MXR Close Routes"
     begin
         ResetTrace();
     end;
+
+    // A part's OnQueryClosePage trigger refuses the close and that part's subscriber raises after it: the error is shown as a
+    // message, the walk ends there, the parent page is not asked and the row the subscriber inserted stays.
+    [Test]
+    [HandlerFunctions('CollectMessage')]
+    procedure RaiseAfterRefusal_Close()
+    var
+        P: TestPage "LT MXR HV";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRaise('1V');
+        P.Close();
+        VerifyShownRaise(TwoSubscribedParts(), 'SUBERR;', 3);
+    end;
+
+    [Test]
+    [HandlerFunctions('CollectMessage')]
+    procedure RaiseAfterRefusal_OpenView_Close()
+    var
+        P: TestPage "LT MXR HV";
+    begin
+        Setup('', '');
+        P.OpenView();
+        ArmRaise('1V');
+        P.Close();
+        VerifyShownRaise(TwoSubscribedParts(), 'SUBERR;', 3);
+    end;
+
+    [Test]
+    [HandlerFunctions('CollectMessage')]
+    procedure RaiseAfterRefusal_OpenNew_Close()
+    var
+        P: TestPage "LT MXR HV";
+    begin
+        Setup('', '');
+        P.OpenNew();
+        ArmRaise('1V');
+        P.Close();
+        VerifyShownRaise(TwoSubscribedParts(), 'SUBERR;', 3);
+    end;
+
+    [Test]
+    [HandlerFunctions('CollectMessage')]
+    procedure RaiseAfterRefusal_Document_Close()
+    var
+        P: TestPage "LT MXR VD";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRaise('1V');
+        P.Close();
+        VerifyShownRaise(TwoSubscribedParts(), 'SUBERR;', 3);
+    end;
+
+    [Test]
+    [HandlerFunctions('CollectMessage')]
+    procedure RaiseAfterRefusal_List_Close()
+    var
+        P: TestPage "LT MXR VL";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRaise('1V');
+        P.Close();
+        VerifyShownRaise(TwoSubscribedParts(), 'SUBERR;', 3);
+    end;
+
+    [Test]
+    [HandlerFunctions('CollectMessage')]
+    procedure RaiseAfterRefusal_ListPlus_Close()
+    var
+        P: TestPage "LT MXR VP";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRaise('1V');
+        P.Close();
+        VerifyShownRaise(TwoSubscribedParts(), 'SUBERR;', 3);
+    end;
+
+    [Test]
+    [HandlerFunctions('CollectMessage')]
+    procedure RaiseAfterRefusal_Worksheet_Close()
+    var
+        P: TestPage "LT MXR VW";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRaise('1V');
+        P.Close();
+        VerifyShownRaise(TwoSubscribedParts(), 'SUBERR;', 3);
+    end;
+
+    [Test]
+    [HandlerFunctions('CollectMessage')]
+    procedure RaiseAfterRefusal_CardPart_Close()
+    var
+        P: TestPage "LT MXR HA";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRaise('1C');
+        P.Close();
+        VerifyShownRaise('2V.q(None)|2V.qe(Yes)|1C.q(None)|1C.qe(Yes)', 'SUBERR;', 3);
+    end;
+
+    [Test]
+    [HandlerFunctions('CollectMessage')]
+    procedure RaiseAfterRefusal_FactBox_Close()
+    var
+        P: TestPage "LT MXR HB";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRaise('1V');
+        P.Close();
+        VerifyShownRaise('1V.q(None)|1V.qe(Yes)', 'SUBERR;', 3);
+    end;
+
+    // Without a message handler the shown error cannot be answered, and the insert is rolled back.
+    [Test]
+    procedure RaiseAfterRefusal_Close_NoHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT MXR Row";
+        P: TestPage "LT MXR HV";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRaise('1V');
+        asserterror P.Close();
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Expect('rows', '2');
+        VerifyUnhandled(Observer, 'MissingUIHandler', 'Unhandled UI: Message SUBERR', TwoSubscribedParts());
+    end;
+
+    [Test]
+    procedure RaiseAfterRefusal_Ok_NoHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT MXR Row";
+        P: TestPage "LT MXR HV";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRaise('1V');
+        asserterror P.OK().Invoke();
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Expect('rows', '2');
+        VerifyUnhandled(Observer, 'TestWrapped:MissingUIHandler', 'Unhandled UI: Message SUBERR', TwoSubscribedParts());
+    end;
+
+    // A modal page is asked a second time by the platform close, so the walk and the message happen twice.
+    [Test]
+    [HandlerFunctions('ModalOkHV,CollectMessage')]
+    procedure RaiseAfterRefusal_ModalOk()
+    var
+        P: Page "LT MXR HV";
+        Act: Action;
+    begin
+        Setup('', '');
+        ArmRaise('1V');
+        Act := P.RunModal();
+        Assert.AreEqual('None', Format(Act, 0, 9), 'a refused modal page returns None');
+        VerifyShownRaise(TwoSubscribedParts() + '|' + TwoSubscribedParts(), 'SUBERR;SUBERR;', 4);
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalOkHV,CollectMessage')]
+    procedure RaiseAfterRefusal_StaticModalOk()
+    var
+        Act: Action;
+    begin
+        Setup('', '');
+        ArmRaise('1V');
+        Act := Page.RunModal(Page::"LT MXR HV");
+        Assert.AreEqual('None', Format(Act, 0, 9), 'a refused modal page returns None');
+        VerifyShownRaise(TwoSubscribedParts() + '|' + TwoSubscribedParts(), 'SUBERR;SUBERR;', 4);
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalOkVL,CollectMessage')]
+    procedure RaiseAfterRefusal_LookupModalOk()
+    var
+        P: Page "LT MXR VL";
+        Act: Action;
+    begin
+        Setup('', '');
+        ArmRaise('1V');
+        P.LookupMode(true);
+        Act := P.RunModal();
+        Assert.AreEqual('None', Format(Act, 0, 9), 'a refused modal page returns None');
+        VerifyShownRaise(TwoSubscribedParts() + '|' + TwoSubscribedParts(), 'SUBERR;SUBERR;', 4);
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalOkHA,CollectMessage')]
+    procedure RaiseAfterRefusal_CardPart_ModalOk()
+    var
+        P: Page "LT MXR HA";
+        Act: Action;
+    begin
+        Setup('', '');
+        ArmRaise('1C');
+        Act := P.RunModal();
+        Assert.AreEqual('None', Format(Act, 0, 9), 'a refused modal page returns None');
+        VerifyShownRaise('2V.q(None)|2V.qe(Yes)|1C.q(None)|1C.qe(Yes)|2V.q(None)|2V.qe(Yes)|1C.q(None)|1C.qe(Yes)', 'SUBERR;SUBERR;', 4);
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalOkHB,CollectMessage')]
+    procedure RaiseAfterRefusal_FactBox_ModalOk()
+    var
+        P: Page "LT MXR HB";
+        Act: Action;
+    begin
+        Setup('', '');
+        ArmRaise('1V');
+        Act := P.RunModal();
+        Assert.AreEqual('None', Format(Act, 0, 9), 'a refused modal page returns None');
+        VerifyShownRaise('1V.q(None)|1V.qe(Yes)|1V.q(None)|1V.qe(Yes)', 'SUBERR;SUBERR;', 4);
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalOkHV')]
+    procedure RaiseAfterRefusal_ModalOk_NoHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT MXR Row";
+    begin
+        Setup('', '');
+        ArmRaise('1V');
+        asserterror RunHV();
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Expect('rows', '2');
+        VerifyUnhandled(Observer, 'TestWrapped:MissingUIHandler', 'Unhandled UI: Message SUBERR', TwoSubscribedParts());
+    end;
+
+    // The same at the end of a test: the page left open shows the message then.
+    [Test]
+    [HandlerFunctions('TraceMessage')]
+    procedure RaiseAfterRefusalLeft_1_Open()
+    var
+        P: TestPage "LT MXR HV";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRaise('1V');
+    end;
+
+    [Test]
+    procedure RaiseAfterRefusalLeft_2_Read()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT MXR Row";
+        T: Codeunit "LT MXR Trace";
+    begin
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Observe('rows', Format(Row.Count()));
+        T.Reset('', '');
+        Observer.Expect('trace', TwoSubscribedParts() + '|message:SUBERR');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
+    end;
+
+    // The last declared part (2P) is asked first and allows; the first one (1P) refuses on each page type and open mode.
+    [Test]
+    procedure RefuseTrigger_OpenView_Close()
+    var
+        P: TestPage "LT MXR HC";
+    begin
+        Setup('', '');
+        P.OpenView();
+        ArmRefusal('1P');
+        P.Close();
+        VerifyRefusedNow('2P.q(None)|1P.q(None)');
+    end;
+
+    [Test]
+    procedure RefuseTrigger_OpenView_Ok()
+    var
+        P: TestPage "LT MXR HC";
+    begin
+        Setup('', '');
+        P.OpenView();
+        ArmRefusal('1P');
+        P.OK().Invoke();
+        VerifyRefusedNow('2P.q(None)|1P.q(None)');
+        Assert.AreEqual('H1', P.Id.Value(), 'the refused page stays open');
+    end;
+
+    [Test]
+    procedure RefuseTrigger_OpenNew_Close()
+    var
+        P: TestPage "LT MXR HC";
+    begin
+        Setup('', '');
+        P.OpenNew();
+        ArmRefusal('1P');
+        P.Close();
+        VerifyRefusedNow('2P.q(None)|1P.q(None)');
+    end;
+
+    [Test]
+    procedure RefuseTrigger_OpenNew_Ok()
+    var
+        P: TestPage "LT MXR HC";
+    begin
+        Setup('', '');
+        P.OpenNew();
+        ArmRefusal('1P');
+        P.OK().Invoke();
+        VerifyRefusedNow('2P.q(None)|1P.q(None)');
+        Assert.AreEqual('', P.Id.Value(), 'the refused page stays open');
+    end;
+
+    [Test]
+    procedure RefuseTrigger_Document_Close()
+    var
+        P: TestPage "LT MXR HD";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRefusal('1P');
+        P.Close();
+        VerifyRefusedNow('2P.q(None)|1P.q(None)');
+    end;
+
+    [Test]
+    procedure RefuseTrigger_List_Close()
+    var
+        P: TestPage "LT MXR HL";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRefusal('1P');
+        P.Close();
+        VerifyRefusedNow('2P.q(None)|1P.q(None)');
+    end;
+
+    [Test]
+    procedure RefuseTrigger_ListPlus_Close()
+    var
+        P: TestPage "LT MXR HP";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRefusal('1P');
+        P.Close();
+        VerifyRefusedNow('2P.q(None)|1P.q(None)');
+    end;
+
+    [Test]
+    procedure RefuseTrigger_Worksheet_Close()
+    var
+        P: TestPage "LT MXR HW";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRefusal('1P');
+        P.Close();
+        VerifyRefusedNow('2P.q(None)|1P.q(None)');
+    end;
+
+    // A page left open with a refusing part: the walk at the end of the test stops at the refusal and raises nothing.
+    [Test]
+    procedure RefuseLeft_1_Open()
+    var
+        P: TestPage "LT MXR HC";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        ArmRefusal('1P');
+    end;
+
+    [Test]
+    procedure RefuseLeft_2_Read()
+    begin
+        VerifyLeftTrace('2P.q(None)|1P.q(None)');
+    end;
+
+    [Test]
+    procedure RefuseLeftView_1_Open()
+    var
+        P: TestPage "LT MXR HC";
+    begin
+        Setup('', '');
+        P.OpenView();
+        ArmRefusal('1P');
+    end;
+
+    [Test]
+    procedure RefuseLeftView_2_Read()
+    begin
+        VerifyLeftTrace('2P.q(None)|1P.q(None)');
+    end;
+
+    [Test]
+    procedure VetoLeft_1_Open()
+    var
+        T: Codeunit "LT MXR Trace";
+        P: TestPage "LT MXR HV";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        T.Reset('', '1V');
+    end;
+
+    [Test]
+    procedure VetoLeft_2_Read()
+    begin
+        VerifyLeftTrace(TwoSubscribedParts());
+    end;
+
+    local procedure ArmRefusal(RefuseSet: Text)
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        T.Reset(RefuseSet, '');
+        ClearLastError();
+    end;
+
+    local procedure ArmRaise(RefuseSet: Text)
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        Messages := '';
+        T.Reset(RefuseSet, '');
+        T.SetMode('error-write');
+        ClearLastError();
+    end;
+
+    local procedure TwoSubscribedParts(): Text
+    begin
+        exit('2V.q(None)|2V.qe(Yes)|1V.q(None)|1V.qe(Yes)');
+    end;
+
+    local procedure VerifyShownRaise(ExpectedTrace: Text; ExpectedMessages: Text; ExpectedRows: Integer)
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT MXR Row";
+        T: Codeunit "LT MXR Trace";
+    begin
+        ObserveLastError(Observer);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Observe('messages', Messages);
+        Observer.Observe('rows', Format(Row.Count()));
+        T.Reset('', '');
+        Observer.Expect('code', 'Dialog');
+        Observer.Expect('text', 'SUBERR');
+        Observer.Expect('trace', ExpectedTrace);
+        Observer.Expect('messages', ExpectedMessages);
+        Observer.Expect('rows', Format(ExpectedRows));
+        Observer.Verify();
+    end;
+
+    local procedure VerifyRefusedNow(ExpectedTrace: Text)
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Codeunit "LT MXR Trace";
+    begin
+        ObserveLastError(Observer);
+        Observer.Observe('trace', T.GetTrace());
+        T.Reset('', '');
+        VerifyRefused(Observer, ExpectedTrace);
+    end;
+
+    local procedure VerifyLeftTrace(ExpectedTrace: Text)
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Codeunit "LT MXR Trace";
+    begin
+        Observer.Observe('trace', T.GetTrace());
+        T.Reset('', '');
+        Observer.Expect('trace', ExpectedTrace);
+        Observer.Verify();
+    end;
+
+    [MessageHandler]
+    procedure CollectMessage(Msg: Text[1024])
+    begin
+        Messages += Msg + ';';
+    end;
+
+    [ModalPageHandler]
+    procedure ModalOkVL(var P: TestPage "LT MXR VL")
+    begin
+        P.OK().Invoke();
+    end;
+
+    var
+        Assert: Codeunit Assert;
+        Messages: Text;
 }
