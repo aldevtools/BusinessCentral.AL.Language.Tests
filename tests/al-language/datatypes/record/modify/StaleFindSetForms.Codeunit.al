@@ -500,8 +500,8 @@ codeunit 82097 "REC StaleFsX Probe"
             Cell(Observer, '2:' + Read + '_' + Fst, 'C rm C ' + Read + ' ' + Fst);
             Cell(Observer, '2:' + Fst + '_' + Read, 'C rm C ' + Fst + ' ' + Read);
             WithoutTrigger := false;
-            Refused(Observer, '2:' + Read + '_' + Fst, 'o2|0|1|1 buf=2');
-            Refused(Observer, '2:' + Fst + '_' + Read, 'o2|0|1|1 buf=2');
+            Refused(Observer, '2:' + Read + '_' + Fst, 'o2|0|1|1 buf=1');
+            Refused(Observer, '2:' + Fst + '_' + Read, 'o2|0|1|1 buf=1');
         end;
     end;
 
