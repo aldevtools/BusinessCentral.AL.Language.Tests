@@ -170,30 +170,20 @@ codeunit 87018 "LT MXE Caught Raise"
         end;
         Log.Mark('hret');
     end;
-}
 
-// Error('') of the subscriber. MH = with a MessageHandler (the test sends END itself), No = without one.
-codeunit 87019 "LT MXE Empty Raise"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "LT MXE Log";
-
-    [Test] [HandlerFunctions('MH,HC')] procedure Card_RN_MH() begin DoModal(true, false, 1, true, Asked('[END];', '', 'Dialog', 2)); end;
-    [Test] [HandlerFunctions('HC')] procedure Card_RN_No() begin DoModal(true, false, 1, false, Asked('', '', 'Dialog', 2)); end;
-    [Test] [HandlerFunctions('MH,HC')] procedure Card_AN_MH() begin DoModal(false, false, 1, true, Asked('[END];', '', 'Dialog', 2)); end;
-    [Test] [HandlerFunctions('HC')] procedure Card_AN_No() begin DoModal(false, false, 1, false, Asked('', '', 'Dialog', 2)); end;
+    // Error('') of the subscriber. MH = with a MessageHandler (the test sends END itself), No = without one.
+    [Test] [HandlerFunctions('MH,HOk')] procedure Card_RN_MH() begin DoModal(true, false, 1, true, Asked('[END];', '', 'Dialog', 2)); end;
+    [Test] [HandlerFunctions('HOk')] procedure Card_RN_No() begin DoModal(true, false, 1, false, Asked('', '', 'Dialog', 2)); end;
+    [Test] [HandlerFunctions('MH,HOk')] procedure Card_AN_MH() begin DoModal(false, false, 1, true, Asked('[END];', '', 'Dialog', 2)); end;
+    [Test] [HandlerFunctions('HOk')] procedure Card_AN_No() begin DoModal(false, false, 1, false, Asked('', '', 'Dialog', 2)); end;
     [Test] [HandlerFunctions('HP')] procedure CardCP_RN_No() begin DoModal(true, false, 2, false, Asked('', '', 'Dialog', 2)); end;
     [Test] [HandlerFunctions('HF')] procedure CardFB_RN_No() begin DoModal(true, false, 3, false, Asked('', '', 'Dialog', 2)); end;
-    [Test] [HandlerFunctions('HL')] procedure List_RN_No() begin DoModal(true, false, 4, false, Asked('', '', 'Dialog', 2)); end;
-    [Test] [HandlerFunctions('HL')] procedure List_AN_No() begin DoModal(false, false, 4, false, Asked('', '', 'Dialog', 2)); end;
+    [Test] [HandlerFunctions('HOkList')] procedure List_RN_No() begin DoModal(true, false, 4, false, Asked('', '', 'Dialog', 2)); end;
+    [Test] [HandlerFunctions('HOkList')] procedure List_AN_No() begin DoModal(false, false, 4, false, Asked('', '', 'Dialog', 2)); end;
 
     // Raised once: the second walk asks again, and here the refusal or the host answers.
-    [Test] [HandlerFunctions('HC')] procedure Card_R1_No() begin DoModal(true, true, 1, false, Asked('', 'The page cannot be closed at this time.', 'FormCloseNotAllowed', 1)); end;
-    [Test] [HandlerFunctions('HC')] procedure Card_A1_No() begin DoModal(false, true, 1, false, 'RES trace=R.t|R.s|hret|R.t|R.s|O.t|H.t(OK)|R.c|O.c|H.c|A=OK| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0'); end;
+    [Test] [HandlerFunctions('HOk')] procedure Card_R1_No() begin DoModal(true, true, 1, false, Asked('', 'The page cannot be closed at this time.', 'FormCloseNotAllowed', 1)); end;
+    [Test] [HandlerFunctions('HOk')] procedure Card_A1_No()begin DoModal(false, true, 1, false, 'RES trace=R.t|R.s|hret|R.t|R.s|O.t|H.t(OK)|R.c|O.c|H.c|A=OK| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0'); end;
 
     // The handler catches nothing from the OK, so its asserterror fails and the platform close does not ask again.
     [Test] [HandlerFunctions('HCatch')] procedure Card_RN_Catch() begin DoModal(true, false, 1, false, NoErrorCaught()); end;
@@ -314,7 +304,7 @@ codeunit 87019 "LT MXE Empty Raise"
     end;
 
     [ModalPageHandler]
-    procedure HC(var P: TestPage "LT MXE Card")
+    procedure HOk(var P: TestPage "LT MXE Card")
     begin
         P.OK().Invoke();
         Log.Mark('hret');
@@ -343,7 +333,7 @@ codeunit 87019 "LT MXE Empty Raise"
     end;
 
     [ModalPageHandler]
-    procedure HL(var P: TestPage "LT MXE List")
+    procedure HOkList(var P: TestPage "LT MXE List")
     begin
         P.OK().Invoke();
         Log.Mark('hret');
