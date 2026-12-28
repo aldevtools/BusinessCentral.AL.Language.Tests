@@ -16,7 +16,8 @@
 //   accepted, or the error text and code.
 // Probe QC: conditions filter() on the field's own value, written with a quoted value made of quote characters (own tables 67801 and
 //   67802, TableRelationQuotedCondition.Objects.al; QC_ tests in codeunit 74068): Validate, TestPage SetValue, FieldRef.Relation
-//   and a rename of the target.
+//   and a rename of the target. Result on BC 27.5, 28.5 and 29.0: the AL string is read first and the filter grammar reads the
+//   result, so filter(<> '''''''''''''') compares with two quote characters.
 // BC versions: 27, 28, 29 by CI
 
 enum 74065 "LT TQ Kind"
@@ -1293,53 +1294,58 @@ codeunit 74068 "LT Table Relation Quotes"
     end;
 
     [Test]
-    procedure QC_NeQ0_Validate()
-    // CLAIM: which values of quote characters, and a missing code, Validate of NeQ0 accepts.
+    procedure QC_NotEqualBlank_ValidateChecksEveryNonBlankValue()
+    // CLAIM: filter(<> six-quote literal) compares with blank: Validate checks every non-blank value.
     begin
         QcSeed();
         Obs.Observe('NeQ0', QcLine(2));
-        Obs.Finish();
+        Obs.Expect('NeQ0', 'BLANK:ok Q1:DB:PrimRecordNotFound Q2:DB:PrimRecordNotFound Q3:DB:PrimRecordNotFound Q4:DB:PrimRecordNotFound Q6:DB:PrimRecordNotFound Q8:DB:PrimRecordNotFound MISSING:DB:PrimRecordNotFound');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_NeQ1_Validate()
-    // CLAIM: which values of quote characters, and a missing code, Validate of NeQ1 accepts.
+    procedure QC_NotEqualOneQuote_ValidateAcceptsOneQuote()
+    // CLAIM: filter(<> ten-quote literal) compares with one quote character: Validate accepts it unchecked.
     begin
         QcSeed();
         Obs.Observe('NeQ1', QcLine(3));
-        Obs.Finish();
+        Obs.Expect('NeQ1', 'BLANK:ok Q1:ok Q2:DB:PrimRecordNotFound Q3:DB:PrimRecordNotFound Q4:DB:PrimRecordNotFound Q6:DB:PrimRecordNotFound Q8:DB:PrimRecordNotFound MISSING:DB:PrimRecordNotFound');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_NeQ2_Validate()
-    // CLAIM: which values of quote characters, and a missing code, Validate of NeQ2 accepts.
+    procedure QC_NotEqualTwoQuotes_ValidateAcceptsTwoQuotes()
+    // CLAIM: filter(<> fourteen-quote literal) compares with two quote characters: Validate accepts them unchecked.
     begin
         QcSeed();
         Obs.Observe('NeQ2', QcLine(4));
-        Obs.Finish();
+        Obs.Expect('NeQ2', 'BLANK:ok Q1:DB:PrimRecordNotFound Q2:ok Q3:DB:PrimRecordNotFound Q4:DB:PrimRecordNotFound Q6:DB:PrimRecordNotFound Q8:DB:PrimRecordNotFound MISSING:DB:PrimRecordNotFound');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_NeQ3_Validate()
-    // CLAIM: which values of quote characters, and a missing code, Validate of NeQ3 accepts.
+    procedure QC_NotEqualThreeQuotes_ValidateAcceptsThreeQuotes()
+    // CLAIM: filter(<> eighteen-quote literal) compares with three quote characters: Validate accepts them unchecked.
     begin
         QcSeed();
         Obs.Observe('NeQ3', QcLine(5));
-        Obs.Finish();
+        Obs.Expect('NeQ3', 'BLANK:ok Q1:DB:PrimRecordNotFound Q2:DB:PrimRecordNotFound Q3:ok Q4:DB:PrimRecordNotFound Q6:DB:PrimRecordNotFound Q8:DB:PrimRecordNotFound MISSING:DB:PrimRecordNotFound');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_EqQ2_Validate()
-    // CLAIM: which values of quote characters, and a missing code, Validate of EqQ2 accepts.
+    procedure QC_EqualTwoQuotes_ValidateChecksOnlyTwoQuotes()
+    // CLAIM: filter(fourteen-quote literal) compares with two quote characters: Validate checks only them.
     begin
         QcSeed();
         Obs.Observe('EqQ2', QcLine(6));
-        Obs.Finish();
+        Obs.Expect('EqQ2', 'BLANK:ok Q1:ok Q2:DB:PrimRecordNotFound Q3:ok Q4:ok Q6:ok Q8:ok MISSING:ok');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_NeQ2_ErrorTextAndRelation()
-    // CLAIM: the error of a missing code, and the related table FieldRef.Relation gives for each value.
+    procedure QC_NotEqualTwoQuotes_RelationIsZeroOnlyForTwoQuotes()
+    // CLAIM: FieldRef.Relation is 0 for two quote characters and the target otherwise; a missing code raises the related-table error.
     var
         Setup: Record "REC QC Setup";
         Ref: RecordRef;
@@ -1366,7 +1372,15 @@ codeunit 74068 "LT Table Relation Quotes"
         Setup.NeQ2 := 'X';
         Ref.GetTable(Setup);
         Obs.Observe('relation X', Format(Ref.Field(4).Relation()));
-        Obs.Finish();
+        Obs.Expect('relation NeQ0 blank', '0');
+        Obs.Expect('missing|text', 'The field NeQ2 of table REC QC Setup contains a value (X) that cannot be found in the related table (REC QC Target).');
+        Obs.Expect('missing|code', 'DB:PrimRecordNotFound');
+        Obs.Expect('relation blank', '67801');
+        Obs.Expect('relation Q2', '0');
+        Obs.Expect('relation Q1', '67801');
+        Obs.Expect('relation Q6', '67801');
+        Obs.Expect('relation X', '67801');
+        Obs.Verify();
     end;
 
     [TryFunction]
@@ -1396,13 +1410,18 @@ codeunit 74068 "LT Table Relation Quotes"
     end;
 
     [Test]
-    procedure QC_NeQ2_PageSetValue()
-    // CLAIM: what a TestPage SetValue of two quote characters and of a missing code does and saves.
+    procedure QC_NotEqualTwoQuotes_PageSetValueSavesTwoQuotes()
+    // CLAIM: a TestPage SetValue of two quote characters is saved; a missing code is refused.
     begin
         QcSeed();
         QcPageCell('TWO', '''''');
         QcPageCell('MISSING', 'X');
-        Obs.Finish();
+        Obs.Expect('TWO set', 'ok');
+        Obs.Expect('TWO saved', '''''');
+        Obs.Expect('MISSING set|text', 'Validation error for Field: NeQ2,  Message = ''The field NeQ2 of table REC QC Setup contains a value (X) that cannot be found in the related table (REC QC Target). (Select Refresh to discard errors)''');
+        Obs.Expect('MISSING set|code', 'TestValidation');
+        Obs.Expect('MISSING saved', '');
+        Obs.Verify();
     end;
 
     local procedure QcTarget(Value: Code[20])
@@ -1452,8 +1471,8 @@ codeunit 74068 "LT Table Relation Quotes"
     end;
 
     [Test]
-    procedure QC_Rename_Q1()
-    // CLAIM: which rows follow a rename of the target with one quote character.
+    procedure QC_NotEqual_RenameOneQuoteTargetFollowsWhereConditionHolds()
+    // CLAIM: a rename of the target with one quote character changes only the rows whose condition holds.
     begin
         QcSeed();
         QcTarget('''');
@@ -1461,12 +1480,14 @@ codeunit 74068 "LT Table Relation Quotes"
         QcRow('NEQ2', 4, '''');
         QcRename('''', 'RENAMED');
         QcObserveRows();
-        Obs.Finish();
+        Obs.Expect('NEQ1', '/''///');
+        Obs.Expect('NEQ2', '//RENAMED//');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_Rename_Q2()
-    // CLAIM: which rows follow a rename of the target with two quote characters.
+    procedure QC_NotEqual_RenameTwoQuotesTargetFollowsWhereConditionHolds()
+    // CLAIM: a rename of the target with two quote characters changes only the rows whose condition holds.
     begin
         QcSeed();
         QcTarget('''''');
@@ -1475,12 +1496,15 @@ codeunit 74068 "LT Table Relation Quotes"
         QcRow('NEQ2', 4, '''''');
         QcRename('''''', 'RENAMED');
         QcObserveRows();
-        Obs.Finish();
+        Obs.Expect('EQQ2', '////RENAMED');
+        Obs.Expect('NEQ1', '/RENAMED///');
+        Obs.Expect('NEQ2', '//''''//');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_Rename_Q3()
-    // CLAIM: which rows follow a rename of the target with three quote characters.
+    procedure QC_NotEqual_RenameThreeQuotesTargetFollowsWhereConditionHolds()
+    // CLAIM: a rename of the target with three quote characters changes only the rows whose condition holds.
     begin
         QcSeed();
         QcTarget('''''''');
@@ -1488,12 +1512,14 @@ codeunit 74068 "LT Table Relation Quotes"
         QcRow('NEQ3', 5, '''''''');
         QcRename('''''''', 'RENAMED');
         QcObserveRows();
-        Obs.Finish();
+        Obs.Expect('NEQ2', '//RENAMED//');
+        Obs.Expect('NEQ3', '///''''''/');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_Rename_Code()
-    // CLAIM: which rows follow a rename of a target with an ordinary code.
+    procedure QC_NotEqual_RenameCodeTargetFollowsWhereConditionHolds()
+    // CLAIM: a rename of a target with an ordinary code changes only the rows whose condition holds.
     begin
         QcSeed();
         QcTarget('AAA');
@@ -1504,6 +1530,11 @@ codeunit 74068 "LT Table Relation Quotes"
         QcRow('NEQ3', 5, 'AAA');
         QcRename('AAA', 'RENAMED');
         QcObserveRows();
-        Obs.Finish();
+        Obs.Expect('EQQ2', '////AAA');
+        Obs.Expect('NEQ0', 'RENAMED////');
+        Obs.Expect('NEQ1', '/RENAMED///');
+        Obs.Expect('NEQ2', '//RENAMED//');
+        Obs.Expect('NEQ3', '///RENAMED/');
+        Obs.Verify();
     end;
 }
