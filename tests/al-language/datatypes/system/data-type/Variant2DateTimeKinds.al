@@ -6,7 +6,7 @@
 // stored in a Variant at all: the assignment raises.
 // BC versions: 27, 28, 29
 
-table 96600 "PKV Kind Row"
+table 96063 "PKV Kind Row"
 {
     fields
     {
@@ -23,7 +23,7 @@ table 96600 "PKV Kind Row"
     }
 }
 
-page 96600 "PKV Kind Card"
+page 96063 "PKV Kind Card"
 {
     PageType = Card;
     SourceTable = "PKV Kind Row";
@@ -37,12 +37,12 @@ page 96600 "PKV Kind Card"
     }
 }
 
-report 96600 "PKV Kind Report"
+report 96063 "PKV Kind Report"
 {
     ProcessingOnly = true;
 }
 
-xmlport 96600 "PKV Kind Port"
+xmlport 96063 "PKV Kind Port"
 {
     schema
     {
@@ -55,7 +55,7 @@ interface "PKV Kind Shape"
     procedure Size(): Integer;
 }
 
-codeunit 96600 "PKV Kind Square" implements "PKV Kind Shape"
+codeunit 96063 "PKV Kind Square" implements "PKV Kind Shape"
 {
     procedure Size(): Integer
     begin
@@ -63,7 +63,7 @@ codeunit 96600 "PKV Kind Square" implements "PKV Kind Shape"
     end;
 }
 
-enum 96600 "PKV Kind Shapes" implements "PKV Kind Shape"
+enum 96063 "PKV Kind Shapes" implements "PKV Kind Shape"
 {
     value(0; Square)
     {
@@ -71,7 +71,7 @@ enum 96600 "PKV Kind Shapes" implements "PKV Kind Shape"
     }
 }
 
-codeunit 96601 "PKF Variant2Date Kinds"
+codeunit 96064 "PKF Variant2Date Kinds"
 {
     Subtype = Test;
     TestPermissions = Disabled;
