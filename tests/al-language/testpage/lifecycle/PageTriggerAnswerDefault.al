@@ -579,6 +579,191 @@ page 96294 "PTA Named"
     end;
 }
 
+// The named return value negated through a second variable ('via') and in the exit statement ('exitnot').
+page 96301 "PTA Named No"
+{
+    PageType = Card;
+    SourceTable = "PTA Row";
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean) Result: Boolean
+    var
+        S: Codeunit "PTA State";
+        B: Boolean;
+    begin
+        S.Log('i');
+        case S.Mode() of
+            'via':
+                begin
+                    B := Result;
+                    Result := not B;
+                end;
+            'exitnot':
+                exit(not Result);
+        end;
+    end;
+
+    trigger OnModifyRecord() Result: Boolean
+    var
+        S: Codeunit "PTA State";
+        B: Boolean;
+    begin
+        S.Log('m');
+        case S.Mode() of
+            'via':
+                begin
+                    B := Result;
+                    Result := not B;
+                end;
+            'exitnot':
+                exit(not Result);
+        end;
+    end;
+}
+
+page 96302 "PTA Close Via"
+{
+    PageType = Card;
+    SourceTable = "PTA Row";
+    layout
+    {
+        area(Content)
+        {
+            field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnQueryClosePage(CloseAction: Action) Result: Boolean
+    var
+        S: Codeunit "PTA State";
+        B: Boolean;
+    begin
+        S.Log('q');
+        if S.Mode() = 'exitnot' then
+            exit(not Result);
+        B := Result;
+        Result := not B;
+    end;
+
+    trigger OnClosePage()
+    var
+        S: Codeunit "PTA State";
+    begin
+        S.Log('c');
+    end;
+}
+
+page 96303 "PTA Insert Yes Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Log Row";
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        S.Log('I ' + Rec."Code" + ' ' + Rec.Name);
+        Rec.Name := 'by insert';
+        exit(true);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        S.Log('M ' + Rec."Code" + ' ' + Rec.Name);
+        if Blocked then
+            exit(false);
+    end;
+
+    var
+        S: Codeunit "PTA State";
+        Blocked: Boolean;
+}
+
+page 96304 "PTA Mode Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Row";
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnModifyRecord(): Boolean
+    var
+        S: Codeunit "PTA State";
+        Other: Record "PTA Row";
+    begin
+        S.Log('M ' + Rec.Name);
+        case S.Mode() of
+            'false':
+                exit(false);
+            'other':
+                begin
+                    Other.Get(2);
+                    Rec := Other;
+                end;
+            'true':
+                exit(true);
+            'field':
+                Rec.Name := 'trig';
+        end;
+    end;
+}
+
+page 96305 "PTA Mode Arg Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Row";
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnModifyRecord(): Boolean
+    var
+        S: Codeunit "PTA State";
+        Other: Record "PTA Row";
+    begin
+        // Modify() saves the row while the argument is evaluated.
+        S.Log('M ' + Format(Rec.Modify()));
+        case S.Mode() of
+            'false':
+                exit(false);
+            'other':
+                begin
+                    Other.Get(2);
+                    Rec := Other;
+                end;
+            'true':
+                exit(true);
+        end;
+    end;
+}
+
 // The pages below veto the insert and the modify with `Result := false`.
 page 96295 "PTA Veto List"
 {
@@ -1296,6 +1481,221 @@ codeunit 96311 "PTA Trigger Answer Tests"
     begin
         Assert.ExpectedError('Validation error for Field: ');
         Assert.AreEqual(0, Row.Count(), 'rows');
+    end;
+
+    [Test]
+    procedure CondInsertLastNext()
+    var
+        P: TestPage "PTA Cond Card";
+    begin
+        LogSetup();
+        P.OpenNew();
+        P."Code".SetValue('Z1');
+        P.Name.SetValue('new');
+        P.Next();
+        P.Close();
+        AssertOutcome('I Z1 ;T-ins Z1 ;M Z1 new;T-mod Z1 new;', 'R1=start R2=second Z1=new (3 rows)');
+    end;
+
+    [Test]
+    procedure CondGoToKeyMissNext()
+    var
+        P: TestPage "PTA Cond Card";
+    begin
+        LogSetup();
+        P.OpenEdit();
+        if P.GoToKey('ZZ') then;
+        P.Name.SetValue('edited');
+        P.Next();
+        P.Close();
+        AssertOutcome('M R1 edited;T-mod R1 edited;', 'R1=edited R2=second (2 rows)');
+    end;
+
+    [Test]
+    procedure ExitTrueInsModifyNew()
+    var
+        P: TestPage "PTA Insert Yes Card";
+    begin
+        LogSetup();
+        P.OpenNew();
+        P."Code".SetValue('N1');
+        P.Name.SetValue('new');
+        P.Next();
+        P.Close();
+        AssertOutcome('I N1 ;T-ins N1 by insert;M N1 new;T-mod N1 new;', 'N1=new R1=start R2=second (3 rows)');
+    end;
+
+    [Test]
+    procedure MMFixGoToKeyMiss()
+    var
+        P: TestPage "PTA Mode Card";
+    begin
+        TwoRows('other');
+        P.OpenEdit();
+        if P.GoToKey(99) then;
+        P.Name.SetValue('edited');
+        P.Close();
+        AssertTwoRows('M edited;', 'start', 'second');
+    end;
+
+    [Test]
+    procedure MMFixOtherRowChanged()
+    var
+        P: TestPage "PTA Mode Card";
+        Row: Record "PTA Row";
+    begin
+        TwoRows('other');
+        P.OpenEdit();
+        P.GoToKey(1);
+        P.Name.SetValue('edited');
+        Row.Get(2);
+        Row.Name := 'other';
+        Row.Modify();
+        P.Close();
+        AssertTwoRows('M edited;', 'start', 'other');
+    end;
+
+    [Test]
+    procedure MMFixNoBranch()
+    begin
+        EditModeCard('', 'M edited;', 'edited');
+    end;
+
+    [Test]
+    procedure MMTrigField()
+    begin
+        EditModeCard('field', 'M edited;', 'trig');
+    end;
+
+    [Test]
+    procedure MMTrigAssign()
+    begin
+        EditModeCard('other', 'M edited;', 'start');
+    end;
+
+    [Test]
+    procedure MMArgAssign()
+    var
+        P: TestPage "PTA Mode Arg Card";
+    begin
+        TwoRows('other');
+        P.OpenEdit();
+        P.GoToKey(1);
+        P.Name.SetValue('edited');
+        P.Close();
+        AssertTwoRows('M ' + Format(true) + ';', 'edited', 'second');
+    end;
+
+    [Test]
+    procedure Modify_NamedViaVariable_Vetoes()
+    begin
+        ModifyNamedNo('via');
+    end;
+
+    [Test]
+    procedure Modify_NamedExitNot_Vetoes()
+    begin
+        ModifyNamedNo('exitnot');
+    end;
+
+    [Test]
+    procedure Insert_NamedViaVariable_Vetoes()
+    begin
+        InsertNamedNo('via');
+    end;
+
+    [Test]
+    procedure Insert_NamedExitNot_Vetoes()
+    begin
+        InsertNamedNo('exitnot');
+    end;
+
+    [Test]
+    procedure QueryClose_NamedViaVariable_ClosesWithoutOnClosePage()
+    begin
+        CloseNamedNo('via');
+    end;
+
+    [Test]
+    procedure QueryClose_NamedExitNot_ClosesWithoutOnClosePage()
+    begin
+        CloseNamedNo('exitnot');
+    end;
+
+    local procedure ModifyNamedNo(Mode: Text)
+    var
+        P: TestPage "PTA Named No";
+    begin
+        Start(Mode);
+        Seed();
+        P.OpenEdit();
+        P.Name.SetValue('b');
+        P.Close();
+        AssertName('a');
+        Assert.AreEqual('m;', S.Trace(), 'trace');
+    end;
+
+    local procedure InsertNamedNo(Mode: Text)
+    var
+        P: TestPage "PTA Named No";
+    begin
+        Start(Mode);
+        Commit();
+        P.OpenNew();
+        P.Id.SetValue(1);
+        asserterror P.Name.SetValue('b');
+        AssertNotInserted();
+    end;
+
+    local procedure CloseNamedNo(Mode: Text)
+    var
+        P: TestPage "PTA Close Via";
+    begin
+        Start(Mode);
+        Seed();
+        P.OpenEdit();
+        P.Close();
+        // The TestPage cannot be read afterwards, and OnClosePage has not run.
+        asserterror S.Log(P.Name.Value());
+        Assert.AreEqual('q;', S.Trace(), 'trace');
+    end;
+
+    local procedure TwoRows(Mode: Text)
+    var
+        Row: Record "PTA Row";
+    begin
+        Start(Mode);
+        Row.Id := 1;
+        Row.Name := 'start';
+        Row.Insert();
+        Row.Id := 2;
+        Row.Name := 'second';
+        Row.Insert();
+        Commit();
+    end;
+
+    local procedure EditModeCard(Mode: Text; Trace: Text; FirstName: Text)
+    var
+        P: TestPage "PTA Mode Card";
+    begin
+        TwoRows(Mode);
+        P.OpenEdit();
+        P.GoToKey(1);
+        P.Name.SetValue('edited');
+        P.Close();
+        AssertTwoRows(Trace, FirstName, 'second');
+    end;
+
+    local procedure AssertTwoRows(Trace: Text; First: Text; Second: Text)
+    var
+        Row: Record "PTA Row";
+    begin
+        Assert.AreEqual(Trace, S.Trace(), 'triggers');
+        Row.Get(1);
+        Assert.AreEqual(First, Row.Name, 'row 1');
+        Row.Get(2);
+        Assert.AreEqual(Second, Row.Name, 'row 2');
+        Assert.AreEqual(2, Row.Count(), 'rows');
     end;
 
     local procedure InsertNamed(Mode: Text; Trace: Text)
