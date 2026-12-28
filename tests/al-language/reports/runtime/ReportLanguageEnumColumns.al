@@ -25,7 +25,7 @@
 //   - EnumV (a variable) and EnumK (the field of the parent, in a child data item) write the name of the member in every language.
 //   - EnumT and OptT (Format) and Cap (FieldCaption) follow the language of the report too. OptC writes the captions of the column, not those of the field.
 //   - A member without a caption writes its name; the blank member writes one space.
-//   - Predicted, not confirmed by BC yet: the four ChildDataItemOwnField tests.
+//   - An Enum field of the child data item's own table (ChildOwn, ChildOwnQ) writes the caption in the language of the report, as EnumF does.
 // BC versions: 27, 28, 29
 
 enum 50202 "LT RLE Kind"
@@ -316,6 +316,8 @@ codeunit 50206 "LT RLE Tests"
         GlobalLanguage(SessionLanguage);
         Mode.SetMode('', 0);
         Observer.Observe('saved', Format(Saved, 0, 9));
+        if not Saved then
+            Observer.Observe('error', GetLastErrorText());
         TempBlob.CreateInStream(InS, TextEncoding::UTF8);
         while not InS.EOS() do begin
             InS.ReadText(Line);
