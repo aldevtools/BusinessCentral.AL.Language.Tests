@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-readisolation-method
 // Scope: in-scope
-// Fixtures used: Library Assert; tables 52260 and 52261 of KeyLookupFlowFieldIsolation.al; test codeunit 52263
+// Fixtures used: Assert; tables 52260 and 52261 of KeyLookupFlowFieldIsolation.al; test codeunit 52263
 // Probe (al-runner issue 7427): where ReadIsolation stands in the call sequence, LockTable, the assignment form, Copy, RecordRef, and a write
 //   between two reads, on a record whose current key holds a Lookup FlowField after two stored fields.
 // Facts: the rows and their order do not depend on the level, on where it is set or on LockTable. LockTable leaves ReadIsolation() at Default.
@@ -14,7 +14,7 @@ codeunit 52263 "RIF Call Order Tests"
     Subtype = Test;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     // ReadIsolation before SetCurrentKey, between the key and the filters, after a read.
     [Test]

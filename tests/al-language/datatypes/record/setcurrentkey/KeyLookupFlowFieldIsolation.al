@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-readisolation-method
 // Scope: in-scope
-// Fixtures used: Library Assert; own tables 52260 and 52261, test codeunit 52262 (and 52263 in KeyLookupFlowFieldIsolationCalls.al)
+// Fixtures used: Assert; own tables 52260 and 52261, test codeunit 52262 (and 52263 in KeyLookupFlowFieldIsolationCalls.al)
 // Probe (al-runner issue 7427): Record.ReadIsolation on a record whose current key holds a Lookup FlowField.
 // Area: the isolation level (none set, ReadCommitted, ReadUncommitted, RepeatableRead, UpdLock, Default) crossed with the read method, on a Date
 //   lookup that stands after two stored fields with SetRange on them. The lookup type (Date, Code, Integer, Text, Decimal, Boolean) and position
@@ -83,7 +83,7 @@ codeunit 52262 "RIF Read Tests"
     Subtype = Test;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     // The reporter's shapes.
     [Test]
