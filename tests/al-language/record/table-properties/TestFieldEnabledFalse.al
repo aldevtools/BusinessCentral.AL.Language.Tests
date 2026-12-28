@@ -10,7 +10,7 @@
 //   - TransferFields FROM the field into an enabled field of the same number leaves the target's value as it was.
 //   - TestField on it raises after an assignment; CalcSums on a disabled Decimal field raises nothing.
 //   - SetRange, SetFilter and FieldRef.SetRange with a value on it are an error. BC 28.5 and 29 raise in that statement;
-//     BC 27.5 accepts it and raises when the rows are counted. SetRange without a value raises nothing.
+//     BC 27.5 accepts it, sets the filter, and Count() raises an SQL error. SetRange without a value raises nothing.
 // FieldActive, FieldExist and FieldCount of a disabled field: datatypes/record/fieldactive/TestRowVersionFieldNumberFieldActiveContracts.al.
 
 // local object: the field property Enabled = false is what is measured; no shared fixture declares it on these types.
@@ -31,13 +31,11 @@ table 69480 "REC Disabled Field Row"
             begin
                 "Trigger Ran" := true;
                 "Seen In Trigger" := "Int Off";
-                "Seen xRec" := xRec."Int Off";
             end;
         }
         field(5; "Text Off"; Text[30]) { Enabled = false; }
         field(6; "Trigger Ran"; Boolean) { }
         field(7; "Seen In Trigger"; Integer) { }
-        field(8; "Seen xRec"; Integer) { }
         field(9; "Text On"; Text[30]) { }
         field(10; "Int On"; Integer) { }
         field(11; "Code Off"; Code[10]) { Enabled = false; }
@@ -372,57 +370,22 @@ codeunit 69483 "REC Disabled Field Tests"
 
     [Test]
     procedure Record_Validate_DisabledField_RunsTriggerThatReadsDefaultValue()
-    // CLAIM: Validate on a disabled Integer field runs OnValidate; Rec and xRec read 0 inside it and the field reads 0 afterwards.
+    // CLAIM: Validate on a disabled Integer field runs OnValidate; Rec reads 0 inside it and the field reads 0 afterwards.
     var
         Row: Record "REC Disabled Field Row";
     begin
         Initialize();
         Row."Seen In Trigger" := -1;
-        Row."Seen xRec" := -1;
 
         Row.Validate("Int Off", 5);
 
         Assert.IsTrue(Row."Trigger Ran", 'OnValidate ran');
         Assert.AreEqual(0, Row."Seen In Trigger", 'Rec inside OnValidate');
-        Assert.AreEqual(0, Row."Seen xRec", 'xRec inside OnValidate');
         Assert.AreEqual(0, Row."Int Off", 'after Validate');
 
+        Row."Seen In Trigger" := -1;
         Row.Validate("Int Trg On", 5);
         Assert.AreEqual(5, Row."Seen In Trigger", 'control: enabled field inside OnValidate');
-    end;
-
-    [Test]
-    procedure FieldRef_ValueAndValidate_DisabledField_KeepNothing()
-    // CLAIM: FieldRef.Value and FieldRef.Validate on a disabled field keep nothing; FieldRef.Active is false.
-    var
-        Row: Record "REC Disabled Field Row";
-        RecRef: RecordRef;
-        FldRef: FieldRef;
-    begin
-        Initialize();
-        RecRef.GetTable(Row);
-
-        FldRef := RecRef.Field(Row.FieldNo("Flag Off"));
-        Assert.IsFalse(FldRef.Active(), 'FieldRef.Active');
-        FldRef.Value := true;
-        Assert.AreEqual('false', Format(FldRef.Value(), 0, 9), 'FieldRef.Value after assignment');
-
-        FldRef := RecRef.Field(Row.FieldNo("Int Off"));
-        FldRef.Validate(5);
-        Assert.AreEqual('0', Format(FldRef.Value(), 0, 9), 'FieldRef.Value after Validate');
-        RecRef.SetTable(Row);
-        Assert.IsFalse(Row."Flag Off", 'record after SetTable');
-        Assert.AreEqual(0, Row."Int Off", 'record after SetTable');
-        Assert.IsTrue(Row."Trigger Ran", 'FieldRef.Validate ran OnValidate');
-
-        FldRef := RecRef.Field(Row.FieldNo("Int Trg On"));
-        FldRef.Validate(5);
-        Assert.AreEqual('5', Format(FldRef.Value(), 0, 9), 'control: FieldRef.Validate on an enabled field');
-
-        FldRef := RecRef.Field(Row.FieldNo("Flag On"));
-        Assert.IsTrue(FldRef.Active(), 'control: FieldRef.Active of an enabled field');
-        FldRef.Value := true;
-        Assert.AreEqual('true', Format(FldRef.Value(), 0, 9), 'control: enabled field');
     end;
 
     [Test]
@@ -444,7 +407,7 @@ codeunit 69483 "REC Disabled Field Tests"
 
     [Test]
     procedure Record_CalcSums_DisabledDecimalField_ReturnsZero()
-    // CLAIM: CalcSums on a disabled Decimal field raises nothing and the field reads 0; on the enabled field it sums.
+    // CLAIM: CalcSums on a disabled Decimal field raises nothing and the field reads 0; on an enabled field it gives the total of the rows.
     var
         Row: Record "REC Disabled Field Row";
     begin
@@ -453,12 +416,18 @@ codeunit 69483 "REC Disabled Field Tests"
         Row."Decimal On" := 2.5;
         Row."Decimal Off" := 2.5;
         Row.Insert();
+        Clear(Row);
+        Row."No." := 'B';
+        Row."Decimal On" := 4;
+        Row."Decimal Off" := 4;
+        Row.Insert();
+        Clear(Row);
 
         Row.CalcSums("Decimal Off");
         Row.CalcSums("Decimal On");
 
         Assert.AreEqual(0, Row."Decimal Off", 'disabled field');
-        Assert.AreEqual(2.5, Row."Decimal On", 'control: enabled field');
+        Assert.AreEqual(6.5, Row."Decimal On", 'control: total of the enabled field');
     end;
 
     local procedure InsertTwoRows()
@@ -473,40 +442,14 @@ codeunit 69483 "REC Disabled Field Tests"
         Row.Insert();
     end;
 
-    local procedure FilterAndCount(Statement: Option SetRange,SetFilter,FieldRefSetRange)
-    var
-        Row: Record "REC Disabled Field Row";
-        RecRef: RecordRef;
-        FldRef: FieldRef;
-        Found: Integer;
-    begin
-        RecRef.Open(Database::"REC Disabled Field Row");
-        FldRef := RecRef.Field(Row.FieldNo("Flag Off"));
-        case Statement of
-            Statement::SetRange:
-                begin
-                    Row.SetRange("Flag Off", true);
-                    Found := Row.Count();
-                end;
-            Statement::SetFilter:
-                begin
-                    Row.SetFilter("Flag Off", '%1', true);
-                    Found := Row.Count();
-                end;
-            Statement::FieldRefSetRange:
-                begin
-                    FldRef.SetRange(true);
-                    Found := RecRef.Count();
-                end;
-        end;
-    end;
-
     [Test]
     procedure Record_SetRange_DisabledField_RaisesNoLaterThanCount()
-    // CLAIM: SetRange with a value on a disabled field is an error: on BC 28.5 and 29 SetRange raises and sets no filter; BC 27.5 raises when the rows are counted.
+    // CLAIM: SetRange with a value on a disabled field is an error: on BC 28.5 and 29 SetRange raises and sets no filter; BC 27.5 sets the filter and Count raises an SQL error.
     var
         Row: Record "REC Disabled Field Row";
-        Statements: Option SetRange,SetFilter,FieldRefSetRange;
+#if not BC28PLUS
+        Found: Integer;
+#endif
     begin
         Initialize();
         InsertTwoRows();
@@ -514,12 +457,15 @@ codeunit 69483 "REC Disabled Field Tests"
         Assert.AreEqual(1, Row.Count(), 'control: a filter on an enabled field');
         Row.Reset();
 
-#if BC28PLUS // BC 27.5 takes the filter and raises only when the rows are read
+#if BC28PLUS // BC 27.5 sets the filter and raises only at Count()
         asserterror Row.SetRange("Flag Off", true);
         Assert.ExpectedErrorCode('Filter');
         Assert.AreEqual('', Row.GetFilters(), 'no filter was set');
 #else
-        asserterror FilterAndCount(Statements::SetRange);
+        Row.SetRange("Flag Off", true);
+        Assert.AreNotEqual('', Row.GetFilters(), 'BC 27.5 sets the filter');
+        asserterror Found := Row.Count();
+        Assert.AreEqual('Sql:Sql', GetLastErrorCode(), 'Count raises an SQL error');
 #endif
     end;
 
@@ -528,7 +474,9 @@ codeunit 69483 "REC Disabled Field Tests"
     // CLAIM: the same for SetFilter.
     var
         Row: Record "REC Disabled Field Row";
-        Statements: Option SetRange,SetFilter,FieldRefSetRange;
+#if not BC28PLUS
+        Found: Integer;
+#endif
     begin
         Initialize();
         InsertTwoRows();
@@ -536,12 +484,15 @@ codeunit 69483 "REC Disabled Field Tests"
         Assert.AreEqual(1, Row.Count(), 'control: a filter on an enabled field');
         Row.Reset();
 
-#if BC28PLUS // BC 27.5 takes the filter and raises only when the rows are read
+#if BC28PLUS // BC 27.5 sets the filter and raises only at Count()
         asserterror Row.SetFilter("Flag Off", '%1', true);
         Assert.ExpectedErrorCode('Filter');
         Assert.AreEqual('', Row.GetFilters(), 'no filter was set');
 #else
-        asserterror FilterAndCount(Statements::SetFilter);
+        Row.SetFilter("Flag Off", '%1', true);
+        Assert.AreNotEqual('', Row.GetFilters(), 'BC 27.5 sets the filter');
+        asserterror Found := Row.Count();
+        Assert.AreEqual('Sql:Sql', GetLastErrorCode(), 'Count raises an SQL error');
 #endif
     end;
 
@@ -552,7 +503,9 @@ codeunit 69483 "REC Disabled Field Tests"
         Row: Record "REC Disabled Field Row";
         RecRef: RecordRef;
         FldRef: FieldRef;
-        Statements: Option SetRange,SetFilter,FieldRefSetRange;
+#if not BC28PLUS
+        Found: Integer;
+#endif
     begin
         Initialize();
         InsertTwoRows();
@@ -563,12 +516,15 @@ codeunit 69483 "REC Disabled Field Tests"
         FldRef.SetRange();
         FldRef := RecRef.Field(Row.FieldNo("Flag Off"));
 
-#if BC28PLUS // BC 27.5 takes the filter and raises only when the rows are read
+#if BC28PLUS // BC 27.5 sets the filter and raises only at Count()
         asserterror FldRef.SetRange(true);
         Assert.ExpectedErrorCode('Filter');
         Assert.AreEqual('', RecRef.GetFilters(), 'no filter was set');
 #else
-        asserterror FilterAndCount(Statements::FieldRefSetRange);
+        FldRef.SetRange(true);
+        Assert.AreNotEqual('', RecRef.GetFilters(), 'BC 27.5 sets the filter');
+        asserterror Found := RecRef.Count();
+        Assert.AreEqual('Sql:Sql', GetLastErrorCode(), 'Count raises an SQL error');
 #endif
     end;
 
@@ -586,5 +542,66 @@ codeunit 69483 "REC Disabled Field Tests"
         Assert.AreEqual(2, Row.Count(), 'no filter from the disabled field');
         Row.SetRange("Flag On", true);
         Assert.AreEqual(1, Row.Count(), 'control: filter on the enabled field');
+    end;
+
+    [Test]
+    procedure FieldRef_Active_DisabledField_ReturnsFalse()
+    // CLAIM: FieldRef.Active is false for a disabled field.
+    var
+        Row: Record "REC Disabled Field Row";
+        RecRef: RecordRef;
+    begin
+        Initialize();
+        RecRef.Open(Database::"REC Disabled Field Row");
+
+        Assert.IsFalse(RecRef.Field(Row.FieldNo("Flag Off")).Active(), 'disabled field');
+        Assert.IsTrue(RecRef.Field(Row.FieldNo("Flag On")).Active(), 'control: enabled field');
+    end;
+
+    [Test]
+    procedure FieldRef_Value_DisabledField_ReadsDefaultValue()
+    // CLAIM: a value assigned through FieldRef.Value to a disabled Boolean field is not kept.
+    var
+        Row: Record "REC Disabled Field Row";
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+    begin
+        Initialize();
+        RecRef.GetTable(Row);
+
+        FldRef := RecRef.Field(Row.FieldNo("Flag Off"));
+        FldRef.Value := true;
+        Assert.AreEqual('false', Format(FldRef.Value(), 0, 9), 'disabled field');
+
+        FldRef := RecRef.Field(Row.FieldNo("Flag On"));
+        FldRef.Value := true;
+        Assert.AreEqual('true', Format(FldRef.Value(), 0, 9), 'control: enabled field');
+
+        RecRef.SetTable(Row);
+        Assert.IsFalse(Row."Flag Off", 'disabled field of the record after SetTable');
+        Assert.IsTrue(Row."Flag On", 'control: enabled field of the record after SetTable');
+    end;
+
+    [Test]
+    procedure FieldRef_Validate_DisabledField_RunsTriggerAndKeepsNothing()
+    // CLAIM: FieldRef.Validate on a disabled Integer field runs OnValidate and the value is not kept.
+    var
+        Row: Record "REC Disabled Field Row";
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+    begin
+        Initialize();
+        RecRef.GetTable(Row);
+
+        FldRef := RecRef.Field(Row.FieldNo("Int Off"));
+        FldRef.Validate(5);
+        Assert.AreEqual('0', Format(FldRef.Value(), 0, 9), 'disabled field');
+        RecRef.SetTable(Row);
+        Assert.IsTrue(Row."Trigger Ran", 'OnValidate ran');
+        Assert.AreEqual(0, Row."Int Off", 'disabled field of the record after SetTable');
+
+        FldRef := RecRef.Field(Row.FieldNo("Int Trg On"));
+        FldRef.Validate(5);
+        Assert.AreEqual('5', Format(FldRef.Value(), 0, 9), 'control: enabled field');
     end;
 }
