@@ -4,6 +4,39 @@
 // Three and five own procedures of the name, in page code and page extension code: with an overload without parameters
 // among them ("P"), and where every overload takes parameters ("N"). A cell is `number=log[error]`: `[]` means BC ran
 // the platform method. Cells: 1 SaveRecord(), 3 Update(), 5 Update(false). Measured on BC 28.5.
+codeunit 65711 "OPM3 Log"
+{
+    SingleInstance = true;
+
+    var
+        T: Text;
+        W: Integer;
+
+    procedure Add(S: Text)
+    begin
+        T += S + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        R: Text;
+    begin
+        R := T;
+        T := '';
+        exit(R);
+    end;
+
+    procedure SetWhich(N: Integer)
+    begin
+        W := N;
+    end;
+
+    procedure Which(): Integer
+    begin
+        exit(W);
+    end;
+}
+
 page 65710 "OPM3 P3"
 {
     PageType = Card;
@@ -29,7 +62,7 @@ page 65710 "OPM3 P3"
     }
 
     var
-        Log: Codeunit "OPM2 Log";
+        Log: Codeunit "OPM3 Log";
 
     local procedure SaveRecord() begin Log.Add('own'); end;
     local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
@@ -64,7 +97,7 @@ page 65711 "OPM3 P5"
     }
 
     var
-        Log: Codeunit "OPM2 Log";
+        Log: Codeunit "OPM3 Log";
 
     local procedure SaveRecord() begin Log.Add('own'); end;
     local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
@@ -103,7 +136,7 @@ page 65712 "OPM3 N3"
     }
 
     var
-        Log: Codeunit "OPM2 Log";
+        Log: Codeunit "OPM3 Log";
 
     local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
     local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
@@ -138,7 +171,7 @@ page 65713 "OPM3 N5"
     }
 
     var
-        Log: Codeunit "OPM2 Log";
+        Log: Codeunit "OPM3 Log";
 
     local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
     local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
@@ -179,7 +212,7 @@ pageextension 65710 "OPM3 XP3 Ext" extends "OPM3 XP3"
     }
 
     var
-        Log: Codeunit "OPM2 Log";
+        Log: Codeunit "OPM3 Log";
 
     local procedure SaveRecord() begin Log.Add('own'); end;
     local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
@@ -211,7 +244,7 @@ pageextension 65711 "OPM3 XP5 Ext" extends "OPM3 XP5"
     }
 
     var
-        Log: Codeunit "OPM2 Log";
+        Log: Codeunit "OPM3 Log";
 
     local procedure SaveRecord() begin Log.Add('own'); end;
     local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
@@ -247,7 +280,7 @@ pageextension 65712 "OPM3 XN3 Ext" extends "OPM3 XN3"
     }
 
     var
-        Log: Codeunit "OPM2 Log";
+        Log: Codeunit "OPM3 Log";
 
     local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
     local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
@@ -279,7 +312,7 @@ pageextension 65713 "OPM3 XN5 Ext" extends "OPM3 XN5"
     }
 
     var
-        Log: Codeunit "OPM2 Log";
+        Log: Codeunit "OPM3 Log";
 
     local procedure SaveRecord(I: Integer) begin Log.Add('own2'); end;
     local procedure SaveRecord(T: Text) begin Log.Add('own3'); end;
@@ -298,7 +331,7 @@ codeunit 65710 "OPM3 Own Method Count Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "OPM2 Log";
+        Log: Codeunit "OPM3 Log";
 
     local procedure RunOne(Page_: Integer)
     var
