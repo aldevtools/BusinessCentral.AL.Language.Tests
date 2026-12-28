@@ -509,16 +509,16 @@ codeunit 96544 "PKF Evaluate Time Forms"
     var
         Clocks: Text;
         Clock: Text;
-        Variant: Text;
+        Spelled: Text;
     begin
         foreach Clocks in DateErrorClocks() do
             foreach Clock in Clocks.Split('|') do
-                foreach Variant in Variants(Clock, MixedCasing) do
-                    AssertDateTimeInvalidDate('06/15/25 ' + Variant);
+                foreach Spelled in Variants(Clock, MixedCasing) do
+                    AssertDateTimeInvalidDate('06/15/25 ' + Spelled);
         foreach Clocks in TypeErrorClocks() do
             foreach Clock in Clocks.Split('|') do
-                foreach Variant in Variants(Clock, MixedCasing) do
-                    AssertDateTimeRefused('06/15/25 ' + Variant);
+                foreach Spelled in Variants(Clock, MixedCasing) do
+                    AssertDateTimeRefused('06/15/25 ' + Spelled);
     end;
 
     local procedure Variants(Clock: Text, MixedCasing: Boolean) Result: List of [Text]
