@@ -1239,4 +1239,265 @@ codeunit 74068 "LT Table Relation Quotes"
         Obs.Expect('ext not empty quoted empty value', 'ok');
         Obs.Verify();
     end;
+
+    // QC: if (F = filter(<> 'quoted value of quote characters')) on a Code field. Validate of a value of 0, 1, 2, 3 and 6 quote characters and
+    // of a code the target does not have: accepted (no relation is checked, or the code exists), or the error code.
+    [TryFunction]
+    local procedure QcTryValidate(FieldNo: Integer; Value: Code[20])
+    var
+        Setup: Record "REC QC Setup";
+    begin
+        case FieldNo of
+            2:
+                Setup.Validate(NeQ0, Value);
+            3:
+                Setup.Validate(NeQ1, Value);
+            4:
+                Setup.Validate(NeQ2, Value);
+            5:
+                Setup.Validate(NeQ3, Value);
+            6:
+                Setup.Validate(EqQ2, Value);
+        end;
+    end;
+
+    local procedure QcOne(FieldNo: Integer; Value: Code[20]): Text
+    var
+        Code: Text;
+    begin
+        ClearLastError();
+        if QcTryValidate(FieldNo, Value) then
+            exit('ok');
+        Code := GetLastErrorCode();
+        ClearLastError();
+        exit(Code);
+    end;
+
+    local procedure QcLine(FieldNo: Integer): Text
+    begin
+        exit('BLANK:' + QcOne(FieldNo, '') + ' Q1:' + QcOne(FieldNo, '''') + ' Q2:' + QcOne(FieldNo, '''''') +
+            ' Q3:' + QcOne(FieldNo, '''''''') + ' Q4:' + QcOne(FieldNo, '''''''''') + ' Q6:' + QcOne(FieldNo, '''''''''''''') +
+            ' Q8:' + QcOne(FieldNo, '''''''''''''''''') + ' MISSING:' + QcOne(FieldNo, 'X'));
+    end;
+
+    local procedure QcSeed()
+    var
+        Setup: Record "REC QC Setup";
+        Target: Record "REC QC Target";
+    begin
+        Setup.DeleteAll();
+        Target.DeleteAll();
+    end;
+
+    [Test]
+    procedure QC_NeQ0_Validate()
+    // CLAIM: which values of quote characters, and a missing code, Validate of NeQ0 accepts.
+    begin
+        QcSeed();
+        Obs.Observe('NeQ0', QcLine(2));
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_NeQ1_Validate()
+    // CLAIM: which values of quote characters, and a missing code, Validate of NeQ1 accepts.
+    begin
+        QcSeed();
+        Obs.Observe('NeQ1', QcLine(3));
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_NeQ2_Validate()
+    // CLAIM: which values of quote characters, and a missing code, Validate of NeQ2 accepts.
+    begin
+        QcSeed();
+        Obs.Observe('NeQ2', QcLine(4));
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_NeQ3_Validate()
+    // CLAIM: which values of quote characters, and a missing code, Validate of NeQ3 accepts.
+    begin
+        QcSeed();
+        Obs.Observe('NeQ3', QcLine(5));
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_EqQ2_Validate()
+    // CLAIM: which values of quote characters, and a missing code, Validate of EqQ2 accepts.
+    begin
+        QcSeed();
+        Obs.Observe('EqQ2', QcLine(6));
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_NeQ2_ErrorTextAndRelation()
+    // CLAIM: the error of a missing code, and the related table FieldRef.Relation gives for each value.
+    var
+        Setup: Record "REC QC Setup";
+        Ref: RecordRef;
+    begin
+        QcSeed();
+        Ref.GetTable(Setup);
+        Obs.Observe('relation NeQ0 blank', Format(Ref.Field(2).Relation()));
+        ClearLastError();
+        if QcTryValidate(4, 'X') then
+            Obs.Observe('missing', 'ok')
+        else
+            Obs.ObserveError('missing');
+        Ref.GetTable(Setup);
+        Obs.Observe('relation blank', Format(Ref.Field(4).Relation()));
+        Setup.NeQ2 := '''''';
+        Ref.GetTable(Setup);
+        Obs.Observe('relation Q2', Format(Ref.Field(4).Relation()));
+        Setup.NeQ2 := '''';
+        Ref.GetTable(Setup);
+        Obs.Observe('relation Q1', Format(Ref.Field(4).Relation()));
+        Setup.NeQ2 := 'X';
+        Ref.GetTable(Setup);
+        Obs.Observe('relation X', Format(Ref.Field(4).Relation()));
+        Obs.Finish();
+    end;
+
+    [TryFunction]
+    local procedure QcTryPageSet(var Card: TestPage "REC QC Setup Card"; Value: Text)
+    begin
+        Card.NeQ2.SetValue(Value);
+    end;
+
+    local procedure QcPageCell(No: Code[10]; Value: Text)
+    var
+        Setup: Record "REC QC Setup";
+        Card: TestPage "REC QC Setup Card";
+    begin
+        Setup."No." := No;
+        Setup.Insert();
+        Commit();
+        Card.OpenEdit();
+        Card.GoToRecord(Setup);
+        ClearLastError();
+        if QcTryPageSet(Card, Value) then
+            Obs.Observe(No + ' set', 'ok')
+        else
+            Obs.ObserveError(No + ' set');
+        Card.Close();
+        Setup.Get(No);
+        Obs.Observe(No + ' saved', Setup.NeQ2);
+    end;
+
+    [Test]
+    procedure QC_NeQ2_PageSetValue()
+    // CLAIM: what a TestPage SetValue of two quote characters and of a missing code does and saves.
+    begin
+        QcSeed();
+        QcPageCell('TWO', '''''');
+        QcPageCell('MISSING', 'X');
+        Obs.Finish();
+    end;
+
+    local procedure QcTarget(Value: Code[20])
+    var
+        Target: Record "REC QC Target";
+    begin
+        Target."Code" := Value;
+        Target.Insert();
+    end;
+
+    local procedure QcRow(No: Code[10]; FieldNo: Integer; Value: Code[20])
+    var
+        Setup: Record "REC QC Setup";
+    begin
+        Setup."No." := No;
+        case FieldNo of
+            2:
+                Setup.NeQ0 := Value;
+            3:
+                Setup.NeQ1 := Value;
+            4:
+                Setup.NeQ2 := Value;
+            5:
+                Setup.NeQ3 := Value;
+            6:
+                Setup.EqQ2 := Value;
+        end;
+        Setup.Insert();
+    end;
+
+    local procedure QcRename(FromCode: Code[20]; ToCode: Code[20])
+    var
+        Target: Record "REC QC Target";
+    begin
+        Target.Get(FromCode);
+        Target.Rename(ToCode);
+    end;
+
+    local procedure QcObserveRows()
+    var
+        Setup: Record "REC QC Setup";
+    begin
+        if Setup.FindSet() then
+            repeat
+                Obs.Observe(Setup."No.", Setup.NeQ0 + '/' + Setup.NeQ1 + '/' + Setup.NeQ2 + '/' + Setup.NeQ3 + '/' + Setup.EqQ2);
+            until Setup.Next() = 0;
+    end;
+
+    [Test]
+    procedure QC_Rename_Q1()
+    // CLAIM: which rows follow a rename of the target with one quote character.
+    begin
+        QcSeed();
+        QcTarget('''');
+        QcRow('NEQ1', 3, '''');
+        QcRow('NEQ2', 4, '''');
+        QcRename('''', 'RENAMED');
+        QcObserveRows();
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_Rename_Q2()
+    // CLAIM: which rows follow a rename of the target with two quote characters.
+    begin
+        QcSeed();
+        QcTarget('''''');
+        QcRow('EQQ2', 6, '''''');
+        QcRow('NEQ1', 3, '''''');
+        QcRow('NEQ2', 4, '''''');
+        QcRename('''''', 'RENAMED');
+        QcObserveRows();
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_Rename_Q3()
+    // CLAIM: which rows follow a rename of the target with three quote characters.
+    begin
+        QcSeed();
+        QcTarget('''''''');
+        QcRow('NEQ2', 4, '''''''');
+        QcRow('NEQ3', 5, '''''''');
+        QcRename('''''''', 'RENAMED');
+        QcObserveRows();
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_Rename_Code()
+    // CLAIM: which rows follow a rename of a target with an ordinary code.
+    begin
+        QcSeed();
+        QcTarget('AAA');
+        QcRow('EQQ2', 6, 'AAA');
+        QcRow('NEQ0', 2, 'AAA');
+        QcRow('NEQ1', 3, 'AAA');
+        QcRow('NEQ2', 4, 'AAA');
+        QcRow('NEQ3', 5, 'AAA');
+        QcRename('AAA', 'RENAMED');
+        QcObserveRows();
+        Obs.Finish();
+    end;
 }
