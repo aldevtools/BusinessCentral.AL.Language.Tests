@@ -58,7 +58,7 @@ codeunit 53100 "NLS Log"
     end;
 }
 
-table 53101 "NLS Row"
+table 53108 "NLS Row"
 {
     DataClassification = SystemMetadata;
 
