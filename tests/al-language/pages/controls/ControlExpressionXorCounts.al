@@ -358,9 +358,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadCardRows0(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCardRows0(var P: TestPage "PGC XorCount CardRows")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -380,9 +388,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadCardRows2(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCardRows2(var P: TestPage "PGC XorCount CardRows")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -402,9 +418,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadCardRows5(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCardRows5(var P: TestPage "PGC XorCount CardRows")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -424,9 +448,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadListRows0(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadListRows0(var P: TestPage "PGC XorCount ListRows")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -446,9 +478,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadListRows2(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadListRows2(var P: TestPage "PGC XorCount ListRows")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -468,9 +508,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadListRows5(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadListRows5(var P: TestPage "PGC XorCount ListRows")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -490,9 +538,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadShort(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadShort(var P: TestPage "PGC XorCount Short")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -512,9 +568,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadLong(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLong(var P: TestPage "PGC XorCount Long")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -534,9 +598,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadShortLong(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadShortLong(var P: TestPage "PGC XorCount ShortLong")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -556,9 +628,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadLongShort(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLongShort(var P: TestPage "PGC XorCount LongShort")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -578,9 +658,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadUnderscore(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadUnderscore(var P: TestPage "PGC XorCount Underscore")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
@@ -600,9 +688,17 @@ codeunit 68099 "PGC XorCount Tests"
             Observer.ObserveError('open')
         else begin
             Observer.Observe('open', 'opened');
+            if not TryReadQuoted(P) then
+                Observer.ObserveError('read');
             P.Close();
         end;
         Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadQuoted(var P: TestPage "PGC XorCount Quoted")
+    begin
+        Observer.Observe('editable', Format(P.Ctl.Editable()));
     end;
 
     [TryFunction]
