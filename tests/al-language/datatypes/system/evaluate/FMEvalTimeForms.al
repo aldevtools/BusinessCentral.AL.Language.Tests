@@ -378,6 +378,44 @@ codeunit 96544 "PKF Evaluate Time Forms"
     end;
 
     [Test]
+    procedure PM_FieldOutOfRange_Refused()
+    begin
+        // A field out of range keeps the type's own error, whatever the hour and the separators.
+        AssertRefused('14:60 PM');
+        AssertRefused('14.60 PM');
+        AssertRefused('14,60 PM');
+        AssertRefused('13:99 PM');
+        AssertRefused('23:60 PM');
+        AssertRefused('.13:60 PM');
+        AssertRefused('12:60 PM');
+        AssertRefused('12.60 PM');
+        AssertRefused('12,60 PM');
+        AssertRefused('9:60 PM');
+        AssertRefused('.12:60 PM');
+        AssertRefused('13:00:60 PM');
+        AssertRefused('13.00.60 PM');
+        AssertRefused('13,00,60 PM');
+        AssertRefused('12:00:60 PM');
+        AssertRefused('12.00.60 PM');
+        AssertRefused('12,00,60 PM');
+    end;
+
+    [Test]
+    procedure PM_SeparatorAfterTime_Refused()
+    begin
+        AssertRefused('13, PM');
+        AssertRefused('12. PM');
+        AssertRefused('12, PM');
+        AssertRefused('12: PM');
+        AssertRefused('13:00: PM');
+        AssertRefused('13.PM');
+        AssertRefused('.13. PM');
+        AssertRefused(',13, PM');
+        // Into Time only: after a date BC raises 'The date is not valid.' for this one text.
+        AssertTimeRefused('12:00. PM');
+    end;
+
+    [Test]
     procedure PM_AM_BareDigits_Read()
     begin
         AssertRead('0 PM', '12:00:00');
