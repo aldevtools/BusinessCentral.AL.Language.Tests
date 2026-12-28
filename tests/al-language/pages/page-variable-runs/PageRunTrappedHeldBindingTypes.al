@@ -9,6 +9,7 @@ codeunit 94180 "PTX Log"
 
     var
         OpenBinds: Boolean;
+        ExtOpenBinds: Boolean;
         Cell: Integer;
         Hits: Text;
 
@@ -16,6 +17,18 @@ codeunit 94180 "PTX Log"
     begin
         Cell := NewCell;
         Hits := '';
+        ExtOpenBinds := false;
+    end;
+
+    // For the pages whose base OnOpenPage binds too: only the page extension binds.
+    procedure SetExtBindsOnOpen()
+    begin
+        ExtOpenBinds := true;
+    end;
+
+    procedure ExtBindsOnOpen(): Boolean
+    begin
+        exit(ExtOpenBinds);
     end;
 
     procedure CurrCell(): Integer
@@ -364,6 +377,152 @@ pageextension 93119 "PTX XList Ext" extends "PTX XList"
         Flag: Codeunit "PTX Log";
     begin
         if Flag.BindsOnOpen() then
+            ExtHold();
+    end;
+
+    procedure ExtHold()
+    var
+        Log: Codeunit "PTX Log";
+    begin
+        ExtSub.SetCell(Log.CurrCell());
+        BindSubscription(ExtSub);
+    end;
+}
+
+page 93125 "PTX Navigate"
+{
+    PageType = NavigatePage;
+    SourceTable = "PTH Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec.Id) { ApplicationArea = All; }
+        }
+    }
+}
+
+pageextension 93120 "PTX Document Ext" extends "PTX Document"
+{
+    var
+        ExtSub: Codeunit "PTX Sub";
+
+    trigger OnOpenPage()
+    var
+        Flag: Codeunit "PTX Log";
+    begin
+        if Flag.ExtBindsOnOpen() then
+            ExtHold();
+    end;
+
+    procedure ExtHold()
+    var
+        Log: Codeunit "PTX Log";
+    begin
+        ExtSub.SetCell(Log.CurrCell());
+        BindSubscription(ExtSub);
+    end;
+}
+
+pageextension 93121 "PTX ListPlus Ext" extends "PTX ListPlus"
+{
+    var
+        ExtSub: Codeunit "PTX Sub";
+
+    trigger OnOpenPage()
+    var
+        Flag: Codeunit "PTX Log";
+    begin
+        if Flag.ExtBindsOnOpen() then
+            ExtHold();
+    end;
+
+    procedure ExtHold()
+    var
+        Log: Codeunit "PTX Log";
+    begin
+        ExtSub.SetCell(Log.CurrCell());
+        BindSubscription(ExtSub);
+    end;
+}
+
+pageextension 93122 "PTX Worksheet Ext" extends "PTX Worksheet"
+{
+    var
+        ExtSub: Codeunit "PTX Sub";
+
+    trigger OnOpenPage()
+    var
+        Flag: Codeunit "PTX Log";
+    begin
+        if Flag.ExtBindsOnOpen() then
+            ExtHold();
+    end;
+
+    procedure ExtHold()
+    var
+        Log: Codeunit "PTX Log";
+    begin
+        ExtSub.SetCell(Log.CurrCell());
+        BindSubscription(ExtSub);
+    end;
+}
+
+pageextension 93123 "PTX StandardDialog Ext" extends "PTX StandardDialog"
+{
+    var
+        ExtSub: Codeunit "PTX Sub";
+
+    trigger OnOpenPage()
+    var
+        Flag: Codeunit "PTX Log";
+    begin
+        if Flag.ExtBindsOnOpen() then
+            ExtHold();
+    end;
+
+    procedure ExtHold()
+    var
+        Log: Codeunit "PTX Log";
+    begin
+        ExtSub.SetCell(Log.CurrCell());
+        BindSubscription(ExtSub);
+    end;
+}
+
+pageextension 93124 "PTX ConfirmationDialog Ext" extends "PTX ConfirmationDialog"
+{
+    var
+        ExtSub: Codeunit "PTX Sub";
+
+    trigger OnOpenPage()
+    var
+        Flag: Codeunit "PTX Log";
+    begin
+        if Flag.ExtBindsOnOpen() then
+            ExtHold();
+    end;
+
+    procedure ExtHold()
+    var
+        Log: Codeunit "PTX Log";
+    begin
+        ExtSub.SetCell(Log.CurrCell());
+        BindSubscription(ExtSub);
+    end;
+}
+
+pageextension 93125 "PTX Navigate Ext" extends "PTX Navigate"
+{
+    var
+        ExtSub: Codeunit "PTX Sub";
+
+    trigger OnOpenPage()
+    var
+        Flag: Codeunit "PTX Log";
+    begin
+        if Flag.ExtBindsOnOpen() then
             ExtHold();
     end;
 
@@ -773,5 +932,293 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Page.Run(Page::"PTX XCard", Row);
         Pub.Raise('open');
         T.Close();
+    end;
+
+    [Test]
+    procedure Document_ExtOnOpen_RunWithRecordTrapped_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        Log: Codeunit "PTX Log";
+        T: TestPage "PTX Document";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(22, false, Row);
+        Log.SetExtBindsOnOpen();
+        T.Trap();
+        Page.Run(Page::"PTX Document", Row);
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure Document_ExtProcedure_VarBoundBeforeTrappedRun_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        T: TestPage "PTX Document";
+        P: Page "PTX Document";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(23, false, Row);
+        P.ExtHold();
+        T.Trap();
+        P.Run();
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure ListPlus_ExtOnOpen_RunWithRecordTrapped_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        Log: Codeunit "PTX Log";
+        T: TestPage "PTX ListPlus";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(24, false, Row);
+        Log.SetExtBindsOnOpen();
+        T.Trap();
+        Page.Run(Page::"PTX ListPlus", Row);
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure ListPlus_ExtProcedure_VarBoundBeforeTrappedRun_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        T: TestPage "PTX ListPlus";
+        P: Page "PTX ListPlus";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(25, false, Row);
+        P.ExtHold();
+        T.Trap();
+        P.Run();
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure Worksheet_ExtOnOpen_RunWithRecordTrapped_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        Log: Codeunit "PTX Log";
+        T: TestPage "PTX Worksheet";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(26, false, Row);
+        Log.SetExtBindsOnOpen();
+        T.Trap();
+        Page.Run(Page::"PTX Worksheet", Row);
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure Worksheet_ExtProcedure_VarBoundBeforeTrappedRun_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        T: TestPage "PTX Worksheet";
+        P: Page "PTX Worksheet";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(27, false, Row);
+        P.ExtHold();
+        T.Trap();
+        P.Run();
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure StandardDialog_ExtOnOpen_RunWithRecordTrapped_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        Log: Codeunit "PTX Log";
+        T: TestPage "PTX StandardDialog";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(28, false, Row);
+        Log.SetExtBindsOnOpen();
+        T.Trap();
+        Page.Run(Page::"PTX StandardDialog", Row);
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure StandardDialog_ExtProcedure_VarBoundBeforeTrappedRun_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        T: TestPage "PTX StandardDialog";
+        P: Page "PTX StandardDialog";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(29, false, Row);
+        P.ExtHold();
+        T.Trap();
+        P.Run();
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure ConfirmationDialog_ExtOnOpen_RunWithRecordTrapped_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        Log: Codeunit "PTX Log";
+        T: TestPage "PTX ConfirmationDialog";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(30, false, Row);
+        Log.SetExtBindsOnOpen();
+        T.Trap();
+        Page.Run(Page::"PTX ConfirmationDialog", Row);
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure ConfirmationDialog_ExtProcedure_VarBoundBeforeTrappedRun_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        T: TestPage "PTX ConfirmationDialog";
+        P: Page "PTX ConfirmationDialog";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(31, false, Row);
+        P.ExtHold();
+        T.Trap();
+        P.Run();
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure NavigatePage_ExtOnOpen_RunWithRecordTrapped_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        Log: Codeunit "PTX Log";
+        T: TestPage "PTX Navigate";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(32, false, Row);
+        Log.SetExtBindsOnOpen();
+        T.Trap();
+        Page.Run(Page::"PTX Navigate", Row);
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure NavigatePage_ExtProcedure_VarBoundBeforeTrappedRun_CloseEndsBinding()
+    var
+        Row: Record "PTH Row";
+        T: TestPage "PTX Navigate";
+        P: Page "PTX Navigate";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(33, false, Row);
+        P.ExtHold();
+        T.Trap();
+        P.Run();
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('after');
+        Check('open;SUB;after;');
+    end;
+
+    [Test]
+    procedure Document_HelperReturnsWithTrappedPageOpen_EndsBinding()
+    var
+        Pub: Codeunit "PTX Pub";
+    begin
+        LeaveDocumentOpen(34);
+        Pub.Raise('returned');
+        Check('open;SUB;returned;');
+    end;
+
+    local procedure LeaveDocumentOpen(Cell: Integer)
+    var
+        Row: Record "PTH Row";
+        T: TestPage "PTX Document";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(Cell, true, Row);
+        T.Trap();
+        Page.Run(Page::"PTX Document", Row);
+        Pub.Raise('open');
+    end;
+
+    [Test]
+    procedure Document_HelperReturnsWithTrappedVarPageOpen_EndsBinding()
+    var
+        Pub: Codeunit "PTX Pub";
+    begin
+        LeaveDocumentVarOpen(35);
+        Pub.Raise('returned');
+        Check('open;SUB;returned;');
+    end;
+
+    local procedure LeaveDocumentVarOpen(Cell: Integer)
+    var
+        Row: Record "PTH Row";
+        T: TestPage "PTX Document";
+        P: Page "PTX Document";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(Cell, false, Row);
+        P.Hold();
+        T.Trap();
+        P.Run();
+        Pub.Raise('open');
+    end;
+
+    // The next two tests run in this order: the first leaves its trapped page open when it ends.
+    [Test]
+    procedure Document_TestEndsWithTrappedPageOpen_A_BindsWhileOpen()
+    var
+        Row: Record "PTH Row";
+        T: TestPage "PTX Document";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(36, true, Row);
+        T.Trap();
+        Page.Run(Page::"PTX Document", Row);
+        Pub.Raise('open');
+        Check('open;SUB;');
+    end;
+
+    [Test]
+    procedure Document_TestEndsWithTrappedPageOpen_B_NextTestHasNoBinding()
+    var
+        Row: Record "PTH Row";
+        Pub: Codeunit "PTX Pub";
+    begin
+        Start(36, false, Row);
+        Pub.Raise('next');
+        Check('next;');
     end;
 }
