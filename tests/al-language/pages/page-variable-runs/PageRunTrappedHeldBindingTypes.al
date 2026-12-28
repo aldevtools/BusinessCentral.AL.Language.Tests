@@ -1,14 +1,37 @@
 // The same end of a page-held manual binding at the TestPage's close for more page types, and for a subscriber held in a
 // global of a page extension. Each cell records the raised events and whether its own subscriber received them.
-// Uses "PTH Row", "PTH Log", "PTH Pub" and "PTH Sub" of PageRunTrappedHeldBinding.al.
+// Uses "PTH Row" of PageRunTrappedHeldBinding.al.
 // Fixtures used: Assert
 
-codeunit 94180 "PTX Flag"
+codeunit 94180 "PTX Log"
 {
     SingleInstance = true;
 
     var
         OpenBinds: Boolean;
+        Cell: Integer;
+        Hits: Text;
+
+    procedure Start(NewCell: Integer)
+    begin
+        Cell := NewCell;
+        Hits := '';
+    end;
+
+    procedure CurrCell(): Integer
+    begin
+        exit(Cell);
+    end;
+
+    procedure Add(T: Text)
+    begin
+        Hits += T + ';';
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(Hits);
+    end;
 
     procedure SetBindsOnOpen(NewOpenBinds: Boolean)
     begin
@@ -18,6 +41,44 @@ codeunit 94180 "PTX Flag"
     procedure BindsOnOpen(): Boolean
     begin
         exit(OpenBinds);
+    end;
+}
+
+codeunit 94182 "PTX Pub"
+{
+    procedure Raise(Tag: Text)
+    var
+        Log: Codeunit "PTX Log";
+    begin
+        Log.Add(Tag);
+        OnRaise();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnRaise()
+    begin
+    end;
+}
+
+codeunit 94183 "PTX Sub"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        MyCell: Integer;
+
+    procedure SetCell(NewCell: Integer)
+    begin
+        MyCell := NewCell;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"PTX Pub", 'OnRaise', '', false, false)]
+    local procedure OnRaise()
+    var
+        Log: Codeunit "PTX Log";
+    begin
+        if MyCell = Log.CurrCell() then
+            Log.Add('SUB');
     end;
 }
 
@@ -35,11 +96,11 @@ page 93118 "PTX Document"
     }
 
     var
-        Sub: Codeunit "PTH Sub";
+        Sub: Codeunit "PTX Sub";
 
     trigger OnOpenPage()
     var
-        Flag: Codeunit "PTX Flag";
+        Flag: Codeunit "PTX Log";
     begin
         if Flag.BindsOnOpen() then
             Hold();
@@ -47,7 +108,7 @@ page 93118 "PTX Document"
 
     procedure Hold()
     var
-        Log: Codeunit "PTH Log";
+        Log: Codeunit "PTX Log";
     begin
         Sub.SetCell(Log.CurrCell());
         BindSubscription(Sub);
@@ -71,11 +132,11 @@ page 93119 "PTX ListPlus"
     }
 
     var
-        Sub: Codeunit "PTH Sub";
+        Sub: Codeunit "PTX Sub";
 
     trigger OnOpenPage()
     var
-        Flag: Codeunit "PTX Flag";
+        Flag: Codeunit "PTX Log";
     begin
         if Flag.BindsOnOpen() then
             Hold();
@@ -83,7 +144,7 @@ page 93119 "PTX ListPlus"
 
     procedure Hold()
     var
-        Log: Codeunit "PTH Log";
+        Log: Codeunit "PTX Log";
     begin
         Sub.SetCell(Log.CurrCell());
         BindSubscription(Sub);
@@ -107,11 +168,11 @@ page 93120 "PTX Worksheet"
     }
 
     var
-        Sub: Codeunit "PTH Sub";
+        Sub: Codeunit "PTX Sub";
 
     trigger OnOpenPage()
     var
-        Flag: Codeunit "PTX Flag";
+        Flag: Codeunit "PTX Log";
     begin
         if Flag.BindsOnOpen() then
             Hold();
@@ -119,7 +180,7 @@ page 93120 "PTX Worksheet"
 
     procedure Hold()
     var
-        Log: Codeunit "PTH Log";
+        Log: Codeunit "PTX Log";
     begin
         Sub.SetCell(Log.CurrCell());
         BindSubscription(Sub);
@@ -140,11 +201,11 @@ page 93121 "PTX StandardDialog"
     }
 
     var
-        Sub: Codeunit "PTH Sub";
+        Sub: Codeunit "PTX Sub";
 
     trigger OnOpenPage()
     var
-        Flag: Codeunit "PTX Flag";
+        Flag: Codeunit "PTX Log";
     begin
         if Flag.BindsOnOpen() then
             Hold();
@@ -152,7 +213,7 @@ page 93121 "PTX StandardDialog"
 
     procedure Hold()
     var
-        Log: Codeunit "PTH Log";
+        Log: Codeunit "PTX Log";
     begin
         Sub.SetCell(Log.CurrCell());
         BindSubscription(Sub);
@@ -173,11 +234,11 @@ page 93122 "PTX ConfirmationDialog"
     }
 
     var
-        Sub: Codeunit "PTH Sub";
+        Sub: Codeunit "PTX Sub";
 
     trigger OnOpenPage()
     var
-        Flag: Codeunit "PTX Flag";
+        Flag: Codeunit "PTX Log";
     begin
         if Flag.BindsOnOpen() then
             Hold();
@@ -185,7 +246,7 @@ page 93122 "PTX ConfirmationDialog"
 
     procedure Hold()
     var
-        Log: Codeunit "PTH Log";
+        Log: Codeunit "PTX Log";
     begin
         Sub.SetCell(Log.CurrCell());
         BindSubscription(Sub);
@@ -258,11 +319,11 @@ pageextension 93118 "PTX XCard Ext" extends "PTX XCard"
     }
 
     var
-        ExtSub: Codeunit "PTH Sub";
+        ExtSub: Codeunit "PTX Sub";
 
     trigger OnOpenPage()
     var
-        Flag: Codeunit "PTX Flag";
+        Flag: Codeunit "PTX Log";
     begin
         if Flag.BindsOnOpen() then
             ExtHold();
@@ -270,7 +331,7 @@ pageextension 93118 "PTX XCard Ext" extends "PTX XCard"
 
     procedure ExtHold()
     var
-        Log: Codeunit "PTH Log";
+        Log: Codeunit "PTX Log";
     begin
         ExtSub.SetCell(Log.CurrCell());
         BindSubscription(ExtSub);
@@ -296,11 +357,11 @@ pageextension 93119 "PTX XList Ext" extends "PTX XList"
     }
 
     var
-        ExtSub: Codeunit "PTH Sub";
+        ExtSub: Codeunit "PTX Sub";
 
     trigger OnOpenPage()
     var
-        Flag: Codeunit "PTX Flag";
+        Flag: Codeunit "PTX Log";
     begin
         if Flag.BindsOnOpen() then
             ExtHold();
@@ -308,7 +369,7 @@ pageextension 93119 "PTX XList Ext" extends "PTX XList"
 
     procedure ExtHold()
     var
-        Log: Codeunit "PTH Log";
+        Log: Codeunit "PTX Log";
     begin
         ExtSub.SetCell(Log.CurrCell());
         BindSubscription(ExtSub);
@@ -324,8 +385,8 @@ codeunit 94181 "PTX Held Binding Type Tests"
 
     local procedure Start(Cell: Integer; OpenBinds: Boolean; var Row: Record "PTH Row")
     var
-        Log: Codeunit "PTH Log";
-        Flag: Codeunit "PTX Flag";
+        Log: Codeunit "PTX Log";
+        Flag: Codeunit "PTX Log";
     begin
         Log.Start(Cell);
         Flag.SetBindsOnOpen(OpenBinds);
@@ -337,7 +398,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
 
     local procedure Check(Expected: Text)
     var
-        Log: Codeunit "PTH Log";
+        Log: Codeunit "PTX Log";
     begin
         Assert.AreEqual(Expected, Log.Get(), 'events and subscriber hits');
     end;
@@ -347,7 +408,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     var
         Row: Record "PTH Row";
         T: TestPage "PTX Document";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(1, true, Row);
         T.Trap();
@@ -364,7 +425,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX Document";
         P: Page "PTX Document";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(2, false, Row);
         P.Hold();
@@ -382,7 +443,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     var
         Row: Record "PTH Row";
         T: TestPage "PTX ListPlus";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(3, true, Row);
         T.Trap();
@@ -399,7 +460,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX ListPlus";
         P: Page "PTX ListPlus";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(4, false, Row);
         P.Hold();
@@ -417,7 +478,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     var
         Row: Record "PTH Row";
         T: TestPage "PTX Worksheet";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(5, true, Row);
         T.Trap();
@@ -434,7 +495,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX Worksheet";
         P: Page "PTX Worksheet";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(6, false, Row);
         P.Hold();
@@ -452,7 +513,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     var
         Row: Record "PTH Row";
         T: TestPage "PTX StandardDialog";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(7, true, Row);
         T.Trap();
@@ -469,7 +530,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX StandardDialog";
         P: Page "PTX StandardDialog";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(8, false, Row);
         P.Hold();
@@ -487,7 +548,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     var
         Row: Record "PTH Row";
         T: TestPage "PTX ConfirmationDialog";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(9, true, Row);
         T.Trap();
@@ -504,7 +565,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX ConfirmationDialog";
         P: Page "PTX ConfirmationDialog";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(10, false, Row);
         P.Hold();
@@ -522,7 +583,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     var
         Row: Record "PTH Row";
         T: TestPage "PTX XCard";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(11, true, Row);
         T.Trap();
@@ -538,7 +599,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     var
         Row: Record "PTH Row";
         T: TestPage "PTX XCard";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(12, false, Row);
         T.Trap();
@@ -556,7 +617,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX XCard";
         P: Page "PTX XCard";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(13, true, Row);
         T.Trap();
@@ -573,7 +634,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX XCard";
         P: Page "PTX XCard";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(14, false, Row);
         T.Trap();
@@ -591,7 +652,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX XCard";
         P: Page "PTX XCard";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(15, false, Row);
         P.ExtHold();
@@ -609,7 +670,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     var
         Row: Record "PTH Row";
         T: TestPage "PTX XList";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(16, true, Row);
         T.Trap();
@@ -625,7 +686,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     var
         Row: Record "PTH Row";
         T: TestPage "PTX XList";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(17, false, Row);
         T.Trap();
@@ -643,7 +704,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX XList";
         P: Page "PTX XList";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(18, true, Row);
         T.Trap();
@@ -660,7 +721,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX XList";
         P: Page "PTX XList";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(19, false, Row);
         T.Trap();
@@ -678,7 +739,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
         Row: Record "PTH Row";
         T: TestPage "PTX XList";
         P: Page "PTX XList";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(20, false, Row);
         P.ExtHold();
@@ -694,7 +755,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     [Test]
     procedure CardExtOnOpen_ClosedInHelper_EventAfterReturnSkipsSubscriber()
     var
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         OpenAndCloseCard(21);
         Pub.Raise('returned');
@@ -705,7 +766,7 @@ codeunit 94181 "PTX Held Binding Type Tests"
     var
         Row: Record "PTH Row";
         T: TestPage "PTX XCard";
-        Pub: Codeunit "PTH Pub";
+        Pub: Codeunit "PTX Pub";
     begin
         Start(Cell, true, Row);
         T.Trap();
