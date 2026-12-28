@@ -90,7 +90,7 @@ table 96340 "PTA Log Row"
     end;
 }
 
-page 96340 "PTA Cond Card"
+page 96346 "PTA Cond Card"
 {
     PageType = Card;
     SourceTable = "PTA Log Row";
