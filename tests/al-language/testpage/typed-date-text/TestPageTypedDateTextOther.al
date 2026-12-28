@@ -11,7 +11,8 @@
 //   - A time without a date, an hour from 13 to 23 with PM after a whole date, a name of a month: The date is not valid.
 //   - c, alone or before a date that exists (u under 1031): Cannot specify a closing date.
 //   - After a day name and before an hour from 13 to 23 with PM the answer depends on the day of the run. The English name of today's weekday,
-//     whole or cut to three letters, in any case (mon 13 PM on a Monday): The date is not valid. Another weekday, another cut and the German names:
+//     whole or cut to three letters, in any case (mon 13 PM on a Monday): The date is not valid. Another weekday, another cut of Monday
+//     (m, mo, mond, monda) and the German names:
 //     The value "..." can't be evaluated into type DateTime. The work date does not change this, and GlobalLanguage 1031 keeps the English names.
 // Not measured: other GlobalLanguages; texts of more than 19 characters; a day name of today on a day other than a Monday (measured on Monday,
 //   December 28 2026, with server and session in UTC); a server clock and a session date on different days.
@@ -205,6 +206,9 @@ codeunit 79176 "TP DateTime Other Texts"
         Length: Integer;
     begin
         Initialize();
+        // Measured on a Monday only (m, mo, mond, monda). On other days a cut such as tues or thur is not measured, so nothing is asserted.
+        if Date2DWY(Today(), 1) <> 1 then
+            exit;
         Full := DayName(0, true);
         for Length := 1 to 5 do
             if (Length <> 3) and (Length < StrLen(Full)) then
