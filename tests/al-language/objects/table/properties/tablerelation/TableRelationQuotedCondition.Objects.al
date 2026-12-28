@@ -26,6 +26,12 @@ table 67802 "REC QC Setup"
         field(4; NeQ2; Code[20]) { TableRelation = if (NeQ2 = filter(<> '''''''''''''')) "REC QC Target"."Code"; }
         field(5; NeQ3; Code[20]) { TableRelation = if (NeQ3 = filter(<> '''''''''''''''''')) "REC QC Target"."Code"; }
         field(6; EqQ2; Code[20]) { TableRelation = if (EqQ2 = filter('''''''''''''')) "REC QC Target"."Code"; }
+        field(7; NeCode; Code[20]) { TableRelation = if (NeCode = filter(<> 'AAA')) "REC QC Target"."Code"; }
+        field(8; Arms; Code[20])
+        {
+            TableRelation = if (Arms = filter('AAA|BBB')) "REC QC Target"."Code"
+            else "REC QC Target"."Code" where("Code" = const('ZZZ'));
+        }
     }
 
     keys { key(PK; "No.") { Clustered = true; } }

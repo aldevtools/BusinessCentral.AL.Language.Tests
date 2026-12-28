@@ -1537,4 +1537,125 @@ codeunit 74068 "LT Table Relation Quotes"
         Obs.Expect('NEQ3', '///RENAMED/');
         Obs.Verify();
     end;
+
+    // The condition names the validated field: from each old value, Validate of each new value, the outcome and the value the record
+    // then holds. The target holds AAA and BBB.
+    [TryFunction]
+    local procedure QcTryValidateOn(var Setup: Record "REC QC Setup"; FieldNo: Integer; Value: Code[20])
+    begin
+        case FieldNo of
+            4:
+                Setup.Validate(NeQ2, Value);
+            6:
+                Setup.Validate(EqQ2, Value);
+            7:
+                Setup.Validate(NeCode, Value);
+            8:
+                Setup.Validate(Arms, Value);
+        end;
+    end;
+
+    local procedure QcFromOld(FieldNo: Integer; Old: Code[20]; Value: Code[20]): Text
+    var
+        Setup: Record "REC QC Setup";
+        Ref: RecordRef;
+        Result: Text;
+    begin
+        case FieldNo of
+            4:
+                Setup.NeQ2 := Old;
+            6:
+                Setup.EqQ2 := Old;
+            7:
+                Setup.NeCode := Old;
+            8:
+                Setup.Arms := Old;
+        end;
+        ClearLastError();
+        Result := 'ok';
+        if not QcTryValidateOn(Setup, FieldNo, Value) then
+            Result := GetLastErrorCode();
+        ClearLastError();
+        Ref.GetTable(Setup);
+        exit(StrSubstNo('[%1>%2 %3 holds %4] ', Old, Value, Result, Format(Ref.Field(FieldNo).Value())));
+    end;
+
+    local procedure QcObserveFromOld(FieldNo: Integer)
+    var
+        Olds: List of [Text];
+        Old: Text;
+    begin
+        QcSeed();
+        QcTarget('AAA');
+        QcTarget('BBB');
+        Olds.Add('');
+        Olds.Add('AAA');
+        Olds.Add('''''');
+        foreach Old in Olds do
+            Obs.Observe('from ' + Old, QcFromOld(FieldNo, Old, '''''') + QcFromOld(FieldNo, Old, 'AAA') + QcFromOld(FieldNo, Old, 'BBB') + QcFromOld(FieldNo, Old, 'X'));
+    end;
+
+    [Test]
+    procedure QC_Old_NeQ2()
+    // CLAIM: whether Validate of NeQ2 tests its condition with the old or the new value.
+    begin
+        QcObserveFromOld(4);
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_Old_EqQ2()
+    // CLAIM: whether Validate of EqQ2 tests its condition with the old or the new value.
+    begin
+        QcObserveFromOld(6);
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_Old_NeCode()
+    // CLAIM: whether Validate of NeCode tests its condition with the old or the new value.
+    begin
+        QcObserveFromOld(7);
+        Obs.Finish();
+    end;
+
+    [Test]
+    procedure QC_Old_Arms()
+    // CLAIM: whether Validate of Arms tests its condition with the old or the new value.
+    begin
+        QcObserveFromOld(8);
+        Obs.Finish();
+    end;
+
+    local procedure QcPageFrom(No: Code[10]; Old: Code[20]; Value: Text)
+    var
+        Setup: Record "REC QC Setup";
+        Card: TestPage "REC QC Setup Card";
+    begin
+        Setup."No." := No;
+        Setup.NeQ2 := Old;
+        Setup.Insert();
+        Commit();
+        Card.OpenEdit();
+        Card.GoToRecord(Setup);
+        ClearLastError();
+        if QcTryPageSet(Card, Value) then
+            Obs.Observe(No + ' set', 'ok')
+        else
+            Obs.ObserveError(No + ' set');
+        Card.Close();
+        Setup.Get(No);
+        Obs.Observe(No + ' saved', Setup.NeQ2);
+    end;
+
+    [Test]
+    procedure QC_Old_PageSetValue()
+    // CLAIM: whether a TestPage SetValue over a value the row holds tests the condition with the old or the new value.
+    begin
+        QcSeed();
+        QcTarget('AAA');
+        QcPageFrom('TOQUOTES', 'AAA', '''''');
+        QcPageFrom('FROMQUOTES', '''''', 'X');
+        Obs.Finish();
+    end;
 }
