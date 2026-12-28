@@ -349,6 +349,7 @@ codeunit 68602 "PAG VR Tests"
     var
         Head: Record "PAG VR Head";
     begin
+        Clear(Observer);
         Head.DeleteAll();
         Head."No." := 'H1';
         Head.Insert();
