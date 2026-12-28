@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68604
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 to 68603, pages 68600 to 68606, page extension 68605, Probe Observer (69160)
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -345,6 +345,134 @@ page 68604 "PAG VR Linked Card"
     trigger OnAfterGetCurrRecord()
     begin
         Log.Add('HC');
+        CurrPage.Lines.Page.Build(Factor);
+    end;
+}
+
+// The linked part again, for a page extension that adds a field to it.
+page 68605 "PAG VR Ext Part"
+{
+    PageType = ListPart;
+    SourceTable = "PAG VR Row";
+    SourceTableTemporary = true;
+    SourceTableView = where(Shown = const(true));
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
+                field(Figure; Rec.Figure) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PAG VR Log";
+        Factor: Integer;
+
+    trigger OnAfterGetRecord()
+    begin
+        Rec.Figure := Factor * 100 + Rec."Line No.";
+        Log.Add('R' + Format(Rec."Line No.") + '=' + Format(Rec.Figure));
+    end;
+
+    procedure Build(NewFactor: Integer)
+    var
+        i: Integer;
+    begin
+        Factor := NewFactor;
+        Log.Add('B' + Format(NewFactor));
+        if not (Log.KeepsRows() and not Rec.IsEmpty()) then begin
+            Rec.DeleteAll();
+            for i := 1 to Log.Rows() do begin
+                Rec.Init();
+                Rec."Head No." := 'H1';
+                Rec."Line No." := i;
+                Rec.Shown := true;
+                Rec.Insert();
+            end;
+            if Rec.FindFirst() then;
+        end;
+        for i := 1 to Log.AskCount() do
+            CurrPage.Update(Log.AskSaves());
+        Log.Add('b');
+    end;
+}
+
+pageextension 68605 "PAG VR Ext Part Ext" extends "PAG VR Ext Part"
+{
+    layout
+    {
+        addlast(Rows)
+        {
+            field(Note; Note) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Note: Text;
+}
+
+// The linked part with its extension, a second part nothing fills, and an action that does nothing.
+page 68606 "PAG VR Full Card"
+{
+    PageType = Card;
+    SourceTable = "PAG VR Head";
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            field(Factor; Factor)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                begin
+                    Log.Add('v');
+                    Log.Later();
+                    CurrPage.Lines.Page.Build(Factor);
+                    Log.Add('/v');
+                end;
+            }
+            part(Lines; "PAG VR Ext Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head No." = field("No."), Shown = const(true);
+            }
+            part(Other; "PAG VR Plain Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Nothing)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('A');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PAG VR Log";
+        Factor: Integer;
+
+    trigger OnOpenPage()
+    begin
+        Factor := 1;
         CurrPage.Lines.Page.Build(Factor);
     end;
 }
@@ -760,5 +888,156 @@ codeunit 68602 "PAG VR Tests"
         Head.Get('H1');
         Card.Trap();
         Page.Run(Page::"PAG VR Linked Card", Head);
+    end;
+}
+
+codeunit 68603 "PAG VR Full Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Log: Codeunit "PAG VR Log";
+        Observer: Codeunit "Probe Observer";
+
+    local procedure Initialize(Asks: Integer)
+    var
+        Head: Record "PAG VR Head";
+    begin
+        Clear(Observer);
+        Head.DeleteAll();
+        Head."No." := 'H1';
+        Head.Insert();
+        Commit();
+        Log.Start(1, 1, Asks, false, false);
+    end;
+
+    // CLAIM: OpenEdit, two Update(false).
+    [Test]
+    procedure Full_OpenEdit_TwoUpdates()
+    begin
+        Initialize(2);
+        Full(false, false, false);
+        Observer.Finish();
+    end;
+
+    // CLAIM: a page variable with SetTableView and SetRecord, trapped, two Update(false).
+    [Test]
+    procedure Full_RunVariable_TwoUpdates()
+    begin
+        Initialize(2);
+        Full(true, false, false);
+        Observer.Finish();
+    end;
+
+    // CLAIM: the same with no CurrPage.Update.
+    [Test]
+    procedure Full_RunVariable_NoUpdate()
+    begin
+        Initialize(0);
+        Full(true, false, false);
+        Observer.Finish();
+    end;
+
+    // CLAIM: an action of the host runs before the change.
+    [Test]
+    procedure Full_RunVariable_ActionBeforeSet()
+    begin
+        Initialize(2);
+        Full(true, true, false);
+        Observer.Finish();
+    end;
+
+    // CLAIM: the control is set twice.
+    [Test]
+    procedure Full_RunVariable_SetTwice()
+    begin
+        Initialize(2);
+        Full(true, false, true);
+        Observer.Finish();
+    end;
+
+    local procedure Full(RunVariable: Boolean; ActionBefore: Boolean; Twice: Boolean)
+    var
+        Card: TestPage "PAG VR Full Card";
+    begin
+        if not TryOpen(Card, RunVariable) then
+            Observer.ObserveError('openError');
+        Observer.Observe('open', Log.Take());
+        Read('before', Card);
+        Observer.Observe('beforeLog', Log.Take());
+        if ActionBefore then begin
+            if not TryAction(Card) then
+                Observer.ObserveError('actionError');
+            Observer.Observe('action', Log.Take());
+        end;
+        if not TrySet(Card, 2) then
+            Observer.ObserveError('setError');
+        Observer.Observe('set', Log.Take());
+        Read('first', Card);
+        Observer.Observe('firstLog', Log.Take());
+        if Twice then begin
+            if not TrySet(Card, 3) then
+                Observer.ObserveError('set2Error');
+            Observer.Observe('set2', Log.Take());
+            Read('second', Card);
+            Observer.Observe('secondLog', Log.Take());
+        end;
+        if not TryClose(Card) then
+            Observer.ObserveError('closeError');
+        Observer.Observe('close', Log.Take());
+    end;
+
+    local procedure Read(Name: Text; var Card: TestPage "PAG VR Full Card")
+    var
+        Value: Text;
+    begin
+        if TryRead(Card, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryRead(var Card: TestPage "PAG VR Full Card"; var Value: Text)
+    begin
+        Value := 'none';
+        if Card.Lines.First() then
+            Value := Card.Lines.Figure.Value();
+    end;
+
+    [TryFunction]
+    local procedure TrySet(var Card: TestPage "PAG VR Full Card"; Factor: Integer)
+    begin
+        Card.Factor.SetValue(Factor);
+    end;
+
+    [TryFunction]
+    local procedure TryAction(var Card: TestPage "PAG VR Full Card")
+    begin
+        Card.Nothing.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryClose(var Card: TestPage "PAG VR Full Card")
+    begin
+        Card.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpen(var Card: TestPage "PAG VR Full Card"; RunVariable: Boolean)
+    var
+        Head: Record "PAG VR Head";
+        CardPage: Page "PAG VR Full Card";
+    begin
+        if not RunVariable then begin
+            Card.OpenEdit();
+            exit;
+        end;
+        Head.Get('H1');
+        CardPage.SetTableView(Head);
+        CardPage.SetRecord(Head);
+        Card.Trap();
+        CardPage.Run();
     end;
 }
