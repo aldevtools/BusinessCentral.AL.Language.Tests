@@ -49,6 +49,262 @@ codeunit 96286 "PTA State"
     begin
         exit(T);
     end;
+
+    // Writes another row than the page's current one.
+    procedure Touch(S: Text)
+    var
+        Row: Record "PTA Log Row";
+    begin
+        Log(S);
+        Row.Get('R1');
+        Row.Name := 'cu';
+        Row.Modify();
+    end;
+}
+
+// The cases below: what a page does after a record trigger's `exit(false)` that did not run.
+table 96340 "PTA Log Row"
+{
+    fields
+    {
+        field(1; "Code"; Code[10]) { }
+        field(2; Name; Text[30]) { }
+    }
+    keys
+    {
+        key(PK; "Code") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        S: Codeunit "PTA State";
+    begin
+        S.Log('T-ins ' + Rec."Code" + ' ' + Rec.Name);
+    end;
+
+    trigger OnModify()
+    var
+        S: Codeunit "PTA State";
+    begin
+        S.Log('T-mod ' + Rec."Code" + ' ' + Rec.Name);
+    end;
+}
+
+page 96340 "PTA Cond Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Log Row";
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        S.Log('I ' + Rec."Code" + ' ' + Rec.Name);
+        if Blocked then
+            exit(false);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        S.Log('M ' + Rec."Code" + ' ' + Rec.Name);
+        if Blocked then
+            exit(false);
+    end;
+
+    var
+        S: Codeunit "PTA State";
+        Blocked: Boolean;
+}
+
+page 96341 "PTA Cond List"
+{
+    PageType = List;
+    SourceTable = "PTA Log Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        S.Log('M ' + Rec."Code" + ' ' + Rec.Name);
+        if Blocked then
+            exit(false);
+    end;
+
+    var
+        S: Codeunit "PTA State";
+        Blocked: Boolean;
+}
+
+page 96342 "PTA Cond Act Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Log Row";
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Act)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        S.Log('M ' + Rec."Code" + ' ' + Rec.Name);
+        if Blocked then
+            exit(false);
+    end;
+
+    var
+        S: Codeunit "PTA State";
+        Blocked: Boolean;
+}
+
+page 96343 "PTA Self Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Log Row";
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        S.Log('I ' + Rec."Code" + ' ' + Rec.Name);
+        Rec.Insert();
+        if Blocked then
+            exit(false);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        S.Log('M ' + Rec."Code" + ' ' + Rec.Name);
+        if Blocked then
+            exit(false);
+    end;
+
+    var
+        S: Codeunit "PTA State";
+        Blocked: Boolean;
+}
+
+page 96344 "PTA Side Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Log Row";
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        S.Log('I ' + Rec."Code" + ' ' + Rec.Name);
+        if Touch() then
+            exit(false);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        S.Log('M ' + Rec."Code" + ' ' + Rec.Name);
+        if Touch() then
+            exit(false);
+    end;
+
+    local procedure Touch(): Boolean
+    begin
+        Rec.Name := 'touched';
+        exit(Blocked);
+    end;
+
+    var
+        S: Codeunit "PTA State";
+        Blocked: Boolean;
+}
+
+page 96345 "PTA Other Row Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Log Row";
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        S.Touch('M ' + Rec."Code" + ' ' + Rec.Name);
+        if Blocked then
+            exit(false);
+    end;
+
+    var
+        S: Codeunit "PTA State";
+        Blocked: Boolean;
 }
 
 page 96287 "PTA Close"
@@ -567,6 +823,220 @@ codeunit 96311 "PTA Trigger Answer Tests"
         P.Id.SetValue(1);
         asserterror P.Name.SetValue('b');
         AssertNotInserted();
+    end;
+
+    [Test]
+    procedure CondModifyOnlyRowNext()
+    var
+        P: TestPage "PTA Cond Card";
+        Row: Record "PTA Log Row";
+    begin
+        LogSetup();
+        Row.Get('R2');
+        Row.Delete();
+        Commit();
+        P.OpenEdit();
+        P.GoToKey('R1');
+        P.Name.SetValue('edited');
+        P.Next();
+        P.Close();
+        AssertOutcome('M R1 edited;T-mod R1 edited;', 'R1=edited (1 rows)');
+    end;
+
+    [Test]
+    procedure CondListModifyNext()
+    var
+        P: TestPage "PTA Cond List";
+    begin
+        LogSetup();
+        P.OpenEdit();
+        P.GoToKey('R1');
+        P.Name.SetValue('edited');
+        P.Next();
+        P.Close();
+        AssertOutcome('M R1 edited;T-mod R1 edited;', 'R1=edited R2=second (2 rows)');
+    end;
+
+    [Test]
+    procedure SideCondEdit()
+    var
+        P: TestPage "PTA Side Card";
+    begin
+        LogSetup();
+        P.OpenEdit();
+        P.GoToKey('R1');
+        P.Name.SetValue('edited');
+        P.Close();
+        AssertOutcome('M R1 edited;T-mod R1 touched;', 'R1=touched R2=second (2 rows)');
+    end;
+
+    [Test]
+    procedure SideCondNew()
+    var
+        P: TestPage "PTA Side Card";
+    begin
+        LogSetup();
+        P.OpenNew();
+        P."Code".SetValue('N1');
+        P.Name.SetValue('new');
+        P.Close();
+        AssertOutcome('I N1 ;T-ins N1 touched;M N1 new;T-mod N1 touched;', 'N1=touched R1=start R2=second (3 rows)');
+    end;
+
+    [Test]
+    procedure CondModifyOpenView()
+    var
+        P: TestPage "PTA Cond Card";
+    begin
+        LogSetup();
+        P.OpenView();
+        P.GoToKey('R1');
+        P.Name.SetValue('edited');
+        P.Next();
+        P.Close();
+        AssertOutcome('M R1 edited;T-mod R1 edited;', 'R1=edited R2=second (2 rows)');
+    end;
+
+    [Test]
+    procedure CondModifyLastNext()
+    var
+        P: TestPage "PTA Cond Card";
+    begin
+        LogSetup();
+        P.OpenEdit();
+        P.GoToKey('R2');
+        P.Name.SetValue('edited');
+        P.Next();
+        P.Close();
+        AssertOutcome('M R2 edited;T-mod R2 edited;', 'R1=start R2=edited (2 rows)');
+    end;
+
+    [Test]
+    procedure CondModifyAction()
+    var
+        P: TestPage "PTA Cond Act Card";
+    begin
+        LogSetup();
+        P.OpenEdit();
+        P.GoToKey('R1');
+        P.Name.SetValue('edited');
+        P.Act.Invoke();
+        P.Close();
+        AssertOutcome('M R1 edited;T-mod R1 edited;', 'R1=edited R2=second (2 rows)');
+    end;
+
+    [Test]
+    procedure CondGoToKeyMissClose()
+    var
+        P: TestPage "PTA Cond Card";
+    begin
+        LogSetup();
+        P.OpenEdit();
+        if P.GoToKey('ZZ') then;
+        P.Name.SetValue('edited');
+        P.Close();
+        AssertOutcome('M R1 edited;T-mod R1 edited;', 'R1=edited R2=second (2 rows)');
+    end;
+
+    [Test]
+    procedure ModModeCondCodeEdit()
+    var
+        P: TestPage "PTA Cond Card";
+    begin
+        LogSetup();
+        P.OpenEdit();
+        P.GoToKey('R1');
+        P.Name.SetValue('edited');
+        P.Close();
+        AssertOutcome('M R1 edited;T-mod R1 edited;', 'R1=edited R2=second (2 rows)');
+    end;
+
+    [Test]
+    procedure CondTouchEdit()
+    var
+        P: TestPage "PTA Other Row Card";
+    begin
+        LogSetup();
+        P.OpenEdit();
+        P.GoToKey('R2');
+        P.Name.SetValue('edited');
+        P.Close();
+        AssertOutcome('M R2 edited;T-mod R2 edited;', 'R1=cu R2=edited (2 rows)');
+    end;
+
+    [Test]
+    procedure CondStoredRowChangedEdit()
+    var
+        P: TestPage "PTA Cond Card";
+        Row: Record "PTA Log Row";
+    begin
+        LogSetup();
+        P.OpenEdit();
+        P.GoToKey('R1');
+        Row.Get('R1');
+        Row.Name := 'other';
+        Row.Modify(false);
+        asserterror
+        begin
+            P.Name.SetValue('edited');
+            P.Close();
+        end;
+        Assert.ExpectedError('The changes to the PTA Log Row record cannot be saved because some information on the page is not up-to-date.');
+    end;
+
+    [Test]
+    procedure CondKeyFailedNew()
+    var
+        P: TestPage "PTA Cond Card";
+    begin
+        // A value longer than the key field: the client raises nothing at this call.
+        LogSetup();
+        P.OpenNew();
+        P."Code".SetValue('TOOLONGVALUE12345');
+    end;
+
+    [Test]
+    procedure InsSelfCondNew()
+    var
+        P: TestPage "PTA Self Card";
+    begin
+        LogSetup();
+        asserterror
+        begin
+            P.OpenNew();
+            P."Code".SetValue('N1');
+            P.Name.SetValue('new');
+            P.Close();
+        end;
+        Assert.ExpectedError('The record in table PTA Log Row already exists.');
+    end;
+
+    local procedure LogSetup()
+    var
+        Row: Record "PTA Log Row";
+    begin
+        Row.DeleteAll();
+        Row."Code" := 'R1';
+        Row.Name := 'start';
+        Row.Insert();
+        Row."Code" := 'R2';
+        Row.Name := 'second';
+        Row.Insert();
+        Commit();
+        S.Init('');
+    end;
+
+    local procedure AssertOutcome(Trace: Text; Expected: Text)
+    var
+        Row: Record "PTA Log Row";
+        Rows: Text;
+    begin
+        Assert.AreEqual(Trace, S.Trace(), 'triggers');
+        if Row.FindSet() then
+            repeat
+                Rows += Row."Code" + '=' + Row.Name + ' ';
+            until Row.Next() = 0;
+        Assert.AreEqual(Expected, Rows + '(' + Format(Row.Count()) + ' rows)', 'rows');
     end;
 
     local procedure AssertNotInserted()
