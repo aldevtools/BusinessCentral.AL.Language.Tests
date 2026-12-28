@@ -4,15 +4,19 @@
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
-// Fact: when the part's procedure fills its rows again inside the host control's OnValidate, BC runs the part's
-//   OnAfterGetRecord on the new rows before SetValue returns, with and without CurrPage.Update, so the next read shows the
-//   figure that trigger computes. Rows that are not filled again are read again only when CurrPage.Update was asked.
+// Fact: when the part's procedure fills its one row again inside the host control's OnValidate, BC runs the part's
+//   OnAfterGetRecord on the new row before SetValue returns, with no CurrPage.Update as well as with Update(false), so the next
+//   read shows the figure that trigger computes. With Update(false) the same holds for three rows and for one row filled as
+//   three. A row that is kept is read again with Update(false) and not without CurrPage.Update. With three rows the second
+//   row's OnAfterGetRecord runs again when the page closes.
 // Result: on BC 27.5, 28.5 and 29.0 (CI), the same values and trigger calls on all three.
 // The linked part differs from the plain one in four facts measured as one bundle: SubPageLink, SourceTableView,
 // InsertAllowed = false and DeleteAllowed = false.
 // Not measured: a part with OnFindRecord, OnNextRecord or OnAfterGetCurrRecord, a stored (not temporary) part, a host over a
 //   temporary table, a host that is not a Card, a CardPart, more than one part, a fill from an action or a host field trigger
-//   other than a page variable control, a changed key of the current row, the four linked facts one at a time.
+//   other than a page variable control, a changed key of the current row, the four linked facts one at a time, several rows
+//   with no CurrPage.Update or with Update(true) or two calls, kept rows with several rows or with Update(true), a linked part
+//   with several rows.
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -376,7 +380,7 @@ codeunit 68602 "PAG VR Tests"
         Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: no read before the change, one Update(false): the same; 201.
+    // CLAIM: fill at open, no read before the change, one Update(false): the new row's OnAfterGetRecord runs in SetValue; 201.
     [Test]
     procedure OpenCard_NoReadBefore_RereadsTheNewRow()
     begin
@@ -421,7 +425,7 @@ codeunit 68602 "PAG VR Tests"
         Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: rows kept and no CurrPage.Update: no trigger runs; 101.
+    // CLAIM: rows kept and no CurrPage.Update: the part's OnAfterGetRecord does not run again; 101.
     [Test]
     procedure OpenCard_KeptRowsNoUpdate_KeepsTheOldFigure()
     begin
@@ -430,7 +434,7 @@ codeunit 68602 "PAG VR Tests"
         Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;|standing=101|standingLog=|first=101|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: three rows, test on the first: rows 1, 2, 3 and then 1 are read; 201.
+    // CLAIM: three rows, the TestPage on the first: rows 1, 2, 3 and then 1 are read; 201; row 2 is read at the close.
     [Test]
     procedure OpenCard_ThreeRows_ReadsAllThenTheFirst()
     begin
@@ -439,7 +443,7 @@ codeunit 68602 "PAG VR Tests"
         Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: three rows, test on the second: the part stays on row 2; 202.
+    // CLAIM: three rows, the TestPage on the second: the part stays on row 2; 202; row 2 is read at the close.
     [Test]
     procedure OpenCard_OnSecondRow_StaysOnIt()
     begin
@@ -448,7 +452,7 @@ codeunit 68602 "PAG VR Tests"
         Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|beforeNext=102|beforeLog=|set=v;B2;b;/v;R2=202;R2=202;R3=203;R2=202;R1=201;|standing=202|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: one row becomes three: all are read, the part is on the first; 201.
+    // CLAIM: one row becomes three: all are read, the part is on the first; 201; row 2 is read at the close.
     [Test]
     procedure OpenCard_OneRowBecomesThree_ReadsAllThree()
     begin
