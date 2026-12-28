@@ -198,7 +198,7 @@ page 79434 "PXS DXO" { PageType = Document; SourceTable = "PXS Head"; Applicatio
 page 79435 "PXS DYC" { PageType = Document; SourceTable = "PXS Head"; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { field("No."; Rec."No.") { } part(Lines; "PXS YC") { SubPageLink = "Doc No." = field("No."); } } } }
 
-codeunit 79400 "PXS Ext Trigger Tests"
+codeunit 79408 "PXS Ext Trigger Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
