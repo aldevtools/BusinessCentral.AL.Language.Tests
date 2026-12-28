@@ -1472,8 +1472,9 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: without CurrPage.Update the page shows 102 and lists the 3 new rows.
     [Test]
-    procedure E_Fld_Edit_AGR_N3_Get102_NoUpd()
+    procedure E_Fld_Edit_AGR_N3_Get102_NoUpd_Shows102Of3Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -1493,11 +1494,19 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R103;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'Yes|103');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: without CurrPage.Update the page shows 101 and lists the 3 new rows.
     [Test]
-    procedure E_Fld_Edit_AGR_N3_First_NoUpd()
+    procedure E_Fld_Edit_AGR_N3_First_NoUpd_Shows101Of3Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -1517,11 +1526,19 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R103;R101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: without CurrPage.Update the page shows 102 and lists the 3 new rows.
     [Test]
-    procedure E_Fld_View_AGR_N3_Get102_NoUpd()
+    procedure E_Fld_View_AGR_N3_Get102_NoUpd_Shows102Of3Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -1541,11 +1558,19 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R103;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'Yes|103');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: without CurrPage.Update the page shows 102 and lists the 20 new rows.
     [Test]
-    procedure E_Fld_Edit_AGR_N20_Get102_NoUpd()
+    procedure E_Fld_Edit_AGR_N20_Get102_NoUpd_Shows102Of20Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -1563,11 +1588,19 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R102;R101;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'Yes|103');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: without CurrPage.Update the page shows 119 and lists the 19 new rows.
     [Test]
-    procedure E_Fld_Edit_AGR_N19_Last_NoUpd()
+    procedure E_Fld_Edit_AGR_N19_Last_NoUpd_Shows119Of19Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -1585,7 +1618,14 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;');
+        Observer.Expect('drive log', 'T;E;R119;R118;R117;R116;R115;R114;R113;R112;R111;R110;R109;R108;R107;R106;R105;R104;R103;R102;R101;');
+        Observer.Expect('shown', '119');
+        Observer.Expect('next', 'No|119');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 }
 
@@ -2138,8 +2178,9 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: without CurrPage.Update the page shows 102 and lists the 2 new rows.
     [Test]
-    procedure E_Fld_Edit_AGCR_N2_Last_NoUpd()
+    procedure E_Fld_Edit_AGCR_N2_Last_NoUpd_Shows102Of2Rows()
     var
         Ws: TestPage "PGWR Curr Trigger";
         Observer: Codeunit "Probe Observer";
@@ -2158,7 +2199,14 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'No|102');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'C101;C102;');
+        Observer.Verify();
     end;
 }
 
@@ -4073,8 +4121,9 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: without CurrPage.Update the page shows 102 and lists the 3 new rows.
     [Test]
-    procedure E_Fld_Edit_BOTH_N3_Get102_NoUpd()
+    procedure E_Fld_Edit_BOTH_N3_Get102_NoUpd_Shows102Of3Rows()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -4094,11 +4143,19 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R102;R103;R102;R101;R102;R102;C102;');
+        Observer.Expect('shown', '102');
+        Observer.Expect('next', 'Yes|103');
+        Observer.Expect('next log', 'R103;R103;C103;');
+        Observer.Expect('rows', '101 102 103 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;');
+        Observer.Verify();
     end;
 
+    // CLAIM: without CurrPage.Update the page shows 101 and lists the 20 new rows.
     [Test]
-    procedure E_Fld_Edit_BOTH_N20_First_NoUpd()
+    procedure E_Fld_Edit_BOTH_N20_First_NoUpd_Shows101Of20Rows()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -4116,7 +4173,14 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R103;R104;R105;R106;R107;R108;R109;R110;R111;R112;R113;R114;R115;R116;R117;R118;R119;R120;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;R104;R104;C104;R105;R105;C105;R106;R106;C106;R107;R107;C107;R108;R108;C108;R109;R109;C109;R110;R110;C110;R111;R111;C111;R112;R112;C112;R113;R113;C113;R114;R114;C114;R115;R115;C115;R116;R116;C116;R117;R117;C117;R118;R118;C118;R119;R119;C119;R120;R120;C120;');
+        Observer.Verify();
     end;
 }
 
@@ -4867,8 +4931,9 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: without CurrPage.Update the page shows 101 and lists the 2 new rows.
     [Test]
-    procedure E_Fld_Edit_BARE_N2_First_NoUpd()
+    procedure E_Fld_Edit_BARE_N2_First_NoUpd_Shows101Of2Rows()
     var
         Ws: TestPage "PGWR No Open Trigger";
         Observer: Codeunit "Probe Observer";
@@ -4887,6 +4952,13 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'C0;');
+        Observer.Expect('drive log', 'T;E;R101;R102;R101;R101;C101;');
+        Observer.Expect('shown', '101');
+        Observer.Expect('next', 'Yes|102');
+        Observer.Expect('next log', 'R102;R102;C102;');
+        Observer.Expect('rows', '101 102 ');
+        Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
+        Observer.Verify();
     end;
 }
