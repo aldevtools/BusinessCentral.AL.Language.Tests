@@ -1,10 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-eventsubscriber-attribute
 // Scope: in-scope
-// Fixtures of the probe TestSubscriberOtherKindWord.al: one id (86420) shared by a codeunit, a report, a page and a table, and a report "KWD Twin"
-//   (86424) next to a codeunit "KWD Twin" (86425) and a codeunit "KWD Other" that has the id of the report (86424).
+// Fixtures of the probe TestSubscriberOtherKindWord.al: one id (86420) shared by a codeunit, a report, a page and a table, and a report "EVT KWD Twin"
+//   (86424) next to a codeunit "EVT KWD Twin" (86425) and a codeunit "EVT KWD Other" that has the id of the report (86424).
 // BC versions: 27, 28, 29
+// local object: the kinds of the objects, their names and their shared ids are what the tests check.
 
-codeunit 86420 "KWD Pub"
+codeunit 86420 "EVT KWD Pub"
 {
     procedure Raise() Log: Text
     begin
@@ -37,7 +38,7 @@ codeunit 86420 "KWD Pub"
     end;
 }
 
-report 86420 "KWD Rep"
+report 86420 "EVT KWD Rep"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -53,7 +54,7 @@ report 86420 "KWD Rep"
     end;
 }
 
-table 86420 "KWD Rec"
+table 86420 "EVT KWD Rec"
 {
     DataClassification = SystemMetadata;
 
@@ -69,10 +70,10 @@ table 86420 "KWD Rec"
     }
 }
 
-page 86420 "KWD Card"
+page 86420 "EVT KWD Card"
 {
     PageType = Card;
-    SourceTable = "KWD Rec";
+    SourceTable = "EVT KWD Rec";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -85,13 +86,13 @@ page 86420 "KWD Card"
     }
 }
 
-report 86424 "KWD Twin"
+report 86424 "EVT KWD Twin"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
 }
 
-codeunit 86424 "KWD Other"
+codeunit 86424 "EVT KWD Other"
 {
     procedure Raise() Log: Text
     begin
@@ -104,7 +105,7 @@ codeunit 86424 "KWD Other"
     end;
 }
 
-codeunit 86425 "KWD Twin"
+codeunit 86425 "EVT KWD Twin"
 {
     procedure Raise() Log: Text
     begin
@@ -117,70 +118,70 @@ codeunit 86425 "KWD Twin"
     end;
 }
 
-codeunit 86421 "KWD Subscribers"
+codeunit 86421 "EVT KWD Subscribers"
 {
-    [EventSubscriber(ObjectType::Codeunit, Report::"KWD Rep", 'OnKwd', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Report::"EVT KWD Rep", 'OnKwd', '', false, false)]
     local procedure CodeunitTypeReportWord(var Log: Text)
     begin
         Log += 'CodeunitTypeReportWord;';
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Page::"KWD Card", 'OnKwd', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Page::"EVT KWD Card", 'OnKwd', '', false, false)]
     local procedure CodeunitTypePageWord(var Log: Text)
     begin
         Log += 'CodeunitTypePageWord;';
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Database::"KWD Rec", 'OnKwd', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Database::"EVT KWD Rec", 'OnKwd', '', false, false)]
     local procedure CodeunitTypeDatabaseWord(var Log: Text)
     begin
         Log += 'CodeunitTypeDatabaseWord;';
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"KWD Pub", 'OnKwd', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"EVT KWD Pub", 'OnKwd', '', false, false)]
     local procedure CodeunitTypeOwnWord(var Log: Text)
     begin
         Log += 'CodeunitTypeOwnWord;';
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Report::"KWD Rep", 'OnKwdBusiness', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Report::"EVT KWD Rep", 'OnKwdBusiness', '', false, false)]
     local procedure CodeunitTypeReportWordBusiness(var Log: Text)
     begin
         Log += 'CodeunitTypeReportWordBusiness;';
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Report::"KWD Twin", 'OnKwdTwin', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Report::"EVT KWD Twin", 'OnKwdTwin', '', false, false)]
     local procedure CodeunitTypeTwinReportWord(var Log: Text)
     begin
         Log += 'CodeunitTypeTwinReportWord;';
     end;
 
-    [EventSubscriber(ObjectType::Report, Codeunit::"KWD Pub", 'OnKwdRep', '', false, false)]
+    [EventSubscriber(ObjectType::Report, Codeunit::"EVT KWD Pub", 'OnKwdRep', '', false, false)]
     local procedure ReportTypeCodeunitWord(var Log: Text)
     begin
         Log += 'ReportTypeCodeunitWord;';
     end;
 
-    [EventSubscriber(ObjectType::Report, Page::"KWD Card", 'OnKwdRep', '', false, false)]
+    [EventSubscriber(ObjectType::Report, Page::"EVT KWD Card", 'OnKwdRep', '', false, false)]
     local procedure ReportTypePageWord(var Log: Text)
     begin
         Log += 'ReportTypePageWord;';
     end;
 
-    [EventSubscriber(ObjectType::Table, Codeunit::"KWD Pub", 'OnBeforeInsertEvent', '', false, false)]
-    local procedure TableTypeCodeunitWordInsert(var Rec: Record "KWD Rec")
+    [EventSubscriber(ObjectType::Table, Codeunit::"EVT KWD Pub", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure TableTypeCodeunitWordInsert(var Rec: Record "EVT KWD Rec")
     begin
         Rec.Log := CopyStr(Rec.Log + 'TableTypeCodeunitWordInsert;', 1, MaxStrLen(Rec.Log));
     end;
 
-    [EventSubscriber(ObjectType::Table, Report::"KWD Rep", 'OnAfterValidateEvent', 'Txt', false, false)]
-    local procedure TableTypeReportWordValidate(var Rec: Record "KWD Rec")
+    [EventSubscriber(ObjectType::Table, Report::"EVT KWD Rep", 'OnAfterValidateEvent', 'Txt', false, false)]
+    local procedure TableTypeReportWordValidate(var Rec: Record "EVT KWD Rec")
     begin
         Rec.Log := CopyStr(Rec.Log + 'TableTypeReportWordValidate;', 1, MaxStrLen(Rec.Log));
     end;
 
-    [EventSubscriber(ObjectType::Page, Codeunit::"KWD Pub", 'OnOpenPageEvent', '', false, false)]
-    local procedure PageTypeCodeunitWordOpen(var Rec: Record "KWD Rec")
+    [EventSubscriber(ObjectType::Page, Codeunit::"EVT KWD Pub", 'OnOpenPageEvent', '', false, false)]
+    local procedure PageTypeCodeunitWordOpen(var Rec: Record "EVT KWD Rec")
     begin
         Rec.Init();
         Rec.Id := 77;
@@ -197,11 +198,11 @@ codeunit 86421 "KWD Subscribers"
     end;
 }
 
-codeunit 86422 "KWD Manual Subscriber"
+codeunit 86422 "EVT KWD Manual Subscriber"
 {
     EventSubscriberInstance = Manual;
 
-    [EventSubscriber(ObjectType::Codeunit, Report::"KWD Rep", 'OnKwdManual', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Report::"EVT KWD Rep", 'OnKwdManual', '', false, false)]
     local procedure ManualReportWord(var Log: Text)
     begin
         Log += 'ManualReportWord;';
