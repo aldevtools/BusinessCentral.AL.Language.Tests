@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setcurrentkey-method
 // Scope: in-scope
-// Fixtures used: own tables 71458 to 71460, permission set 71458, codeunit 71461
+// Fixtures used: own tables 71458, 71459 and 71464, permission set 71458, codeunit 71461
 // local object: the primary keys of two and three fields and the CalcFormula definitions are what the tests measure.
 // A key with a lookup FlowField on a table whose primary key has two or three fields, while a filter leaves one value of
 // some or of all of these fields, as document lines filtered by document number (al-runner 10555).
@@ -49,7 +49,7 @@ table 71459 "REC KPK Two Line"
     }
 }
 
-table 71460 "REC KPK Three Line"
+table 71464 "REC KPK Three Line"
 {
     DataClassification = CustomerContent;
 

@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); the tables of KeyLookupFlowFieldPartialKey.al, test codeunit 71463
+// Fixtures used: Probe Observer (codeunit 69160); the tables of KeyLookupFlowFieldPartialKey.al, test codeunit 71468
 // Probe (al-runner 10555): Next and Next(-1) under a lookup FlowField key after a write. The walk is FindSet and one Next on
 //   document B, whose three rows hold A1, M1 and Z9 (-5, 3 and 7). Each value is the answers of Next, Next, Next(-1) and,
 //   after the '/', from a second run, of Next(-1), Next(-1), Next, each with the row the variable then holds.
 // BC versions: measured on a local BC 28.5 only.
-codeunit 71463 "REC KPK Write Tests"
+codeunit 71468 "REC KPK Write Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

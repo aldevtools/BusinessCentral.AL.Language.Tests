@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-find-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); the objects of KeyLookupFlowFieldPartialKey.al, test codeunit 71462
+// Fixtures used: Probe Observer (codeunit 69160); the objects of KeyLookupFlowFieldPartialKey.al, test codeunit 71467
 // Probe (al-runner 10555): the walks and the record methods under a lookup FlowField key while a filter leaves one value of
 //   some, or of all, fields of a primary key of two or three fields; also where that filter leaves one row or no row.
 //   A row stands as its primary key; '!' after it: the variable holds another lookup value than the source row has.
 // BC versions: measured on a local BC 28.5 only.
-codeunit 71462 "REC KPK Tests"
+codeunit 71467 "REC KPK Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
