@@ -19,6 +19,12 @@
 //   dm   UpdLock, Find('-') on the other table                           rdm  UpdLock, Find('-') on the row table, filtered to row 8
 //   re   FindSet(true) on the row table that finds no row                ra   FindSet(true) on the row table, read to the end
 //   tp   FindSet(true) on a temporary record of the row table
+//   ft   FindSet(true) on the other table, read to the end
+//   gow  UpdLock, Get of row 6                                           got  UpdLock, Get of row 8
+//   rgow RepeatableRead, Get of row 6                                    rgot RepeatableRead, Get of row 8
+//   gs   UpdLock, Get on the other table                                 fl   UpdLock, FindLast on the other table
+//   ff   UpdLock, FindFirst on the other table                           rff  RepeatableRead, FindFirst on the other table
+//   feq  UpdLock, Find('=') on the other table                           fs8  UpdLock, FindSet on the row table, filtered to row 8
 // BC versions: 27, 28, 29
 
 table 82096 "REC StaleFsX Row"
@@ -152,6 +158,64 @@ codeunit 82096 "REC StaleFsX Ops"
                     TempRow.Insert();
                     TempRow.FindSet(true);
                 end;
+            'ft':
+                begin
+                    Other.FindSet(true);
+                    repeat
+                    until Other.Next() = 0;
+                end;
+            'gow':
+                begin
+                    Row.ReadIsolation := IsolationLevel::UpdLock;
+                    Row.Get(6);
+                end;
+            'got':
+                begin
+                    Row.ReadIsolation := IsolationLevel::UpdLock;
+                    Row.Get(8);
+                end;
+            'rgow':
+                begin
+                    Row.ReadIsolation := IsolationLevel::RepeatableRead;
+                    Row.Get(6);
+                end;
+            'rgot':
+                begin
+                    Row.ReadIsolation := IsolationLevel::RepeatableRead;
+                    Row.Get(8);
+                end;
+            'gs':
+                begin
+                    Other.ReadIsolation := IsolationLevel::UpdLock;
+                    Other.Get(1);
+                end;
+            'ff':
+                begin
+                    Other.ReadIsolation := IsolationLevel::UpdLock;
+                    Other.FindFirst();
+                end;
+            'rff':
+                begin
+                    Other.ReadIsolation := IsolationLevel::RepeatableRead;
+                    Other.FindFirst();
+                end;
+            'fl':
+                begin
+                    Other.ReadIsolation := IsolationLevel::UpdLock;
+                    Other.FindLast();
+                end;
+            'feq':
+                begin
+                    Other."Entry No." := 1;
+                    Other.ReadIsolation := IsolationLevel::UpdLock;
+                    Other.Find('=');
+                end;
+            'fs8':
+                begin
+                    Row.SetRange("Entry No.", 8);
+                    Row.ReadIsolation := IsolationLevel::UpdLock;
+                    Row.FindSet();
+                end;
             else
                 Error('REC StaleFsX: unknown step %1', Token);
         end;
@@ -167,6 +231,7 @@ codeunit 82097 "REC StaleFsX Probe"
         StaleTextTok: Label 'The changes to the REC StaleFsX Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''', Locked = true;
         LastText: Text;
         LastCode: Text;
+        WithoutTrigger: Boolean;
 
     local procedure Reset()
     var
@@ -226,7 +291,7 @@ codeunit 82097 "REC StaleFsX Probe"
         asserterror
         begin
             Row."Integer Field" := 5;
-            Row.Modify(true);
+            Row.Modify(not WithoutTrigger);
             Error('REC_STALEFSX_WRITE_DONE');
         end;
         if GetLastErrorText() = 'REC_STALEFSX_WRITE_DONE' then begin
@@ -257,7 +322,7 @@ codeunit 82097 "REC StaleFsX Probe"
         Steps(Spec);
         if Plain then begin
             Row."Integer Field" := 5;
-            Row.Modify(true);
+            Row.Modify(not WithoutTrigger);
             Ok := true;
         end else
             Ok := TryWrite(Row);
@@ -417,6 +482,65 @@ codeunit 82097 "REC StaleFsX Probe"
         Refused(Observer, 'kn_rdm', 'o2|0|1|1 buf=2');
         Refused(Observer, 'kn_re', 'o2|0|1|1 buf=2');
         Refused(Observer, 'kn_tp', 'o2|0|1|1 buf=2');
+        Observer.Verify();
+    end;
+
+    // One read in both orders with a FindSet(true) of the row table (ra) and of the other table (ft): after one Commit a
+    // Modify(true) through the buffer, after two Commits a Modify(false). Every cell raises DB:RecordChanged.
+    local procedure BesideFindSet(var Observer: Codeunit "Probe Observer"; Read: Text)
+    var
+        Fst: Text;
+    begin
+        foreach Fst in 'ra,ft'.Split(',') do begin
+            Cell(Observer, '1:' + Read + '_' + Fst, 'rm C ' + Read + ' ' + Fst);
+            Cell(Observer, '1:' + Fst + '_' + Read, 'rm C ' + Fst + ' ' + Read);
+            Refused(Observer, '1:' + Read + '_' + Fst, 'o1|0|1|1 buf=2');
+            Refused(Observer, '1:' + Fst + '_' + Read, 'o1|0|1|1 buf=2');
+            WithoutTrigger := true;
+            Cell(Observer, '2:' + Read + '_' + Fst, 'C rm C ' + Read + ' ' + Fst);
+            Cell(Observer, '2:' + Fst + '_' + Read, 'C rm C ' + Fst + ' ' + Read);
+            WithoutTrigger := false;
+            Refused(Observer, '2:' + Read + '_' + Fst, 'o2|0|1|1 buf=2');
+            Refused(Observer, '2:' + Fst + '_' + Read, 'o2|0|1|1 buf=2');
+        end;
+    end;
+
+    [Test]
+    procedure StaleFsX_GetOfRowTableBesideFindSet()
+    // CLAIM: a Get of the row or of another row under UpdLock or RepeatableRead, beside a FindSet(true), does not let the stale Modify through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        BesideFindSet(Observer, 'gow');
+        BesideFindSet(Observer, 'got');
+        BesideFindSet(Observer, 'rgow');
+        BesideFindSet(Observer, 'rgot');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleFsX_OtherTableReadBesideFindSet()
+    // CLAIM: a Get, FindFirst or FindLast of the other table under a locking ReadIsolation, beside a FindSet(true), does not let the stale Modify through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        BesideFindSet(Observer, 'gs');
+        BesideFindSet(Observer, 'ff');
+        BesideFindSet(Observer, 'rff');
+        BesideFindSet(Observer, 'fl');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleFsX_FindFormBesideFindSet()
+    // CLAIM: Find('='), Find('-') and a FindSet filtered to another row under UpdLock, beside a FindSet(true), do not let the stale Modify through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        BesideFindSet(Observer, 'feq');
+        BesideFindSet(Observer, 'dm');
+        BesideFindSet(Observer, 'fs8');
+        BesideFindSet(Observer, 'rdm');
         Observer.Verify();
     end;
 }
