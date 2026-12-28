@@ -227,6 +227,17 @@ page 53103 "NLS Plain List"
                     CurrPage.SaveRecord();
                 end;
             }
+            action(StoreNear)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'K001A';
+                    Rec.Note := 'x';
+                    CurrPage.SaveRecord();
+                end;
+            }
         }
     }
 
