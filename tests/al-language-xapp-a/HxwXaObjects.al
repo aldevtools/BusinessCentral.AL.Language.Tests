@@ -1,7 +1,7 @@
 // Objects of tests/al-language/testpage/filters/ExtendedWorksheetExtWriteFilterTests.al (al-runner issue 8230).
 namespace AlLanguage.XappA;
 
-table 86696 "XA HXW Line"
+table 86699 "XA HXW Line"
 {
     DataClassification = SystemMetadata;
 
