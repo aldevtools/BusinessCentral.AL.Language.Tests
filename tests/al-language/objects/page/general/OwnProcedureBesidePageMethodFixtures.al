@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-data-type
 // Scope: in-scope (Cloud-compatible)
 // Pages and page extensions that declare procedures named like CurrPage methods. Every own procedure logs 'own'.
-// Fixtures of codeunit 57001 "OPM Own Method Tests".
+// Fixtures of codeunit 53871 "OPM Own Method Tests".
 
 table 58420 "OPM Row"
 {
@@ -18,7 +18,7 @@ table 58420 "OPM Row"
     }
 }
 
-codeunit 57000 "OPM Log"
+codeunit 53870 "OPM Log"
 {
     SingleInstance = true;
 
