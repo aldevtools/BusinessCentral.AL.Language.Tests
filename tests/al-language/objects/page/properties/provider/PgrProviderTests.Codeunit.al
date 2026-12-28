@@ -14,7 +14,7 @@
 // Shapes: ListPart with and without OnFindRecord, temporary ListPart, CardPart; Provider part read-only or
 // editable; both parts in FactBoxes or both in Content; and, as the opposite side, a SubPageLink without Provider.
 // Measured on BC 28.5.
-codeunit 75031 "PGR Provider Tests"
+codeunit 94053"PGR Provider Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -1,6 +1,6 @@
 // The parts and hosts of codeunit "PGR Provider Allowed Tests": temporary ListParts that do not write
 // Editable = false but set InsertAllowed, ModifyAllowed and DeleteAllowed to false, all three or one.
-page 76078 "PGR Temp None"
+page 94103"PGR Temp None"
 {
     PageType = ListPart;
     SourceTable = "PGR Detail";
@@ -79,7 +79,7 @@ page 76078 "PGR Temp None"
     end;
 }
 
-page 76079 "PGR Temp No Insert"
+page 94104"PGR Temp No Insert"
 {
     PageType = ListPart;
     SourceTable = "PGR Detail";
@@ -156,7 +156,7 @@ page 76079 "PGR Temp No Insert"
     end;
 }
 
-page 76080 "PGR Temp No Modify"
+page 94105"PGR Temp No Modify"
 {
     PageType = ListPart;
     SourceTable = "PGR Detail";
@@ -233,7 +233,7 @@ page 76080 "PGR Temp No Modify"
     end;
 }
 
-page 76081 "PGR Temp No Delete"
+page 94106"PGR Temp No Delete"
 {
     PageType = ListPart;
     SourceTable = "PGR Detail";
@@ -310,7 +310,7 @@ page 76081 "PGR Temp No Delete"
     end;
 }
 
-page 76082 "PGR Host None"
+page 94107"PGR Host None"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -333,7 +333,7 @@ page 76082 "PGR Host None"
     }
 }
 
-page 76083 "PGR Host No Insert"
+page 94108"PGR Host No Insert"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -356,7 +356,7 @@ page 76083 "PGR Host No Insert"
     }
 }
 
-page 76084 "PGR Host No Modify"
+page 94109"PGR Host No Modify"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -379,7 +379,7 @@ page 76084 "PGR Host No Modify"
     }
 }
 
-page 76085 "PGR Host No Delete"
+page 94110"PGR Host No Delete"
 {
     PageType = Document;
     SourceTable = "PGR Header";

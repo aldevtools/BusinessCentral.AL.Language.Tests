@@ -1,5 +1,5 @@
 // The parts of codeunit "PGR Provider Tests".
-page 76051 "PGR Lines RO"
+page 94076"PGR Lines RO"
 {
     PageType = ListPart;
     SourceTable = "PGR Line";
@@ -16,7 +16,7 @@ page 76051 "PGR Lines RO"
     }
 }
 
-page 76052 "PGR Lines Edit"
+page 94077"PGR Lines Edit"
 {
     PageType = ListPart;
     SourceTable = "PGR Line";
@@ -33,7 +33,7 @@ page 76052 "PGR Lines Edit"
 }
 
 // Stored rows, OnFindRecord and OnNextRecord written out.
-page 76053 "PGR Det Find"
+page 94078"PGR Det Find"
 {
     PageType = ListPart;
     SourceTable = "PGR Detail";
@@ -86,7 +86,7 @@ page 76053 "PGR Det Find"
 }
 
 // Stored rows, no OnFindRecord.
-page 76054 "PGR Det Plain"
+page 94079"PGR Det Plain"
 {
     PageType = ListPart;
     SourceTable = "PGR Detail";
@@ -127,7 +127,7 @@ page 76054 "PGR Det Plain"
 }
 
 // A temporary table that OnFindRecord fills from the link filters.
-page 76055 "PGR Det Temp"
+page 94080"PGR Det Temp"
 {
     PageType = ListPart;
     SourceTable = "PGR Detail";
@@ -204,7 +204,7 @@ page 76055 "PGR Det Temp"
     end;
 }
 
-page 76056 "PGR Det Card"
+page 94081"PGR Det Card"
 {
     PageType = CardPart;
     SourceTable = "PGR Detail";

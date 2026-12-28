@@ -1,6 +1,6 @@
 // The hosts of codeunit "PGR Provider Tests".
 // Provider in Content, linked part in FactBoxes.
-page 76057 "PGR Host Find"
+page 94082"PGR Host Find"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -28,7 +28,7 @@ page 76057 "PGR Host Find"
     end;
 }
 
-page 76058 "PGR Host Plain"
+page 94083"PGR Host Plain"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -56,7 +56,7 @@ page 76058 "PGR Host Plain"
     end;
 }
 
-page 76059 "PGR Host Temp"
+page 94084"PGR Host Temp"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -84,7 +84,7 @@ page 76059 "PGR Host Temp"
     end;
 }
 
-page 76060 "PGR Host Card Part"
+page 94085"PGR Host Card Part"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -108,7 +108,7 @@ page 76060 "PGR Host Card Part"
 }
 
 // The Provider part is editable.
-page 76061 "PGR Host Edit Lines"
+page 94086"PGR Host Edit Lines"
 {
     PageType = Document;
     SourceTable = "PGR Header";
@@ -132,7 +132,7 @@ page 76061 "PGR Host Edit Lines"
 }
 
 // Both parts in FactBoxes.
-page 76062 "PGR Host Both FB"
+page 94087"PGR Host Both FB"
 {
     PageType = Card;
     SourceTable = "PGR Header";
@@ -156,7 +156,7 @@ page 76062 "PGR Host Both FB"
 }
 
 // Both parts in Content, one const entry beside the field entries.
-page 76063 "PGR Host Both Content"
+page 94088"PGR Host Both Content"
 {
     PageType = Card;
     SourceTable = "PGR Header";
@@ -177,7 +177,7 @@ page 76063 "PGR Host Both Content"
 }
 
 // No Provider: the host's own fields.
-page 76064 "PGR Host Direct"
+page 94089"PGR Host Direct"
 {
     PageType = Card;
     SourceTable = "PGR Header";
@@ -198,7 +198,7 @@ page 76064 "PGR Host Direct"
     }
 }
 
-page 76065 "PGR Host Direct Temp"
+page 94090"PGR Host Direct Temp"
 {
     PageType = Card;
     SourceTable = "PGR Header";

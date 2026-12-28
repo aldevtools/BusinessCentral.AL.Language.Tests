@@ -1,5 +1,5 @@
 // Fixtures of the "PGR" tests (page parts whose Provider part passes no row).
-table 75013 "PGR Header"
+table 94001"PGR Header"
 {
     DataClassification = SystemMetadata;
 
@@ -16,7 +16,7 @@ table 75013 "PGR Header"
     }
 }
 
-table 75014 "PGR Line"
+table 94002"PGR Line"
 {
     DataClassification = SystemMetadata;
 
@@ -33,7 +33,7 @@ table 75014 "PGR Line"
     }
 }
 
-table 75015 "PGR Detail"
+table 94003"PGR Detail"
 {
     DataClassification = SystemMetadata;
 
