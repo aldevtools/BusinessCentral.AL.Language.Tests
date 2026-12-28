@@ -981,6 +981,7 @@ codeunit 93380 "LT IX Database Events"
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
+        Helper.ClearRecordLinks();
     end;
 
     local procedure Check(Cell: Text; Company: Text; What: Text; Code: Text)

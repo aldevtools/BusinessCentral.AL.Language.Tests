@@ -232,6 +232,7 @@ codeunit 93090 "LT IM Matrix Other"
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
+        Helper.ClearRecordLinks();
     end;
 
     local procedure Run(Cell: Text; CallName: Text; SetName: Text; What: Text; Code: Text)
