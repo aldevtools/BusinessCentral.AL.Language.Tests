@@ -132,7 +132,7 @@ page 68520 "PAG VR Plain Part"
         Log.Add('R' + Format(Rec."Line No.") + '=' + Format(Rec.Figure));
     end;
 
-    procedure Build(HeadNo: Code[10]; NewFactor: Integer)
+    procedure Build(NewFactor: Integer)
     var
         i: Integer;
     begin
@@ -142,7 +142,7 @@ page 68520 "PAG VR Plain Part"
             Rec.DeleteAll();
             for i := 1 to Log.Rows() do begin
                 Rec.Init();
-                Rec."Head No." := HeadNo;
+                Rec."Head No." := 'H1';
                 Rec."Line No." := i;
                 Rec.Shown := true;
                 Rec.Insert();
@@ -187,7 +187,7 @@ page 68521 "PAG VR Linked Part"
         Log.Add('R' + Format(Rec."Line No.") + '=' + Format(Rec.Figure));
     end;
 
-    procedure Build(HeadNo: Code[10]; NewFactor: Integer)
+    procedure Build(NewFactor: Integer)
     var
         i: Integer;
     begin
@@ -197,7 +197,7 @@ page 68521 "PAG VR Linked Part"
             Rec.DeleteAll();
             for i := 1 to Log.Rows() do begin
                 Rec.Init();
-                Rec."Head No." := HeadNo;
+                Rec."Head No." := 'H1';
                 Rec."Line No." := i;
                 Rec.Shown := true;
                 Rec.Insert();
@@ -229,7 +229,7 @@ page 68522 "PAG VR Open Card"
                 begin
                     Log.Add('v');
                     Log.Later();
-                    CurrPage.Lines.Page.Build(Rec."No.", Factor);
+                    CurrPage.Lines.Page.Build(Factor);
                     Log.Add('/v');
                 end;
             }
@@ -244,7 +244,7 @@ page 68522 "PAG VR Open Card"
     trigger OnOpenPage()
     begin
         Factor := 1;
-        CurrPage.Lines.Page.Build(Rec."No.", Factor);
+        CurrPage.Lines.Page.Build(Factor);
     end;
 }
 
@@ -267,7 +267,7 @@ page 68523 "PAG VR Current Card"
                 begin
                     Log.Add('v');
                     Log.Later();
-                    CurrPage.Lines.Page.Build(Rec."No.", Factor);
+                    CurrPage.Lines.Page.Build(Factor);
                     Log.Add('/v');
                 end;
             }
@@ -287,7 +287,7 @@ page 68523 "PAG VR Current Card"
     trigger OnAfterGetCurrRecord()
     begin
         Log.Add('HC');
-        CurrPage.Lines.Page.Build(Rec."No.", Factor);
+        CurrPage.Lines.Page.Build(Factor);
     end;
 }
 
@@ -310,7 +310,7 @@ page 68524 "PAG VR Linked Card"
                 begin
                     Log.Add('v');
                     Log.Later();
-                    CurrPage.Lines.Page.Build(Rec."No.", Factor);
+                    CurrPage.Lines.Page.Build(Factor);
                     Log.Add('/v');
                 end;
             }
@@ -334,7 +334,7 @@ page 68524 "PAG VR Linked Card"
     trigger OnAfterGetCurrRecord()
     begin
         Log.Add('HC');
-        CurrPage.Lines.Page.Build(Rec."No.", Factor);
+        CurrPage.Lines.Page.Build(Factor);
     end;
 }
 
