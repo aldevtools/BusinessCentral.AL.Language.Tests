@@ -4,7 +4,9 @@
 // Area: the rows of the system table "All Profile Page Metadata" (2000000246). Which page customizations of a profile it lists, for profiles,
 //   profile extensions and page customizations of this app and of a dependency app; tenant profiles; filters, order, Get, RecordRef and writes.
 //   A Query over this table is measured in https://github.com/aldevtools/BusinessCentral.AL.Language.Tests/pull/2777.
-// Results: still measuring; every test ends with Observer.Finish, so it fails and prints what BC answers.
+// Results: measured on BC 28.5; the values for 27.5 and 29.0 are predicted to be the same.
+//   A row is one page customization in one profile. App ID is the app that lists the customization (the profile or its extension);
+//   Profile App ID is the app of the profile. The table is read-only and a tenant copy of a profile has rows of its own.
 // A row is written as: App Name (App ID) / Profile App Name (Profile App ID) / Profile ID / page; publishers follow between [ ].
 // BC versions: 27.5+
 codeunit 86418 "PMD Tests"
@@ -16,138 +18,151 @@ codeunit 86418 "PMD Tests"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    procedure AllProfilePageMetadata_Profile_NoCustomization()
-    // Question: a profile without the property Customizations.
+    procedure AllProfilePageMetadata_Profile_NoCustomization_NoRow()
+    // CLAIM: a profile without the property Customizations has no row.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD NONE'));
-        Observer.Finish();
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Profile_OneCustomization()
-    // Question: a profile that lists one page customization.
+    procedure AllProfilePageMetadata_Profile_OneCustomization_OneRow()
+    // CLAIM: a profile that lists one page customization has one row, with this app in both app columns and the customized page as Page ID.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD ONE'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Profile_TwoCustomizations()
-    // Question: a profile that lists two page customizations, not in the order of the page ids.
+    procedure AllProfilePageMetadata_Profile_TwoCustomizations_TwoRowsByPageId()
+    // CLAIM: a profile has one row per page customization, read in the order of the page ids and not in the order of the property.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD TWO'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD TWO / A; AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD TWO / B; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Profile_CustomizationWithoutChanges()
-    // Question: a page customization with an empty body.
+    procedure AllProfilePageMetadata_Profile_CustomizationWithoutChanges_OneRow()
+    // CLAIM: a page customization with an empty body has a row too.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD NO CHANGES'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD NO CHANGES / C; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Profile_BaseApplicationPage()
-    // Question: a page customization of a page of the Base Application.
+    procedure AllProfilePageMetadata_Profile_BaseApplicationPage_OneRowOfThisApp()
+    // CLAIM: a page customization of a Base Application page has a row with the app of the customization, not the app of the page.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD BASE PAGE'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD BASE PAGE / Shipping Agents; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Profile_PageOfDependencyApp()
-    // Question: a page customization of a page of a dependency app.
+    procedure AllProfilePageMetadata_Profile_PageOfDependencyApp_OneRowOfThisApp()
+    // CLAIM: a page customization of a page of a dependency app has a row with the app of the customization, not the app of the page.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD XA PAGE'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD XA PAGE / XaCard; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Profile_Enabled()
-    // Question: an enabled profile that shares its page customization with other profiles.
+    procedure AllProfilePageMetadata_Profile_Enabled_OneRow()
+    // CLAIM: an enabled profile has the same row as a disabled one.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD ENABLED'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ENABLED / A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_ProfileExtension_SameApp()
-    // Question: a profile extension of the same app adds a second page customization.
+    procedure AllProfilePageMetadata_ProfileExtension_SameApp_TwoRows()
+    // CLAIM: the page customization of a profile extension is a row of the profile that it extends, next to the row of the profile itself.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD EXTENDED'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD EXTENDED / A; AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD EXTENDED / B; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_ProfileExtension_SameApp_OnlyCustomization()
-    // Question: only the profile extension lists a page customization.
+    procedure AllProfilePageMetadata_ProfileExtension_SameApp_OnlyCustomization_OneRow()
+    // CLAIM: a profile without own page customizations has the row that its profile extension adds.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD EXT ONLY'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD EXT ONLY / A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_DependencyProfile_OwnCustomization()
-    // Question: a profile of a dependency app with a page customization of that app.
+    procedure AllProfilePageMetadata_DependencyProfile_OwnCustomization_OneRowOfThatApp()
+    // CLAIM: a profile of a dependency app has its row with the dependency app in both app columns.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD XA PLAIN'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language XApp A (XA) [AL Language] / AL Language XApp A (XA) [AL Language] / PMD XA PLAIN / XaCard; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_DependencyProfile_ExtendedByThisApp()
-    // Question: this app extends a profile of a dependency app that has its own page customization.
+    procedure AllProfilePageMetadata_DependencyProfile_ExtendedByThisApp_TwoRowsTwoApps()
+    // CLAIM: App ID is the app that lists the page customization (the extension: this app) and Profile App ID is the app of the profile.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD XA EXTENDED'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language XApp A (XA) [AL Language] / AL Language XApp A (XA) [AL Language] / PMD XA EXTENDED / XaCard; AL Language Coverage Tests (main) [AL Language] / AL Language XApp A (XA) [AL Language] / PMD XA EXTENDED / A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_DependencyProfile_ExtendedByThisApp_OnlyCustomization()
-    // Question: this app adds the only page customization to a profile of a dependency app.
+    procedure AllProfilePageMetadata_DependencyProfile_ExtendedByThisApp_OnlyCustomization_OneRowOfThisApp()
+    // CLAIM: the only row has this app as App ID and the dependency app as Profile App ID.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD XA EMPTY'));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language XApp A (XA) [AL Language] / PMD XA EMPTY / B; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Profile_NotDeclared()
-    // Question: a profile id that no app declares.
+    procedure AllProfilePageMetadata_Profile_NotDeclared_NoRow()
+    // CLAIM: a profile id that no app declares has no row.
     begin
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD NO SUCH PROFILE'));
-        Observer.Finish();
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Page_CustomizationInNoProfile()
-    // Question: a page customization that no profile lists.
+    procedure AllProfilePageMetadata_Page_CustomizationInNoProfile_NoRow()
+    // CLAIM: a page customization that no profile lists has no row.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -155,12 +170,13 @@ codeunit 86418 "PMD Tests"
 
         Row.SetRange("Page ID", Page::"PMD Card Unlisted");
         Observer.Observe('rows', DescribeAll(Row));
-        Observer.Finish();
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Page_FilterOnPage()
-    // Question: all rows of one page, over every profile.
+    procedure AllProfilePageMetadata_Page_FilterOnPage_OneRowPerProfile()
+    // CLAIM: a page has one row for each profile that customizes it, also when the profiles share the page customization.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -168,12 +184,13 @@ codeunit 86418 "PMD Tests"
 
         Row.SetRange("Page ID", Page::"PMD Card A");
         Observer.Observe('rows', DescribeAll(Row));
-        Observer.Finish();
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language XApp A (XA) [AL Language] / PMD XA EXTENDED / A; AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ENABLED / A; AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD EXT ONLY / A; AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD EXTENDED / A; AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A; AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD TWO / A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Filter_AllKeyFields()
-    // Question: IsEmpty under a filter on the four key fields, for a page the profile customizes and for one it does not.
+    procedure AllProfilePageMetadata_Filter_AllKeyFields_FindsCustomizedPagesOnly()
+    // CLAIM: a filter on the four key fields finds a row for each page the profile customizes, and none for another page or profile.
     begin
         Initialize();
 
@@ -182,12 +199,17 @@ codeunit 86418 "PMD Tests"
         Observer.Observe('other page', Format(Customizes('PMD TWO', Page::"PMD Card C"), 0, 9));
         Observer.Observe('base page', Format(Customizes('PMD BASE PAGE', Page::"Shipping Agents"), 0, 9));
         Observer.Observe('profile without', Format(Customizes('PMD NONE', Page::"PMD Card A"), 0, 9));
-        Observer.Finish();
+        Observer.Expect('customized', 'true');
+        Observer.Expect('also customized', 'true');
+        Observer.Expect('other page', 'false');
+        Observer.Expect('base page', 'true');
+        Observer.Expect('profile without', 'false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Filter_AppId()
-    // Question: a filter on "App ID" of this app and of the dependency app.
+    procedure AllProfilePageMetadata_Filter_AppId_AppOfTheCustomization()
+    // CLAIM: App ID filters on the app that lists the page customization, also for a profile of another app.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -198,12 +220,14 @@ codeunit 86418 "PMD Tests"
         Observer.Observe('this app', DescribeShort(Row));
         Row.SetRange("App ID", XAppA());
         Observer.Observe('dependency app', DescribeShort(Row));
-        Observer.Finish();
+        Observer.Expect('this app', 'main/XA/PMD XA EMPTY/B; main/XA/PMD XA EXTENDED/A; main/main/PMD BASE PAGE/Shipping Agents; main/main/PMD ENABLED/A; main/main/PMD EXT ONLY/A; main/main/PMD EXTENDED/A; main/main/PMD EXTENDED/B; main/main/PMD NO CHANGES/C; main/main/PMD ONE/A; main/main/PMD TWO/A; main/main/PMD TWO/B; main/main/PMD XA PAGE/XaCard; ');
+        Observer.Expect('dependency app', 'XA/XA/PMD XA EXTENDED/XaCard; XA/XA/PMD XA PLAIN/XaCard; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Filter_ProfileAppId()
-    // Question: a filter on "Profile App ID" of this app and of the dependency app.
+    procedure AllProfilePageMetadata_Filter_ProfileAppId_AppOfTheProfile()
+    // CLAIM: Profile App ID filters on the app that declares the profile.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -214,12 +238,14 @@ codeunit 86418 "PMD Tests"
         Observer.Observe('this app', DescribeShort(Row));
         Row.SetRange("Profile App ID", XAppA());
         Observer.Observe('dependency app', DescribeShort(Row));
-        Observer.Finish();
+        Observer.Expect('this app', 'main/main/PMD BASE PAGE/Shipping Agents; main/main/PMD ENABLED/A; main/main/PMD EXT ONLY/A; main/main/PMD EXTENDED/A; main/main/PMD EXTENDED/B; main/main/PMD NO CHANGES/C; main/main/PMD ONE/A; main/main/PMD TWO/A; main/main/PMD TWO/B; main/main/PMD XA PAGE/XaCard; ');
+        Observer.Expect('dependency app', 'XA/XA/PMD XA EXTENDED/XaCard; XA/XA/PMD XA PLAIN/XaCard; main/XA/PMD XA EMPTY/B; main/XA/PMD XA EXTENDED/A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Filter_NameFields()
-    // Question: filters on the four name and publisher fields.
+    procedure AllProfilePageMetadata_Filter_NameFields_MatchTheAppColumns()
+    // CLAIM: the name and publisher fields filter on the names of the same two apps.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -237,12 +263,16 @@ codeunit 86418 "PMD Tests"
         Row.SetRange("App Publisher");
         Row.SetRange("Profile App Publisher", 'No such publisher');
         Observer.Observe('Profile App Publisher', DescribeShort(Row));
-        Observer.Finish();
+        Observer.Expect('App Name', 'XA/XA/PMD XA EXTENDED/XaCard; XA/XA/PMD XA PLAIN/XaCard; ');
+        Observer.Expect('Profile App Name', 'XA/XA/PMD XA EXTENDED/XaCard; XA/XA/PMD XA PLAIN/XaCard; main/XA/PMD XA EMPTY/B; main/XA/PMD XA EXTENDED/A; ');
+        Observer.Expect('App Publisher', 'XA/XA/PMD XA EXTENDED/XaCard; XA/XA/PMD XA PLAIN/XaCard; main/XA/PMD XA EMPTY/B; main/XA/PMD XA EXTENDED/A; main/main/PMD XA PAGE/XaCard; ');
+        Observer.Expect('Profile App Publisher', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Filter_PageRange()
-    // Question: a filter with a range and a filter with a list on "Page ID".
+    procedure AllProfilePageMetadata_Filter_PageRange_Applied()
+    // CLAIM: a range, a list and a not-equal filter on Page ID apply.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -255,12 +285,15 @@ codeunit 86418 "PMD Tests"
         Observer.Observe('list', DescribeShort(Row));
         Row.SetFilter("Page ID", '<>%1', Page::"PMD Card B");
         Observer.Observe('not', DescribeShort(Row));
-        Observer.Finish();
+        Observer.Expect('range', 'main/main/PMD TWO/A; main/main/PMD TWO/B; ');
+        Observer.Expect('list', 'main/main/PMD TWO/B; ');
+        Observer.Expect('not', 'main/main/PMD TWO/A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Filter_LowerCaseProfileId()
-    // Question: the profile id in lower case.
+    procedure AllProfilePageMetadata_Filter_LowerCaseProfileId_Matches()
+    // CLAIM: a Profile ID in lower case finds the rows, through SetRange and SetFilter.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -270,12 +303,14 @@ codeunit 86418 "PMD Tests"
         Observer.Observe('SetRange', DescribeShort(Row));
         Row.SetFilter("Profile ID", 'pmd two');
         Observer.Observe('SetFilter', DescribeShort(Row));
-        Observer.Finish();
+        Observer.Expect('SetRange', 'main/main/PMD TWO/A; main/main/PMD TWO/B; ');
+        Observer.Expect('SetFilter', 'main/main/PMD TWO/A; main/main/PMD TWO/B; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Count_AgreesWithRows()
-    // Question: Count, CountApprox and IsEmpty.
+    procedure AllProfilePageMetadata_Count_AgreesWithRows_Agrees()
+    // CLAIM: Count, CountApprox and IsEmpty agree with the rows.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -288,12 +323,17 @@ codeunit 86418 "PMD Tests"
         Row.SetRange("Profile ID", 'PMD NONE');
         Observer.Observe('none Count', Format(Row.Count(), 0, 9));
         Observer.Observe('none IsEmpty', Format(Row.IsEmpty(), 0, 9));
-        Observer.Finish();
+        Observer.Expect('Count', '2');
+        Observer.Expect('CountApprox', '2');
+        Observer.Expect('IsEmpty', 'false');
+        Observer.Expect('none Count', '0');
+        Observer.Expect('none IsEmpty', 'true');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Order_FindSetAndDescending()
-    // Question: the order of the rows, ascending and descending, and FindFirst and FindLast.
+    procedure AllProfilePageMetadata_Order_FindSetAndDescending_KeyOrder()
+    // CLAIM: the rows come in the order App ID, Profile App ID, Profile ID, Page ID; of the two apps the one with the lower last Guid group comes first; descending is the reverse.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -307,12 +347,16 @@ codeunit 86418 "PMD Tests"
         Observer.Observe('last', Short(Row));
         Row.Ascending(false);
         Observer.Observe('descending', DescribeShort(Row));
-        Observer.Finish();
+        Observer.Expect('ascending', 'XA/XA/PMD XA EXTENDED/XaCard; XA/XA/PMD XA PLAIN/XaCard; main/XA/PMD XA EMPTY/B; main/XA/PMD XA EXTENDED/A; main/main/PMD BASE PAGE/Shipping Agents; main/main/PMD ENABLED/A; main/main/PMD EXT ONLY/A; main/main/PMD EXTENDED/A; main/main/PMD EXTENDED/B; main/main/PMD NO CHANGES/C; main/main/PMD ONE/A; main/main/PMD TWO/A; main/main/PMD TWO/B; main/main/PMD XA PAGE/XaCard; ');
+        Observer.Expect('first', 'XA/XA/PMD XA EXTENDED/XaCard');
+        Observer.Expect('last', 'main/main/PMD XA PAGE/XaCard');
+        Observer.Expect('descending', 'main/main/PMD XA PAGE/XaCard; main/main/PMD TWO/B; main/main/PMD TWO/A; main/main/PMD ONE/A; main/main/PMD NO CHANGES/C; main/main/PMD EXTENDED/B; main/main/PMD EXTENDED/A; main/main/PMD EXT ONLY/A; main/main/PMD ENABLED/A; main/main/PMD BASE PAGE/Shipping Agents; main/XA/PMD XA EXTENDED/A; main/XA/PMD XA EMPTY/B; XA/XA/PMD XA PLAIN/XaCard; XA/XA/PMD XA EXTENDED/XaCard; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Order_SetCurrentKeyPageId()
-    // Question: SetCurrentKey on a field that no key starts with.
+    procedure AllProfilePageMetadata_Order_SetCurrentKeyPageId_PageIdThenKey()
+    // CLAIM: SetCurrentKey("Page ID") returns true and sorts by the page id, then by the key.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -321,12 +365,14 @@ codeunit 86418 "PMD Tests"
         Row.SetFilter("Profile ID", 'PMD *');
         Observer.Observe('SetCurrentKey', Format(Row.SetCurrentKey("Page ID"), 0, 9));
         Observer.Observe('rows', DescribeShort(Row));
-        Observer.Finish();
+        Observer.Expect('SetCurrentKey', 'true');
+        Observer.Expect('rows', 'main/main/PMD BASE PAGE/Shipping Agents; XA/XA/PMD XA EXTENDED/XaCard; XA/XA/PMD XA PLAIN/XaCard; main/main/PMD XA PAGE/XaCard; main/XA/PMD XA EXTENDED/A; main/main/PMD ENABLED/A; main/main/PMD EXT ONLY/A; main/main/PMD EXTENDED/A; main/main/PMD ONE/A; main/main/PMD TWO/A; main/XA/PMD XA EMPTY/B; main/main/PMD EXTENDED/B; main/main/PMD TWO/B; main/main/PMD NO CHANGES/C; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Get_ByPrimaryKey()
-    // Question: Get of a row that exists and of four that do not.
+    procedure AllProfilePageMetadata_Get_ByPrimaryKey_ExactKeyOnly()
+    // CLAIM: Get finds a row by App ID, Profile App ID, Profile ID and Page ID, and only by those exact values.
     var
         Row: Record "All Profile Page Metadata";
         EmptyGuid: Guid;
@@ -341,12 +387,19 @@ codeunit 86418 "PMD Tests"
         Observer.Observe('extension row', Format(Row.Get(ThisApp(), XAppA(), 'PMD XA EXTENDED', Page::"PMD Card A"), 0, 9));
         Observer.Observe('apps swapped', Format(Row.Get(XAppA(), ThisApp(), 'PMD XA EXTENDED', Page::"PMD Card A"), 0, 9));
         Observer.Observe('empty app', Format(Row.Get(EmptyGuid, ThisApp(), 'PMD ONE', Page::"PMD Card A"), 0, 9));
-        Observer.Finish();
+        Observer.Expect('row', 'true');
+        Observer.Expect('columns', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A');
+        Observer.Expect('other page', 'false');
+        Observer.Expect('other profile', 'false');
+        Observer.Expect('extension row', 'true');
+        Observer.Expect('apps swapped', 'false');
+        Observer.Expect('empty app', 'false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Get_NoRow_Throws()
-    // Question: Get without a return value of a row that does not exist.
+    procedure AllProfilePageMetadata_Get_NoRow_Throws_RecordNotFound()
+    // CLAIM: Get of a missing row raises the error of a missing record, with the four key fields.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -354,12 +407,14 @@ codeunit 86418 "PMD Tests"
 
         asserterror Row.Get(ThisApp(), ThisApp(), 'PMD NONE', Page::"PMD Card A");
         Observer.ObserveError('Get');
-        Observer.Finish();
+        Observer.Expect('Get|text', 'The All Profile Page Metadata does not exist. Identification fields and values: App ID=''{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}'',Profile App ID=''{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}'',Profile ID=''PMD NONE'',Page ID=''86414''');
+        Observer.Expect('Get|code', 'DB:RecordNotFound');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_RecordRef_ReadsRows()
-    // Question: the same rows through a RecordRef opened with the table number.
+    procedure AllProfilePageMetadata_RecordRef_ReadsRows_SameRows()
+    // CLAIM: a RecordRef opened with 2000000246 reads the same rows.
     var
         Ref: RecordRef;
     begin
@@ -373,12 +428,16 @@ codeunit 86418 "PMD Tests"
             repeat
                 Observer.Observe('page', PageName(Ref.Field(4).Value()));
             until Ref.Next() = 0;
-        Observer.Finish();
+        Observer.Expect('Name', 'All Profile Page Metadata');
+        Observer.Expect('Count', '2');
+        Observer.Expect('page', 'A');
+        Observer.Expect('page', 'B');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_CopyProfile_TwoCustomizations()
-    // Question: a tenant copy of a profile with two page customizations, and after the copy is deleted.
+    procedure AllProfilePageMetadata_CopyProfile_TwoCustomizations_CopyHasOwnRows()
+    // CLAIM: a tenant copy has rows of its own, with an empty Guid, "(User-created)" and "Designer" as both apps; they go when the copy is deleted.
     var
         Profile: Record "All Profile";
         Copied: Record "All Profile";
@@ -396,12 +455,15 @@ codeunit 86418 "PMD Tests"
         Profile.Get(Profile.Scope::Tenant, EmptyGuid, 'PMD COPY');
         Profile.Delete();
         Observer.Observe('after delete', RowsOf('PMD COPY'));
-        Observer.Finish();
+        Observer.Expect('copy', '(User-created) (empty) [Designer] / (User-created) (empty) [Designer] / PMD COPY / A; (User-created) (empty) [Designer] / (User-created) (empty) [Designer] / PMD COPY / B; ');
+        Observer.Expect('source', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD TWO / A; AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD TWO / B; ');
+        Observer.Expect('after delete', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_TenantProfile_Inserted()
-    // Question: a tenant profile that AL code inserts.
+    procedure AllProfilePageMetadata_TenantProfile_Inserted_NoRow()
+    // CLAIM: a tenant profile that AL code inserts has no row.
     var
         Profile: Record "All Profile";
         EmptyGuid: Guid;
@@ -418,12 +480,13 @@ codeunit 86418 "PMD Tests"
         Profile.Insert();
         Observer.Observe('rows', RowsOf('PMD TENANT'));
         Profile.Delete();
-        Observer.Finish();
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Insert_NewRow()
-    // Question: Insert of a row.
+    procedure AllProfilePageMetadata_Insert_NewRow_ReadOnly()
+    // CLAIM: Insert raises "The All Profile Page Metadata table is read-only."
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -436,12 +499,15 @@ codeunit 86418 "PMD Tests"
         asserterror Row.Insert();
         Observer.ObserveError('Insert');
         Observer.Observe('rows', RowsOf('PMD NONE'));
-        Observer.Finish();
+        Observer.Expect('Insert|text', 'The All Profile Page Metadata table is read-only.');
+        Observer.Expect('Insert|code', 'DB:Ok');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Modify_ExistingRow()
-    // Question: Modify of a row.
+    procedure AllProfilePageMetadata_Modify_ExistingRow_ReadOnly()
+    // CLAIM: Modify raises "The All Profile Page Metadata table is read-only.", and the row stays as it was.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -452,12 +518,15 @@ codeunit 86418 "PMD Tests"
         asserterror Row.Modify();
         Observer.ObserveError('Modify');
         Observer.Observe('rows', RowsOf('PMD ONE'));
-        Observer.Finish();
+        Observer.Expect('Modify|text', 'The All Profile Page Metadata table is read-only.');
+        Observer.Expect('Modify|code', 'DB:Ok');
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Delete_ExistingRow()
-    // Question: Delete of a row.
+    procedure AllProfilePageMetadata_Delete_ExistingRow_ReadOnly()
+    // CLAIM: Delete raises "The All Profile Page Metadata table is read-only.", and the row stays as it was.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -467,12 +536,15 @@ codeunit 86418 "PMD Tests"
         asserterror Row.Delete();
         Observer.ObserveError('Delete');
         Observer.Observe('rows', RowsOf('PMD ONE'));
-        Observer.Finish();
+        Observer.Expect('Delete|text', 'The All Profile Page Metadata table is read-only.');
+        Observer.Expect('Delete|code', 'DB:Ok');
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_Rename_ExistingRow()
-    // Question: Rename of a row.
+    procedure AllProfilePageMetadata_Rename_ExistingRow_ReadOnly()
+    // CLAIM: Rename raises "The All Profile Page Metadata table is read-only.", and the row stays as it was.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -482,12 +554,15 @@ codeunit 86418 "PMD Tests"
         asserterror Row.Rename(ThisApp(), ThisApp(), 'PMD ONE', Page::"PMD Card B");
         Observer.ObserveError('Rename');
         Observer.Observe('rows', RowsOf('PMD ONE'));
-        Observer.Finish();
+        Observer.Expect('Rename|text', 'The All Profile Page Metadata table is read-only.');
+        Observer.Expect('Rename|code', 'DB:Ok');
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_DeleteAll_FilteredRows()
-    // Question: DeleteAll under a filter that holds one row.
+    procedure AllProfilePageMetadata_DeleteAll_FilteredRows_ReadOnly()
+    // CLAIM: DeleteAll raises "The All Profile Page Metadata table is read-only.", and the row stays as it was.
     var
         Row: Record "All Profile Page Metadata";
     begin
@@ -497,12 +572,15 @@ codeunit 86418 "PMD Tests"
         asserterror Row.DeleteAll();
         Observer.ObserveError('DeleteAll');
         Observer.Observe('rows', RowsOf('PMD ONE'));
-        Observer.Finish();
+        Observer.Expect('DeleteAll|text', 'The All Profile Page Metadata table is read-only.');
+        Observer.Expect('DeleteAll|code', 'DB:Ok');
+        Observer.Expect('rows', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A; ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure AllProfilePageMetadata_TemporaryRecord_InsertAndRead()
-    // Question: a temporary record of the table: empty at first, then writable.
+    procedure AllProfilePageMetadata_TemporaryRecord_InsertAndRead_Writable()
+    // CLAIM: a temporary record of the table is empty at first and takes an insert, and the table itself does not change.
     var
         TempRow: Record "All Profile Page Metadata" temporary;
     begin
@@ -516,7 +594,11 @@ codeunit 86418 "PMD Tests"
         Observer.Observe('Insert', Format(TempRow.Insert(), 0, 9));
         Observer.Observe('rows', DescribeAll(TempRow));
         Observer.Observe('table', RowsOf('PMD TEMP'));
-        Observer.Finish();
+        Observer.Expect('empty', 'true');
+        Observer.Expect('Insert', 'true');
+        Observer.Expect('rows', ' (main) [] /  (main) [] / PMD TEMP / A; ');
+        Observer.Expect('table', '');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
