@@ -729,7 +729,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with a field with ApplicationArea = Basic.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: a field with ApplicationArea = Basic.
     procedure XorShape_Basic_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Basic";
@@ -753,7 +753,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with a page with no action.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: a page with no action.
     procedure XorShape_NoActions_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape NoActions";
@@ -777,7 +777,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with a page with two actions.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: a page with two actions.
     procedure XorShape_TwoActions_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape TwoActions";
@@ -849,7 +849,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with a Card with a source table.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: a Card with a source table.
     procedure XorShape_Source_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Source";
@@ -873,7 +873,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with a Document page.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: a Document page.
     procedure XorShape_Document_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Document";
@@ -897,7 +897,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with a field in a group.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: a field in a group.
     procedure XorShape_Group_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Group";
@@ -921,7 +921,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with a field in a List repeater.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: a field in a List repeater.
     procedure XorShape_Repeater_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Repeater";
@@ -945,7 +945,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with xor with a literal.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: xor with a literal operand.
     procedure XorShape_Literal_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Literal";
@@ -969,7 +969,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with xor inside and.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: xor inside and.
     procedure XorShape_Nested_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Nested";
@@ -993,7 +993,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with the operands the other way round.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: the operands the other way round.
     procedure XorShape_Reversed_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Reversed";
@@ -1017,7 +1017,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with both operands true at open.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: both operands true at open.
     procedure XorShape_BothTrue_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape BothTrue";
@@ -1041,7 +1041,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with no OnOpenPage.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: no OnOpenPage.
     procedure XorShape_NoOpen_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape NoOpen";
@@ -1065,7 +1065,7 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: opening raises Expression:Parse for xor in a control expression with a second expression on the control.
+    // CLAIM: opening raises Expression:Parse for an xor control expression: a second expression on the control.
     procedure XorShape_Second_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Second";
