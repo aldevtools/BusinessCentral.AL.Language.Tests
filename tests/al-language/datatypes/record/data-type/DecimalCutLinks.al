@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagelink-property
 // Scope: in-scope
-// Fixtures used: own objects 65325-65333
+// Fixtures used: own objects 86951-86959
 // local object: the links need target tables with rows that differ from the link value only after the 18th, 19th and 20th decimal, the
 //   value in no key and as the whole primary key; ids were free on master and on the open pull requests.
 // Facts: which rows a page shows under RunPageLink and SubPageLink, with field() and const() values of 18, 19, 20 and 28 decimals.
@@ -11,7 +11,7 @@
 // Probe: measured on local BC 28.5 (standalone app).
 // BC versions: 27+
 
-table 65325 "DKVL Host"
+table 86951 "DKVL Host"
 {
     DataClassification = SystemMetadata;
 
@@ -23,7 +23,7 @@ table 65325 "DKVL Host"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 65326 "DKVL Target"
+table 86952 "DKVL Target"
 {
     DataClassification = SystemMetadata;
 
@@ -35,7 +35,7 @@ table 65326 "DKVL Target"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 65327 "DKVL Key Target"
+table 86953 "DKVL Key Target"
 {
     DataClassification = SystemMetadata;
 
@@ -47,7 +47,7 @@ table 65327 "DKVL Key Target"
     keys { key(PK; V) { Clustered = true; } }
 }
 
-page 65328 "DKVL Target List"
+page 86954 "DKVL Target List"
 {
     PageType = List;
     SourceTable = "DKVL Target";
@@ -61,7 +61,7 @@ page 65328 "DKVL Target List"
     }
 }
 
-page 65329 "DKVL Key List"
+page 86955 "DKVL Key List"
 {
     PageType = List;
     SourceTable = "DKVL Key Target";
@@ -75,7 +75,7 @@ page 65329 "DKVL Key List"
     }
 }
 
-page 65330 "DKVL Target Part"
+page 86956 "DKVL Target Part"
 {
     PageType = ListPart;
     SourceTable = "DKVL Target";
@@ -89,7 +89,7 @@ page 65330 "DKVL Target Part"
     }
 }
 
-page 65331 "DKVL Key Part"
+page 86957 "DKVL Key Part"
 {
     PageType = ListPart;
     SourceTable = "DKVL Key Target";
@@ -103,7 +103,7 @@ page 65331 "DKVL Key Part"
     }
 }
 
-page 65332 "DKVL Host Card"
+page 86958 "DKVL Host Card"
 {
     PageType = Card;
     SourceTable = "DKVL Host";
@@ -150,7 +150,7 @@ page 65332 "DKVL Host Card"
     end;
 }
 
-codeunit 65333 "DKVL Link Tests"
+codeunit 86959 "DKVL Link Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

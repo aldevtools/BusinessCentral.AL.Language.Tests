@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/datatransfer/datatransfer-data-type
 // Scope: in-scope
-// Fixtures used: own objects 65315-65324; codeunit 74900 "DKV Values" and tables "DKV Single", "DKV Pair" (DecimalCutValues.al)
+// Fixtures used: own objects 86941-86950; codeunit 74900 "DKV Values" and tables "DKV Single", "DKV Pair" (DecimalCutValues.al)
 // local object: the cells need a Decimal in the whole primary key, in no key, in the first field of a two-field key, alone in a unique key
 //   and alone in a secondary key without properties, as source, filtered destination, constant target and join field; ids were free on
 //   master and on the open pull requests.
@@ -9,7 +9,7 @@
 // Probe: measured on local BC 28.5 (standalone app).
 // BC versions: 27+
 
-table 65315 "DKVT Keyed"
+table 86941 "DKVT Keyed"
 {
     DataClassification = SystemMetadata;
 
@@ -27,7 +27,7 @@ table 65315 "DKVT Keyed"
     }
 }
 
-table 65316 "DKVT Dest PK"
+table 86942 "DKVT Dest PK"
 {
     DataClassification = SystemMetadata;
 
@@ -40,7 +40,7 @@ table 65316 "DKVT Dest PK"
     keys { key(PK; Dc) { Clustered = true; } }
 }
 
-table 65317 "DKVT Dest Pair"
+table 86943 "DKVT Dest Pair"
 {
     DataClassification = SystemMetadata;
 
@@ -53,7 +53,7 @@ table 65317 "DKVT Dest Pair"
     keys { key(PK; Dc, Id) { Clustered = true; } }
 }
 
-table 65318 "DKVT Dest Unique"
+table 86944 "DKVT Dest Unique"
 {
     DataClassification = SystemMetadata;
 
@@ -70,7 +70,7 @@ table 65318 "DKVT Dest Unique"
     }
 }
 
-table 65319 "DKVT Dest Plain"
+table 86945 "DKVT Dest Plain"
 {
     DataClassification = SystemMetadata;
 
@@ -87,7 +87,7 @@ table 65319 "DKVT Dest Plain"
     }
 }
 
-table 65320 "DKVT Dest No Key"
+table 86946 "DKVT Dest No Key"
 {
     DataClassification = SystemMetadata;
 
@@ -100,7 +100,7 @@ table 65320 "DKVT Dest No Key"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 65321 "DKVT Rows"
+table 86947 "DKVT Rows"
 {
     DataClassification = SystemMetadata;
 
@@ -112,7 +112,7 @@ table 65321 "DKVT Rows"
     keys { key(PK; Tag, Id) { Clustered = true; } }
 }
 
-table 65322 "DKVT Log"
+table 86948 "DKVT Log"
 {
     DataClassification = SystemMetadata;
 
@@ -124,7 +124,7 @@ table 65322 "DKVT Log"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-codeunit 65323 "DKVT Transfer Install"
+codeunit 86949 "DKVT Transfer Install"
 {
     Subtype = Install;
 
@@ -440,7 +440,7 @@ codeunit 65323 "DKVT Transfer Install"
     end;
 }
 
-codeunit 65324 "DKVT Transfer Tests"
+codeunit 86950 "DKVT Transfer Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

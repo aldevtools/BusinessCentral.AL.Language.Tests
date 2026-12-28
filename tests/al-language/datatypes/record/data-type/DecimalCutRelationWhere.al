@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope
-// Fixtures used: own objects 65334-65336; codeunit 74900 "DKV Values" (DecimalCutValues.al)
+// Fixtures used: own objects 86960-86962; codeunit 74900 "DKV Values" (DecimalCutValues.al)
 // local object: the cell needs a relation with a where clause on a Decimal field of the renamed table; ids were free on master and on the
 //   open pull requests.
 // Facts: a Rename reads a const or filter condition of a relation against the value the renamed variable holds, not the column: with 28
@@ -8,7 +8,7 @@
 // Probe: measured on local BC 28.5 (standalone app).
 // BC versions: 27+
 
-table 65334 "DKVW Parent"
+table 86960 "DKVW Parent"
 {
     DataClassification = SystemMetadata;
 
@@ -20,7 +20,7 @@ table 65334 "DKVW Parent"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 65335 "DKVW Child"
+table 86961 "DKVW Child"
 {
     DataClassification = SystemMetadata;
 
@@ -35,7 +35,7 @@ table 65335 "DKVW Child"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 65336 "DKVW Rename Tests"
+codeunit 86962 "DKVW Rename Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
