@@ -1,15 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), LTVTMObjects.al (tables 95545-95547, codeunits 95545-95550)
+// Fixtures used: Probe Observer (codeunit 69160), LTVTMObjects.al (tables 96950-96952, codeunits 96950-96955)
 // Probe: the expected texts are what a local BC 28.5 did with the same code; the other BC versions are checked by the corpus CI matrix.
 // Facts (al-runner issue 12399): the Variants that share a temporary table each keep their own record state. Filters,
 //   the filter group, key, order, marks, position and ReadIsolation travel with the move; a later filter or position
 //   change through one holder does not change another. exit(global temporary record) into a Variant shares that record's
 //   table, as does a record variable passed to a Variant parameter. Events with a var temporary record parameter and
-//   TableType = Temporary are included. The plain moves are in codeunit 95551.
+//   TableType = Temporary are included. The plain moves are in codeunit 96956.
 // BC versions: 27 - 29
 
-codeunit 95552 "LT VTM State Tests"
+codeunit 96957 "LT VTM State Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

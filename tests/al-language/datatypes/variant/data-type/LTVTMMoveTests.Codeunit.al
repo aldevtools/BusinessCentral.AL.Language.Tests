@@ -1,15 +1,17 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), LTVTMObjects.al (tables 95545-95547, codeunits 95545-95550, page and report 95545)
+// Fixtures used: Probe Observer (codeunit 69160), LTVTMObjects.al (tables 96950-96952, codeunits 96950-96955, page and report 96950)
 // Probe: the expected texts are what a local BC 28.5 did with the same code; the other BC versions are checked by the corpus CI matrix.
 // Facts (al-runner issue 12399): a Variant assigned from another Variant, or from a Variant result, that holds a temporary
 //   record gets the same temporary table. A row inserted through either side shows through the other, rows deleted through
 //   one side are gone for the other, and the rows stay when the source is cleared, reassigned or out of scope. Same for
 //   every source form, target form and holder below. Codeunit 96471 "LT VFV Tests" has the first cells; record state,
-//   TableType = Temporary and events are in codeunit 95552.
+//   TableType = Temporary and events are in codeunit 96957.
+// Not measured: a target Variant in a table global or an XmlPort, query or enum holder; position apart from the other
+//   state; BC 27.5 and 29.0 before the CI run.
 // BC versions: 27 - 29
 
-codeunit 95551 "LT VTM Move Tests"
+codeunit 96956 "LT VTM Move Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -1,10 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures of codeunits 95551 and 95552 (LTVTMMoveTests.Codeunit.al, LTVTMStateTests.Codeunit.al): own tables 95545-95547,
-//   interface, helper codeunits 95545-95550, page 95545 and report 95545. They build a temporary record into a Variant, move
+// Fixtures of codeunits 96956 and 96957 (LTVTMMoveTests.Codeunit.al, LTVTMStateTests.Codeunit.al): own tables 96950-96952,
+//   interface, helper codeunits 96950-96955, page 96950 and report 96950. They build a temporary record into a Variant, move
 //   that Variant in every holder and form, and describe what each side then sees as one text.
 
-table 95545 "LT VTM Row"
+table 96950 "LT VTM Row"
 {
     DataClassification = SystemMetadata;
 
@@ -20,7 +20,7 @@ table 95545 "LT VTM Row"
     }
 }
 
-table 95546 "LT VTM Temp Type"
+table 96951 "LT VTM Temp Type"
 {
     TableType = Temporary;
     DataClassification = SystemMetadata;
@@ -37,7 +37,7 @@ table 95546 "LT VTM Temp Type"
 }
 
 // Table trigger as holder: the trigger reports what it saw with an error, so no row is left behind.
-table 95547 "LT VTM Trigger Row"
+table 96952 "LT VTM Trigger Row"
 {
     DataClassification = SystemMetadata;
 
@@ -68,7 +68,7 @@ interface "LT VTM Src"
     procedure Build(N: Integer): Variant;
 }
 
-codeunit 95545 "LT VTM Builder" implements "LT VTM Src"
+codeunit 96950 "LT VTM Builder" implements "LT VTM Src"
 {
     var
         Held: Variant;
@@ -179,7 +179,7 @@ codeunit 95545 "LT VTM Builder" implements "LT VTM Src"
     end;
 }
 
-codeunit 95546 "LT VTM Obs"
+codeunit 96951 "LT VTM Obs"
 {
     // Count, IsTemporary, the current Id and the view of the record a Variant holds.
     procedure One(V: Variant): Text
@@ -225,7 +225,7 @@ codeunit 95546 "LT VTM Obs"
     end;
 }
 
-codeunit 95547 "LT VTM Events"
+codeunit 96952 "LT VTM Events"
 {
     [IntegrationEvent(false, false)]
     procedure OnRec(var TempRows: Record "LT VTM Row" temporary; var T: Text)
@@ -238,7 +238,7 @@ codeunit 95547 "LT VTM Events"
     end;
 }
 
-codeunit 95548 "LT VTM Sub"
+codeunit 96953 "LT VTM Sub"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT VTM Events", OnRec, '', false, false)]
     local procedure HandleRec(var TempRows: Record "LT VTM Row" temporary; var T: Text)
@@ -267,7 +267,7 @@ codeunit 95548 "LT VTM Sub"
 }
 
 // A normal codeunit as holder. Move(M) runs one source or target form.
-codeunit 95549 "LT VTM Holder"
+codeunit 96954 "LT VTM Holder"
 {
     var
         B: Codeunit "LT VTM Builder";
@@ -509,7 +509,7 @@ codeunit 95549 "LT VTM Holder"
     end;
 }
 
-codeunit 95550 "LT VTM Single"
+codeunit 96955 "LT VTM Single"
 {
     SingleInstance = true;
 
@@ -558,7 +558,7 @@ codeunit 95550 "LT VTM Single"
     end;
 }
 
-page 95545 "LT VTM Page"
+page 96950 "LT VTM Page"
 {
     var
         B: Codeunit "LT VTM Builder";
@@ -610,7 +610,7 @@ page 95545 "LT VTM Page"
     end;
 }
 
-report 95545 "LT VTM Report"
+report 96950 "LT VTM Report"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
