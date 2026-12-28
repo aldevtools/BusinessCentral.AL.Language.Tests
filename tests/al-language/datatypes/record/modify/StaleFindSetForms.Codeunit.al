@@ -472,8 +472,6 @@ codeunit 82097 "REC StaleFsX Probe"
         Cell(Observer, 'kn_tp', 'C rm C kn tp');
         Cell(Observer, 'kn_tf', 'C rm C kn tf');
         Cell(Observer, 'kn_rtf', 'C rm C kn rtf');
-        Refused(Observer, 'kn_tf', 'o2|0|1|1 buf=2');
-        Refused(Observer, 'kn_rtf', 'o2|0|1|1 buf=2');
         Refused(Observer, 'kn_tt', 'o2|0|1|1 buf=2');
         Refused(Observer, 'kn_rtt', 'o2|0|1|1 buf=2');
         Refused(Observer, 'kn_ds', 'o2|0|1|1 buf=2');
@@ -482,6 +480,8 @@ codeunit 82097 "REC StaleFsX Probe"
         Refused(Observer, 'kn_rdm', 'o2|0|1|1 buf=2');
         Refused(Observer, 'kn_re', 'o2|0|1|1 buf=2');
         Refused(Observer, 'kn_tp', 'o2|0|1|1 buf=2');
+        Refused(Observer, 'kn_tf', 'o2|0|1|1 buf=2');
+        Refused(Observer, 'kn_rtf', 'o2|0|1|1 buf=2');
         Observer.Verify();
     end;
 
