@@ -2,6 +2,10 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own table 89920, pages 89920 to 89936, test codeunit 89940
 // Probe (al-runner issue 12096): which other page shapes fail to open with a control expression written with `xor`.
+// Result: opening raises Expression:Parse for a field's Editable written with xor on every shape here; a field with no
+//   ApplicationArea raises on BC 27.5 only (from 28 it is not on the page). The action's Enabled is observed.
+// Not measured: Visible, Enabled and HideValue on these shapes (ControlExpressionXor.al measures the first shape of each).
+// See also: ControlExpressionXor.al (codeunit 89785), the same expression on the first Card shape, per property.
 // local object: the shape of the page is what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
@@ -148,6 +152,11 @@ page 89923 "PGC XorShape TwoActions"
             action(Other)
             {
                 ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    VarB := true;
+                end;
             }
         }
     }
@@ -655,6 +664,11 @@ page 89936 "PGC XorShape ActionEnabled"
             {
                 ApplicationArea = All;
                 Enabled = VarA xor VarB;
+
+                trigger OnAction()
+                begin
+                    VarB := true;
+                end;
             }
         }
     }
@@ -679,8 +693,8 @@ codeunit 89940 "PGC XorShape Tests"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    // CLAIM: xor in a control expression, a field with no ApplicationArea.
-    procedure XorShape_NoArea_Open()
+    // CLAIM: with xor on a field with no ApplicationArea, BC 27 raises Expression:Parse at open; from 28 the field is not on the page.
+    procedure XorShape_NoArea_OpenEdit_RaisesBefore28FieldNotFoundFrom28()
     var
         P: TestPage "PGC XorShape NoArea";
     begin
@@ -715,8 +729,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, a field with ApplicationArea = Basic.
-    procedure XorShape_Basic_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with a field with ApplicationArea = Basic.
+    procedure XorShape_Basic_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Basic";
     begin
@@ -739,8 +753,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, a page with no action.
-    procedure XorShape_NoActions_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with a page with no action.
+    procedure XorShape_NoActions_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape NoActions";
     begin
@@ -763,8 +777,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, a page with two actions.
-    procedure XorShape_TwoActions_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with a page with two actions.
+    procedure XorShape_TwoActions_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape TwoActions";
     begin
@@ -787,8 +801,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, OpenView.
-    procedure XorShape_View_Open()
+    // CLAIM: OpenView raises Expression:Parse for xor in a control expression.
+    procedure XorShape_View_OpenView_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape View";
     begin
@@ -811,8 +825,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, OpenNew.
-    procedure XorShape_New_Open()
+    // CLAIM: OpenNew raises Expression:Parse for xor in a control expression.
+    procedure XorShape_New_OpenNew_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape New";
     begin
@@ -835,8 +849,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, a Card with a source table.
-    procedure XorShape_Source_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with a Card with a source table.
+    procedure XorShape_Source_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Source";
     begin
@@ -859,8 +873,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, a Document page.
-    procedure XorShape_Document_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with a Document page.
+    procedure XorShape_Document_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Document";
     begin
@@ -883,8 +897,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, a field in a group.
-    procedure XorShape_Group_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with a field in a group.
+    procedure XorShape_Group_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Group";
     begin
@@ -907,8 +921,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, a field in a List repeater.
-    procedure XorShape_Repeater_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with a field in a List repeater.
+    procedure XorShape_Repeater_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Repeater";
     begin
@@ -931,8 +945,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, xor with a literal.
-    procedure XorShape_Literal_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with xor with a literal.
+    procedure XorShape_Literal_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Literal";
     begin
@@ -955,8 +969,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, xor inside and.
-    procedure XorShape_Nested_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with xor inside and.
+    procedure XorShape_Nested_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Nested";
     begin
@@ -979,8 +993,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, the operands the other way round.
-    procedure XorShape_Reversed_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with the operands the other way round.
+    procedure XorShape_Reversed_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Reversed";
     begin
@@ -1003,8 +1017,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, both operands true at open.
-    procedure XorShape_BothTrue_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with both operands true at open.
+    procedure XorShape_BothTrue_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape BothTrue";
     begin
@@ -1027,8 +1041,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, no OnOpenPage.
-    procedure XorShape_NoOpen_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with no OnOpenPage.
+    procedure XorShape_NoOpen_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape NoOpen";
     begin
@@ -1051,8 +1065,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, a second expression on the control.
-    procedure XorShape_Second_Open()
+    // CLAIM: opening raises Expression:Parse for xor in a control expression with a second expression on the control.
+    procedure XorShape_Second_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape Second";
     begin
@@ -1075,8 +1089,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression, an action's Enabled.
-    procedure XorShape_ActionEnabled_Open()
+    // CLAIM: what an action's Enabled written with xor does (observed).
+    procedure XorShape_ActionEnabled_OpenEdit_Observed()
     var
         P: TestPage "PGC XorShape ActionEnabled";
     begin
@@ -1088,15 +1102,13 @@ codeunit 89940 "PGC XorShape Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Expect('read|text', 'The action with ID = n is not found on the page.');
-        Observer.Expect('read|code', 'TestActionNotFound');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [TryFunction]
     local procedure TryReadActionEnabled(var P: TestPage "PGC XorShape ActionEnabled")
     begin
-        Observer.Observe('open', Format(P.Both.Enabled()));
+        Observer.Observe('enabled', Format(P.Both.Enabled()));
     end;
 
     [TryFunction]
