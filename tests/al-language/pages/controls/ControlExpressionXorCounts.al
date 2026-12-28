@@ -6,7 +6,8 @@
 // Result: opening raises Expression:Parse with 0, 2 and 5 rows on a Card and a List repeater, and with every name form
 //   here (one character, long, underscore, quoted). The message quotes each variable as p<id>p<id><Name> (a quoted name
 //   inside its quotes) and gives the position of `xor` in that text.
-// Not measured: Visible, Enabled and HideValue; other page types.
+// Not measured: Visible, Enabled and HideValue; other page types. Open modes other than OpenEdit; the name forms on a
+//   page with a source table.
 // See also: ControlExpressionXor.al (codeunit 89785), the same expression per property.
 // local object: the rows and the variable names of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
