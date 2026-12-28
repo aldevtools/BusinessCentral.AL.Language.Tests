@@ -10,8 +10,8 @@
 //   start A(Rec|stored) and the page triggers R, C, F, N.
 // Found: the typed value is saved before OnAction in all five pages. An action that only calculates causes no further
 //   save. An action that writes Rec itself causes its own save and no further one, also when it writes the typed field.
-// Not measured: an action that assigns a second field without Modify after a typed value; OnModifyRecord of the page;
-//   OpenNew; a page without a part; other page types.
+// Not measured: an action that assigns a second field without Modify after a typed value; OpenNew; other page types.
+//   OnModifyRecord of the page and a page without a part are in "APH Typed Action Save Tests", with other actions.
 
 codeunit 92695 "APH Host Trigger Save Tests"
 {

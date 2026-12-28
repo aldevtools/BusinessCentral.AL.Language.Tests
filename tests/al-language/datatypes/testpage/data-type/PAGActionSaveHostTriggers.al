@@ -70,9 +70,19 @@ codeunit 92693 "APH Log"
     end;
 }
 
-// local object: the three actions, shared by the five host pages.
+// local object: the actions, shared by the host pages.
 codeunit 92694 "APH Worker"
 {
+    // Changes nothing. A(Description|Note of Rec|stored Description|Note) when the action starts.
+    procedure Idle(var Host: Record "APH Header")
+    var
+        Stored: Record "APH Header";
+        Log: Codeunit "APH Log";
+    begin
+        Stored.Get(Host.Id);
+        Log.Add('A(' + Host.Description + '|' + Host.Note + '|' + Stored.Description + '|' + Stored.Note + ')');
+    end;
+
     // A(value of Rec|stored value) when the action starts.
     local procedure Start(var Host: Record "APH Header")
     var
@@ -149,6 +159,7 @@ page 92694 "APH Host None"
             {
                 field(Id; Rec.Id) { }
                 field(Description; Rec.Description) { }
+                field(Note; Rec.Note) { trigger OnValidate() begin Log.Add('V'); end; }
             }
             part(Lines; "APH Lines")
             {
@@ -164,11 +175,15 @@ page 92694 "APH Host None"
             action(CalcOnly) { ApplicationArea = All; trigger OnAction() begin Worker.CalcOnly(Rec); end; }
             action(WriteOther) { ApplicationArea = All; trigger OnAction() begin Worker.WriteOther(Rec); end; }
             action(WriteTyped) { ApplicationArea = All; trigger OnAction() begin Worker.WriteTyped(Rec); end; }
+            action(Idle) { ApplicationArea = All; trigger OnAction() begin Worker.Idle(Rec); end; }
+            action(Stay) { ApplicationArea = All; trigger OnAction() begin Worker.Idle(Rec); CurrPage.Update(false); end; }
+            action(Push) { ApplicationArea = All; trigger OnAction() begin Worker.Idle(Rec); CurrPage.Update(true); end; }
         }
     }
 
     var
         Worker: Codeunit "APH Worker";
+        Log: Codeunit "APH Log";
 }
 
 // local object: host with OnAfterGetCurrRecord.
@@ -186,6 +201,7 @@ page 92695 "APH Host Curr"
             {
                 field(Id; Rec.Id) { }
                 field(Description; Rec.Description) { }
+                field(Note; Rec.Note) { trigger OnValidate() begin Log.Add('V'); end; }
             }
             part(Lines; "APH Lines")
             {
@@ -201,6 +217,9 @@ page 92695 "APH Host Curr"
             action(CalcOnly) { ApplicationArea = All; trigger OnAction() begin Worker.CalcOnly(Rec); end; }
             action(WriteOther) { ApplicationArea = All; trigger OnAction() begin Worker.WriteOther(Rec); end; }
             action(WriteTyped) { ApplicationArea = All; trigger OnAction() begin Worker.WriteTyped(Rec); end; }
+            action(Idle) { ApplicationArea = All; trigger OnAction() begin Worker.Idle(Rec); end; }
+            action(Stay) { ApplicationArea = All; trigger OnAction() begin Worker.Idle(Rec); CurrPage.Update(false); end; }
+            action(Push) { ApplicationArea = All; trigger OnAction() begin Worker.Idle(Rec); CurrPage.Update(true); end; }
         }
     }
 
@@ -320,6 +339,7 @@ page 92698 "APH Host Find"
             {
                 field(Id; Rec.Id) { }
                 field(Description; Rec.Description) { }
+                field(Note; Rec.Note) { trigger OnValidate() begin Log.Add('V'); end; }
             }
             part(Lines; "APH Lines")
             {
@@ -335,6 +355,9 @@ page 92698 "APH Host Find"
             action(CalcOnly) { ApplicationArea = All; trigger OnAction() begin Worker.CalcOnly(Rec); end; }
             action(WriteOther) { ApplicationArea = All; trigger OnAction() begin Worker.WriteOther(Rec); end; }
             action(WriteTyped) { ApplicationArea = All; trigger OnAction() begin Worker.WriteTyped(Rec); end; }
+            action(Idle) { ApplicationArea = All; trigger OnAction() begin Worker.Idle(Rec); end; }
+            action(Stay) { ApplicationArea = All; trigger OnAction() begin Worker.Idle(Rec); CurrPage.Update(false); end; }
+            action(Push) { ApplicationArea = All; trigger OnAction() begin Worker.Idle(Rec); CurrPage.Update(true); end; }
         }
     }
 
