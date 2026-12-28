@@ -1,17 +1,23 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Assert (60021); local objects in PAGActionSaveHostTriggers.al
+// Fixtures used: Assert (60021); local objects in PAGActionSaveHostTriggers.al and PAGActionSaveTypedPages.al
 // Probe: from al-runner issue 10566. Sibling of "APS Page Type Save Tests" (nothing typed).
 // Question: a value is typed in a Document header and then an action is invoked. When is the typed value saved, and how
-//   often is the row modified? Does the answer depend on the record triggers of the page?
-// Area: OpenEdit, GoToRecord, SetValue, one action, read, Close; a Document with a ListPart; host pages with no record
-//   trigger, OnAfterGetCurrRecord, OnAfterGetRecord, both, OnFindRecord with OnNextRecord; actions that only calculate,
-//   write another field and write the typed field. The log holds the table's OnModify M(Description|Note), the action's
-//   start A(Rec|stored) and the page triggers R, C, F, N.
-// Found: the typed value is saved before OnAction in all five pages. An action that only calculates causes no further
-//   save. An action that writes Rec itself causes its own save and no further one, also when it writes the typed field.
-// Not measured: an action that assigns a second field without Modify after a typed value; OpenNew; other page types.
-//   OnModifyRecord of the page and a page without a part are in "APH Typed Action Save Tests", with other actions.
+//   often is the row modified? Does the answer depend on the record triggers of the page, on a part, or on the action?
+// Area: GoToRecord, SetValue, one action, read, Close. Two groups.
+//   (1) OpenEdit, a ListPart on the page, Description typed; host pages with no record trigger, OnAfterGetCurrRecord,
+//   OnAfterGetRecord, both, OnFindRecord with OnNextRecord; actions that only calculate, write another field and write
+//   the typed field. The log adds SV (before SetValue) and INV (before the action).
+//   (2) actions Idle (nothing), Stay (CurrPage.Update(false)), Push (CurrPage.Update(true)); with and without a part;
+//   no record trigger, OnAfterGetCurrRecord, OnFindRecord with OnNextRecord, OnModifyRecord; typed field with and
+//   without OnValidate (Note logs V); OpenEdit and OpenView.
+//   The log holds OnModify M(Description|Note), the action's start A(Rec|stored: in group 2 Description|Note of each)
+//   and the page triggers R, C, F, N, V and PM (OnModifyRecord).
+// Found: the typed value is saved before OnAction in every test. An action that changes nothing or calculates causes no
+//   further save, nor does CurrPage.Update. An action that writes Rec itself causes its own save and no further one.
+// Not measured: an action that assigns a second field without Modify after a typed value; in group 2, Note typed with
+//   Stay or Push on the OnModifyRecord page, OpenView with other actions, pages or fields, OnModifyRecord without a part
+//   or without OnAfterGetCurrRecord; OpenNew; other page types.
 
 codeunit 92695 "APH Host Trigger Save Tests"
 {
@@ -49,6 +55,24 @@ codeunit 92695 "APH Host Trigger Save Tests"
     begin
         Assert.AreEqual(ExpectedDescription, PageValue, 'Description on the page');
         CheckStored(ExpectedDescription, ExpectedNote, ExpectedSaves);
+        Assert.AreEqual(ExpectedLog, Log.Get(), 'log');
+        Log.Reset();
+    end;
+
+    // The same for the actions that change nothing, after Description was typed.
+    local procedure CheckDescription(ExpectedLog: Text; PageValue: Text)
+    begin
+        Assert.AreEqual('typed', PageValue, 'Description on the page');
+        CheckStored('typed', 'Old note', 1);
+        Assert.AreEqual(ExpectedLog, Log.Get(), 'log');
+        Log.Reset();
+    end;
+
+    // The same when Note was typed.
+    local procedure CheckNote(ExpectedLog: Text; PageValue: Text)
+    begin
+        Assert.AreEqual('typed', PageValue, 'Note on the page');
+        CheckStored('Original', 'typed', 1);
         Assert.AreEqual(ExpectedLog, Log.Get(), 'log');
         Log.Reset();
     end;
@@ -338,5 +362,677 @@ codeunit 92695 "APH Host Trigger Save Tests"
         Check('By action', 'Old note', 2, 'F(=><);F(-);SV;INV;M(typed|Old note);A(typed|typed);M(By action|Old note);F(=);', Host.Description.Value());
         Host.Close();
         CheckClosed('By action', 'Old note', 2);
+    end;
+
+    [Test]
+    procedure None_Idle_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckDescription('M(typed|Old note);A(typed|Old note|typed|Old note);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure None_Idle_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckNote('V;M(Original|typed);A(Original|typed|Original|typed);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure None_Stay_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckDescription('M(typed|Old note);A(typed|Old note|typed|Old note);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure None_Stay_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckNote('V;M(Original|typed);A(Original|typed|Original|typed);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure None_Push_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Push.Invoke();
+        CheckDescription('M(typed|Old note);A(typed|Old note|typed|Old note);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure None_Push_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Push.Invoke();
+        CheckNote('V;M(Original|typed);A(Original|typed|Original|typed);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure Curr_Idle_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckDescription('C(Original);C(Original);M(typed|Old note);A(typed|Old note|typed|Old note);C(typed);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure Curr_Idle_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckNote('C(Original);C(Original);V;M(Original|typed);A(Original|typed|Original|typed);C(Original);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure Curr_Stay_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckDescription('C(Original);C(Original);M(typed|Old note);A(typed|Old note|typed|Old note);C(typed);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure Curr_Stay_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckNote('C(Original);C(Original);V;M(Original|typed);A(Original|typed|Original|typed);C(Original);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure Curr_Push_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Push.Invoke();
+        CheckDescription('C(Original);C(Original);M(typed|Old note);A(typed|Old note|typed|Old note);C(typed);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure Curr_Push_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Push.Invoke();
+        CheckNote('C(Original);C(Original);V;M(Original|typed);A(Original|typed|Original|typed);C(Original);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure Find_Idle_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckDescription('F(=><);F(-);M(typed|Old note);A(typed|Old note|typed|Old note);F(=);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure Find_Idle_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckNote('F(=><);F(-);V;M(Original|typed);A(Original|typed|Original|typed);F(=);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure Find_Stay_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckDescription('F(=><);F(-);M(typed|Old note);A(typed|Old note|typed|Old note);F(=);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure Find_Stay_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckNote('F(=><);F(-);V;M(Original|typed);A(Original|typed|Original|typed);F(=);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure Find_Push_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Push.Invoke();
+        CheckDescription('F(=><);F(-);M(typed|Old note);A(typed|Old note|typed|Old note);F(=);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure Find_Push_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Push.Invoke();
+        CheckNote('F(=><);F(-);V;M(Original|typed);A(Original|typed|Original|typed);F(=);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure SoloNone_Idle_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckDescription('M(typed|Old note);A(typed|Old note|typed|Old note);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure SoloNone_Idle_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckNote('V;M(Original|typed);A(Original|typed|Original|typed);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure SoloNone_Stay_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckDescription('M(typed|Old note);A(typed|Old note|typed|Old note);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure SoloNone_Stay_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckNote('V;M(Original|typed);A(Original|typed|Original|typed);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure SoloNone_Push_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Push.Invoke();
+        CheckDescription('M(typed|Old note);A(typed|Old note|typed|Old note);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure SoloNone_Push_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo None";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Push.Invoke();
+        CheckNote('V;M(Original|typed);A(Original|typed|Original|typed);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure SoloCurr_Idle_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckDescription('C(Original);C(Original);M(typed|Old note);A(typed|Old note|typed|Old note);C(typed);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure SoloCurr_Idle_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckNote('C(Original);C(Original);V;M(Original|typed);A(Original|typed|Original|typed);C(Original);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure SoloCurr_Stay_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckDescription('C(Original);C(Original);M(typed|Old note);A(typed|Old note|typed|Old note);C(typed);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure SoloCurr_Stay_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckNote('C(Original);C(Original);V;M(Original|typed);A(Original|typed|Original|typed);C(Original);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure SoloCurr_Push_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Push.Invoke();
+        CheckDescription('C(Original);C(Original);M(typed|Old note);A(typed|Old note|typed|Old note);C(typed);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure SoloCurr_Push_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Curr";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Push.Invoke();
+        CheckNote('C(Original);C(Original);V;M(Original|typed);A(Original|typed|Original|typed);C(Original);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure SoloFind_Idle_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckDescription('F(=><);F(-);M(typed|Old note);A(typed|Old note|typed|Old note);F(=);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure SoloFind_Idle_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckNote('F(=><);F(-);V;M(Original|typed);A(Original|typed|Original|typed);F(=);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure SoloFind_Stay_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckDescription('F(=><);F(-);M(typed|Old note);A(typed|Old note|typed|Old note);F(=);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure SoloFind_Stay_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckNote('F(=><);F(-);V;M(Original|typed);A(Original|typed|Original|typed);F(=);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure SoloFind_Push_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Push.Invoke();
+        CheckDescription('F(=><);F(-);M(typed|Old note);A(typed|Old note|typed|Old note);F(=);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure SoloFind_Push_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Solo Find";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Push.Invoke();
+        CheckNote('F(=><);F(-);V;M(Original|typed);A(Original|typed|Original|typed);F(=);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure Guard_Idle_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Guard";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckDescription('C(Original);C(Original);PM;M(typed|Old note);A(typed|Old note|typed|Old note);C(typed);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure Guard_Idle_Note()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Guard";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Note.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckNote('C(Original);C(Original);V;PM;M(Original|typed);A(Original|typed|Original|typed);C(Original);', Host.Note.Value());
+        Host.Close();
+        CheckClosed('Original', 'typed', 1);
+    end;
+
+    [Test]
+    procedure Guard_Stay_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Guard";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Stay.Invoke();
+        CheckDescription('C(Original);C(Original);PM;M(typed|Old note);A(typed|Old note|typed|Old note);C(typed);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure Guard_Push_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Guard";
+    begin
+        Seed(Header);
+        Host.OpenEdit();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Push.Invoke();
+        CheckDescription('C(Original);C(Original);PM;M(typed|Old note);A(typed|Old note|typed|Old note);C(typed);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure Curr_OpenView_Idle_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host Curr";
+    begin
+        Seed(Header);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckDescription('C(Original);C(Original);M(typed|Old note);A(typed|Old note|typed|Old note);C(typed);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
+    end;
+
+    [Test]
+    procedure None_OpenView_Idle_Description()
+    var
+        Header: Record "APH Header";
+        Host: TestPage "APH Host None";
+    begin
+        Seed(Header);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.Description.SetValue('typed');
+        Host.Idle.Invoke();
+        CheckDescription('M(typed|Old note);A(typed|Old note|typed|Old note);', Host.Description.Value());
+        Host.Close();
+        CheckClosed('typed', 'Old note', 1);
     end;
 }
