@@ -981,6 +981,7 @@ codeunit 67255 "VLW Lookup Where Shapes"
     [ModalPageHandler]
     procedure WalkVariants(var L: TestPage "VLW Variants")
     begin
+        Seen += 'open ';
         if L.First() then
             repeat
                 Seen += 'row=' + L."Item No.".Value() + '/' + L."Code".Value() + ' ';
