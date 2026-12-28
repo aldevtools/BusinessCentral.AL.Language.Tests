@@ -549,6 +549,7 @@ codeunit 96311 "PTA Trigger Answer Tests"
         P: TestPage "PTA Named";
     begin
         Start('not');
+        Commit();
         P.OpenNew();
         P.Id.SetValue(1);
         asserterror P.Name.SetValue('b');
@@ -561,6 +562,7 @@ codeunit 96311 "PTA Trigger Answer Tests"
         P: TestPage "PTA Named Base";
     begin
         Start('not');
+        Commit();
         P.OpenNew();
         P.Id.SetValue(1);
         asserterror P.Name.SetValue('b');
