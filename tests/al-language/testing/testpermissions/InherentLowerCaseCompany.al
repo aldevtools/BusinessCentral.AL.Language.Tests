@@ -720,6 +720,7 @@ codeunit 93381 "LT IX Company Data"
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
+        Helper.ClearRecordLinks();
         OtherName := Cells.OtherCompany();
     end;
 

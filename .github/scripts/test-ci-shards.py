@@ -396,6 +396,14 @@ table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fie
             check('measure-units: a unit apart is left out of the packing and the entry is kept',
                   sorted(u for g in got['units']['tests/main']['27'] for u in g) == ['datatypes/page', 'record']
                   and got['units_apart'] == {'tests/main': ['events']}, got)
+            # a run in unit shards: each container held chapters, not one id span, so it is timed per chapter set
+            used = {'units': {'tests/main': {'27': [['record'], ['datatypes/page', 'events']]}}}
+            cost = cs.wall_costs(p, cs.run_containers(used, 'tests/main', '27', set()))
+            check('measure: a run in unit shards is timed per unit shard', cost == {50010: 40, 50020: 1, 50030: 20, 50040: 10, 50050: 1}, cost)
+            cost = cs.wall_costs(p, cs.run_containers(dict(used, company={'tests/main': {'27': [0]}}), 'tests/main', '27', {50020, 50040}))
+            check('measure: company codeunits of a run in unit shards are timed in their own container',
+                  cost == {50010: 1, 50030: 30, 50050: 1, 50020: 10, 50040: 1}, cost)
+            check('measure: a major the run did not shard has one timeline', cs.run_containers({}, 'tests/main', '27', set()) is None)
         finally:
             os.chdir(cwd)
             cs._company_objects.cache_clear()
