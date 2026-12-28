@@ -83,7 +83,7 @@ codeunit 93113 "PTH Sub"
     end;
 }
 
-codeunit 93114 "PTH Holder"
+codeunit 93116 "PTH Holder"
 {
     var
         Sub: Codeunit "PTH Sub";
@@ -164,7 +164,7 @@ page 93112 "PTH Host"
     }
 }
 
-codeunit 93115 "PTH Held Binding Tests"
+codeunit 93117 "PTH Held Binding Tests"
 {
     Subtype = Test;
 
