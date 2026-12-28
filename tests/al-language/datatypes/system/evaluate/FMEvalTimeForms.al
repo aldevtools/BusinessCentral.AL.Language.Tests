@@ -439,6 +439,41 @@ codeunit 96544 "PKF Evaluate Time Forms"
     end;
 
     [Test]
+    procedure AfterDate_StatementForm_DateError()
+    begin
+        // BC follows no rule seen so far between this error and the DateTime's own, so each measured text is listed.
+        AssertAllInvalidDate('12:00. PM|12:00, PM|13:00. PM|13:00, PM|9:05. PM|9:05, PM|12:00. AM|12:00. A|12:00.PM|12:00.. PM');
+        AssertAllInvalidDate('12:00 . PM|12:00:00. PM|13:00:00. PM|13:00:00.000. PM|12:00:00.000. PM|.13:00. PM|.12:00. PM');
+        AssertAllInvalidDate('.9 PM|,11 PM|.11:00 PM|.12 AM|PM 13:00|PM 12:00.|PM 13 PM|12:00.|12:00,|13:00.|13:00,|12:00:00.');
+        AssertAllInvalidDate('9:05.|12:00..|12:00 .|.12:00|.13:00|.12:00.|.13:00.|12:00, AM|12:00, A|9:05. AM|9:05. A');
+        AssertAllInvalidDate('12:00:00. AM|12:00:00, PM|13:00:00, PM|13:00. A|12:00.  PM|12:00.. AM|12:00 , PM|12:00:00.. PM');
+        AssertAllInvalidDate('12:00., PM|12:00,. PM|12:00. . PM|23:00 A|.9 AM|,12 AM|..11 PM|. 11 PM|,9.05 PM|.9.05 PM|.9:05 PM');
+        AssertAllInvalidDate('.9:05:06 PM|.11 05 PM|.9:05 AM|.12:00 AM|.12:00, PM|.12:00. AM|,12:00. PM|.9:05. PM|.12:00:00. PM');
+        AssertAllInvalidDate('..12:00. PM|. 12:00. PM|., 12 PM|.11pm|PM 12:00|PM 9:05|PM 13:00.|PM 13:00,|PM 12:00,|PM 9:05.');
+        AssertAllInvalidDate('PM 13:00:00|PM 12:00:00.|PM 13 AM|PM 12 PM|PM 9 PM|PM  13:00|PM .13:00');
+    end;
+
+    [Test]
+    procedure AfterDate_StatementForm_TypeError()
+    begin
+        AssertAllDateTimeRefused('13:05 AM|13:05:06 AM|13.05 AM|13.05.06 AM|13; PM|13- PM|12; PM|12- PM|9: PM|9, PM|13. P|13. AM');
+        AssertAllDateTimeRefused('13. A|12. P|12. AM|13: P|13: AM|12: P|12: AM|13, P|12:PM|24. PM|24: PM|13.. PM|13 . PM|13 , PM');
+        AssertAllDateTimeRefused('12:00: PM|12:00; PM|12:00- PM|13:00; PM|13:00- PM|9:05: PM|12:00. P|12:00: P|12:00: AM');
+        AssertAllDateTimeRefused('12:00: A|13:00. P|13:00. AM|13:00: P|13:00: AM|12:00:PM|12:60. PM|13:60: PM|12:00 : PM');
+        AssertAllDateTimeRefused('24:00. PM|12.00. PM|12.00: PM|12.00, PM|12.00; PM|13.05: PM|13.05, PM|13.05- PM|9.05. PM');
+        AssertAllDateTimeRefused('9.05: PM|13 05. PM|13 05: PM|12 00. PM|13,05. PM|13,05, PM|12,00. PM|13;05. PM|13-05. PM');
+        AssertAllDateTimeRefused('13:00.05. PM|13.05. P|13.05. AM|12.00. P|12:00:00: PM|13:00:00: PM|13.05.06. PM|12.00.00. PM');
+        AssertAllDateTimeRefused('13:00:00.000: PM|1300. PM|1200: PM|13:00.000. PM|.13: PM|.13, PM|.12. PM|.12: PM|.9. PM');
+        AssertAllDateTimeRefused(',13. PM|,13: PM|;13. PM|;13: PM|;12. PM|;12 PM|. 13. PM|..13. PM|.13:00: PM|.12:00: PM');
+        AssertAllDateTimeRefused(';13:00: PM|;13:00. PM|;12:00. PM|.13.05. PM|.12.05. PM|;13.05. PM|,13:00: PM|.13 P|.13 AM');
+        AssertAllDateTimeRefused('.13. P|.12:00. P|;13. P|PM 13.|PM 9.05.|PM .13|PM .13.|PM 13. PM|PM 12:00. PM|PM 13 .');
+        AssertAllDateTimeRefused('12:00;|12:00-|.9|,13|13.|9.|12:00, P|9:05. P|12:00:00. P|13:00, AM|12:00.. P|12:60, PM');
+        AssertAllDateTimeRefused('12:00.: PM|12:00:. PM|12.00. AM|12.00. A|12, AM|12. A|.12 A|.9 A|.13 A|.12 P|.9 P');
+        AssertAllDateTimeRefused('.13:00 AM|.;12 PM|;.12 PM|.:12 PM|PM 13.05|PM 13 05|PM 13 P|PM 13:00 PM|PM 24:00|PM 13:60');
+        AssertAllDateTimeRefused('PM .11|PM 13.00.00|PM 13;00|PM 13-00|PM 13 A');
+    end;
+
+    [Test]
     procedure SeparatorBeforeAndAfter_Refused()
     begin
         AssertRefused('12.34.56.');
