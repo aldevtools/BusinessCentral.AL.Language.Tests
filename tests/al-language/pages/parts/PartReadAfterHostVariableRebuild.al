@@ -5,6 +5,8 @@
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
 // Probe (al-runner issue 12354), observe round: every test ends in Observer.Finish().
+// The linked part differs from the plain one in four facts measured as one bundle (the shape of the reported page):
+// SubPageLink, SourceTableView, InsertAllowed = false and DeleteAllowed = false.
 // BC versions: 27-29
 
 codeunit 68601 "PAG VR Log"
@@ -402,7 +404,7 @@ codeunit 68602 "PAG VR Tests"
         Observer.Finish();
     end;
 
-    // CLAIM: the rows are kept, only the part's variable changes.
+    // CLAIM: the rows are kept, only the part variable changes.
     [Test]
     procedure OpenCard_ReadSetRead_RowsKept()
     begin
@@ -420,7 +422,16 @@ codeunit 68602 "PAG VR Tests"
         Observer.Finish();
     end;
 
-    // CLAIM: three rows, the test stands on the second before the change.
+    // CLAIM: three rows, the test stays on the first.
+    [Test]
+    procedure OpenCard_FirstRow_ThreeRows()
+    begin
+        Initialize(3, 3, 1, false, false);
+        OpenCard(true, false);
+        Observer.Finish();
+    end;
+
+    // CLAIM: three rows, the test stands on the second.
     [Test]
     procedure OpenCard_SecondRow_ThreeRows()
     begin
@@ -447,30 +458,30 @@ codeunit 68602 "PAG VR Tests"
         Observer.Finish();
     end;
 
+    // CLAIM: fill in OnAfterGetCurrRecord, no CurrPage.Update.
+    [Test]
+    procedure CurrentCard_ReadSetRead_NoUpdate()
+    begin
+        Initialize(1, 1, 0, false, false);
+        CurrentCard(true, false);
+        Observer.Finish();
+    end;
+
     // CLAIM: fill in OnAfterGetCurrRecord, one Update(false).
     [Test]
     procedure CurrentCard_ReadSetRead_OneUpdate()
     begin
         Initialize(1, 1, 1, false, false);
-        CurrentCard();
+        CurrentCard(true, false);
         Observer.Finish();
     end;
 
-    // CLAIM: linked part, two Update(false).
+    // CLAIM: fill in OnAfterGetCurrRecord, two Update(false).
     [Test]
-    procedure LinkedCard_ReadSetRead_TwoUpdates()
+    procedure CurrentCard_ReadSetRead_TwoUpdates()
     begin
         Initialize(1, 1, 2, false, false);
-        LinkedCard(false);
-        Observer.Finish();
-    end;
-
-    // CLAIM: linked part, one Update(false).
-    [Test]
-    procedure LinkedCard_ReadSetRead_OneUpdate()
-    begin
-        Initialize(1, 1, 1, false, false);
-        LinkedCard(false);
+        CurrentCard(true, false);
         Observer.Finish();
     end;
 
@@ -479,7 +490,25 @@ codeunit 68602 "PAG VR Tests"
     procedure LinkedCard_ReadSetRead_NoUpdate()
     begin
         Initialize(1, 1, 0, false, false);
-        LinkedCard(false);
+        LinkedCard(true, false, false);
+        Observer.Finish();
+    end;
+
+    // CLAIM: linked part, one Update(false).
+    [Test]
+    procedure LinkedCard_ReadSetRead_OneUpdate()
+    begin
+        Initialize(1, 1, 1, false, false);
+        LinkedCard(true, false, false);
+        Observer.Finish();
+    end;
+
+    // CLAIM: linked part, two Update(false).
+    [Test]
+    procedure LinkedCard_ReadSetRead_TwoUpdates()
+    begin
+        Initialize(1, 1, 2, false, false);
+        LinkedCard(true, false, false);
         Observer.Finish();
     end;
 
@@ -488,7 +517,7 @@ codeunit 68602 "PAG VR Tests"
     procedure LinkedCard_Trap_TwoUpdates()
     begin
         Initialize(1, 1, 2, false, false);
-        LinkedCard(true);
+        LinkedCard(true, false, true);
         Observer.Finish();
     end;
 
@@ -496,95 +525,223 @@ codeunit 68602 "PAG VR Tests"
     var
         Card: TestPage "PAG VR Open Card";
     begin
-        Card.OpenEdit();
+        if not TryOpenOpen(Card) then
+            Observer.ObserveError('openError');
         Observer.Observe('open', Log.Take());
         if ReadBefore then begin
-            Observer.Observe('before', ReadOpen(Card));
+            ReadOpen('before', Card, 0);
             if SecondRow then
-                Observer.Observe('beforeNext', NextOpen(Card));
+                ReadOpen('beforeNext', Card, 1);
             Observer.Observe('beforeLog', Log.Take());
         end;
-        Card.Factor.SetValue(2);
+        if not TrySetOpen(Card) then
+            Observer.ObserveError('setError');
         Observer.Observe('set', Log.Take());
-        if SecondRow then
-            Observer.Observe('standing', StandingOpen(Card));
+        // What the part shows with no move first
+        ReadOpen('standing', Card, 2);
         Observer.Observe('standingLog', Log.Take());
-        Observer.Observe('first', ReadOpen(Card));
+        ReadOpen('first', Card, 0);
         Observer.Observe('firstLog', Log.Take());
-        Observer.Observe('next', NextOpen(Card));
+        ReadOpen('next', Card, 1);
         Observer.Observe('nextLog', Log.Take());
-        Card.Close();
+        if not TryCloseOpen(Card) then
+            Observer.ObserveError('closeError');
         Observer.Observe('close', Log.Take());
     end;
 
-    local procedure ReadOpen(var Card: TestPage "PAG VR Open Card"): Text
-    begin
-        if not Card.Lines.First() then
-            exit('none');
-        exit(Card.Lines.Figure.Value());
-    end;
-
-    local procedure NextOpen(var Card: TestPage "PAG VR Open Card"): Text
-    begin
-        if not Card.Lines.Next() then
-            exit('none');
-        exit(Card.Lines.Figure.Value());
-    end;
-
-    local procedure StandingOpen(var Card: TestPage "PAG VR Open Card"): Text
-    begin
-        exit(Card.Lines.Figure.Value());
-    end;
-
-    local procedure CurrentCard()
+    // Move: 0 First, 1 Next, 2 none.
+    local procedure ReadOpen(Name: Text; var Card: TestPage "PAG VR Open Card"; Move: Integer)
     var
-        Card: TestPage "PAG VR Current Card";
         Value: Text;
+    begin
+        if TryReadOpen(Card, Move, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryReadOpen(var Card: TestPage "PAG VR Open Card"; Move: Integer; var Value: Text)
+    begin
+        Value := 'none';
+        case Move of
+            0:
+                if not Card.Lines.First() then
+                    exit;
+            1:
+                if not Card.Lines.Next() then
+                    exit;
+        end;
+        Value := Card.Lines.Figure.Value();
+    end;
+
+    [TryFunction]
+    local procedure TrySetOpen(var Card: TestPage "PAG VR Open Card")
+    begin
+        Card.Factor.SetValue(2);
+    end;
+
+    [TryFunction]
+    local procedure TryCloseOpen(var Card: TestPage "PAG VR Open Card")
+    begin
+        Card.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenOpen(var Card: TestPage "PAG VR Open Card")
     begin
         Card.OpenEdit();
+    end;
+
+    local procedure CurrentCard(ReadBefore: Boolean; SecondRow: Boolean)
+    var
+        Card: TestPage "PAG VR Current Card";
+    begin
+        if not TryOpenCurrent(Card) then
+            Observer.ObserveError('openError');
         Observer.Observe('open', Log.Take());
-        Value := 'none';
-        if Card.Lines.First() then
-            Value := Card.Lines.Figure.Value();
-        Observer.Observe('before', Value);
-        Observer.Observe('beforeLog', Log.Take());
-        Card.Factor.SetValue(2);
+        if ReadBefore then begin
+            ReadCurrent('before', Card, 0);
+            if SecondRow then
+                ReadCurrent('beforeNext', Card, 1);
+            Observer.Observe('beforeLog', Log.Take());
+        end;
+        if not TrySetCurrent(Card) then
+            Observer.ObserveError('setError');
         Observer.Observe('set', Log.Take());
-        Value := 'none';
-        if Card.Lines.First() then
-            Value := Card.Lines.Figure.Value();
-        Observer.Observe('first', Value);
+        // What the part shows with no move first
+        ReadCurrent('standing', Card, 2);
+        Observer.Observe('standingLog', Log.Take());
+        ReadCurrent('first', Card, 0);
         Observer.Observe('firstLog', Log.Take());
-        Card.Close();
+        ReadCurrent('next', Card, 1);
+        Observer.Observe('nextLog', Log.Take());
+        if not TryCloseCurrent(Card) then
+            Observer.ObserveError('closeError');
         Observer.Observe('close', Log.Take());
     end;
 
-    local procedure LinkedCard(Trapped: Boolean)
+    // Move: 0 First, 1 Next, 2 none.
+    local procedure ReadCurrent(Name: Text; var Card: TestPage "PAG VR Current Card"; Move: Integer)
     var
-        Head: Record "PAG VR Head";
-        Card: TestPage "PAG VR Linked Card";
         Value: Text;
     begin
-        if Trapped then begin
-            Head.Get('H1');
-            Card.Trap();
-            Page.Run(Page::"PAG VR Linked Card", Head);
-        end else
-            Card.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        if TryReadCurrent(Card, Move, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryReadCurrent(var Card: TestPage "PAG VR Current Card"; Move: Integer; var Value: Text)
+    begin
         Value := 'none';
-        if Card.Lines.First() then
-            Value := Card.Lines.Figure.Value();
-        Observer.Observe('before', Value);
-        Observer.Observe('beforeLog', Log.Take());
+        case Move of
+            0:
+                if not Card.Lines.First() then
+                    exit;
+            1:
+                if not Card.Lines.Next() then
+                    exit;
+        end;
+        Value := Card.Lines.Figure.Value();
+    end;
+
+    [TryFunction]
+    local procedure TrySetCurrent(var Card: TestPage "PAG VR Current Card")
+    begin
         Card.Factor.SetValue(2);
-        Observer.Observe('set', Log.Take());
-        Value := 'none';
-        if Card.Lines.First() then
-            Value := Card.Lines.Figure.Value();
-        Observer.Observe('first', Value);
-        Observer.Observe('firstLog', Log.Take());
+    end;
+
+    [TryFunction]
+    local procedure TryCloseCurrent(var Card: TestPage "PAG VR Current Card")
+    begin
         Card.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenCurrent(var Card: TestPage "PAG VR Current Card")
+    begin
+        Card.OpenEdit();
+    end;
+
+    local procedure LinkedCard(ReadBefore: Boolean; SecondRow: Boolean; Trapped: Boolean)
+    var
+        Card: TestPage "PAG VR Linked Card";
+    begin
+        if not TryOpenLinked(Card, Trapped) then
+            Observer.ObserveError('openError');
+        Observer.Observe('open', Log.Take());
+        if ReadBefore then begin
+            ReadLinked('before', Card, 0);
+            if SecondRow then
+                ReadLinked('beforeNext', Card, 1);
+            Observer.Observe('beforeLog', Log.Take());
+        end;
+        if not TrySetLinked(Card) then
+            Observer.ObserveError('setError');
+        Observer.Observe('set', Log.Take());
+        // What the part shows with no move first
+        ReadLinked('standing', Card, 2);
+        Observer.Observe('standingLog', Log.Take());
+        ReadLinked('first', Card, 0);
+        Observer.Observe('firstLog', Log.Take());
+        ReadLinked('next', Card, 1);
+        Observer.Observe('nextLog', Log.Take());
+        if not TryCloseLinked(Card) then
+            Observer.ObserveError('closeError');
         Observer.Observe('close', Log.Take());
+    end;
+
+    // Move: 0 First, 1 Next, 2 none.
+    local procedure ReadLinked(Name: Text; var Card: TestPage "PAG VR Linked Card"; Move: Integer)
+    var
+        Value: Text;
+    begin
+        if TryReadLinked(Card, Move, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinked(var Card: TestPage "PAG VR Linked Card"; Move: Integer; var Value: Text)
+    begin
+        Value := 'none';
+        case Move of
+            0:
+                if not Card.Lines.First() then
+                    exit;
+            1:
+                if not Card.Lines.Next() then
+                    exit;
+        end;
+        Value := Card.Lines.Figure.Value();
+    end;
+
+    [TryFunction]
+    local procedure TrySetLinked(var Card: TestPage "PAG VR Linked Card")
+    begin
+        Card.Factor.SetValue(2);
+    end;
+
+    [TryFunction]
+    local procedure TryCloseLinked(var Card: TestPage "PAG VR Linked Card")
+    begin
+        Card.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenLinked(var Card: TestPage "PAG VR Linked Card"; Trapped: Boolean)
+    var
+        Head: Record "PAG VR Head";
+    begin
+        if not Trapped then begin
+            Card.OpenEdit();
+            exit;
+        end;
+        Head.Get('H1');
+        Card.Trap();
+        Page.Run(Page::"PAG VR Linked Card", Head);
     end;
 }
