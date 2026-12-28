@@ -579,6 +579,129 @@ page 96294 "PTA Named"
     end;
 }
 
+// The pages below veto the insert and the modify with `Result := false`.
+page 96295 "PTA Veto List"
+{
+    PageType = List;
+    SourceTable = "PTA Row";
+    layout
+    {
+        area(Content)
+        {
+            repeater(R)
+            {
+                field(Id; Rec.Id) { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean) Result: Boolean
+    begin
+        Result := false;
+    end;
+
+    trigger OnModifyRecord() Result: Boolean
+    begin
+        Result := false;
+    end;
+}
+
+page 96297 "PTA Veto Part"
+{
+    PageType = ListPart;
+    SourceTable = "PTA Row";
+    layout
+    {
+        area(Content)
+        {
+            repeater(R)
+            {
+                field(Id; Rec.Id) { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean) Result: Boolean
+    begin
+        Result := false;
+    end;
+
+    trigger OnModifyRecord() Result: Boolean
+    begin
+        Result := false;
+    end;
+}
+
+page 96298 "PTA Veto Host"
+{
+    PageType = Card;
+    SourceTable = "PTA Log Row";
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            part(Lines; "PTA Veto Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 96299 "PTA Veto Temp Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Row";
+    SourceTableTemporary = true;
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Id := 2;
+        Rec.Name := 'a';
+        Rec.Insert();
+        Rec.Id := 3;
+        Rec.Insert();
+        Rec.FindFirst();
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean) Result: Boolean
+    begin
+        Result := false;
+    end;
+}
+
+page 96300 "PTA Veto Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Row";
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean) Result: Boolean
+    begin
+        Result := false;
+    end;
+
+    trigger OnModifyRecord() Result: Boolean
+    begin
+        Result := false;
+    end;
+}
+
 codeunit 96311 "PTA Trigger Answer Tests"
 {
     Subtype = Test;
@@ -1037,6 +1160,134 @@ codeunit 96311 "PTA Trigger Answer Tests"
                 Rows += Row."Code" + '=' + Row.Name + ' ';
             until Row.Next() = 0;
         Assert.AreEqual(Expected, Rows + '(' + Format(Row.Count()) + ' rows)', 'rows');
+    end;
+
+    [Test]
+    procedure Insert_VetoedOnList_SetValueRaises()
+    var
+        P: TestPage "PTA Veto List";
+    begin
+        SeedRows(2);
+        P.OpenNew();
+        P.Id.SetValue(1);
+        asserterror P.Name.SetValue('b');
+        AssertVetoedInsert(2);
+    end;
+
+    [Test]
+    procedure Insert_VetoedOnListPart_SetValueRaises()
+    var
+        P: TestPage "PTA Veto Host";
+    begin
+        LogSetup();
+        SeedRows(2);
+        P.OpenEdit();
+        P.Lines.New();
+        P.Lines.Id.SetValue(1);
+        asserterror P.Lines.Name.SetValue('b');
+        AssertVetoedInsert(2);
+    end;
+
+    [Test]
+    procedure Insert_VetoedOnTemporaryCard_SetValueRaises()
+    var
+        P: TestPage "PTA Veto Temp Card";
+    begin
+        Start('');
+        Commit();
+        P.OpenNew();
+        P.Id.SetValue(1);
+        asserterror P.Name.SetValue('b');
+        AssertVetoedInsert(0);
+    end;
+
+    [Test]
+    [HandlerFunctions('VetoCardHandler')]
+    procedure Insert_VetoedOnModalCard_SetValueRaises()
+    begin
+        SeedRows(2);
+        asserterror Page.RunModal(Page::"PTA Veto Card");
+        AssertVetoedInsert(2);
+    end;
+
+    [ModalPageHandler]
+    procedure VetoCardHandler(var P: TestPage "PTA Veto Card")
+    begin
+        P.New();
+        P.Id.SetValue(1);
+        P.Name.SetValue('b');
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    procedure Modify_VetoedOnList_PreviousShowsTheTypedRow()
+    var
+        P: TestPage "PTA Veto List";
+    begin
+        SeedRows(1);
+        P.OpenEdit();
+        P.Name.SetValue('b');
+        Assert.IsTrue(P.Next(), 'next');
+        Assert.AreEqual('a', P.Name.Value, 'name of row 2');
+        Assert.IsTrue(P.Previous(), 'previous');
+        Assert.AreEqual('b', P.Name.Value, 'name of row 1');
+        P.Close();
+        AssertName('a');
+    end;
+
+    [Test]
+    procedure Modify_VetoedOnListPart_PreviousShowsTheTypedRow()
+    var
+        P: TestPage "PTA Veto Host";
+    begin
+        LogSetup();
+        SeedRows(1);
+        P.OpenEdit();
+        P.Lines.Name.SetValue('b');
+        Assert.IsTrue(P.Lines.Next(), 'next');
+        Assert.AreEqual('a', P.Lines.Name.Value, 'name of row 2');
+        Assert.IsTrue(P.Lines.Previous(), 'previous');
+        Assert.AreEqual('b', P.Lines.Name.Value, 'name of row 1');
+        P.Close();
+        AssertName('a');
+    end;
+
+    [Test]
+    procedure Modify_VetoedOnCard_PreviousShowsTheStoredRow()
+    var
+        P: TestPage "PTA Veto Card";
+    begin
+        SeedRows(1);
+        P.OpenEdit();
+        P.Name.SetValue('b');
+        Assert.IsTrue(P.Next(), 'next');
+        Assert.IsTrue(P.Previous(), 'previous');
+        Assert.AreEqual('a', P.Name.Value, 'name of row 1');
+        P.Close();
+        AssertName('a');
+    end;
+
+    // Rows First to 3, committed so that they stay after an asserterror.
+    local procedure SeedRows(First: Integer)
+    var
+        Row: Record "PTA Row";
+        I: Integer;
+    begin
+        Start('');
+        for I := First to 3 do begin
+            Row.Id := I;
+            Row.Name := 'a';
+            Row.Insert();
+        end;
+        Commit();
+    end;
+
+    local procedure AssertVetoedInsert(Rows: Integer)
+    var
+        Row: Record "PTA Row";
+    begin
+        Assert.ExpectedError('The view is filtered, and the entry is outside the filter.');
+        Assert.AreEqual(Rows, Row.Count(), 'rows');
     end;
 
     local procedure AssertNotInserted()
