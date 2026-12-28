@@ -575,6 +575,7 @@ codeunit 93089 "LT IM Matrix Company"
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
+        Helper.ClearRecordLinks();
     end;
 
     local procedure Run(Cell: Text; CallName: Text; SetName: Text; What: Text; Code: Text)

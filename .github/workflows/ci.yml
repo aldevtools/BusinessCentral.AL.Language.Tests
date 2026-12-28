@@ -647,9 +647,39 @@ jobs:
       rdlc_renderer:          true
       rdlc_trust_layouts:     true
 
+  # The BC versions whose base database exists, as a JSON list. `needs.base.result` is one result for all versions: when one version
+  # failed, the legs of every version published all apps themselves. If this job cannot read the results, the list is empty and
+  # the legs publish their own apps.
+  base-ready:
+    name: Base databases that exist
+    needs: [prepare, base]
+    if: ${{ !cancelled() && needs.prepare.outputs.base_any == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      versions: ${{ steps.list.outputs.versions }}
+    steps:
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for try in 1 2 3; do
+            if names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100&filter=latest" \
+                --jq '.jobs[] | select(.conclusion == "success") | .name'); then
+              versions=$(sed -nE 's|^Base database ([0-9.]+) / test$|\1|p' <<<"$names" | jq -Rnc '[inputs]')
+              echo "base databases: $versions"
+              echo "versions=$versions" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::warning::The results of the base database jobs could not be read. Every leg publishes its own apps."
+
   test:
     name: BC ${{ matrix.bc_version }}
-    needs: [prepare, base]
+    needs: [prepare, base, base-ready]
     # Runs whatever the result of the job base: without its database the legs publish their own apps.
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
@@ -663,10 +693,11 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test
       # Publish once: the database of the job base (every app of its list, al-language last, is in it), or '' to publish them here.
       # bc-linux skips al-language.app in the test run too (skip_publish_app_ids, PR 288): a restored al-language.app is not
       # byte-equal to this shard's own build, and publishing it again took 581 s and ended in HTTP 100.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -757,8 +788,8 @@ jobs:
       # 41193457271, against 2757 s on 29.0 and 2332 s on 28.5, which run most codeunits on the hub), and the same step
       # varies from 1885 s to 3465 s between runs for about the same number of codeunits. Setup before the tests now takes
       # 24 to 41 minutes per shard (master run 49085348360, PR run 49042860087; publish alone 21 to 23). Do not raise this
-      # limit when a shard nears it: measure the shards again with ci-shards.py measure --max-minutes 30 (CONTRIBUTING.md,
-      # "Shards in CI"), which adds shards until each one fits.
+      # limit when a shard nears it: measure the shards again with ci-shards.py measure-units and measure (CONTRIBUTING.md,
+      # "Shards in CI") and add shards.
       timeout_minutes:      100
       # Each test phase (hub, websocket) has its own limit, the runner's --timeout (bc-linux input
       # test_timeout_minutes, default 30). The BC 28.5 hub phase reached the 30-minute limit in run 39322214364
@@ -815,6 +846,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-onprem
       # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
       compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem']) }}
@@ -935,6 +967,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-onprem-dotnet
       # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
       compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem-dotnet']) }}
@@ -1036,6 +1069,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-testlibraries
       # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
       compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-testlibraries']) }}
@@ -1132,6 +1166,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-trywrite-allowed
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-trywrite-allowed']) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
@@ -1282,6 +1317,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-geturl ${{ matrix.set.name }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.leg.bc_version][matrix.set.app]) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.leg.bc_version }}
@@ -1463,7 +1499,7 @@ jobs:
   # Not a required status check yet: its checks are named "BC Install Session <ver> / test".
   test-install-session:
     name: BC Install Session ${{ matrix.bc_version }}
-    needs: [prepare, base]
+    needs: [prepare, base, base-ready]
     # Runs whatever the result of the job base: without its database the legs publish their own apps.
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
@@ -1474,8 +1510,9 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-install-session
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1549,7 +1586,7 @@ jobs:
   # Not a required status check: its checks are named "BC Login Session <ver> / test".
   test-login-session:
     name: BC Login Session ${{ matrix.bc_version }}
-    needs: [prepare, base]
+    needs: [prepare, base, base-ready]
     # Runs whatever the result of the job base: without its database the legs publish their own apps.
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
@@ -1560,8 +1597,9 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-login-session
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1647,6 +1685,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-login-upgrade-tags
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-upgrade-tags']) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
@@ -1688,7 +1727,7 @@ jobs:
   # Not a required status check: its checks are named "BC Implied App <ver> / test".
   test-implied-app:
     name: BC Implied App ${{ matrix.bc_version }}
-    needs: [prepare, base]
+    needs: [prepare, base, base-ready]
     # Runs whatever the result of the job base: without its database the legs publish their own apps.
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
@@ -1699,8 +1738,9 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-implied-app
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1793,7 +1833,7 @@ jobs:
   # Not a required status check: its checks are named "BC Login Narrowed <ver> / test".
   test-login-narrowed:
     name: BC Login Narrowed ${{ matrix.bc_version }}
-    needs: [prepare, base]
+    needs: [prepare, base, base-ready]
     # Runs whatever the result of the job base: without its database the legs publish their own apps.
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
@@ -1804,8 +1844,9 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-login-narrowed
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1879,7 +1920,7 @@ jobs:
   # Not a required status check: its checks are named "BC Subscriber Order <ver> / test".
   test-subscriber-order:
     name: BC Subscriber Order ${{ matrix.bc_version }}
-    needs: [prepare, base]
+    needs: [prepare, base, base-ready]
     # Runs whatever the result of the job base: without its database the legs publish their own apps.
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
@@ -1890,8 +1931,9 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-subscriber-order
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1994,6 +2036,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-subscriber-cells
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-subcell-test']) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
@@ -2048,7 +2091,7 @@ jobs:
   # Not a required status check yet: its checks are named "BC de-DE <ver> / test".
   test-de-de:
     name: BC de-DE ${{ matrix.bc_version }}
-    needs: [prepare, base]
+    needs: [prepare, base, base-ready]
     # Runs whatever the result of the job base: without its database the legs publish their own apps.
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
@@ -2059,8 +2102,9 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-de-de
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
