@@ -15,7 +15,7 @@
 // BC versions: 27-29
 
 // local object: the host table; the F control is bound to "Menu Fld"
-table 79706 "LT R11 Head"
+table 96870 "LT R11 Head"
 {
     DataClassification = SystemMetadata;
 
@@ -40,7 +40,7 @@ table 79706 "LT R11 Head"
 }
 
 // local object: fills the tables, keeps the sort of the part and holds the measured texts
-codeunit 79707 "SFR11 Field Bound Data"
+codeunit 96871 "SFR11 Field Bound Data"
 {
     SingleInstance = true;
 
@@ -176,7 +176,7 @@ codeunit 79707 "SFR11 Field Bound Data"
 }
 
 // local object: the linked part, editable
-page 79710 "LT R11 E P"
+page 96874 "LT R11 E P"
 {
     PageType = ListPart;
     SourceTable = "LT R4N Line";
@@ -240,7 +240,7 @@ page 79710 "LT R11 E P"
 }
 
 // local object: the linked part, read-only
-page 79711 "LT R11 R P"
+page 96875 "LT R11 R P"
 {
     PageType = ListPart;
     SourceTable = "LT R4N Line";
@@ -304,7 +304,7 @@ page 79711 "LT R11 R P"
 }
 
 // local object: the lookup host of the editable part
-page 79712 "LT R11 E H"
+page 96876 "LT R11 E H"
 {
     PageType = ListPlus;
     SourceTable = "LT R11 Head";
@@ -380,7 +380,7 @@ page 79712 "LT R11 E H"
 }
 
 // local object: the lookup host of the read-only part
-page 79713 "LT R11 R H"
+page 96877 "LT R11 R H"
 {
     PageType = ListPlus;
     SourceTable = "LT R11 Head";
@@ -455,7 +455,7 @@ page 79713 "LT R11 R H"
         Menu: Integer;
 }
 
-codeunit 79708 "SFR11 Field Bound E Tests"
+codeunit 96872 "SFR11 Field Bound E Tests"
 {
     Subtype = Test;
 
@@ -641,7 +641,7 @@ codeunit 79708 "SFR11 Field Bound E Tests"
     end;
 }
 
-codeunit 79709 "SFR11 Field Bound R Tests"
+codeunit 96873 "SFR11 Field Bound R Tests"
 {
     Subtype = Test;
 
