@@ -1,12 +1,19 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 68642 and 68643, codeunits 68601 and 68602, pages 68520 to 68524
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68604
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
-// Probe (al-runner issue 12354), observe round: every test ends in Observer.Finish().
-// The linked part differs from the plain one in four facts measured as one bundle (the shape of the reported page):
-// SubPageLink, SourceTableView, InsertAllowed = false and DeleteAllowed = false.
+// Fact: when the part's procedure fills its rows again inside the host control's OnValidate, BC runs the part's
+//   OnAfterGetRecord on the new rows before SetValue returns, with and without CurrPage.Update, so the next read shows the
+//   figure that trigger computes. Rows that are not filled again are read again only when CurrPage.Update was asked.
+// Result: on BC 27.5, 28.5 and 29.0 (CI), the same values and trigger calls on all three.
+// The linked part differs from the plain one in four facts measured as one bundle: SubPageLink, SourceTableView,
+// InsertAllowed = false and DeleteAllowed = false.
+// Not measured: a part with OnFindRecord, OnNextRecord or OnAfterGetCurrRecord, a stored (not temporary) part, a host over a
+//   temporary table, a host that is not a Card, a CardPart, more than one part, a fill from an action or a host field trigger
+//   other than a page variable control, a changed key of the current row, the four linked facts one at a time.
+// al-runner issue 12354.
 // BC versions: 27-29
 
 codeunit 68601 "PAG VR Log"
@@ -104,7 +111,7 @@ table 68643 "PAG VR Row"
 }
 
 // The plain part: temporary, no property but PageType and the source.
-page 68520 "PAG VR Plain Part"
+page 68600 "PAG VR Plain Part"
 {
     PageType = ListPart;
     SourceTable = "PAG VR Row";
@@ -156,7 +163,7 @@ page 68520 "PAG VR Plain Part"
 }
 
 // The same part with a SourceTableView, no insert and no delete, shown through a SubPageLink.
-page 68521 "PAG VR Linked Part"
+page 68601 "PAG VR Linked Part"
 {
     PageType = ListPart;
     SourceTable = "PAG VR Row";
@@ -211,7 +218,7 @@ page 68521 "PAG VR Linked Part"
 }
 
 // Fills its part at the open and in the control's OnValidate.
-page 68522 "PAG VR Open Card"
+page 68602 "PAG VR Open Card"
 {
     PageType = Card;
     SourceTable = "PAG VR Head";
@@ -249,7 +256,7 @@ page 68522 "PAG VR Open Card"
 }
 
 // Fills its part in OnAfterGetCurrRecord and in the control's OnValidate.
-page 68523 "PAG VR Current Card"
+page 68603 "PAG VR Current Card"
 {
     PageType = Card;
     SourceTable = "PAG VR Head";
@@ -292,7 +299,7 @@ page 68523 "PAG VR Current Card"
 }
 
 // As the Current Card, with the linked part.
-page 68524 "PAG VR Linked Card"
+page 68604 "PAG VR Linked Card"
 {
     PageType = Card;
     SourceTable = "PAG VR Head";
@@ -345,13 +352,14 @@ codeunit 68602 "PAG VR Tests"
 
     var
         Log: Codeunit "PAG VR Log";
-        Observer: Codeunit "Probe Observer";
+        Assert: Codeunit Assert;
+        Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
     var
         Head: Record "PAG VR Head";
     begin
-        Clear(Observer);
+        Trace := '';
         Head.DeleteAll();
         Head."No." := 'H1';
         Head.Insert();
@@ -359,166 +367,171 @@ codeunit 68602 "PAG VR Tests"
         Log.Start(Rows, LaterRows, Asks, Saves, Keeps);
     end;
 
-    // CLAIM: Card, fill at open, rows read before, one Update(false).
+    // CLAIM: fill at open, rows read before, one Update(false): the new row's OnAfterGetRecord runs before SetValue returns; 201.
     [Test]
-    procedure OpenCard_ReadSetRead_OneUpdate()
+    procedure OpenCard_OneUpdate_RereadsTheNewRow()
     begin
         Initialize(1, 1, 1, false, false);
         OpenCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: Card, fill at open, no read before the change, one Update(false).
+    // CLAIM: no read before the change, one Update(false): the same; 201.
     [Test]
-    procedure OpenCard_SetRead_OneUpdate()
+    procedure OpenCard_NoReadBefore_RereadsTheNewRow()
     begin
         Initialize(1, 1, 1, false, false);
         OpenCard(false, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: no CurrPage.Update.
+    // CLAIM: no CurrPage.Update: the rebuilt row is read again all the same; 201.
     [Test]
-    procedure OpenCard_ReadSetRead_NoUpdate()
+    procedure OpenCard_NoUpdate_RereadsTheNewRow()
     begin
         Initialize(1, 1, 0, false, false);
         OpenCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: two Update(false).
+    // CLAIM: two Update(false): one read of the new row; 201.
     [Test]
-    procedure OpenCard_ReadSetRead_TwoUpdates()
+    procedure OpenCard_TwoUpdates_ReadsTheNewRowOnce()
     begin
         Initialize(1, 1, 2, false, false);
         OpenCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: one Update(true).
+    // CLAIM: one Update(true): 201.
     [Test]
-    procedure OpenCard_ReadSetRead_UpdateTrue()
+    procedure OpenCard_UpdateTrue_RereadsTheNewRow()
     begin
         Initialize(1, 1, 1, true, false);
         OpenCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the rows are kept, only the part variable changes.
+    // CLAIM: rows kept, one Update(false): the row is read again; 201.
     [Test]
-    procedure OpenCard_ReadSetRead_RowsKept()
+    procedure OpenCard_KeptRowsWithUpdate_RereadsTheRow()
     begin
         Initialize(1, 1, 1, false, true);
         OpenCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: rows kept and no CurrPage.Update.
+    // CLAIM: rows kept and no CurrPage.Update: no trigger runs; 101.
     [Test]
-    procedure OpenCard_ReadSetRead_RowsKeptNoUpdate()
+    procedure OpenCard_KeptRowsNoUpdate_KeepsTheOldFigure()
     begin
         Initialize(1, 1, 0, false, true);
         OpenCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;|standing=101|standingLog=|first=101|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: three rows, the test stays on the first.
+    // CLAIM: three rows, test on the first: rows 1, 2, 3 and then 1 are read; 201.
     [Test]
-    procedure OpenCard_FirstRow_ThreeRows()
+    procedure OpenCard_ThreeRows_ReadsAllThenTheFirst()
     begin
         Initialize(3, 3, 1, false, false);
         OpenCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: three rows, the test stands on the second.
+    // CLAIM: three rows, test on the second: the part stays on row 2; 202.
     [Test]
-    procedure OpenCard_SecondRow_ThreeRows()
+    procedure OpenCard_OnSecondRow_StaysOnIt()
     begin
         Initialize(3, 3, 1, false, false);
         OpenCard(true, true);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|beforeNext=102|beforeLog=|set=v;B2;b;/v;R2=202;R2=202;R3=203;R2=202;R1=201;|standing=202|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: one row becomes three.
+    // CLAIM: one row becomes three: all are read, the part is on the first; 201.
     [Test]
-    procedure OpenCard_ReadSetRead_OneRowToThree()
+    procedure OpenCard_OneRowBecomesThree_ReadsAllThree()
     begin
         Initialize(1, 3, 1, false, false);
         OpenCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: one row becomes none.
+    // CLAIM: one row becomes none: the value is 0 and First finds no row.
     [Test]
-    procedure OpenCard_ReadSetRead_OneRowToNone()
+    procedure OpenCard_OneRowBecomesNone_ShowsNoRow()
     begin
         Initialize(1, 0, 1, false, false);
         OpenCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;|standing=0|standingLog=|first=none|firstLog=|next=none|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: fill in OnAfterGetCurrRecord, no CurrPage.Update.
+    // CLAIM: fill in OnAfterGetCurrRecord, no CurrPage.Update: 201, the host trigger does not run again.
     [Test]
-    procedure CurrentCard_ReadSetRead_NoUpdate()
+    procedure CurrentCard_NoUpdate_RereadsTheNewRow()
     begin
         Initialize(1, 1, 0, false, false);
         CurrentCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=HC;B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: fill in OnAfterGetCurrRecord, one Update(false).
+    // CLAIM: fill in OnAfterGetCurrRecord, one Update(false): 201.
     [Test]
-    procedure CurrentCard_ReadSetRead_OneUpdate()
+    procedure CurrentCard_OneUpdate_RereadsTheNewRow()
     begin
         Initialize(1, 1, 1, false, false);
         CurrentCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=HC;B1;b;R1=101;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: fill in OnAfterGetCurrRecord, two Update(false).
+    // CLAIM: fill in OnAfterGetCurrRecord, two Update(false): 201.
     [Test]
-    procedure CurrentCard_ReadSetRead_TwoUpdates()
+    procedure CurrentCard_TwoUpdates_RereadsTheNewRow()
     begin
         Initialize(1, 1, 2, false, false);
         CurrentCard(true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=HC;B1;b;R1=101;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: linked part, no CurrPage.Update.
+    // CLAIM: linked part, no CurrPage.Update: 201, Next finds no row.
     [Test]
-    procedure LinkedCard_ReadSetRead_NoUpdate()
+    procedure LinkedCard_NoUpdate_RereadsTheNewRow()
     begin
         Initialize(1, 1, 0, false, false);
         LinkedCard(true, false, false);
-        Observer.Finish();
+        Assert.AreEqual('open=HC;B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=none|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: linked part, one Update(false).
+    // CLAIM: linked part, one Update(false): 201, Next finds no row.
     [Test]
-    procedure LinkedCard_ReadSetRead_OneUpdate()
+    procedure LinkedCard_OneUpdate_RereadsTheNewRow()
     begin
         Initialize(1, 1, 1, false, false);
         LinkedCard(true, false, false);
-        Observer.Finish();
+        Assert.AreEqual('open=HC;B1;b;R1=101;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=none|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: linked part, two Update(false).
+    // CLAIM: linked part, two Update(false): 201, Next finds no row.
     [Test]
-    procedure LinkedCard_ReadSetRead_TwoUpdates()
+    procedure LinkedCard_TwoUpdates_RereadsTheNewRow()
     begin
         Initialize(1, 1, 2, false, false);
         LinkedCard(true, false, false);
-        Observer.Finish();
+        Assert.AreEqual('open=HC;B1;b;R1=101;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=none|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: linked part, TestPage.Trap with Page.Run, two Update(false).
+    // CLAIM: linked part, TestPage.Trap with Page.Run, two Update(false): 201, Next finds no row.
     [Test]
-    procedure LinkedCard_Trap_TwoUpdates()
+    procedure LinkedCard_Trap_RereadsTheNewRow()
     begin
         Initialize(1, 1, 2, false, false);
         LinkedCard(true, false, true);
-        Observer.Finish();
+        Assert.AreEqual('open=HC;B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=none|nextLog=|close=|', Trace, 'values and trigger calls');
+    end;
+
+    local procedure Note(Name: Text; Value: Text)
+    begin
+        Trace += Name + '=' + Value + '|';
     end;
 
     local procedure OpenCard(ReadBefore: Boolean; SecondRow: Boolean)
@@ -526,27 +539,27 @@ codeunit 68602 "PAG VR Tests"
         Card: TestPage "PAG VR Open Card";
     begin
         if not TryOpenOpen(Card) then
-            Observer.ObserveError('openError');
-        Observer.Observe('open', Log.Take());
+            Note('openError', 'ERROR ' + GetLastErrorText());
+        Note('open', Log.Take());
         if ReadBefore then begin
             ReadOpen('before', Card, 0);
             if SecondRow then
                 ReadOpen('beforeNext', Card, 1);
-            Observer.Observe('beforeLog', Log.Take());
+            Note('beforeLog', Log.Take());
         end;
         if not TrySetOpen(Card) then
-            Observer.ObserveError('setError');
-        Observer.Observe('set', Log.Take());
+            Note('setError', 'ERROR ' + GetLastErrorText());
+        Note('set', Log.Take());
         // What the part shows with no move first
         ReadOpen('standing', Card, 2);
-        Observer.Observe('standingLog', Log.Take());
+        Note('standingLog', Log.Take());
         ReadOpen('first', Card, 0);
-        Observer.Observe('firstLog', Log.Take());
+        Note('firstLog', Log.Take());
         ReadOpen('next', Card, 1);
-        Observer.Observe('nextLog', Log.Take());
+        Note('nextLog', Log.Take());
         if not TryCloseOpen(Card) then
-            Observer.ObserveError('closeError');
-        Observer.Observe('close', Log.Take());
+            Note('closeError', 'ERROR ' + GetLastErrorText());
+        Note('close', Log.Take());
     end;
 
     // Move: 0 First, 1 Next, 2 none.
@@ -555,9 +568,9 @@ codeunit 68602 "PAG VR Tests"
         Value: Text;
     begin
         if TryReadOpen(Card, Move, Value) then
-            Observer.Observe(Name, Value)
+            Note(Name, Value)
         else
-            Observer.ObserveError(Name);
+            Note(Name, 'ERROR ' + GetLastErrorText());
     end;
 
     [TryFunction]
@@ -598,27 +611,27 @@ codeunit 68602 "PAG VR Tests"
         Card: TestPage "PAG VR Current Card";
     begin
         if not TryOpenCurrent(Card) then
-            Observer.ObserveError('openError');
-        Observer.Observe('open', Log.Take());
+            Note('openError', 'ERROR ' + GetLastErrorText());
+        Note('open', Log.Take());
         if ReadBefore then begin
             ReadCurrent('before', Card, 0);
             if SecondRow then
                 ReadCurrent('beforeNext', Card, 1);
-            Observer.Observe('beforeLog', Log.Take());
+            Note('beforeLog', Log.Take());
         end;
         if not TrySetCurrent(Card) then
-            Observer.ObserveError('setError');
-        Observer.Observe('set', Log.Take());
+            Note('setError', 'ERROR ' + GetLastErrorText());
+        Note('set', Log.Take());
         // What the part shows with no move first
         ReadCurrent('standing', Card, 2);
-        Observer.Observe('standingLog', Log.Take());
+        Note('standingLog', Log.Take());
         ReadCurrent('first', Card, 0);
-        Observer.Observe('firstLog', Log.Take());
+        Note('firstLog', Log.Take());
         ReadCurrent('next', Card, 1);
-        Observer.Observe('nextLog', Log.Take());
+        Note('nextLog', Log.Take());
         if not TryCloseCurrent(Card) then
-            Observer.ObserveError('closeError');
-        Observer.Observe('close', Log.Take());
+            Note('closeError', 'ERROR ' + GetLastErrorText());
+        Note('close', Log.Take());
     end;
 
     // Move: 0 First, 1 Next, 2 none.
@@ -627,9 +640,9 @@ codeunit 68602 "PAG VR Tests"
         Value: Text;
     begin
         if TryReadCurrent(Card, Move, Value) then
-            Observer.Observe(Name, Value)
+            Note(Name, Value)
         else
-            Observer.ObserveError(Name);
+            Note(Name, 'ERROR ' + GetLastErrorText());
     end;
 
     [TryFunction]
@@ -670,27 +683,27 @@ codeunit 68602 "PAG VR Tests"
         Card: TestPage "PAG VR Linked Card";
     begin
         if not TryOpenLinked(Card, Trapped) then
-            Observer.ObserveError('openError');
-        Observer.Observe('open', Log.Take());
+            Note('openError', 'ERROR ' + GetLastErrorText());
+        Note('open', Log.Take());
         if ReadBefore then begin
             ReadLinked('before', Card, 0);
             if SecondRow then
                 ReadLinked('beforeNext', Card, 1);
-            Observer.Observe('beforeLog', Log.Take());
+            Note('beforeLog', Log.Take());
         end;
         if not TrySetLinked(Card) then
-            Observer.ObserveError('setError');
-        Observer.Observe('set', Log.Take());
+            Note('setError', 'ERROR ' + GetLastErrorText());
+        Note('set', Log.Take());
         // What the part shows with no move first
         ReadLinked('standing', Card, 2);
-        Observer.Observe('standingLog', Log.Take());
+        Note('standingLog', Log.Take());
         ReadLinked('first', Card, 0);
-        Observer.Observe('firstLog', Log.Take());
+        Note('firstLog', Log.Take());
         ReadLinked('next', Card, 1);
-        Observer.Observe('nextLog', Log.Take());
+        Note('nextLog', Log.Take());
         if not TryCloseLinked(Card) then
-            Observer.ObserveError('closeError');
-        Observer.Observe('close', Log.Take());
+            Note('closeError', 'ERROR ' + GetLastErrorText());
+        Note('close', Log.Take());
     end;
 
     // Move: 0 First, 1 Next, 2 none.
@@ -699,9 +712,9 @@ codeunit 68602 "PAG VR Tests"
         Value: Text;
     begin
         if TryReadLinked(Card, Move, Value) then
-            Observer.Observe(Name, Value)
+            Note(Name, Value)
         else
-            Observer.ObserveError(Name);
+            Note(Name, 'ERROR ' + GetLastErrorText());
     end;
 
     [TryFunction]
