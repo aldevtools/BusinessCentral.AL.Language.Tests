@@ -521,7 +521,7 @@ codeunit 96544 "PKF Evaluate Time Forms"
                     AssertDateTimeRefused('06/15/25 ' + Spelled);
     end;
 
-    local procedure Variants(Clock: Text, MixedCasing: Boolean) Result: List of [Text]
+    local procedure Variants(Clock: Text; MixedCasing: Boolean) Result: List of [Text]
     var
         Numbers: List of [Text];
         Number: Text;
