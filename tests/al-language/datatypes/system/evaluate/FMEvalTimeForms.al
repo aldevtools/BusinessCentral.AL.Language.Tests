@@ -317,6 +317,131 @@ codeunit 96544 "PKF Evaluate Time Forms"
         AssertUnderLanguage(1035);
     end;
 
+    [Test]
+    procedure PMHourAbove12_DateError_TimeAndDateTime()
+    begin
+        AssertPMRefused('13 PM');
+        AssertPMRefused('23 PM');
+        AssertPMRefused('13PM');
+        AssertPMRefused('.13 PM');
+        AssertPMRefused('23:59 PM');
+        AssertPMRefused('13:00 PM');
+        AssertPMRefused('13.00.00 PM');
+    end;
+
+    [Test]
+    procedure PMHourAbove12_DateError_AfterDate()
+    begin
+        AssertAllInvalidDate('13 pm|13 Pm|13  PM|14 PM|22 PM|13.05 PM|13.05PM|13 05 PM|13,05 PM|13.5 PM|13:5 PM|13 5 6 PM|23 05 PM');
+        AssertAllInvalidDate('13:05 PM|13:05:06 PM|23:59:59 PM|13:05:06.789 PM|23.59.59 PM|13.05.06 PM|13 05 06 PM|13..05 PM|13. 05 PM');
+        AssertAllInvalidDate('13..05..06 PM|13.05 06 PM|13 05.06 PM|13.05,06 PM|13,05.06 PM|13,05 06 PM|13,05,06 PM');
+        AssertAllInvalidDate('..13 PM|. 13 PM|,13 PM|,13.05 PM|.13  PM|.13:00 PM|.13:05:06 PM|.12 PM|.12.34 PM|.13.34 PM');
+    end;
+
+    [Test]
+    procedure PMHourAbove12_TypeError_TimeAndDateTime()
+    begin
+        AssertRefused('24 PM');
+        AssertRefused('25 PM');
+        AssertRefused('99 PM');
+        AssertRefused('13 AM');
+        AssertRefused('13 P');
+        AssertRefused('1300 PM');
+        AssertRefused('2359 PM');
+        AssertRefused('1360 PM');
+        AssertRefused('2400 PM');
+        AssertRefused('2500 PM');
+        AssertRefused('130 PM');
+        AssertRefused('1300 AM');
+        AssertRefused('1300PM');
+        AssertRefused('13000 PM');
+        AssertRefused('130000 PM');
+        AssertRefused('130000.5 PM');
+        AssertRefused('1300000 PM');
+        AssertRefused('905 PM');
+        AssertRefused('1305 AM');
+        AssertRefused('24:00 PM');
+        AssertRefused('13:60 PM');
+        AssertRefused('24.00 PM');
+        AssertRefused('1300.5 PM');
+        AssertRefused('13. PM');
+        AssertRefused('PM 13');
+    end;
+
+    [Test]
+    procedure PMHourAbove12_TypeError_AfterDate()
+    begin
+        AssertAllDateTimeRefused('13 p|23 P|13.05 P|13:00 P|13:05:06 P|13 A|13-05 PM|13;05 PM|13.05.06.789 PM|13.05.06.7 PM');
+        AssertAllDateTimeRefused('13:05.06 PM|13.05:06 PM|13 05:06 PM|13:05 06 PM|13:05,06 PM|13 05 06 789 PM|13.05.06.7890 PM');
+        AssertAllDateTimeRefused('130.5 PM|1305.06 PM|13005 PM|2305 PM|13.60 PM|13 60 PM|13.99 PM|13.05.99 PM|13.05.60 PM');
+        AssertAllDateTimeRefused('13.005 PM|13.05.006 PM|13: PM|13.05. PM|:13 PM|;13 PM|.13|.34 PM');
+    end;
+
+    [Test]
+    procedure PM_AM_BareDigits_Read()
+    begin
+        AssertRead('0 PM', '12:00:00');
+        AssertRead('12 PM', '12:00:00');
+        AssertRead('1200 PM', '12:00:00');
+        AssertRead('0000 PM', '12:00:00');
+        AssertRead('0900 PM', '21:00:00');
+        AssertRead('090000 PM', '21:00:00');
+        AssertRead('123 PM', '12:03:00');
+        AssertRead('123456', '12:34:56');
+        AssertRead('123456 PM', '12:34:56');
+    end;
+
+    [Test]
+    procedure PM_LeadingZeroForms_AfterDate()
+    begin
+        AssertDateTimeRead('013 PM', '13:03:00');
+        AssertDateTimeRead('1.3 PM', '13:03:00');
+        AssertDateTimeRead('013.05 PM', '13:03:05');
+        AssertDateTimeRead('013:05 PM', '13:03:05');
+    end;
+
+    [Test]
+    procedure SeparatorBeforeAndAfter_Refused()
+    begin
+        AssertRefused('12.34.56.');
+        AssertRefused('.12.34');
+        AssertRefused('12-34-56-');
+        AssertRefused('12:34:56:');
+        AssertRefused(':12:34');
+        AssertRefused('-12.34.56');
+        AssertRefused(';34');
+        AssertRefused(',12,34');
+        AssertRefused('12.34.56.789.');
+        AssertRefused('12.34.56 .');
+        AssertRefused('.12');
+        AssertRefused('.12.34.56');
+    end;
+
+    local procedure AssertAllInvalidDate(Clocks: Text)
+    var
+        Clock: Text;
+    begin
+        foreach Clock in Clocks.Split('|') do
+            AssertDateTimeInvalidDate('06/15/25 ' + Clock);
+    end;
+
+    local procedure AssertAllDateTimeRefused(Clocks: Text)
+    var
+        Clock: Text;
+    begin
+        foreach Clock in Clocks.Split('|') do
+            AssertDateTimeRefused('06/15/25 ' + Clock);
+    end;
+
+    local procedure AssertDateTimeRead(Clock: Text; Expected: Text)
+    var
+        DT: DateTime;
+    begin
+        Assert.IsTrue(Evaluate(DT, '06/15/25 ' + Clock), 'Evaluate into DateTime returns true for ' + Clock);
+        Assert.AreEqual('2025-06-15', Format(DT2Date(DT), 0, 9), 'date of ' + Clock);
+        Assert.AreEqual(Expected, Format(DT2Time(DT), 0, 9), 'time of the DateTime of ' + Clock);
+    end;
+
     local procedure AssertUnderLanguage(LanguageId: Integer)
     var
         Previous: Integer;
