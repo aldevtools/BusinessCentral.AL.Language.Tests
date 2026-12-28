@@ -254,6 +254,8 @@ pageextension 96293 "PTA Named Ext" extends "PTA Named Base"
         S: Codeunit "PTA State";
     begin
         S.Log('m');
+        if S.Mode() = 'read' then
+            S.Log(Format(Result));
         if S.Mode() = 'not' then
             Result := not Result;
     end;
@@ -300,6 +302,15 @@ page 96294 "PTA Named"
         case S.Mode() of
             'read':
                 S.Log(Format(Result));
+            'untaken':
+                if S.Mode() = 'zz' then
+                    Result := false;
+            'self':
+                Result := Result;
+            'exitread':
+                exit(Result);
+            'var':
+                S.LogVar(Result);
             'not':
                 Result := not Result;
             'clear':
@@ -308,7 +319,7 @@ page 96294 "PTA Named"
     end;
 }
 
-codeunit 96295 "PTA Trigger Answer Tests"
+codeunit 96310 "PTA Trigger Answer Tests"
 {
     Subtype = Test;
 
@@ -464,7 +475,7 @@ codeunit 96295 "PTA Trigger Answer Tests"
         P.Name.SetValue('b');
         P.Close();
         AssertName('b');
-        Assert.AreEqual('i;' + Format(true) + ';', S.Trace(), 'trace');
+        Assert.AreEqual('i;' + Format(true) + ';m;' + Format(true) + ';', S.Trace(), 'trace');
     end;
 
     [Test]
@@ -483,31 +494,31 @@ codeunit 96295 "PTA Trigger Answer Tests"
     [Test]
     procedure Insert_NamedReadFirst_ReadsYes()
     begin
-        InsertNamed('read', 'i;' + Format(true) + ';');
+        InsertNamed('read', Format(true) + ';');
     end;
 
     [Test]
     procedure Insert_NamedAssignmentNotRun_Saves()
     begin
-        InsertNamed('untaken', 'i;');
+        InsertNamed('untaken', '');
     end;
 
     [Test]
     procedure Insert_NamedAssignedItself_Saves()
     begin
-        InsertNamed('self', 'i;');
+        InsertNamed('self', '');
     end;
 
     [Test]
     procedure Insert_NamedPassedByVar_ReadsYes()
     begin
-        InsertNamed('var', 'i;' + Format(true) + ';');
+        InsertNamed('var', Format(true) + ';');
     end;
 
     [Test]
     procedure Insert_NamedExitWithItself_Saves()
     begin
-        InsertNamed('exitread', 'i;');
+        InsertNamed('exitread', '');
     end;
 
     [Test]
@@ -538,7 +549,8 @@ codeunit 96295 "PTA Trigger Answer Tests"
         P.Name.SetValue('b');
         P.Close();
         AssertName('b');
-        Assert.AreEqual(Trace, S.Trace(), 'trace');
+        // OnModifyRecord runs too, after the insert.
+        Assert.AreEqual('i;' + Trace + 'm;' + Trace, S.Trace(), 'trace');
     end;
 
     local procedure ModifyNamed(Mode: Text; Name: Text; Trace: Text)
