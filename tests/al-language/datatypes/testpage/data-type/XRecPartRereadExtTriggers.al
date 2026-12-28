@@ -93,42 +93,42 @@ page 79409 "PXS XG" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKe
     trigger OnOpenPage() begin Log.Add('o'); end;
     trigger OnFindRecord(Which: Text): Boolean begin Log.Add('f' + Which); exit(Rec.Find(Which)); end; }
 
-page 79410 "PXS XM" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
+page 79436 "PXS XM" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { repeater(R) { field("Line No."; Rec."Line No.") { Editable = false; } field(Qty; Rec.Qty) { } field(Qty3; Rec.Qty3) { } field(Qty2; Rec.Qty2) { trigger OnValidate() begin CurrPage.Update(true); end; } } } }
     var Log: Codeunit "PXS Log";
     trigger OnInit() begin Log.Add('i'); end;
     trigger OnOpenPage() begin Log.Add('o'); end;
     trigger OnFindRecord(Which: Text): Boolean begin Log.Add('f' + Which); exit(Rec.Find(Which)); end; }
 
-page 79411 "PXS XN" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
+page 79437 "PXS XN" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { repeater(R) { field("Line No."; Rec."Line No.") { Editable = false; } field(Qty; Rec.Qty) { } field(Qty3; Rec.Qty3) { } field(Qty2; Rec.Qty2) { trigger OnValidate() begin CurrPage.Update(true); end; } } } }
     var Log: Codeunit "PXS Log";
     trigger OnInit() begin Log.Add('i'); end;
     trigger OnOpenPage() begin Log.Add('o'); end;
     trigger OnFindRecord(Which: Text): Boolean begin Log.Add('f' + Which); exit(Rec.Find(Which)); end; }
 
-page 79412 "PXS XD" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
+page 79438 "PXS XD" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { repeater(R) { field("Line No."; Rec."Line No.") { Editable = false; } field(Qty; Rec.Qty) { } field(Qty3; Rec.Qty3) { } field(Qty2; Rec.Qty2) { trigger OnValidate() begin CurrPage.Update(true); end; } } } }
     var Log: Codeunit "PXS Log";
     trigger OnInit() begin Log.Add('i'); end;
     trigger OnOpenPage() begin Log.Add('o'); end;
     trigger OnFindRecord(Which: Text): Boolean begin Log.Add('f' + Which); exit(Rec.Find(Which)); end; }
 
-page 79413 "PXS XA" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
+page 79439 "PXS XA" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { repeater(R) { field("Line No."; Rec."Line No.") { Editable = false; } field(Qty; Rec.Qty) { } field(Qty3; Rec.Qty3) { } field(Qty2; Rec.Qty2) { trigger OnValidate() begin CurrPage.Update(true); end; } } } }
     var Log: Codeunit "PXS Log";
     trigger OnInit() begin Log.Add('i'); end;
     trigger OnOpenPage() begin Log.Add('o'); end;
     trigger OnFindRecord(Which: Text): Boolean begin Log.Add('f' + Which); exit(Rec.Find(Which)); end; }
 
-page 79414 "PXS XO" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
+page 79440 "PXS XO" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { repeater(R) { field("Line No."; Rec."Line No.") { Editable = false; } field(Qty; Rec.Qty) { } field(Qty3; Rec.Qty3) { } field(Qty2; Rec.Qty2) { trigger OnValidate() begin CurrPage.Update(true); end; } } } }
     var Log: Codeunit "PXS Log";
     trigger OnInit() begin Log.Add('i'); end;
     trigger OnOpenPage() begin Log.Add('o'); end;
     trigger OnFindRecord(Which: Text): Boolean begin Log.Add('f' + Which); exit(Rec.Find(Which)); end; }
 
-page 79415 "PXS YC" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
+page 79441 "PXS YC" { PageType = ListPart; SourceTable = "PXS Line"; AutoSplitKey = true; DelayedInsert = true; ApplicationArea = All; UsageCategory = None;
     layout { area(Content) { repeater(R) { field("Line No."; Rec."Line No.") { Editable = false; } field(Qty; Rec.Qty) { } field(Qty3; Rec.Qty3) { } field(Qty2; Rec.Qty2) { trigger OnValidate() begin CurrPage.Update(true); end; } } } }
     var Log: Codeunit "PXS Log";
     trigger OnInit() begin Log.Add('i'); end;
