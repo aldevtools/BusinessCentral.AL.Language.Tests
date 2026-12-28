@@ -1,10 +1,10 @@
-table 65315 "OPM2 Row"
+table 62866 "OPM2 Row"
 {
     fields { field(1; PK; Integer) { } }
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-table 65316 "OPM2 Other"
+table 62867 "OPM2 Other"
 {
     fields { field(1; PK; Integer) { } }
     keys { key(PK; PK) { Clustered = true; } }

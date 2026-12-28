@@ -20,7 +20,7 @@ page 65328 "OPM2 BT"
     protected procedure Activate() begin Log.Add('own'); end;
 }
 
-page 65329 "OPM2 BP"
+page 62875 "OPM2 BP"
 {
     PageType = Card;
     SourceTable = "OPM2 Row";

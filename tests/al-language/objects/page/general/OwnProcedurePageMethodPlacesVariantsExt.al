@@ -1,7 +1,7 @@
 // Attributes, return values and overloads in page extension code; one overload across the page and its extension.
 page 65336 "OPM2 WA" { PageType = Card; SourceTable = "OPM2 Row"; }
 page 65337 "OPM2 WR" { PageType = Card; SourceTable = "OPM2 Row"; }
-page 65338 "OPM2 WO" { PageType = Card; SourceTable = "OPM2 Row"; }
+page 62878 "OPM2 WO" { PageType = Card; SourceTable = "OPM2 Row"; }
 page 65339 "OPM2 WC"
 {
     PageType = Card;

@@ -45,7 +45,7 @@ page 65331 "OPM2 VA"
     local procedure SetSelectionFilter(var R: Record "OPM2 Row") begin end;
 }
 
-page 65332 "OPM2 VB"
+page 62876 "OPM2 VB"
 {
     PageType = Card;
     SourceTable = "OPM2 Row";
@@ -164,7 +164,7 @@ page 65334 "OPM2 VS"
     local procedure RunModal(): Boolean begin Log.Add('own'); end;
 }
 
-page 65335 "OPM2 VO"
+page 62877 "OPM2 VO"
 {
     PageType = Card;
     SourceTable = "OPM2 Row";
@@ -214,7 +214,7 @@ page 65335 "OPM2 VO"
     local procedure RunModal(I: Integer) begin Log.Add('own2'); end;
 }
 
-codeunit 65316 "OPM2 Subscribers"
+codeunit 62868 "OPM2 Subscribers"
 {
     var
         Log: Codeunit "OPM2 Log";

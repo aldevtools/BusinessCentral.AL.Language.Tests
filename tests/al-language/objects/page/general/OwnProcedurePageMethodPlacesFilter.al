@@ -67,7 +67,7 @@ page 65316 "OPM2 F SrcTemp"
     local procedure SetSelectionFilter(var R: Record "OPM2 Row" temporary) begin Log.Add('own'); end;
 }
 
-page 65317 "OPM2 F Other"
+page 62869 "OPM2 F Other"
 {
     PageType = Card;
     SourceTable = "OPM2 Row";
@@ -99,7 +99,7 @@ page 65317 "OPM2 F Other"
     local procedure SetSelectionFilter(var R: Record "OPM2 Other") begin Log.Add('own'); end;
 }
 
-page 65318 "OPM2 F OtherTemp"
+page 62870 "OPM2 F OtherTemp"
 {
     PageType = Card;
     SourceTable = "OPM2 Row";
@@ -133,8 +133,8 @@ page 65318 "OPM2 F OtherTemp"
 
 page 65319 "OPM2 X Src" { PageType = Card; SourceTable = "OPM2 Row"; }
 page 65320 "OPM2 X SrcTemp" { PageType = Card; SourceTable = "OPM2 Row"; }
-page 65321 "OPM2 X Other" { PageType = Card; SourceTable = "OPM2 Row"; }
-page 65322 "OPM2 X OtherTemp" { PageType = Card; SourceTable = "OPM2 Row"; }
+page 62871 "OPM2 X Other" { PageType = Card; SourceTable = "OPM2 Row"; }
+page 62872"OPM2 X OtherTemp" { PageType = Card; SourceTable = "OPM2 Row"; }
 
 pageextension 65319 "OPM2 X Src Ext" extends "OPM2 X Src"
 {

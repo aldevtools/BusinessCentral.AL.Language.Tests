@@ -61,8 +61,8 @@ page 65323 "OPM2 PL"
 }
 
 page 65324 "OPM2 EL" { PageType = Card; SourceTable = "OPM2 Row"; }
-page 65325 "OPM2 EP" { PageType = Card; SourceTable = "OPM2 Row"; }
-page 65326 "OPM2 EI" { PageType = Card; SourceTable = "OPM2 Row"; }
+page 62873 "OPM2 EP" { PageType = Card; SourceTable = "OPM2 Row"; }
+page 62874"OPM2 EI" { PageType = Card; SourceTable = "OPM2 Row"; }
 page 65327 "OPM2 ET" { PageType = Card; SourceTable = "OPM2 Row"; }
 
 pageextension 65324 "OPM2 EL Ext" extends "OPM2 EL"

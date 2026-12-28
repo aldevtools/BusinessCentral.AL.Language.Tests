@@ -38,8 +38,10 @@ codeunit 65317 "OPM2 Own Method Tests"
         P37: TestPage "OPM2 WR";
         P38: TestPage "OPM2 WO";
         P39: TestPage "OPM2 WC";
+        P40: TestPage "OPM2 IS";
     begin
         case Page_ of
+            40: begin P40.OpenView(); P40.Go.Invoke(); end;
             15: begin P15.OpenView(); P15.Go.Invoke(); end;
             16: begin P16.OpenView(); P16.Go.Invoke(); end;
             17: begin P17.OpenView(); P17.Go.Invoke(); end;
@@ -157,7 +159,7 @@ codeunit 65317 "OPM2 Own Method Tests"
     [Test]
     procedure AttributesB() begin Check(32, '|1|3|8|', '1=[] 3=[] 8=[] '); end;
     [Test]
-    procedure AttributesB_Runs() begin Check(32, '|11|13|', '11=[Unhandled UI: Page 65332] 13=[Unhandled UI: ModalPage 65332] '); end;
+    procedure AttributesB_Runs() begin Check(32, '|11|13|', '11=[Unhandled UI: Page 62876] 13=[Unhandled UI: ModalPage 62876] '); end;
     [Test]
     procedure ReturnA() begin Check(33, '|1|3|6|8|9|', '1=[] 3=[] 6=own;[] 8=[] 9=[] '); end;
     [Test]
@@ -169,7 +171,7 @@ codeunit 65317 "OPM2 Own Method Tests"
     [Test]
     procedure TwoProcedures() begin Check(35, '|1|3|5|6|8|9|', '1=[] 3=[] 5=[] 6=own;[] 8=[] 9=[] '); end;
     [Test]
-    procedure TwoProcedures_Runs() begin Check(35, '|11|13|', '11=[Unhandled UI: Page 65335] 13=[Unhandled UI: ModalPage 65335] '); end;
+    procedure TwoProcedures_Runs() begin Check(35, '|11|13|', '11=[Unhandled UI: Page 62877] 13=[Unhandled UI: ModalPage 62877] '); end;
     [Test]
     procedure ExtensionAttributes() begin Check(36, '|1|3|6|8|', '1=[] 3=[] 6=[] 8=[] '); end;
     [Test]
@@ -181,9 +183,12 @@ codeunit 65317 "OPM2 Own Method Tests"
     [Test]
     procedure ExtensionTwoProcedures() begin Check(38, '|1|3|5|6|8|9|', '1=[] 3=[] 5=[] 6=[] 8=[] 9=[] '); end;
     [Test]
-    procedure ExtensionTwoProcedures_Runs() begin Check(38, '|11|13|', '11=[Unhandled UI: Page 65338] 13=[Unhandled UI: ModalPage 65338] '); end;
+    procedure ExtensionTwoProcedures_Runs() begin Check(38, '|11|13|', '11=[Unhandled UI: Page 62878] 13=[Unhandled UI: ModalPage 62878] '); end;
     [Test]
     procedure ExtensionBesideProtectedOfOtherArity() begin Check(39, '|1|', '1=[] '); end;
+
+    [Test]
+    procedure PartInternalSaveRecord() begin Check(40, '|1|', '1=[] '); end;
 
     local procedure Kept(): Text
     begin
@@ -209,8 +214,17 @@ codeunit 65317 "OPM2 Own Method Tests"
     var
         Id: Integer;
     begin
-        // Cell page 24 is object 65324, and so on.
-        Id := 65300 + Page_;
+        // Cell page 24 is object 65324, and so on, but for three pages.
+        case Page_ of
+            25:
+                Id := 62873;
+            26:
+                Id := 62874;
+            29:
+                Id := 62875;
+            else
+                Id := 65300 + Page_;
+        end;
         exit(StrSubstNo('11=[Unhandled UI: Page %1] 12=[Unhandled UI: Page %1] 13=[Unhandled UI: ModalPage %1] 14=[Unhandled UI: ModalPage %1] 18=[Unhandled UI: Page %1] ', Format(Id, 0, 9)));
     end;
 }
