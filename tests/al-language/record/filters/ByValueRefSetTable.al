@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-settable-method
 // Scope: in-scope
-// Fixtures used: own objects: tables 87680..87681, codeunits 87682..87684, reports 87604..87610 and 87612
+// Fixtures used: own objects: tables 87680..87681, codeunits 87682..87684, reports 87604..87610 and 87612..87613
 // local object: a record that reached a RecordRef as a by-value copy and leaves it through SetTable is what is under test.
 // The chain (AL Runner issue 12371): a report's data item record is handed by value to a local procedure of the report,
 //   which hands it to a Variant parameter of a codeunit, which does RecordRef.GetTable on the Variant (what
@@ -16,6 +16,10 @@ table 87680 "BVS Header"
         field(3; "Customer No."; Code[20]) { }
         field(4; "Note"; Text[30]) { }
         field(6; "Work"; Blob) { }
+        field(7; "Day Filter"; Date)
+        {
+            FieldClass = FlowFilter;
+        }
         field(5; "Entries"; Integer)
         {
             FieldClass = FlowField;
@@ -49,6 +53,17 @@ codeunit 87685 "BVRS Log"
     var
         Text: Text;
         View: Boolean;
+        State: Text;
+
+    procedure UseState(Value: Text)
+    begin
+        State := Value;
+    end;
+
+    procedure StateInUse(): Text
+    begin
+        exit(State);
+    end;
 
     procedure WantView(Wanted: Boolean)
     begin
@@ -333,6 +348,110 @@ report 87612 "BVS Saved Document"
     end;
 }
 
+// The further states a report's record can hold when the report hands it by value to its own procedure: the data item's
+// record, or a local record of the report (the states named local-...). BVRS Log names the state.
+report 87613 "BVS State"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Header; "BVS Header")
+        {
+            trigger OnPreDataItem()
+            var
+                Log: Codeunit "BVRS Log";
+            begin
+                if not (Log.StateInUse() in ['local-all', 'local-loadpending']) then
+                    Apply(Header, Log.StateInUse());
+                if Log.StateInUse() = 'autocalc-loadfields' then begin
+                    SetLoadFields("Customer No.");
+                    SetAutoCalcFields(Entries);
+                end;
+            end;
+
+            trigger OnAfterGetRecord()
+            var
+                Other: Record "BVS Header";
+                Log: Codeunit "BVRS Log";
+            begin
+                case Log.StateInUse() of
+                    'local-all':
+                        begin
+                            Apply(Other, 'all');
+                            Other.FindFirst();
+                            ByValue(Other);
+                        end;
+                    'local-loadpending':
+                        begin
+                            Other.SetLoadFields("Customer No.");
+                            ByValue(Other);
+                        end;
+                    'loadpending':
+                        begin
+                            SetLoadFields("Customer No.");
+                            ByValue(Header);
+                        end;
+                    'group2stand':
+                        begin
+                            FilterGroup(2);
+                            ByValue(Header);
+                            FilterGroup(0);
+                        end;
+                    else
+                        ByValue(Header);
+                end;
+            end;
+        }
+    }
+
+    local procedure Apply(var Target: Record "BVS Header"; Which: Text)
+    begin
+        if Which in ['marks', 'all'] then begin
+            Target.Get('A');
+            Target.Mark(true);
+        end;
+        if Which in ['adhoc', 'all'] then
+            Target.SetCurrentKey("Customer No.");
+        if Which = 'all' then
+            Target.SetAscending("Customer No.", false);
+        if Which in ['group-1', 'all'] then begin
+            Target.FilterGroup(-1);
+            Target.SetRange(Kind, 1);
+            Target.SetRange("Customer No.", 'C1');
+            Target.FilterGroup(0);
+        end;
+        if Which in ['group4', 'all'] then begin
+            Target.FilterGroup(4);
+            Target.SetRange(Kind, 1);
+            Target.FilterGroup(0);
+        end;
+        if Which = 'group2stand' then begin
+            Target.FilterGroup(2);
+            Target.SetRange(Kind, 1);
+            Target.FilterGroup(0);
+        end;
+        if Which in ['flowfilter', 'all'] then
+            Target.SetRange("Day Filter", DMY2Date(1, 1, 2026));
+        if Which in ['flowfield', 'all'] then
+            Target.SetRange(Entries, 2);
+        if Which in ['ascendingfalse', 'isolation'] then
+            Target.SetRange(Kind, 1);
+        if Which in ['ascendingfalse', 'all'] then
+            Target.Ascending(false);
+        if Which in ['isolation', 'all'] then
+            Target.ReadIsolation := IsolationLevel::UpdLock;
+    end;
+
+    local procedure ByValue(Rec: Record "BVS Header")
+    var
+        Reader: Codeunit "BVRS Reader";
+    begin
+        Reader.Read(Rec);
+    end;
+}
+
 codeunit 87684 "BVRS Tests"
 {
     Subtype = Test;
@@ -523,5 +642,114 @@ codeunit 87684 "BVRS Tests"
         Reader: Codeunit "BVRS Reader";
     begin
         Reader.Read(Rec);
+    end;
+
+    local procedure RunState(Which: Text; Found: Text)
+    var
+        Header: Record "BVS Header";
+        Log: Codeunit "BVRS Log";
+    begin
+        Seed();
+        Header.SetRange("No.", 'A');
+        Log.WantView(true);
+        Log.UseState(Which);
+        Report.RunModal(Report::"BVS State", false, false, Header);
+        Log.UseState('');
+        Log.WantView(false);
+        Expect(Found + ' ent=0; f={} grp=0 mo=No n=2 key=No. asc=Yes;');
+    end;
+
+    [Test]
+    procedure State_FilterGroupMinusOne()
+    begin
+        RunState('group-1', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_FilterGroupFour()
+    begin
+        RunState('group4', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_CallerStandsInGroupTwo()
+    begin
+        RunState('group2stand', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_FlowFilter()
+    begin
+        RunState('flowfilter', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_FlowFieldFilter()
+    begin
+        RunState('flowfield', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_AdHocKey()
+    begin
+        RunState('adhoc', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_AscendingFalse()
+    begin
+        RunState('ascendingfalse', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_ReadIsolation()
+    begin
+        RunState('isolation', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_Marks()
+    begin
+        RunState('marks', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_LoadFieldsAfterTheRead()
+    begin
+        RunState('loadpending', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_AllAtOnce()
+    begin
+        RunState('all', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_LocalRecordAllAtOnce()
+    begin
+        RunState('local-all', 'loaded=Yes no=A cust=C1');
+    end;
+
+    [Test]
+    procedure State_LocalRecordLoadFieldsNoRead()
+    begin
+        RunState('local-loadpending', 'loaded=No no= cust=');
+    end;
+
+    [Test]
+    procedure State_AutoCalcAndLoadFields()
+    var
+        Header: Record "BVS Header";
+        Log: Codeunit "BVRS Log";
+    begin
+        Seed();
+        Header.SetRange("No.", 'A');
+        Log.WantView(true);
+        Log.UseState('autocalc-loadfields');
+        Report.RunModal(Report::"BVS State", false, false, Header);
+        Log.UseState('');
+        Log.WantView(false);
+        Expect('loaded=No no=A cust=C1 ent=2; f={} grp=0 mo=No n=2 key=No. asc=Yes;');
     end;
 }
