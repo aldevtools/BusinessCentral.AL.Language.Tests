@@ -42,7 +42,7 @@ table 94772 "LT Trunc Gap Glob Row"
     end;
 }
 
-codeunit 94773 "LT Trunc Gap Log"
+codeunit 94783 "LT Trunc Gap Log"
 {
     SingleInstance = true;
 
@@ -79,7 +79,7 @@ codeunit 94773 "LT Trunc Gap Log"
     end;
 }
 
-codeunit 94774 "LT Trunc Gap Counter"
+codeunit 94784 "LT Trunc Gap Counter"
 {
     Subtype = Test;
 

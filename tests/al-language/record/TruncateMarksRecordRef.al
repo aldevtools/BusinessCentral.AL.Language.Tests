@@ -1,4 +1,4 @@
-table 94776 "LT Trunc Ref Row"
+table 94786 "LT Trunc Ref Row"
 {
     fields
     {
