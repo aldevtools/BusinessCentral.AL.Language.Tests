@@ -20,7 +20,8 @@
 // The Full cells measure the reported page's shape as one bundle: a card opened by a page variable (SetTableView, SetRecord,
 //   Trap, Run; the variable goes out of scope after the open) or by OpenEdit, the linked part with a page extension that adds a field and modifies one, a second
 //   part nothing fills, a fill in OnOpenPage, one row. There too BC runs the part's OnAfterGetRecord on the new row before
-//   SetValue returns, with two Update(false) or none, after a host action, and at a second change.
+//   SetValue returns: with two Update(false) on both routes; with the page variable also with no Update, after a host action
+//   and at a second change. Those three were not measured with OpenEdit.
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -353,7 +354,7 @@ page 68604 "PAG VR Linked Card"
     end;
 }
 
-// The linked part again, for a page extension that adds a field to it.
+// The linked part again, for a page extension that adds a field to it and modifies one.
 page 68605 "PAG VR Ext Part"
 {
     PageType = ListPart;
