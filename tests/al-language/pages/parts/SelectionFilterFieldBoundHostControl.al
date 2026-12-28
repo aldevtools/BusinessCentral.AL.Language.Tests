@@ -39,24 +39,9 @@ table 96870 "LT R11 Head"
     end;
 }
 
-// local object: fills the tables, keeps the sort of the part and holds the measured texts
+// local object: fills the tables and holds the measured texts
 codeunit 96871 "SFR11 Field Bound Data"
 {
-    SingleInstance = true;
-
-    var
-        CurrentSortKey: Text;
-
-    procedure SetSortKey(NewSortKey: Text)
-    begin
-        CurrentSortKey := NewSortKey;
-    end;
-
-    procedure SortKey(): Text
-    begin
-        exit(CurrentSortKey);
-    end;
-
     procedure Fill(Rows: Integer)
     var
         Head: Record "LT R11 Head";
@@ -197,16 +182,13 @@ page 96874 "LT R11 E P"
         }
     }
 
+    // the test sets the answers 'PD' and 'K' of SH Trace to the sort it wants
     trigger OnOpenPage()
-    var
-        Data: Codeunit "SFR11 Field Bound Data";
     begin
-        case Data.SortKey() of
-            'PD':
-                Rec.Ascending(false);
-            'K':
-                Rec.SetCurrentKey(Cust);
-        end;
+        if Log.Answer('PD') then
+            Rec.Ascending(false);
+        if Log.Answer('K') then
+            Rec.SetCurrentKey(Cust);
     end;
 
     trigger OnAfterGetRecord()
@@ -261,16 +243,13 @@ page 96875 "LT R11 R P"
         }
     }
 
+    // the test sets the answers 'PD' and 'K' of SH Trace to the sort it wants
     trigger OnOpenPage()
-    var
-        Data: Codeunit "SFR11 Field Bound Data";
     begin
-        case Data.SortKey() of
-            'PD':
-                Rec.Ascending(false);
-            'K':
-                Rec.SetCurrentKey(Cust);
-        end;
+        if Log.Answer('PD') then
+            Rec.Ascending(false);
+        if Log.Answer('K') then
+            Rec.SetCurrentKey(Cust);
     end;
 
     trigger OnAfterGetRecord()
@@ -464,6 +443,7 @@ codeunit 96872 "SFR11 Field Bound E Tests"
         Log: Codeunit "SH Trace";
         Script: List of [Text];
         Obs: Text;
+        Sort: Text;
 
     [Test]
     [HandlerFunctions('HM')]
@@ -581,7 +561,7 @@ codeunit 96872 "SFR11 Field Bound E Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Data.SetSortKey(SortKey);
+        Sort := SortKey;
         Observer.Observe('field', Run(Rows, Last, 'F', Close));
         Observer.Observe('variable', Run(Rows, Last, 'V', Close));
         Observer.Expect('field', Data.Expected(Head, 'F', Close, Reads, Row));
@@ -598,6 +578,8 @@ codeunit 96872 "SFR11 Field Bound E Tests"
         Data.Fill(Rows);
         Log.Reset();
         Log.SetSeparator(' ', true);
+        Log.SetAnswer('PD', Sort = 'PD');
+        Log.SetAnswer('K', Sort = 'K');
         Clear(Obs);
         Clear(Script);
         if Last then
@@ -650,6 +632,7 @@ codeunit 96873 "SFR11 Field Bound R Tests"
         Log: Codeunit "SH Trace";
         Script: List of [Text];
         Obs: Text;
+        Sort: Text;
 
     [Test]
     [HandlerFunctions('HM')]
@@ -767,7 +750,7 @@ codeunit 96873 "SFR11 Field Bound R Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Data.SetSortKey(SortKey);
+        Sort := SortKey;
         Observer.Observe('field', Run(Rows, Last, 'F', Close));
         Observer.Observe('variable', Run(Rows, Last, 'V', Close));
         Observer.Expect('field', Data.Expected(Head, 'F', Close, Reads, Row));
@@ -784,6 +767,8 @@ codeunit 96873 "SFR11 Field Bound R Tests"
         Data.Fill(Rows);
         Log.Reset();
         Log.SetSeparator(' ', true);
+        Log.SetAnswer('PD', Sort = 'PD');
+        Log.SetAnswer('K', Sort = 'K');
         Clear(Obs);
         Clear(Script);
         if Last then
