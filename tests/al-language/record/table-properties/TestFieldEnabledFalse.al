@@ -1,14 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-enabled-property
 // Scope: in-scope
 // Fixtures used: Assert (60021), enum ALT Color (60010)
-// What record code reads, writes and filters on a table field declared Enabled = false (al-runner aldevtools/BusinessCentral.AL.Runner#12330):
-//   - No write stays in the field: assignment, record assignment, Copy, TransferFields, Validate (the OnValidate trigger runs and reads
-//     the default), FieldRef, temporary and database Insert / Modify / Get. InitValue is not applied. A field added by a
-//     table extension behaves the same.
+// BC versions: 27.5+
+// What record code reads and filters on a table field declared Enabled = false (al-runner aldevtools/BusinessCentral.AL.Runner#12330):
+//   - After assignment, record assignment, Copy, TransferFields, Validate (the OnValidate trigger runs and reads the default),
+//     FieldRef.Value, FieldRef.Validate, temporary and database Insert / Modify / Get the field reads its default value.
+//   - Init does not apply the InitValue of a disabled Integer field.
+//   - A Boolean field added by a table extension behaves the same under assignment, copies, TransferFields and Insert / Modify / Get.
 //   - TransferFields FROM the field into an enabled field of the same number leaves the target's value as it was.
-//   - TestField on it raises after an assignment; CalcSums on a disabled Decimal field gives 0.
-//   - A filter on it is an error: on BC 28 and later SetRange, SetFilter and FieldRef.SetRange raise; on 27.5 at the latest the following
-//     Count() raises. SetRange without a value raises nothing.
+//   - TestField on it raises after an assignment; CalcSums on a disabled Decimal field raises nothing.
+//   - SetRange, SetFilter and FieldRef.SetRange with a value on it are an error. BC 28.5 and 29 raise in that statement;
+//     BC 27.5 accepts it and raises when the rows are counted. SetRange without a value raises nothing.
 // FieldActive, FieldExist and FieldCount of a disabled field: datatypes/record/fieldactive/TestRowVersionFieldNumberFieldActiveContracts.al.
 
 // local object: the field property Enabled = false is what is measured; no shared fixture declares it on these types.
@@ -66,6 +68,13 @@ table 69480 "REC Disabled Field Row"
         field(36; "DateFormula On"; DateFormula) { }
         field(37; "RecordId On"; RecordId) { }
         field(38; "Blob On"; Blob) { }
+        field(39; "Int Trg On"; Integer)
+        {
+            trigger OnValidate()
+            begin
+                "Seen In Trigger" := "Int Trg On";
+            end;
+        }
     }
 
     keys
@@ -276,8 +285,8 @@ codeunit 69483 "REC Disabled Field Tests"
     end;
 
     [Test]
-    procedure Record_InsertModifyGet_TemporaryDisabledField_StoresNothing()
-    // CLAIM: a temporary record stores no value of a disabled field on Insert or Modify.
+    procedure Record_InsertModifyGet_TemporaryDisabledFieldAfterAssignment_ReadsDefaultValue()
+    // CLAIM: after assignment and Insert or Modify, Get on a temporary record reads the default of a disabled field.
     var
         Row: Record "REC Disabled Field Row" temporary;
     begin
@@ -297,8 +306,8 @@ codeunit 69483 "REC Disabled Field Tests"
     end;
 
     [Test]
-    procedure Record_InsertModifyGet_DisabledField_StoresNothing()
-    // CLAIM: the database stores no value of a disabled field on Insert or Modify.
+    procedure Record_InsertModifyGet_DisabledFieldAfterAssignment_ReadsDefaultValue()
+    // CLAIM: after assignment and Insert or Modify, Get from the database reads the default of a disabled field.
     var
         Row: Record "REC Disabled Field Row";
     begin
@@ -323,7 +332,7 @@ codeunit 69483 "REC Disabled Field Tests"
 
     [Test]
     procedure Record_TransferFields_IntoDisabledField_ReadsDefaultValue()
-    // CLAIM: TransferFields writes nothing into a disabled target field, from the same table or from an enabled field of another one.
+    // CLAIM: after TransferFields a disabled target field reads its default, also when the source is an enabled field of another table.
     var
         Row: Record "REC Disabled Field Row";
         Target: Record "REC Disabled Field Row";
@@ -352,16 +361,18 @@ codeunit 69483 "REC Disabled Field Tests"
         Initialize();
         Row."Flag On" := true;
         Plain."Flag Off" := true;
+        Plain."Text On" := 'y';
 
         Plain.TransferFields(Row);
 
         Assert.IsTrue(Plain."Flag Off", 'enabled target of the disabled source keeps its value');
         Assert.IsTrue(Plain."Flag On", 'control: field 2 was transferred');
+        Assert.AreEqual('', Plain."Text On", 'control: a blank enabled source field does overwrite the target');
     end;
 
     [Test]
     procedure Record_Validate_DisabledField_RunsTriggerThatReadsDefaultValue()
-    // CLAIM: Validate on a disabled Integer field runs OnValidate, Rec and xRec read 0 there and after.
+    // CLAIM: Validate on a disabled Integer field runs OnValidate; Rec and xRec read 0 inside it and the field reads 0 afterwards.
     var
         Row: Record "REC Disabled Field Row";
     begin
@@ -375,6 +386,9 @@ codeunit 69483 "REC Disabled Field Tests"
         Assert.AreEqual(0, Row."Seen In Trigger", 'Rec inside OnValidate');
         Assert.AreEqual(0, Row."Seen xRec", 'xRec inside OnValidate');
         Assert.AreEqual(0, Row."Int Off", 'after Validate');
+
+        Row.Validate("Int Trg On", 5);
+        Assert.AreEqual(5, Row."Seen In Trigger", 'control: enabled field inside OnValidate');
     end;
 
     [Test]
@@ -401,7 +415,12 @@ codeunit 69483 "REC Disabled Field Tests"
         Assert.AreEqual(0, Row."Int Off", 'record after SetTable');
         Assert.IsTrue(Row."Trigger Ran", 'FieldRef.Validate ran OnValidate');
 
+        FldRef := RecRef.Field(Row.FieldNo("Int Trg On"));
+        FldRef.Validate(5);
+        Assert.AreEqual('5', Format(FldRef.Value(), 0, 9), 'control: FieldRef.Validate on an enabled field');
+
         FldRef := RecRef.Field(Row.FieldNo("Flag On"));
+        Assert.IsTrue(FldRef.Active(), 'control: FieldRef.Active of an enabled field');
         FldRef.Value := true;
         Assert.AreEqual('true', Format(FldRef.Value(), 0, 9), 'control: enabled field');
     end;
@@ -425,7 +444,7 @@ codeunit 69483 "REC Disabled Field Tests"
 
     [Test]
     procedure Record_CalcSums_DisabledDecimalField_ReturnsZero()
-    // CLAIM: CalcSums on a disabled Decimal field raises nothing and gives 0; on the enabled field it sums.
+    // CLAIM: CalcSums on a disabled Decimal field raises nothing and the field reads 0; on the enabled field it sums.
     var
         Row: Record "REC Disabled Field Row";
     begin
@@ -484,13 +503,16 @@ codeunit 69483 "REC Disabled Field Tests"
 
     [Test]
     procedure Record_SetRange_DisabledField_RaisesNoLaterThanCount()
-    // CLAIM: filtering a disabled field with SetRange is an error: on BC 28 and later SetRange raises and sets no filter, on 27.5 at the latest Count.
+    // CLAIM: SetRange with a value on a disabled field is an error: on BC 28.5 and 29 SetRange raises and sets no filter; BC 27.5 raises when the rows are counted.
     var
         Row: Record "REC Disabled Field Row";
         Statements: Option SetRange,SetFilter,FieldRefSetRange;
     begin
         Initialize();
         InsertTwoRows();
+        Row.SetRange("Flag On", true);
+        Assert.AreEqual(1, Row.Count(), 'control: a filter on an enabled field');
+        Row.Reset();
 
 #if BC28PLUS // BC 27.5 takes the filter and raises only when the rows are read
         asserterror Row.SetRange("Flag Off", true);
@@ -510,6 +532,9 @@ codeunit 69483 "REC Disabled Field Tests"
     begin
         Initialize();
         InsertTwoRows();
+        Row.SetRange("Flag On", true);
+        Assert.AreEqual(1, Row.Count(), 'control: a filter on an enabled field');
+        Row.Reset();
 
 #if BC28PLUS // BC 27.5 takes the filter and raises only when the rows are read
         asserterror Row.SetFilter("Flag Off", '%1', true);
@@ -532,6 +557,10 @@ codeunit 69483 "REC Disabled Field Tests"
         Initialize();
         InsertTwoRows();
         RecRef.Open(Database::"REC Disabled Field Row");
+        FldRef := RecRef.Field(Row.FieldNo("Flag On"));
+        FldRef.SetRange(true);
+        Assert.AreEqual(1, RecRef.Count(), 'control: a filter on an enabled field');
+        FldRef.SetRange();
         FldRef := RecRef.Field(Row.FieldNo("Flag Off"));
 
 #if BC28PLUS // BC 27.5 takes the filter and raises only when the rows are read
