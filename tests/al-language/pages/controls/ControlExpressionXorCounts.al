@@ -1,14 +1,17 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-editable-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 69150, pages 69151 to 69158, test codeunit 69159
-// Probe (al-runner issue 12096): how the row count of the source table and the variable names change the answer to an
-//   Editable written with `xor`. Observe round.
+// Fixtures used: Probe Observer (codeunit 69160); own table 71280, pages 71281 to 71288, test codeunit 71289
+// Probe (al-runner issue 12096): whether the row count of the source table or the variable names change the answer to an
+//   Editable written with `xor`.
+// Result: opening raises Expression:Parse with 0, 2 and 5 rows on a Card and a List repeater, and with every name form
+//   here (one character, long, underscore, quoted). The message quotes each variable as p<id>p<id><Name> (a quoted name
+//   inside its quotes) and gives the position of `xor` in that text.
 // Not measured: Visible, Enabled and HideValue; other page types.
 // See also: ControlExpressionXor.al (codeunit 89785), the same expression per property.
 // local object: the rows and the variable names of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
-table 69150 "PGC XorCount Row"
+table 71280 "PGC XorCount Row"
 {
     DataClassification = SystemMetadata;
 
@@ -22,7 +25,7 @@ table 69150 "PGC XorCount Row"
     }
 }
 
-page 69151 "PGC XorCount CardRows"
+page 71281 "PGC XorCount CardRows"
 {
     PageType = Card;
     SourceTable = "PGC XorCount Row";
@@ -62,7 +65,7 @@ page 69151 "PGC XorCount CardRows"
         VarText: Text[30];
 }
 
-page 69152 "PGC XorCount ListRows"
+page 71282 "PGC XorCount ListRows"
 {
     PageType = List;
     SourceTable = "PGC XorCount Row";
@@ -105,7 +108,7 @@ page 69152 "PGC XorCount ListRows"
         VarText: Text[30];
 }
 
-page 69153 "PGC XorCount Short"
+page 71283 "PGC XorCount Short"
 {
     PageType = Card;
 
@@ -144,7 +147,7 @@ page 69153 "PGC XorCount Short"
         VarText: Text[30];
 }
 
-page 69154 "PGC XorCount Long"
+page 71284 "PGC XorCount Long"
 {
     PageType = Card;
 
@@ -183,7 +186,7 @@ page 69154 "PGC XorCount Long"
         VarText: Text[30];
 }
 
-page 69155 "PGC XorCount ShortLong"
+page 71285 "PGC XorCount ShortLong"
 {
     PageType = Card;
 
@@ -222,7 +225,7 @@ page 69155 "PGC XorCount ShortLong"
         VarText: Text[30];
 }
 
-page 69156 "PGC XorCount LongShort"
+page 71286 "PGC XorCount LongShort"
 {
     PageType = Card;
 
@@ -261,7 +264,7 @@ page 69156 "PGC XorCount LongShort"
         VarText: Text[30];
 }
 
-page 69157 "PGC XorCount Underscore"
+page 71287 "PGC XorCount Underscore"
 {
     PageType = Card;
 
@@ -300,7 +303,7 @@ page 69157 "PGC XorCount Underscore"
         VarText: Text[30];
 }
 
-page 69158 "PGC XorCount Quoted"
+page 71288 "PGC XorCount Quoted"
 {
     PageType = Card;
 
@@ -339,7 +342,7 @@ page 69158 "PGC XorCount Quoted"
         VarText: Text[30];
 }
 
-codeunit 69159 "PGC XorCount Tests"
+codeunit 71289 "PGC XorCount Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -348,8 +351,8 @@ codeunit 69159 "PGC XorCount Tests"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    // CLAIM: xor in a control expression on a Card over a table with no row.
-    procedure XorCount_CardRows0_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression on a Card over a table with no row.
+    procedure XorCount_CardRows0_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount CardRows";
     begin
@@ -362,7 +365,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71281p71281VarA xor p71281p71281VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -378,8 +383,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression on a Card over a table with two rows.
-    procedure XorCount_CardRows2_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression on a Card over a table with two rows.
+    procedure XorCount_CardRows2_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount CardRows";
     begin
@@ -392,7 +397,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71281p71281VarA xor p71281p71281VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -408,8 +415,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression on a Card over a table with five rows.
-    procedure XorCount_CardRows5_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression on a Card over a table with five rows.
+    procedure XorCount_CardRows5_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount CardRows";
     begin
@@ -422,7 +429,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71281p71281VarA xor p71281p71281VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -438,8 +447,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression on a List repeater over a table with no row.
-    procedure XorCount_ListRows0_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression on a List repeater over a table with no row.
+    procedure XorCount_ListRows0_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount ListRows";
     begin
@@ -452,7 +461,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71282p71282VarA xor p71282p71282VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -468,8 +479,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression on a List repeater over a table with two rows.
-    procedure XorCount_ListRows2_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression on a List repeater over a table with two rows.
+    procedure XorCount_ListRows2_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount ListRows";
     begin
@@ -482,7 +493,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71282p71282VarA xor p71282p71282VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -498,8 +511,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression on a List repeater over a table with five rows.
-    procedure XorCount_ListRows5_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression on a List repeater over a table with five rows.
+    procedure XorCount_ListRows5_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount ListRows";
     begin
@@ -512,7 +525,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71282p71282VarA xor p71282p71282VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -528,8 +543,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression with one-character variable names.
-    procedure XorCount_Short_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression with one-character variable names.
+    procedure XorCount_Short_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount Short";
     begin
@@ -542,7 +557,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71283p71283A xor p71283p71283B'' at index ''14''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -558,8 +575,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression with two long variable names.
-    procedure XorCount_Long_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression with two long variable names.
+    procedure XorCount_Long_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount Long";
     begin
@@ -572,7 +589,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71284p71284FirstOperandWithAVeryLongVariableName xor p71284p71284SecondOperandWithAVeryLongVariableName'' at index ''50''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -588,8 +607,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression with a short name before a long one.
-    procedure XorCount_ShortLong_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression with a short name before a long one.
+    procedure XorCount_ShortLong_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount ShortLong";
     begin
@@ -602,7 +621,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71285p71285Flag xor p71285p71285MuchLongerVariableName'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -618,8 +639,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression with a long name before a short one.
-    procedure XorCount_LongShort_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression with a long name before a short one.
+    procedure XorCount_LongShort_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount LongShort";
     begin
@@ -632,7 +653,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71286p71286MuchLongerVariableName xor p71286p71286Flag'' at index ''35''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -648,8 +671,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression with variable names with an underscore.
-    procedure XorCount_Underscore_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression with variable names with an underscore.
+    procedure XorCount_Underscore_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount Underscore";
     begin
@@ -662,7 +685,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p71287p71287Var_A xor p71287p71287Var_B'' at index ''18''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -678,8 +703,8 @@ codeunit 69159 "PGC XorCount Tests"
     end;
 
     [Test]
-    // CLAIM: xor in a control expression with quoted variable names.
-    procedure XorCount_Quoted_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression with quoted variable names.
+    procedure XorCount_Quoted_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorCount Quoted";
     begin
@@ -692,7 +717,9 @@ codeunit 69159 "PGC XorCount Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''"p71288p71288Var A" xor "p71288p71288Var B"'' at index ''20''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
