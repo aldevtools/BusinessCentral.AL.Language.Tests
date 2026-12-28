@@ -7,7 +7,7 @@
 // Facts: what DataTransfer does with a Decimal of more than 20 decimals, run in OnInstallAppPerCompany.
 // Values and row lists as in DecimalCutValues.al. Each filter cell records five results: =L, =E, =D, >=L, <L.
 // Probe: measured on local BC 28.5 (standalone app).
-// BC versions: 27+
+// BC versions: 27+; the destination filter cells 28+ (AddDestinationFilter does not compile before)
 
 table 86941 "DKVT Keyed"
 {
@@ -141,7 +141,9 @@ codeunit 86949 "DKVT Transfer Install"
             for F := 1 to 5 do begin
                 CopyRowsSourceFilter(Kind, F);
                 CopyFieldsSourceFilter(Kind, F);
+#if BC28PLUS
                 CopyFieldsDestinationFilter(Kind, F);
+#endif
             end;
         for Kind := 1 to 5 do
             CopyRowsConstant(Kind);
@@ -349,6 +351,7 @@ codeunit 86949 "DKVT Transfer Install"
         Put('CF' + StrSubstNo('%1-%2', Kind, F), Hits(Database::"DKVT Dest No Key"));
     end;
 
+#if BC28PLUS
     local procedure CopyFieldsDestinationFilter(Kind: Integer; F: Integer)
     var
         Single: Record "DKV Single";
@@ -373,6 +376,7 @@ codeunit 86949 "DKVT Transfer Install"
         DT.CopyFields();
         Put('DF' + StrSubstNo('%1-%2', Kind, F), Hits(DestinationTable(Kind)));
     end;
+#endif
 
     local procedure Stored(TableNo: Integer) S: Text
     var
@@ -542,6 +546,7 @@ codeunit 86950 "DKVT Transfer Tests"
         Five('CF', 5, '2/2/2/23/1');
     end;
 
+#if BC28PLUS
     [Test]
     procedure CopyFields_DestinationFilter_WholePrimaryKey()
     begin
@@ -571,6 +576,7 @@ codeunit 86950 "DKVT Transfer Tests"
     begin
         Five('DF', 5, '2/2/2/23/1');
     end;
+#endif
 
     [Test]
     procedure CopyRows_ConstantValue_StoresCut()
