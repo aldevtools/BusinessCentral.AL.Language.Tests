@@ -177,7 +177,7 @@ def decls_at(rev):
 
     The pull requests and their merge bases share nearly all file contents, so
     only the contents no earlier revision had are read: reading every tree in
-    full took 12 minutes for 247 pull requests (run 52318898669).
+    full took 12 minutes for 247 pull requests (December 28).
     """
     files = []
     for entry in run("git", "ls-tree", "-r", "-z", rev).stdout.split("\0")[:-1]:
