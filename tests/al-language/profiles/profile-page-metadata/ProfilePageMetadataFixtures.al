@@ -1,5 +1,6 @@
 // local object: the test reads the rows BC derives from these profiles, profile extensions and page customizations themselves
-// Fixtures of TestAllProfilePageMetadata.al. Every profile is disabled, so none of them is a role center candidate.
+// Fixtures of TestAllProfilePageMetadata.al. Every profile except PMD ENABLED is disabled, so none of the others is a
+// role center candidate.
 
 page 86413 "PMD Role Center"
 {

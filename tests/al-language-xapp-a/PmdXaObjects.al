@@ -1,5 +1,5 @@
 // local object: the test reads the rows BC derives from these profiles, profile extensions and page customizations themselves
-// Fixtures of tests/al-language/objects/profile/general/TestAllProfilePageMetadata.al: a profile with a page customization in a dependency app.
+// Fixtures of tests/al-language/profiles/profile-page-metadata/TestAllProfilePageMetadata.al: a profile with a page customization in a dependency app.
 
 page 54075 "PMD Xa Role Center"
 {

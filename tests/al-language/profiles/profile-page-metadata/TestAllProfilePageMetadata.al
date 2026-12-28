@@ -4,7 +4,7 @@
 // Area: the rows of the system table "All Profile Page Metadata" (2000000246). Which page customizations of a profile it lists, for profiles,
 //   profile extensions and page customizations of this app and of a dependency app; tenant profiles; filters, order, Get, RecordRef and writes.
 //   A Query over this table is measured in https://github.com/aldevtools/BusinessCentral.AL.Language.Tests/pull/2777.
-// Results: measured on BC 28.5; the values for 27.5 and 29.0 are predicted to be the same.
+// Results: measured on BC 27.5, 28.5 and 29.0, all alike.
 //   A row is one page customization in one profile. App ID is the app that lists the customization (the profile or its extension);
 //   Profile App ID is the app of the profile. The table is read-only and a tenant copy of a profile has rows of its own.
 // A row is written as: App Name (App ID) / Profile App Name (Profile App ID) / Profile ID / page; publishers follow between [ ].
@@ -24,7 +24,9 @@ codeunit 86418 "PMD Tests"
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD NONE'));
+        Observer.Observe('row of PMD ONE', RowsOf('PMD ONE'));
         Observer.Expect('rows', '');
+        Observer.Expect('row of PMD ONE', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A; ');
         Observer.Verify();
     end;
 
@@ -156,7 +158,9 @@ codeunit 86418 "PMD Tests"
         Initialize();
 
         Observer.Observe('rows', RowsOf('PMD NO SUCH PROFILE'));
+        Observer.Observe('row of PMD ONE', RowsOf('PMD ONE'));
         Observer.Expect('rows', '');
+        Observer.Expect('row of PMD ONE', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A; ');
         Observer.Verify();
     end;
 
@@ -170,7 +174,9 @@ codeunit 86418 "PMD Tests"
 
         Row.SetRange("Page ID", Page::"PMD Card Unlisted");
         Observer.Observe('rows', DescribeAll(Row));
+        Observer.Observe('row of PMD ONE', RowsOf('PMD ONE'));
         Observer.Expect('rows', '');
+        Observer.Expect('row of PMD ONE', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A; ');
         Observer.Verify();
     end;
 
@@ -479,8 +485,10 @@ codeunit 86418 "PMD Tests"
         Profile.Enabled := false;
         Profile.Insert();
         Observer.Observe('rows', RowsOf('PMD TENANT'));
+        Observer.Observe('row of PMD ONE', RowsOf('PMD ONE'));
         Profile.Delete();
         Observer.Expect('rows', '');
+        Observer.Expect('row of PMD ONE', 'AL Language Coverage Tests (main) [AL Language] / AL Language Coverage Tests (main) [AL Language] / PMD ONE / A; ');
         Observer.Verify();
     end;
 
