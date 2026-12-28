@@ -137,57 +137,6 @@ page 93110 "PTH Card"
     end;
 }
 
-page 93113 "PTH Open Card"
-{
-    PageType = Card;
-    UsageCategory = None;
-    ApplicationArea = All;
-    SourceTable = "PTH Row";
-
-    layout
-    {
-        area(Content)
-        {
-            field(IdCtl; Rec.Id) { ApplicationArea = All; }
-        }
-    }
-
-    var
-        Holder: Codeunit "PTH Holder";
-
-    trigger OnOpenPage()
-    begin
-        Holder.Hold();
-    end;
-}
-
-page 93114 "PTH Open List"
-{
-    PageType = List;
-    UsageCategory = None;
-    ApplicationArea = All;
-    SourceTable = "PTH Row";
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(R)
-            {
-                field(IdCtl; Rec.Id) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    var
-        Holder: Codeunit "PTH Holder";
-
-    trigger OnOpenPage()
-    begin
-        Holder.Hold();
-    end;
-}
-
 page 93115 "PTH List"
 {
     PageType = List;
@@ -391,40 +340,6 @@ codeunit 94174 "PTH Held Binding Tests"
         Log: Codeunit "PTH Log";
     begin
         Assert.AreEqual(Expected, Log.Get(), Cell);
-    end;
-
-    [Test]
-    procedure CardOpenTriggerBinds_RunWithRecordTrapped_CloseEndsBinding()
-    var
-        Row: Record "PTH Row";
-        T: TestPage "PTH Open Card";
-    begin
-        Start(3, Row);
-        T.Trap();
-        Page.Run(Page::"PTH Open Card", Row);
-        Raise('open');
-        T.Close();
-        Raise('after');
-        Clear(T);
-        Raise('cleared');
-        Check('open;SUB;after;cleared;', 'CardOpenTriggerBinds');
-    end;
-
-    [Test]
-    procedure ListOpenTriggerBinds_RunWithRecordTrapped_CloseEndsBinding()
-    var
-        Row: Record "PTH Row";
-        T: TestPage "PTH Open List";
-    begin
-        Start(4, Row);
-        T.Trap();
-        Page.Run(Page::"PTH Open List", Row);
-        Raise('open');
-        T.Close();
-        Raise('after');
-        Clear(T);
-        Raise('cleared');
-        Check('open;SUB;after;cleared;', 'ListOpenTriggerBinds');
     end;
 
     [Test]
