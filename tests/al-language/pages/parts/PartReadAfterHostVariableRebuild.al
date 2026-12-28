@@ -179,8 +179,11 @@ page 68600 "PAG VR Plain Part"
             end;
             if Rec.FindFirst() then;
         end else
-            if Log.ModifiesRows() then
+            if Log.ModifiesRows() then begin
+                // The row holds the Figure the trigger computed, so this writes a changed value.
                 Rec.Modify();
+                Log.Add('m');
+            end;
         for i := 1 to Log.AskCount() do
             CurrPage.Update(Log.AskSaves());
         Log.Add('b');
