@@ -281,6 +281,87 @@ codeunit 79995 "LT Xml WriteTo Line Break"
         Assert.AreEqual('W=@| <a />;K=@ <a />;', TwoForms(Doc), 'space');
     end;
 
+    // A leading line feed that AL wrote itself, under a declaration read with an encoding.
+    [Test]
+    procedure AddedLf_TextValueSet()
+    var
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom(Source('@ <a/>'), Doc);
+        SetFirstText(Doc, Char(10));
+        Assert.AreEqual('W=@||<a />;K=@|<a />;', TwoForms(Doc), 'space to LF');
+        XmlDocument.ReadFrom(Source('@|<a/>'), Doc);
+        SetFirstText(Doc, Char(10));
+        Assert.AreEqual('W=@||<a />;K=@|<a />;', TwoForms(Doc), 'CR LF to LF');
+    end;
+
+    [Test]
+    procedure AddedLf_ThenEncodingChanged()
+    var
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom(Source('@ <a/>'), Doc);
+        SetFirstText(Doc, Char(10));
+        SetEncoding(Doc, 'utf-16');
+        Assert.AreEqual('W=$||<a />;K=$|<a />;', TwoForms(Doc), 'LF');
+    end;
+
+    [Test]
+    procedure AddedLf_AfterRootRemoved()
+    var
+        Doc: XmlDocument;
+        Root: XmlElement;
+    begin
+        XmlDocument.ReadFrom(Source('@<a/>'), Doc);
+        Doc.GetRoot(Root);
+        Root.Remove();
+        Doc.Add(XmlText.Create(Char(10)));
+        Doc.Add(XmlElement.Create('a'));
+        Assert.AreEqual('W=@||<a />;K=@|<a />;', TwoForms(Doc), 'LF');
+    end;
+
+    [Test]
+    procedure AddedLf_NewDocumentReadDeclaration()
+    var
+        Doc: XmlDocument;
+        Other: XmlDocument;
+        Declaration: XmlDeclaration;
+    begin
+        XmlDocument.ReadFrom(Source('@<b/>'), Other);
+        Assert.IsTrue(Other.GetDeclaration(Declaration), 'declaration');
+        Doc := XmlDocument.Create();
+        Assert.IsTrue(Doc.SetDeclaration(Declaration), 'SetDeclaration');
+        Doc.Add(XmlText.Create(Char(10)));
+        Doc.Add(XmlElement.Create('a'));
+        Assert.AreEqual('W=@||<a />;K=@|<a />;', TwoForms(Doc), 'LF');
+    end;
+
+    [Test]
+    procedure AddedLf_CommentBeforeItRemoved()
+    var
+        Doc: XmlDocument;
+        Nodes: XmlNodeList;
+        Node: XmlNode;
+    begin
+        XmlDocument.ReadFrom(Source('@<!--c-->^<a/>'), Doc);
+        Nodes := Doc.GetChildNodes();
+        Assert.IsTrue(Nodes.Get(1, Node), 'comment');
+        Node.Remove();
+        Assert.AreEqual('W=@||<a />;K=@|<a />;', TwoForms(Doc), 'LF');
+    end;
+
+    local procedure SetFirstText(var Doc: XmlDocument; NewValue: Text)
+    var
+        Nodes: XmlNodeList;
+        Node: XmlNode;
+        First: XmlText;
+    begin
+        Nodes := Doc.GetChildNodes();
+        Assert.IsTrue(Nodes.Get(1, Node), 'first node');
+        First := Node.AsXmlText();
+        First.Value(NewValue);
+    end;
+
     local procedure Moved(Target: Text; Origin: Text): Text
     var
         Doc: XmlDocument;
