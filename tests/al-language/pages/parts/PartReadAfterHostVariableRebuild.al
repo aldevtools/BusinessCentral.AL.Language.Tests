@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, Probe Observer (69160)
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -17,10 +17,10 @@
 //   other than a page variable control, a changed key of the current row, the four linked facts one at a time, several rows
 //   with no CurrPage.Update or with Update(true) or two calls, kept rows with several rows, Update(true) or two calls, a linked part
 //   with several rows, and kept rows, Update(true), several rows or no read before the change on the other two Cards.
-// The Full cells are an observe round (Fact and Result are the other cells'): the shape of the reported page as one bundle, a
-//   card opened by a page variable (SetTableView, SetRecord, Trap, Run; the variable goes out of scope after the open), the
-//   linked part with a page extension, a second part nothing fills, a fill in OnOpenPage, an action before the change and the
-//   control set twice.
+// The Full cells measure the reported page's shape as one bundle: a card opened by a page variable (SetTableView, SetRecord,
+//   Trap, Run; the variable goes out of scope after the open) or by OpenEdit, the linked part with a page extension that adds a field and modifies one, a second
+//   part nothing fills, a fill in OnOpenPage, one row. There too BC runs the part's OnAfterGetRecord on the new row before
+//   SetValue returns, with two Update(false) or none, after a host action, and at a second change.
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -416,6 +416,14 @@ pageextension 68605 "PAG VR Ext Part Ext" extends "PAG VR Ext Part"
         {
             field(Note; Note) { ApplicationArea = All; }
         }
+        modify(Figure)
+        {
+            Visible = true;
+
+            trigger OnAfterValidate()
+            begin
+            end;
+        }
     }
 
     var
@@ -489,7 +497,6 @@ codeunit 68602 "PAG VR Tests"
     var
         Log: Codeunit "PAG VR Log";
         Assert: Codeunit Assert;
-        Observer: Codeunit "Probe Observer";
         Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
@@ -894,13 +901,13 @@ codeunit 68602 "PAG VR Tests"
         Card.Trap();
         Page.Run(Page::"PAG VR Linked Card", Head);
     end;
-    // The shape of the reported page (observe round, see the header).
+    // The shape of the reported page.
 
     local procedure InitializeFull(Asks: Integer)
     var
         Head: Record "PAG VR Head";
     begin
-        Clear(Observer);
+        Trace := '';
         Head.DeleteAll();
         Head."No." := 'H1';
         Head.Insert();
@@ -908,49 +915,49 @@ codeunit 68602 "PAG VR Tests"
         Log.Start(1, 1, Asks, false, false);
     end;
 
-    // CLAIM: OpenEdit, two Update(false).
+    // CLAIM: extended linked part beside an empty part, OpenEdit, two Update(false): 201.
     [Test]
-    procedure Full_OpenEdit_TwoUpdates()
+    procedure Full_OpenEdit_RereadsTheNewRow()
     begin
         InitializeFull(2);
         Full(false, false, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: a page variable with SetTableView and SetRecord, trapped, two Update(false).
+    // CLAIM: the same, opened by a page variable with SetTableView and SetRecord, trapped: 201.
     [Test]
-    procedure Full_RunVariable_TwoUpdates()
+    procedure Full_RunVariable_RereadsTheNewRow()
     begin
         InitializeFull(2);
         Full(true, false, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the same with no CurrPage.Update.
+    // CLAIM: the same with no CurrPage.Update: 201.
     [Test]
-    procedure Full_RunVariable_NoUpdate()
+    procedure Full_RunVariableNoUpdate_RereadsTheNewRow()
     begin
         InitializeFull(0);
         Full(true, false, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: an action of the host runs before the change.
+    // CLAIM: a host action that changes nothing runs before the change (the part's row is read with it): 201.
     [Test]
-    procedure Full_RunVariable_ActionBeforeSet()
+    procedure Full_ActionBeforeSet_RereadsTheNewRow()
     begin
         InitializeFull(2);
         Full(true, true, false);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|action=A;R1=101;|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the control is set twice.
+    // CLAIM: the control set twice: 201, then 301.
     [Test]
-    procedure Full_RunVariable_SetTwice()
+    procedure Full_SetTwice_RereadsTheNewRowEachTime()
     begin
         InitializeFull(2);
         Full(true, false, true);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|set2=v;B3;b;/v;R1=301;|second=301|secondLog=|close=|', Trace, 'values and trigger calls');
     end;
 
     local procedure Full(RunVariable: Boolean; ActionBefore: Boolean; Twice: Boolean)
@@ -959,36 +966,36 @@ codeunit 68602 "PAG VR Tests"
         Value: Text;
     begin
         if not TryOpen(Card, RunVariable) then
-            Observer.ObserveError('openError');
-        Observer.Observe('open', Log.Take());
+            Note('openError', 'ERROR ' + GetLastErrorText());
+        Note('open', Log.Take());
         Read('before', Card);
-        Observer.Observe('beforeLog', Log.Take());
+        Note('beforeLog', Log.Take());
         if ActionBefore then begin
             if not TryAction(Card) then
-                Observer.ObserveError('actionError');
-            Observer.Observe('action', Log.Take());
+                Note('actionError', 'ERROR ' + GetLastErrorText());
+            Note('action', Log.Take());
         end;
         if not TrySet(Card, 2) then
-            Observer.ObserveError('setError');
-        Observer.Observe('set', Log.Take());
+            Note('setError', 'ERROR ' + GetLastErrorText());
+        Note('set', Log.Take());
         // What the part shows with no move first
         if TryStanding(Card, Value) then
-            Observer.Observe('standing', Value)
+            Note('standing', Value)
         else
-            Observer.ObserveError('standing');
-        Observer.Observe('standingLog', Log.Take());
+            Note('standing', 'ERROR ' + GetLastErrorText());
+        Note('standingLog', Log.Take());
         Read('first', Card);
-        Observer.Observe('firstLog', Log.Take());
+        Note('firstLog', Log.Take());
         if Twice then begin
             if not TrySet(Card, 3) then
-                Observer.ObserveError('set2Error');
-            Observer.Observe('set2', Log.Take());
+                Note('set2Error', 'ERROR ' + GetLastErrorText());
+            Note('set2', Log.Take());
             Read('second', Card);
-            Observer.Observe('secondLog', Log.Take());
+            Note('secondLog', Log.Take());
         end;
         if not TryClose(Card) then
-            Observer.ObserveError('closeError');
-        Observer.Observe('close', Log.Take());
+            Note('closeError', 'ERROR ' + GetLastErrorText());
+        Note('close', Log.Take());
     end;
 
     local procedure Read(Name: Text; var Card: TestPage "PAG VR Full Card")
@@ -996,9 +1003,9 @@ codeunit 68602 "PAG VR Tests"
         Value: Text;
     begin
         if TryRead(Card, Value) then
-            Observer.Observe(Name, Value)
+            Note(Name, Value)
         else
-            Observer.ObserveError(Name);
+            Note(Name, 'ERROR ' + GetLastErrorText());
     end;
 
     [TryFunction]
