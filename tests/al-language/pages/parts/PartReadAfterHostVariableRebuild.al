@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 to 68603, pages 68600 to 68606, page extension 68605, Probe Observer (69160)
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, Probe Observer (69160)
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -13,11 +13,11 @@
 // The linked part differs from the plain one in four facts measured as one bundle: SubPageLink, SourceTableView,
 // InsertAllowed = false and DeleteAllowed = false.
 // Not measured: a part with OnFindRecord, OnNextRecord or OnAfterGetCurrRecord, a stored (not temporary) part, a host over a
-//   temporary table, a host that is not a Card, a CardPart, more than one part (codeunit 68602), a fill from an action or a host field trigger
+//   temporary table, a host that is not a Card, a CardPart, more than one part (the Full cells), a fill from an action or a host field trigger
 //   other than a page variable control, a changed key of the current row, the four linked facts one at a time, several rows
 //   with no CurrPage.Update or with Update(true) or two calls, kept rows with several rows, Update(true) or two calls, a linked part
 //   with several rows, and kept rows, Update(true), several rows or no read before the change on the other two Cards.
-// Codeunit 68603 is an observe round (Fact and Result are codeunit 68602's): the shape of the reported page as one bundle, a
+// The Full cells are an observe round (Fact and Result are the other cells'): the shape of the reported page as one bundle, a
 //   card opened by a page variable (SetTableView, SetRecord, Trap, Run; the variable goes out of scope after the open), the
 //   linked part with a page extension, a second part nothing fills, a fill in OnOpenPage, an action before the change and the
 //   control set twice.
@@ -489,6 +489,7 @@ codeunit 68602 "PAG VR Tests"
     var
         Log: Codeunit "PAG VR Log";
         Assert: Codeunit Assert;
+        Observer: Codeunit "Probe Observer";
         Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
@@ -893,18 +894,9 @@ codeunit 68602 "PAG VR Tests"
         Card.Trap();
         Page.Run(Page::"PAG VR Linked Card", Head);
     end;
-}
+    // The shape of the reported page (observe round, see the header).
 
-codeunit 68603 "PAG VR Full Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Log: Codeunit "PAG VR Log";
-        Observer: Codeunit "Probe Observer";
-
-    local procedure Initialize(Asks: Integer)
+    local procedure InitializeFull(Asks: Integer)
     var
         Head: Record "PAG VR Head";
     begin
@@ -920,7 +912,7 @@ codeunit 68603 "PAG VR Full Tests"
     [Test]
     procedure Full_OpenEdit_TwoUpdates()
     begin
-        Initialize(2);
+        InitializeFull(2);
         Full(false, false, false);
         Observer.Finish();
     end;
@@ -929,7 +921,7 @@ codeunit 68603 "PAG VR Full Tests"
     [Test]
     procedure Full_RunVariable_TwoUpdates()
     begin
-        Initialize(2);
+        InitializeFull(2);
         Full(true, false, false);
         Observer.Finish();
     end;
@@ -938,7 +930,7 @@ codeunit 68603 "PAG VR Full Tests"
     [Test]
     procedure Full_RunVariable_NoUpdate()
     begin
-        Initialize(0);
+        InitializeFull(0);
         Full(true, false, false);
         Observer.Finish();
     end;
@@ -947,7 +939,7 @@ codeunit 68603 "PAG VR Full Tests"
     [Test]
     procedure Full_RunVariable_ActionBeforeSet()
     begin
-        Initialize(2);
+        InitializeFull(2);
         Full(true, true, false);
         Observer.Finish();
     end;
@@ -956,7 +948,7 @@ codeunit 68603 "PAG VR Full Tests"
     [Test]
     procedure Full_RunVariable_SetTwice()
     begin
-        Initialize(2);
+        InitializeFull(2);
         Full(true, false, true);
         Observer.Finish();
     end;
