@@ -8,6 +8,8 @@
 //    after the document's own declaration, and then the text;
 //  - the unindented form (PreserveWhitespace(true), or false on a new value) writes the declaration and then the text;
 //  - with no declaration, or one read without an encoding, the writer's own declaration gets no added line break.
+// A declaration moved from another read document, and a read one whose Encoding AL sets to another name, follow the
+// same rule by the encoding they then have.
 // Probe: measured on BC 28.5.
 //
 // Notation: @ utf-8 declaration, # declaration without encoding, $ utf-16 declaration, = utf-8 declaration as
@@ -207,6 +209,118 @@ codeunit 79995 "LT Xml WriteTo Line Break"
         Assert.IsTrue(Doc.SelectNodes('/', Nodes), 'select');
         Holder := XmlElement.Create('p', '', Nodes);
         Assert.AreEqual(Source('@| <a />'), Holder.InnerText(), 'the document in a node list is written indented');
+    end;
+
+    // A declaration taken from another read document and given to SetDeclaration counts as the document's own when it
+    // was read with an encoding.
+    [Test]
+    procedure Moved_Lf()
+    begin
+        Assert.AreEqual('W=$||<a />;K=$|<a />;', Moved('@^<a/>', '$<b/>'), 'into utf-8');
+        Assert.AreEqual('W=$||<a />;K=$|<a />;', Moved('#^<a/>', '$<b/>'), 'into no encoding');
+    end;
+
+    [Test]
+    procedure Moved_Space()
+    begin
+        Assert.AreEqual('W=$| <a />;K=$ <a />;', Moved('@ <a/>', '$<b/>'), 'into utf-8');
+        Assert.AreEqual('W=$| <a />;K=$ <a />;', Moved('# <a/>', '$<b/>'), 'into no encoding');
+    end;
+
+    [Test]
+    procedure Moved_IntoNoDeclaration()
+    begin
+        Assert.AreEqual('W=$||<a />;K=$|<a />;', Moved('^<a/>', '$<b/>'), 'LF');
+        Assert.AreEqual('W=$| <a />;K=$ <a />;', Moved(' <a/>', '$<b/>'), 'space');
+    end;
+
+    [Test]
+    procedure Moved_WithoutEncoding()
+    begin
+        Assert.AreEqual('W=$|<a />;K=$|<a />;', Moved('@^<a/>', '#<b/>'), 'LF');
+        Assert.AreEqual('W=$ <a />;K=$ <a />;', Moved('@ <a/>', '#<b/>'), 'space');
+        Assert.AreEqual('W=$ <a />;K=$ <a />;', Moved(' <a/>', '#<b/>'), 'no declaration');
+    end;
+
+    [Test]
+    procedure Moved_ThenEncodingAdded()
+    var
+        Doc: XmlDocument;
+    begin
+        MoveInto(Doc, '@^<a/>', '#<b/>');
+        SetEncoding(Doc, 'utf-16');
+        Assert.AreEqual('W=$||<a />;K=$|<a />;', TwoForms(Doc), 'LF');
+        MoveInto(Doc, '@ <a/>', '#<b/>');
+        SetEncoding(Doc, 'utf-16');
+        Assert.AreEqual('W=$| <a />;K=$ <a />;', TwoForms(Doc), 'space');
+    end;
+
+    [Test]
+    procedure Changed_Utf16()
+    var
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom(Source('@^<a/>'), Doc);
+        SetEncoding(Doc, 'utf-16');
+        Assert.AreEqual('W=$||<a />;K=$|<a />;', TwoForms(Doc), 'LF');
+        XmlDocument.ReadFrom(Source('@ <a/>'), Doc);
+        SetEncoding(Doc, 'utf-16');
+        Assert.AreEqual('W=$| <a />;K=$ <a />;', TwoForms(Doc), 'space');
+    end;
+
+    [Test]
+    procedure Changed_AddedEncoding()
+    var
+        Doc: XmlDocument;
+    begin
+        XmlDocument.ReadFrom(Source('#^<a/>'), Doc);
+        SetEncoding(Doc, 'utf-8');
+        Assert.AreEqual('W=@||<a />;K=@|<a />;', TwoForms(Doc), 'LF');
+        XmlDocument.ReadFrom(Source('# <a/>'), Doc);
+        SetEncoding(Doc, 'utf-8');
+        Assert.AreEqual('W=@| <a />;K=@ <a />;', TwoForms(Doc), 'space');
+    end;
+
+    local procedure Moved(Target: Text; Origin: Text): Text
+    var
+        Doc: XmlDocument;
+    begin
+        MoveInto(Doc, Target, Origin);
+        exit(TwoForms(Doc));
+    end;
+
+    local procedure MoveInto(var Doc: XmlDocument; Target: Text; Origin: Text)
+    var
+        Other: XmlDocument;
+        Declaration: XmlDeclaration;
+    begin
+        XmlDocument.ReadFrom(Source(Target), Doc);
+        XmlDocument.ReadFrom(Source(Origin), Other);
+        Assert.IsTrue(Other.GetDeclaration(Declaration), 'declaration of the origin');
+        Assert.IsTrue(Doc.SetDeclaration(Declaration), 'SetDeclaration');
+    end;
+
+    local procedure SetEncoding(var Doc: XmlDocument; Encoding: Text)
+    var
+        Declaration: XmlDeclaration;
+    begin
+        Assert.IsTrue(Doc.GetDeclaration(Declaration), 'declaration');
+        Declaration.Encoding(Encoding);
+    end;
+
+    // W and K only.
+    local procedure TwoForms(Doc: XmlDocument): Text
+    var
+        Keep: XmlWriteOptions;
+        Written: Text;
+        Result: Text;
+    begin
+        Keep.PreserveWhitespace(true);
+        Doc.WriteTo(Written);
+        Result := 'W=' + Show(Written) + ';';
+        Doc.WriteTo(Keep, Written);
+        Result += 'K=' + Show(Written) + ';';
+        exit(Result);
     end;
 
     local procedure Check(Code: Text; Expected: Text)
