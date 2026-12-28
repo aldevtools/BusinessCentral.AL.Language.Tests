@@ -33,6 +33,11 @@ table 67721 "VLW Doc Line"
         field(1; "Doc No."; Code[10]) { DataClassification = SystemMetadata; }
         field(2; "Line No."; Integer) { DataClassification = SystemMetadata; }
         field(3; "Item No."; Code[10]) { DataClassification = SystemMetadata; }
+        field(4; "Base Variant"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "VLW Variant"."Code" where("Item No." = field("Item No."), "Code" = filter(<> ''));
+        }
     }
 
     keys
@@ -102,6 +107,11 @@ tableextension 67720 "VLW Doc Line Ext" extends "VLW Doc Line"
             DataClassification = SystemMetadata;
             TableRelation = "VLW Variant"."Code" where("Item No." = field("Item No."), "Code" = filter(<> ''));
         }
+        field(67721; "VLW Variant One"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "VLW Variant"."Code" where("Item No." = field("Item No."));
+        }
     }
 }
 
@@ -159,6 +169,8 @@ page 67761 "VLW Doc Lines"
             {
                 field("Item No."; Rec."Item No.") { ApplicationArea = All; }
                 field(VLWVariant; Rec."VLW Variant") { ApplicationArea = All; }
+                field(VLWVariantOne; Rec."VLW Variant One") { ApplicationArea = All; }
+                field(BaseVariant; Rec."Base Variant") { ApplicationArea = All; }
             }
         }
     }
@@ -363,19 +375,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Doc Page";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
         P.Lines.First();
+        Before := P.Lines.VLWVariant.Value();
         ClearLastError();
         Commit();
         if Try_LinesBlankWalk_ListsItemVariants(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.Lines.VLWVariant.Value();
+        Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_LinesBlankWalk_ListsItemVariants', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + '');
+        Observer.Observe('TestField_Lookup_LinesBlankWalk_ListsItemVariants', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -393,20 +409,24 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Doc Page";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         HoldOnLine('V2');
         P.OpenEdit();
         P.Lines.First();
+        Before := P.Lines.VLWVariant.Value();
         ClearLastError();
         Commit();
         if Try_LinesHeldSecond_OpensOnRow(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.Lines.VLWVariant.Value();
+        Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_LinesHeldSecond_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + '');
+        Observer.Observe('TestField_Lookup_LinesHeldSecond_OpensOnRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -424,19 +444,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Doc Page";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
         P.Lines.First();
+        Before := P.Lines.VLWVariant.Value();
         ClearLastError();
         Commit();
         if Try_LinesLastOk_WritesRow(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.Lines.VLWVariant.Value();
+        Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_LinesLastOk_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + '');
+        Observer.Observe('TestField_Lookup_LinesLastOk_WritesRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -454,20 +478,24 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Doc Page";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         HoldOnLine('V1');
         P.OpenEdit();
         P.Lines.First();
+        Before := P.Lines.VLWVariant.Value();
         ClearLastError();
         Commit();
         if Try_LinesCancel_KeepsValue(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.Lines.VLWVariant.Value();
+        Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_LinesCancel_KeepsValue', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + '');
+        Observer.Observe('TestField_Lookup_LinesCancel_KeepsValue', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -485,19 +513,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Doc Page";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
         P.Lines.First();
+        Before := P.Lines.VLWVariant.Value();
         ClearLastError();
         Commit();
         if Try_LinesReturnOnSecond_WritesRow(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.Lines.VLWVariant.Value();
+        Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_LinesReturnOnSecond_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + '');
+        Observer.Observe('TestField_Lookup_LinesReturnOnSecond_WritesRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -505,6 +537,74 @@ codeunit 67255 "VLW Lookup Where Shapes"
     local procedure Try_LinesReturnOnSecond_WritesRow(var P: TestPage "VLW Doc Page")
     begin
         P.Lines.VLWVariant.Lookup();
+    end;
+
+    // CLAIM: The same subpage extension field with one where() condition.
+    [Test]
+    [HandlerFunctions('WalkVariants')]
+    procedure TestField_Lookup_LinesOneConditionExtField_Outcome()
+    var
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+        Extra: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.VLWVariantOne.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesOneConditionExtField_Outcome(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
+        Value := P.Lines.VLWVariantOne.Value();
+        Extra := '';
+        P.Close();
+        Observer.Observe('TestField_Lookup_LinesOneConditionExtField_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesOneConditionExtField_Outcome(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.VLWVariantOne.Lookup();
+    end;
+
+    // CLAIM: The same two conditions on a field of the table itself.
+    [Test]
+    [HandlerFunctions('WalkVariants')]
+    procedure TestField_Lookup_LinesTwoConditionsBaseField_Outcome()
+    var
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+        Extra: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.BaseVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesTwoConditionsBaseField_Outcome(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
+        Value := P.Lines.BaseVariant.Value();
+        Extra := '';
+        P.Close();
+        Observer.Observe('TestField_Lookup_LinesTwoConditionsBaseField_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesTwoConditionsBaseField_Outcome(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.BaseVariant.Lookup();
     end;
 
     // CLAIM: A row added with New on a where() lookup list and picked with OK is written to the field.
@@ -515,18 +615,22 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Item Card";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
+        Before := P.Unit.Value();
         ClearLastError();
         Commit();
         if Try_NewRowOk_WritesIt(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.Unit.Value();
+        Extra := ' units=' + Units();
         P.Close();
-        Observer.Observe('TestField_Lookup_NewRowOk_WritesIt', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + ' units=' + Units());
+        Observer.Observe('TestField_Lookup_NewRowOk_WritesIt', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -544,18 +648,22 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Item Card";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
+        Before := P.Unit.Value();
         ClearLastError();
         Commit();
         if Try_NewRowReturn_Outcome(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.Unit.Value();
+        Extra := ' units=' + Units();
         P.Close();
-        Observer.Observe('TestField_Lookup_NewRowReturn_Outcome', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + ' units=' + Units());
+        Observer.Observe('TestField_Lookup_NewRowReturn_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -573,18 +681,22 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Item Card";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
+        Before := P.Unit.Value();
         ClearLastError();
         Commit();
         if Try_NewRowCancel_Outcome(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.Unit.Value();
+        Extra := ' units=' + Units();
         P.Close();
-        Observer.Observe('TestField_Lookup_NewRowCancel_Outcome', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + ' units=' + Units());
+        Observer.Observe('TestField_Lookup_NewRowCancel_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -602,19 +714,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Plain Plan";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
 
+        Before := P.VariantCode.Value();
         ClearLastError();
         Commit();
         if Try_PlainBlankWalk_ListsItemVariants(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.VariantCode.Value();
+        Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_PlainBlankWalk_ListsItemVariants', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + '');
+        Observer.Observe('TestField_Lookup_PlainBlankWalk_ListsItemVariants', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -632,19 +748,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Plain Plan";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
         P.VariantCode.SetValue('V2');
+        Before := P.VariantCode.Value();
         ClearLastError();
         Commit();
         if Try_PlainHeldSecond_OpensOnRow(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.VariantCode.Value();
+        Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_PlainHeldSecond_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + '');
+        Observer.Observe('TestField_Lookup_PlainHeldSecond_OpensOnRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -662,19 +782,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Plain Plan";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
 
+        Before := P.VariantCode.Value();
         ClearLastError();
         Commit();
         if Try_PlainLastOk_WritesRow(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.VariantCode.Value();
+        Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_PlainLastOk_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + '');
+        Observer.Observe('TestField_Lookup_PlainLastOk_WritesRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -692,19 +816,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Plain Plan";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
         P.VariantCode.SetValue('V1');
+        Before := P.VariantCode.Value();
         ClearLastError();
         Commit();
         if Try_PlainCancel_KeepsValue(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.VariantCode.Value();
+        Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_PlainCancel_KeepsValue', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + '');
+        Observer.Observe('TestField_Lookup_PlainCancel_KeepsValue', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -722,19 +850,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Plan";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
 
+        Before := P.VariantCode.Value();
         ClearLastError();
         Commit();
         if Try_PagedBlankWalk_ListsItemVariants(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.VariantCode.Value();
+        Extra := ' validated=' + P.Validated.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_PagedBlankWalk_ListsItemVariants', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + ' validated=' + P.Validated.Value());
+        Observer.Observe('TestField_Lookup_PagedBlankWalk_ListsItemVariants', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -752,19 +884,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Plan";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
         P.VariantCode.SetValue('V2');
+        Before := P.VariantCode.Value();
         ClearLastError();
         Commit();
         if Try_PagedHeldSecond_OpensOnRow(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.VariantCode.Value();
+        Extra := ' validated=' + P.Validated.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_PagedHeldSecond_OpensOnRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + ' validated=' + P.Validated.Value());
+        Observer.Observe('TestField_Lookup_PagedHeldSecond_OpensOnRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -782,19 +918,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Plan";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
 
+        Before := P.VariantCode.Value();
         ClearLastError();
         Commit();
         if Try_PagedLastOk_WritesRow(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.VariantCode.Value();
+        Extra := ' validated=' + P.Validated.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_PagedLastOk_WritesRow', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + ' validated=' + P.Validated.Value());
+        Observer.Observe('TestField_Lookup_PagedLastOk_WritesRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
@@ -812,19 +952,23 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P: TestPage "VLW Plan";
         Outcome: Text;
         Value: Text;
+        Before: Text;
+        Extra: Text;
     begin
         Initialize();
         P.OpenEdit();
         P.VariantCode.SetValue('V1');
+        Before := P.VariantCode.Value();
         ClearLastError();
         Commit();
         if Try_PagedCancel_KeepsValue(P) then
             Outcome := 'ok'
         else
-            Outcome := GetLastErrorText();
+            Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.VariantCode.Value();
+        Extra := ' validated=' + P.Validated.Value();
         P.Close();
-        Observer.Observe('TestField_Lookup_PagedCancel_KeepsValue', 'outcome=' + Outcome + ' value=' + Value + ' ' + Seen + ' validated=' + P.Validated.Value());
+        Observer.Observe('TestField_Lookup_PagedCancel_KeepsValue', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
         Observer.Finish();
     end;
 
