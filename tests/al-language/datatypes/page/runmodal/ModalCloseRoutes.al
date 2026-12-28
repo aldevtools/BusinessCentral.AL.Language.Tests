@@ -878,6 +878,147 @@ codeunit 87017 "LT MXR Close Routes"
         VerifyUnhandled(Observer, 'MissingUIHandler', 'Unhandled UI: Message TRIGERR', '2V.q(None)|2V.qe(Yes)|1V.q(None)');
     end;
 
+    // A refusing CardPart (host HA) and a refusing part in the FactBoxes area (host HB). Measured on 28.5 only.
+    [Test]
+    procedure RefuseCardPart_Close()
+    begin
+        CardPartVeto('1C', '', false);
+    end;
+
+    [Test]
+    procedure VetoCardPart_Close()
+    begin
+        CardPartVeto('', '1C', false);
+    end;
+
+    [Test]
+    procedure RefuseCardPart_Ok()
+    begin
+        CardPartVeto('1C', '', true);
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalOkHA')]
+    procedure RefuseCardPart_ModalOk()
+    begin
+        CardPartModalVeto('1C', '');
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalOkHA')]
+    procedure VetoCardPart_ModalOk()
+    begin
+        CardPartModalVeto('', '1C');
+    end;
+
+    [Test]
+    procedure RefuseFactBox_Close()
+    begin
+        FactBoxVeto('1V', '', false);
+    end;
+
+    [Test]
+    procedure VetoFactBox_Close()
+    begin
+        FactBoxVeto('', '1V', false);
+    end;
+
+    [Test]
+    procedure RefuseFactBox_Ok()
+    begin
+        FactBoxVeto('1V', '', true);
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalOkHB')]
+    procedure RefuseFactBox_ModalOk()
+    begin
+        FactBoxModalVeto('1V', '');
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalOkHB')]
+    procedure VetoFactBox_ModalOk()
+    begin
+        FactBoxModalVeto('', '1V');
+    end;
+
+    local procedure CardPartVeto(RefuseSet: Text; VetoSet: Text; UseOk: Boolean)
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Codeunit "LT MXR Trace";
+        P: TestPage "LT MXR HA";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        T.Reset(RefuseSet, VetoSet);
+        ClearLastError();
+        if UseOk then
+            P.OK().Invoke()
+        else
+            P.Close();
+        ObserveLastError(Observer);
+        Observer.Observe('trace', T.GetTrace());
+        T.Reset('', '');
+        VerifyRefused(Observer, '2V.q(None)|2V.qe(Yes)|1C.q(None)|1C.qe(Yes)');
+    end;
+
+    local procedure FactBoxVeto(RefuseSet: Text; VetoSet: Text; UseOk: Boolean)
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Codeunit "LT MXR Trace";
+        P: TestPage "LT MXR HB";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        T.Reset(RefuseSet, VetoSet);
+        ClearLastError();
+        if UseOk then
+            P.OK().Invoke()
+        else
+            P.Close();
+        ObserveLastError(Observer);
+        Observer.Observe('trace', T.GetTrace());
+        T.Reset('', '');
+        VerifyRefused(Observer, '1V.q(None)|1V.qe(Yes)');
+    end;
+
+    local procedure VerifyRefused(var Observer: Codeunit "Probe Observer"; Trace: Text)
+    begin
+        Observer.Expect('code', 'FormCloseNotAllowed');
+        Observer.Expect('text', 'The page cannot be closed at this time.');
+        Observer.Expect('trace', Trace);
+        Observer.Verify();
+    end;
+
+    local procedure CardPartModalVeto(RefuseSet: Text; VetoSet: Text)
+    var
+        P: Page "LT MXR HA";
+        T: Codeunit "LT MXR Trace";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(RefuseSet, VetoSet);
+        Observer.Observe('action', Format(P.RunModal(), 0, 9));
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('action', 'None');
+        Observer.Expect('trace', '2V.q(None)|2V.qe(Yes)|1C.q(None)|1C.qe(Yes)|2V.q(None)|2V.qe(Yes)|1C.q(None)|1C.qe(Yes)');
+        Observer.Verify();
+    end;
+
+    local procedure FactBoxModalVeto(RefuseSet: Text; VetoSet: Text)
+    var
+        P: Page "LT MXR HB";
+        T: Codeunit "LT MXR Trace";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(RefuseSet, VetoSet);
+        Observer.Observe('action', Format(P.RunModal(), 0, 9));
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('action', 'None');
+        Observer.Expect('trace', '1V.q(None)|1V.qe(Yes)|1V.q(None)|1V.qe(Yes)');
+        Observer.Verify();
+    end;
+
     local procedure OpenHV(var P: TestPage "LT MXR HV"; RefuseSet: Text; VetoSet: Text; Mode: Text)
     var
         T: Codeunit "LT MXR Trace";
@@ -952,6 +1093,18 @@ codeunit 87017 "LT MXR Close Routes"
 
     [ModalPageHandler]
     procedure ModalOkHK(var P: TestPage "LT MXR HK")
+    begin
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ModalOkHA(var P: TestPage "LT MXR HA")
+    begin
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ModalOkHB(var P: TestPage "LT MXR HB")
     begin
         P.OK().Invoke();
     end;

@@ -236,6 +236,14 @@ codeunit 87016 "LT MXR Subs"
     begin
         T.Mark('2V.ce');
     end;
+
+    [EventSubscriber(ObjectType::Page, Page::"LT MXR C1", 'OnQueryClosePageEvent', '', false, false)]
+    local procedure Q1C(var AllowClose: Boolean)
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        T.QueryEvent('1C', AllowClose);
+    end;
 }
 
 page 95557 "LT MXR HC"
@@ -462,5 +470,58 @@ page 95566 "LT MXR HV"
         T: Codeunit "LT MXR Trace";
     begin
         T.Mark('H.c');
+    end;
+}
+
+page 95567 "LT MXR C1"
+{
+    PageType = CardPart;
+    SourceTable = "LT MXR Row";
+    layout { area(Content) { field(No; Rec."No.") { ApplicationArea = All; } } }
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        exit(T.Query('1C', CloseAction));
+    end;
+
+    trigger OnClosePage()
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        T.Mark('1C.c');
+    end;
+}
+
+page 95568 "LT MXR HA"
+{
+    PageType = Card;
+    SourceTable = "LT MXR Hdr";
+    layout { area(Content) { part(P1; "LT MXR C1") { ApplicationArea = All; } part(P2; "LT MXR V2") { ApplicationArea = All; } } }
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        exit(T.Query('H', CloseAction));
+    end;
+}
+
+page 95569 "LT MXR HB"
+{
+    PageType = Card;
+    SourceTable = "LT MXR Hdr";
+    layout
+    {
+        area(Content) { part(P2; "LT MXR V2") { ApplicationArea = All; } }
+        area(FactBoxes) { part(P1; "LT MXR V1") { ApplicationArea = All; } }
+    }
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        exit(T.Query('H', CloseAction));
     end;
 }
