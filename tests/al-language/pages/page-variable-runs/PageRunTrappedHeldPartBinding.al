@@ -4,9 +4,99 @@
 // Combo 1..3: the part's global holds the subscriber; 4..6: a global of the part's page extension. Mode: 1 a host
 // procedure binds through CurrPage.<part>.Page before the Page variable's Run, 2 the part's OnOpenPage + static
 // Page.Run with a record, 3 the part's OnOpenPage + Page variable Run.
-// Uses "PTH Row" of PageRunTrappedHeldBinding.al and "PTX Log", "PTX Pub", "PTX Sub" of
-// PageRunTrappedHeldBindingTypes.al.
+// Uses "PTH Row" of PageRunTrappedHeldBinding.al.
 // Fixtures used: Assert
+
+codeunit 94185 "PTY Log"
+{
+    SingleInstance = true;
+
+    var
+        OpenBinds: Boolean;
+        ExtOpenBinds: Boolean;
+        Cell: Integer;
+        Hits: Text;
+
+    procedure Start(NewCell: Integer)
+    begin
+        Cell := NewCell;
+        Hits := '';
+        ExtOpenBinds := false;
+    end;
+
+    procedure SetExtBindsOnOpen()
+    begin
+        ExtOpenBinds := true;
+    end;
+
+    procedure ExtBindsOnOpen(): Boolean
+    begin
+        exit(ExtOpenBinds);
+    end;
+
+    procedure CurrCell(): Integer
+    begin
+        exit(Cell);
+    end;
+
+    procedure Add(T: Text)
+    begin
+        Hits += T + ';';
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(Hits);
+    end;
+
+    procedure SetBindsOnOpen(NewOpenBinds: Boolean)
+    begin
+        OpenBinds := NewOpenBinds;
+    end;
+
+    procedure BindsOnOpen(): Boolean
+    begin
+        exit(OpenBinds);
+    end;
+}
+
+codeunit 94186 "PTY Pub"
+{
+    procedure Raise(Tag: Text)
+    var
+        Log: Codeunit "PTY Log";
+    begin
+        Log.Add(Tag);
+        OnRaise();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnRaise()
+    begin
+    end;
+}
+
+codeunit 94187 "PTY Sub"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        MyCell: Integer;
+
+    procedure SetCell(NewCell: Integer)
+    begin
+        MyCell := NewCell;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"PTY Pub", 'OnRaise', '', false, false)]
+    local procedure OnRaise()
+    var
+        Log: Codeunit "PTY Log";
+    begin
+        if MyCell = Log.CurrCell() then
+            Log.Add('SUB');
+    end;
+}
 
 page 93126 "PTX Held Part"
 {
@@ -25,11 +115,11 @@ page 93126 "PTX Held Part"
     }
 
     var
-        Sub: Codeunit "PTX Sub";
+        Sub: Codeunit "PTY Sub";
 
     trigger OnOpenPage()
     var
-        Flag: Codeunit "PTX Log";
+        Flag: Codeunit "PTY Log";
     begin
         if Flag.BindsOnOpen() then
             Hold();
@@ -37,7 +127,7 @@ page 93126 "PTX Held Part"
 
     procedure Hold()
     var
-        Log: Codeunit "PTX Log";
+        Log: Codeunit "PTY Log";
     begin
         Sub.SetCell(Log.CurrCell());
         BindSubscription(Sub);
@@ -47,11 +137,11 @@ page 93126 "PTX Held Part"
 pageextension 93126 "PTX Held Part Ext" extends "PTX Held Part"
 {
     var
-        ExtSub: Codeunit "PTX Sub";
+        ExtSub: Codeunit "PTY Sub";
 
     trigger OnOpenPage()
     var
-        Flag: Codeunit "PTX Log";
+        Flag: Codeunit "PTY Log";
     begin
         if Flag.ExtBindsOnOpen() then
             ExtHold();
@@ -59,7 +149,7 @@ pageextension 93126 "PTX Held Part Ext" extends "PTX Held Part"
 
     procedure ExtHold()
     var
-        Log: Codeunit "PTX Log";
+        Log: Codeunit "PTY Log";
     begin
         ExtSub.SetCell(Log.CurrCell());
         BindSubscription(ExtSub);
@@ -266,7 +356,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     // Sets up one cell: the log, what binds on open, and the row the pages show.
     local procedure Start(Cell: Integer; var Row: Record "PTH Row")
     var
-        Log: Codeunit "PTX Log";
+        Log: Codeunit "PTY Log";
     begin
         Log.Start(Cell);
         Log.SetBindsOnOpen((Mode(Cell) > 1) and not Ext(Cell));
@@ -290,7 +380,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
 
     local procedure Check(Cell: Integer; Expected: Text)
     var
-        Log: Codeunit "PTX Log";
+        Log: Codeunit "PTY Log";
     begin
         Assert.AreEqual(Expected, Log.Get(), 'events and subscriber hits of cell ' + Format(Cell, 0, 9));
     end;
@@ -298,8 +388,8 @@ codeunit 94184 "PTX Held Part Binding Tests"
     // A later test raises the event again for every cell of one host type: no subscriber of them is still bound.
     local procedure CheckNoneBound(Host: Integer)
     var
-        Log: Codeunit "PTX Log";
-        Pub: Codeunit "PTX Pub";
+        Log: Codeunit "PTY Log";
+        Pub: Codeunit "PTY Pub";
         Combo: Integer;
         EndNo: Integer;
     begin
@@ -330,7 +420,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX Card Host";
         T: TestPage "PTX Card Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenCard(Cell, P, T);
         Pub.Raise('open');
@@ -343,7 +433,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX Card Host";
         T: TestPage "PTX Card Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenCard(Cell, P, T);
         Pub.Raise('open');
@@ -351,7 +441,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
 
     local procedure StayCard(Cell: Integer; var P: Page "PTX Card Host"; var T: TestPage "PTX Card Host")
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenCard(Cell, P, T);
         Pub.Raise('open');
@@ -361,7 +451,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     [Test]
     procedure Card_PartBinding_CloseAndHelperReturnEndIt()
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
         Combo: Integer;
     begin
         for Combo := 1 to 6 do begin
@@ -410,7 +500,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX List Host";
         T: TestPage "PTX List Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenList(Cell, P, T);
         Pub.Raise('open');
@@ -423,7 +513,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX List Host";
         T: TestPage "PTX List Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenList(Cell, P, T);
         Pub.Raise('open');
@@ -431,7 +521,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
 
     local procedure StayList(Cell: Integer; var P: Page "PTX List Host"; var T: TestPage "PTX List Host")
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenList(Cell, P, T);
         Pub.Raise('open');
@@ -441,7 +531,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     [Test]
     procedure List_PartBinding_CloseAndHelperReturnEndIt()
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
         Combo: Integer;
     begin
         for Combo := 1 to 6 do begin
@@ -490,7 +580,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX Document Host";
         T: TestPage "PTX Document Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenDocument(Cell, P, T);
         Pub.Raise('open');
@@ -503,7 +593,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX Document Host";
         T: TestPage "PTX Document Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenDocument(Cell, P, T);
         Pub.Raise('open');
@@ -511,7 +601,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
 
     local procedure StayDocument(Cell: Integer; var P: Page "PTX Document Host"; var T: TestPage "PTX Document Host")
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenDocument(Cell, P, T);
         Pub.Raise('open');
@@ -521,7 +611,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     [Test]
     procedure Document_PartBinding_CloseAndHelperReturnEndIt()
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
         Combo: Integer;
     begin
         for Combo := 1 to 6 do begin
@@ -570,7 +660,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX ListPlus Host";
         T: TestPage "PTX ListPlus Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenListPlus(Cell, P, T);
         Pub.Raise('open');
@@ -583,7 +673,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX ListPlus Host";
         T: TestPage "PTX ListPlus Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenListPlus(Cell, P, T);
         Pub.Raise('open');
@@ -591,7 +681,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
 
     local procedure StayListPlus(Cell: Integer; var P: Page "PTX ListPlus Host"; var T: TestPage "PTX ListPlus Host")
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenListPlus(Cell, P, T);
         Pub.Raise('open');
@@ -601,7 +691,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     [Test]
     procedure ListPlus_PartBinding_CloseAndHelperReturnEndIt()
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
         Combo: Integer;
     begin
         for Combo := 1 to 6 do begin
@@ -650,7 +740,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX Worksheet Host";
         T: TestPage "PTX Worksheet Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenWorksheet(Cell, P, T);
         Pub.Raise('open');
@@ -663,7 +753,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX Worksheet Host";
         T: TestPage "PTX Worksheet Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenWorksheet(Cell, P, T);
         Pub.Raise('open');
@@ -671,7 +761,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
 
     local procedure StayWorksheet(Cell: Integer; var P: Page "PTX Worksheet Host"; var T: TestPage "PTX Worksheet Host")
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenWorksheet(Cell, P, T);
         Pub.Raise('open');
@@ -681,7 +771,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     [Test]
     procedure Worksheet_PartBinding_CloseAndHelperReturnEndIt()
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
         Combo: Integer;
     begin
         for Combo := 1 to 6 do begin
@@ -730,7 +820,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX Navigate Host";
         T: TestPage "PTX Navigate Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenNavigate(Cell, P, T);
         Pub.Raise('open');
@@ -743,7 +833,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX Navigate Host";
         T: TestPage "PTX Navigate Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenNavigate(Cell, P, T);
         Pub.Raise('open');
@@ -751,7 +841,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
 
     local procedure StayNavigate(Cell: Integer; var P: Page "PTX Navigate Host"; var T: TestPage "PTX Navigate Host")
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenNavigate(Cell, P, T);
         Pub.Raise('open');
@@ -761,7 +851,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     [Test]
     procedure NavigatePage_PartBinding_CloseAndHelperReturnEndIt()
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
         Combo: Integer;
     begin
         for Combo := 1 to 6 do begin
@@ -810,7 +900,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX StdDialog Host";
         T: TestPage "PTX StdDialog Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenStdDialog(Cell, P, T);
         Pub.Raise('open');
@@ -823,7 +913,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX StdDialog Host";
         T: TestPage "PTX StdDialog Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenStdDialog(Cell, P, T);
         Pub.Raise('open');
@@ -831,7 +921,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
 
     local procedure StayStdDialog(Cell: Integer; var P: Page "PTX StdDialog Host"; var T: TestPage "PTX StdDialog Host")
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenStdDialog(Cell, P, T);
         Pub.Raise('open');
@@ -841,7 +931,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     [Test]
     procedure StandardDialog_PartBinding_CloseAndHelperReturnEndIt()
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
         Combo: Integer;
     begin
         for Combo := 1 to 6 do begin
@@ -890,7 +980,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX Confirm Host";
         T: TestPage "PTX Confirm Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenConfirm(Cell, P, T);
         Pub.Raise('open');
@@ -903,7 +993,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     var
         P: Page "PTX Confirm Host";
         T: TestPage "PTX Confirm Host";
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenConfirm(Cell, P, T);
         Pub.Raise('open');
@@ -911,7 +1001,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
 
     local procedure StayConfirm(Cell: Integer; var P: Page "PTX Confirm Host"; var T: TestPage "PTX Confirm Host")
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
     begin
         OpenConfirm(Cell, P, T);
         Pub.Raise('open');
@@ -921,7 +1011,7 @@ codeunit 94184 "PTX Held Part Binding Tests"
     [Test]
     procedure ConfirmationDialog_PartBinding_CloseAndHelperReturnEndIt()
     var
-        Pub: Codeunit "PTX Pub";
+        Pub: Codeunit "PTY Pub";
         Combo: Integer;
     begin
         for Combo := 1 to 6 do begin
