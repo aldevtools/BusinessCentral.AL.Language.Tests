@@ -109,7 +109,7 @@ codeunit 95308 "TBL AWO Tests"
         Observer.Observe('row', ApiWebService."Service Name" + '|' + Format(ApiWebService.Published) + '|' + ApiWebService.Publisher + '|' + ApiWebService.Group + '|' + ApiWebService.Version);
         Observer.Expect('count', '1');
         Observer.Expect('find', 'Yes');
-        Observer.Expect('row', 'awoPendings|Yes|awoProbe|awoGroup|v1.0');
+        Observer.Expect('row', 'awoQueryPendings|Yes|awoProbe|awoGroup|v1.0');
         Observer.Verify();
     end;
 }
