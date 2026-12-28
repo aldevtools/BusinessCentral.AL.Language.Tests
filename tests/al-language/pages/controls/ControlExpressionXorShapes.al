@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own table 89920, pages 89920 to 89936, test codeunit 89940
 // Probe (al-runner issue 12096): which other page shapes fail to open with a control expression written with `xor`.
 // Result: opening raises Expression:Parse for a field's Editable written with xor on every shape here; a field with no
-//   ApplicationArea raises on BC 27.5 only (from 28 it is not on the page). The action's Enabled is observed.
+//   ApplicationArea raises on BC 27.5 only (from 28 it is not on the page). So does an action's Enabled, on an action with an OnAction trigger.
 // Not measured: Visible, Enabled and HideValue on these shapes (ControlExpressionXor.al measures the first shape of each).
 // See also: ControlExpressionXor.al (codeunit 89785), the same expression on the first Card shape, per property.
 // local object: the shape of the page is what is under test.
@@ -1089,8 +1089,8 @@ codeunit 89940 "PGC XorShape Tests"
     end;
 
     [Test]
-    // CLAIM: what an action's Enabled written with xor does (observed).
-    procedure XorShape_ActionEnabled_OpenEdit_Observed()
+    // CLAIM: opening raises Expression:Parse for an xor control expression: an action's Enabled.
+    procedure XorShape_ActionEnabled_OpenEdit_RaisesExpressionParse()
     var
         P: TestPage "PGC XorShape ActionEnabled";
     begin
@@ -1102,7 +1102,9 @@ codeunit 89940 "PGC XorShape Tests"
                 Observer.ObserveError('read');
             P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89936p89936VarA xor p89936p89936VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
