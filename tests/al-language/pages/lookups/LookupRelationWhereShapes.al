@@ -6,8 +6,9 @@
 // Area: Lookup() over where() (al-runner issues 12007 and 12329).
 // Result (BC 27.5, 28.5, 29.0 agree):
 //   subpage: both where() conditions apply; OK writes the picked row, return and Cancel keep the value; a handler cannot
-//     read a field of the list (with or without where()).
-//   card: a two-condition where() lists the rows both keep; a row added with New is written on OK and return.
+//     read "Item No." of the list (with or without where()), nor "Code" read first (without where()).
+//   card: a two-condition where() lists the rows both keep; a row added with New on a one-condition where() is written on OK and
+//     return.
 //   variable control with where(field()): lists the host item rows, does not open on the held value.
 // BC versions: 27, 28, 29
 
@@ -388,7 +389,7 @@ codeunit 67255 "VLW Lookup Where Shapes"
         exit(Result);
     end;
 
-    // CLAIM: A handler of a lookup opened from a subpage cannot read a field of the list, with two conditions.
+    // CLAIM: A handler of a lookup opened from a subpage cannot read "Item No." of the list, with two conditions.
     [Test]
     [HandlerFunctions('WalkVariants')]
     procedure TestField_Lookup_LinesTwoConditionsFieldRead_RaisesFieldNotFound()
@@ -423,7 +424,7 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P.Lines.BaseVariant.Lookup();
     end;
 
-    // CLAIM: A handler of a lookup opened from a subpage cannot read a field of the list, with no where().
+    // CLAIM: A handler of a lookup opened from a subpage cannot read "Item No." of the list, with no where().
     [Test]
     [HandlerFunctions('WalkVariants')]
     procedure TestField_Lookup_LinesNoWhereFieldRead_RaisesFieldNotFound()
