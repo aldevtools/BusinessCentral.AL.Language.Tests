@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, Probe Observer (69160)
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -22,6 +22,7 @@
 //   part nothing fills, a fill in OnOpenPage, one row. There too BC runs the part's OnAfterGetRecord on the new row before
 //   SetValue returns: with two Update(false) on both routes; with the page variable also with no Update, after a host action
 //   and at a second change. Those three were not measured with OpenEdit.
+// OpenCard_ReadSetRead_ModifiedRowNoUpdate is an observe round: a kept row the part modifies, with no CurrPage.Update.
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -36,6 +37,7 @@ codeunit 68601 "PAG VR Log"
         Asks: Integer;
         Saves: Boolean;
         Keeps: Boolean;
+        Modifies: Boolean;
 
     // The rows of the first build, the rows of a later one, the CurrPage.Update calls of a build, and whether a later build
     // leaves the rows as they are.
@@ -47,6 +49,18 @@ codeunit 68601 "PAG VR Log"
         Asks := NewAsks;
         Saves := NewSaves;
         Keeps := NewKeeps;
+        Modifies := false;
+    end;
+
+    // A build that keeps the rows modifies the row it stands on.
+    procedure ModifyKeptRows()
+    begin
+        Modifies := true;
+    end;
+
+    procedure ModifiesRows(): Boolean
+    begin
+        exit(Modifies);
     end;
 
     procedure Later()
@@ -164,7 +178,9 @@ page 68600 "PAG VR Plain Part"
                 Rec.Insert();
             end;
             if Rec.FindFirst() then;
-        end;
+        end else
+            if Log.ModifiesRows() then
+                Rec.Modify();
         for i := 1 to Log.AskCount() do
             CurrPage.Update(Log.AskSaves());
         Log.Add('b');
@@ -498,6 +514,7 @@ codeunit 68602 "PAG VR Tests"
     var
         Log: Codeunit "PAG VR Log";
         Assert: Codeunit Assert;
+        Observer: Codeunit "Probe Observer";
         Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
@@ -672,6 +689,18 @@ codeunit 68602 "PAG VR Tests"
         Initialize(1, 1, 2, false, false);
         LinkedCard(true, false, true);
         Assert.AreEqual('open=HC;B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=none|nextLog=|close=|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: rows kept, the part modifies its row, no CurrPage.Update (observe round).
+    [Test]
+    procedure OpenCard_ReadSetRead_ModifiedRowNoUpdate()
+    begin
+        Initialize(1, 1, 0, false, true);
+        Log.ModifyKeptRows();
+        Clear(Observer);
+        OpenCard(true, false);
+        Observer.Observe('trace', Trace);
+        Observer.Finish();
     end;
 
     local procedure Note(Name: Text; Value: Text)
