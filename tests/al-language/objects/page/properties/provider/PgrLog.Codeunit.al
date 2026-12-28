@@ -8,12 +8,20 @@ codeunit 94051 "PGR Log"
 
     var
         Steps: Text;
+        IsShort: Boolean;
         ZeroGuidTxt: Label '{00000000-0000-0000-0000-000000000000}', Locked = true;
         RowGuidTxt: Label '{11111111-2222-3333-4444-555555555555}', Locked = true;
 
     procedure Reset()
     begin
         Steps := '';
+        IsShort := false;
+    end;
+
+    // Trig then writes "name@fg/count{filters of group 0}[Int Ref,Code Ref,Guid Ref,Kind of group 4]" instead of a letter.
+    procedure ShortReports()
+    begin
+        IsShort := true;
     end;
 
     procedure Step(Name: Text)
@@ -23,7 +31,31 @@ codeunit 94051 "PGR Log"
 
     procedure Trig(Name: Text; var Det: Record "PGR Detail")
     begin
-        Steps += ' ' + Name + '@' + Letter(Describe(Det));
+        if IsShort then
+            Steps += ' ' + Name + '@' + ShortReport(Det)
+        else
+            Steps += ' ' + Name + '@' + Letter(Describe(Det));
+    end;
+
+    // The guid of the stored row is written as G.
+    local procedure ShortReport(var Det: Record "PGR Detail") R: Text
+    var
+        StartGroup: Integer;
+        GuidFilter: Text;
+    begin
+        StartGroup := Det.FilterGroup();
+        R := Format(StartGroup) + '/' + Format(Det.Count());
+        Det.FilterGroup(0);
+        if Det.HasFilter() then
+            R += '{' + Det.GetFilters() + '}';
+        Det.FilterGroup(4);
+        if Det.HasFilter() then begin
+            GuidFilter := Det.GetFilter("Guid Ref");
+            if GuidFilter = RowGuidTxt then
+                GuidFilter := 'G';
+            R += '[' + Det.GetFilter("Int Ref") + ',' + Det.GetFilter("Code Ref") + ',' + GuidFilter + ',' + Det.GetFilter(Kind) + ']';
+        end;
+        Det.FilterGroup(StartGroup);
     end;
 
     procedure Result(): Text
