@@ -1,13 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-settable-method
 // Scope: in-scope
-// Fixtures used: own objects 87600..87612 (BVS Header, BVS Line, BVS Log, BVS Reader, the BVS reports, BVS Tests)
+// Fixtures used: own objects: tables 87680..87681, codeunits 87682..87684, reports 87604..87610 and 87612
 // local object: a record that reached a RecordRef as a by-value copy and leaves it through SetTable is what is under test.
 // The chain (AL Runner issue 12371): a report's data item record is handed by value to a local procedure of the report,
 //   which hands it to a Variant parameter of a codeunit, which does RecordRef.GetTable on the Variant (what
 //   "Data Type Management".GetRecordRef does for a record) and RecordRef.SetTable into its own local record.
 //   Readings of the filled record: AreFieldsLoaded of a field no code names, the fields, GetFilters, FilterGroup,
 //   MarkedOnly, Count, CurrentKey and Ascending. The cells differ in what the data item's record holds at the hand-off.
-table 87600 "BVS Header"
+table 87680 "BVS Header"
 {
     fields
     {
@@ -15,6 +15,7 @@ table 87600 "BVS Header"
         field(2; "Kind"; Integer) { }
         field(3; "Customer No."; Code[20]) { }
         field(4; "Note"; Text[30]) { }
+        field(6; "Work"; Blob) { }
         field(5; "Entries"; Integer)
         {
             FieldClass = FlowField;
@@ -28,7 +29,7 @@ table 87600 "BVS Header"
     }
 }
 
-table 87601 "BVS Line"
+table 87681 "BVS Line"
 {
     fields
     {
@@ -41,7 +42,7 @@ table 87601 "BVS Line"
     }
 }
 
-codeunit 87602 "BVS Log"
+codeunit 87682 "BVS Log"
 {
     SingleInstance = true;
 
@@ -71,7 +72,7 @@ codeunit 87602 "BVS Log"
     end;
 }
 
-codeunit 87603 "BVS Reader"
+codeunit 87683 "BVS Reader"
 {
     procedure Read(RecVariant: Variant)
     var
@@ -297,7 +298,42 @@ report 87610 "BVS Marks"
     end;
 }
 
-codeunit 87611 "BVS Tests"
+report 87612 "BVS Saved Document"
+{
+    dataset
+    {
+        dataitem(Header; "BVS Header")
+        {
+            CalcFields = Work;
+            DataItemTableView = sorting("No.") where(Kind = const(1));
+
+            column(No; "No.") { }
+
+            trigger OnAfterGetRecord()
+            begin
+                CurrReport.Language(1033);
+                CurrReport.FormatRegion('en-US');
+                ByValue(Header);
+            end;
+        }
+    }
+
+    local procedure ByValue(Rec: Record "BVS Header")
+    var
+        Header: Record "BVS Header";
+        Log: Codeunit "BVS Log";
+        RecRef: RecordRef;
+    begin
+        Log.Set(StrSubstNo('p f={%1} grp=%2 mo=%3', Rec.GetFilters(), Rec.FilterGroup(), Rec.MarkedOnly()));
+        Log.Set(StrSubstNo(' n=%1 key=%2 asc=%3;', Rec.Count(), Rec.CurrentKey(), Rec.Ascending()));
+        RecRef.GetTable(Rec);
+        RecRef.SetTable(Header);
+        Log.Set(StrSubstNo('s no=%1 f={%2} grp=%3 mo=%4', Header."No.", Header.GetFilters(), Header.FilterGroup(), Header.MarkedOnly()));
+        Log.Set(StrSubstNo(' n=%1 key=%2 asc=%3;', Header.Count(), Header.CurrentKey(), Header.Ascending()));
+    end;
+}
+
+codeunit 87684 "BVS Tests"
 {
     Subtype = Test;
 
