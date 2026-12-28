@@ -650,7 +650,7 @@ page 76943 "LT R4N 8DR H"
         Menu: Integer;
 }
 
-codeunit 76029 "SFR8 Only Part Update Tests"
+codeunit 76035 "SFR8 Only Part Update Tests"
 {
     Subtype = Test;
 
