@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al (IncludeSender)
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onqueryclosepage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 64730 "PGA HA Doc" (PGAHAHolder.Codeunit.al); own objects "PGA HD *" (80630-80655)
+// Fixtures used: Probe Observer (codeunit 69160); table 64730 "PGA HA Doc" (PGAHAHolder.Codeunit.al); own objects "PGA HD *" (80630-80659)
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0). Area: a page left open at the end of a test, reached from a later test.
 //   Follows PGAHAHolder.Codeunit.al F01-F16 (al-runner issue 6924). There the held host is a Card with a CardPart. Here the held host
 //   is a DOCUMENT page (or a List page) that gets its factbox part and a procedure through a PAGE EXTENSION, and the same shape on the
@@ -19,7 +19,7 @@
 //   Trap_* tests: the same question for a host that OTHER CODE opened and the test caught with Trap(): the View or Edit action of its
 //   list (CardPageId), View and then New(), an action with Page.Run, Page.Run in the test, Run() of a Page variable. Ends: left open,
 //   closed with TestPage.Close() (then reached again in the same test), left open after the list closed. Host 80659 has its part
-//   hidden by a Visible expression.
+//   hidden by a Visible expression; its tests read TestPart.Visible() before the end of the test (visible=No in a.open).
 //   Result of the Trap_* tests: the same as with OpenView. The host closes at the end of the test (or at Close()), and its part still
 //   answers a call through the held page. BC gave the same values on 27.5, 28.5 and 29.0.
 // Observed: a.open (log of the first test), a.end (what ran between the end of the first test and the start of the second),
@@ -3350,6 +3350,7 @@ codeunit 80655 "PGA HD Held Document Host"
         Initialize(true);
         Subs.Setup(10, false);
         Host.OpenView();
+        Subs.Add('visible=' + Format(Host.Fact.Visible()));
         Subs.Add('T:end');
         Subs.Save();
         // no Close(): the page is open when the test ends
@@ -3361,7 +3362,7 @@ codeunit 80655 "PGA HD Held Document Host"
     begin
         Initialize(false);
         SecondCard();
-        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;visible=No;T:end;');
         Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
@@ -3383,6 +3384,7 @@ codeunit 80655 "PGA HD Held Document Host"
         Doc.Get('H1');
         Host.Trap();
         Page.Run(Page::"PGA HD Doc Hidden", Doc);
+        Subs.Add('visible=' + Format(Host.Fact.Visible()));
         Subs.Add('T:end');
         Subs.Save();
         // no Close(): the page is open when the test ends
@@ -3394,7 +3396,7 @@ codeunit 80655 "PGA HD Held Document Host"
     begin
         Initialize(false);
         SecondCard();
-        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;visible=No;T:end;');
         Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
@@ -3418,6 +3420,7 @@ codeunit 80655 "PGA HD Held Document Host"
         HostPage.SetRecord(Doc);
         Host.Trap();
         HostPage.Run();
+        Subs.Add('visible=' + Format(Host.Fact.Visible()));
         Subs.Add('T:end');
         Subs.Save();
         // no Close(): the page is open when the test ends
@@ -3429,7 +3432,7 @@ codeunit 80655 "PGA HD Held Document Host"
     begin
         Initialize(false);
         SecondCard();
-        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;visible=No;T:end;');
         Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
@@ -3452,6 +3455,7 @@ codeunit 80655 "PGA HD Held Document Host"
         Doc.Get('H1');
         Host.Trap();
         Page.Run(Page::"PGA HD Doc Hidden", Doc);
+        Subs.Add('visible=' + Format(Host.Fact.Visible()));
         Subs.Add('T:end');
         Host.Close();
         Subs.Add('T:closed');
@@ -3468,7 +3472,7 @@ codeunit 80655 "PGA HD Held Document Host"
     begin
         Initialize(false);
         SecondCard();
-        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;visible=No;T:end;h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
