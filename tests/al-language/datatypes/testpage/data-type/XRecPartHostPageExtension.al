@@ -6,7 +6,7 @@
 //   Document declares page triggers? The hosts of corpus PR 2931 have triggers of their own and no page extension.
 // Cells: Host_<triggers of the host's extension>_<what the control's OnValidate calls>. Each walk types two values on a new line, one on a second new line,
 //   two on a stored line, one on the next line and one on a new line below them.
-// Results: expected values, the ones that corpus PR 2931 asserts for the other hosts; no BC run has measured them yet.
+// Results: measured by the corpus CI of PR 2992 on 27.5, 28.5 and 29.0: the same values as corpus PR 2931 has for the other hosts, so a page extension of the host changes none of them.
 // Not measured: an extension trigger that updates the page or changes Rec, the order of the triggers.
 // BC versions: 27, 28, 29
 
