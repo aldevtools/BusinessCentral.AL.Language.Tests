@@ -5,8 +5,9 @@
 // Facts (al-runner issue 12399): a Variant assigned from another Variant, or from a Variant result, that holds a temporary
 //   record gets the same temporary table. A row inserted through either side shows through the other, rows deleted through
 //   one side are gone for the other, and the rows stay when the source is cleared, reassigned or out of scope. Same for
-//   every source form, target form and holder below. Codeunit 96471 "LT VFV Tests" has the first cells; record state,
-//   TableType = Temporary and events are in codeunit 96957.
+//   every source form, target form and holder below. A Variant assigned from a temporary record VARIABLE behaves
+//   differently (codeunit 96111). Codeunit 96471 "LT VFV Tests" has the first cells; record state, TableType = Temporary
+//   and events are in codeunit 96957, arrays in codeunit 96110.
 // Not measured: a target Variant in a table global or an XmlPort, query or enum holder; position apart from the other
 //   state; BC 27.5 and 29.0 before the CI run.
 // BC versions: 27 - 29
