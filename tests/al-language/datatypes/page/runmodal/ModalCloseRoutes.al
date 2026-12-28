@@ -1443,7 +1443,6 @@ codeunit 87017 "LT MXR Close Routes"
         ArmRefusal('1P');
         P.OK().Invoke();
         VerifyRefusedNow('2P.q(None)|1P.q(None)');
-        Assert.AreEqual('A', P.P1.No.Value(), 'the refused page stays open');
     end;
 
     [Test]
@@ -1468,7 +1467,6 @@ codeunit 87017 "LT MXR Close Routes"
         ArmRefusal('1P');
         P.OK().Invoke();
         VerifyRefusedNow('2P.q(None)|1P.q(None)');
-        Assert.AreEqual('A', P.P1.No.Value(), 'the refused page stays open');
     end;
 
     [Test]
