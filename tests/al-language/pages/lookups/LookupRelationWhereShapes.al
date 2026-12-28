@@ -458,10 +458,10 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P.Lines.NoWhereVariant.Lookup();
     end;
 
-    // CLAIM: A handler of a lookup opened from a subpage that reads Code first.
+    // CLAIM: A handler of a lookup opened from a subpage cannot read Code either, read first.
     [Test]
     [HandlerFunctions('ReadCodeFirst')]
-    procedure TestField_Lookup_LinesNoWhereCodeRead_Outcome()
+    procedure TestField_Lookup_LinesNoWhereCodeRead_RaisesFieldNotFound()
     var
         P: TestPage "VLW Doc Page";
         Outcome: Text;
@@ -475,19 +475,20 @@ codeunit 67255 "VLW Lookup Where Shapes"
         Before := P.Lines.NoWhereVariant.Value();
         ClearLastError();
         Commit();
-        if Try_LinesNoWhereCodeRead_Outcome(P) then
+        if Try_LinesNoWhereCodeRead_RaisesFieldNotFound(P) then
             Outcome := 'ok'
         else
             Outcome := GetLastErrorText().Replace('with ID = ', 'with field id ');
         Value := P.Lines.NoWhereVariant.Value();
         Extra := '';
         P.Close();
-        Observer.Observe('TestField_Lookup_LinesNoWhereCodeRead_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
-        Observer.Finish();
+        Observer.Observe('TestField_Lookup_LinesNoWhereCodeRead_RaisesFieldNotFound', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
+        Observer.Expect('TestField_Lookup_LinesNoWhereCodeRead_RaisesFieldNotFound', 'before= outcome=The field with field id 885473626 is not found on the page. value= open first=Yes ');
+        Observer.Verify();
     end;
 
     [TryFunction]
-    local procedure Try_LinesNoWhereCodeRead_Outcome(var P: TestPage "VLW Doc Page")
+    local procedure Try_LinesNoWhereCodeRead_RaisesFieldNotFound(var P: TestPage "VLW Doc Page")
     begin
         P.Lines.NoWhereVariant.Lookup();
     end;
@@ -688,7 +689,8 @@ codeunit 67255 "VLW Lookup Where Shapes"
         Extra := '';
         P.Close();
         Observer.Observe('TestField_Lookup_PlainHeldSecond_OpensOnBlankCodeRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_PlainHeldSecond_OpensOnBlankCodeRow', 'before=V2 outcome=ok value= at=I1/');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -827,7 +829,8 @@ codeunit 67255 "VLW Lookup Where Shapes"
         Extra := ' validated=' + P.Validated.Value();
         P.Close();
         Observer.Observe('TestField_Lookup_PagedHeldSecond_OpensOnBlankCodeRow', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' ' + Seen + Extra);
-        Observer.Finish();
+        Observer.Expect('TestField_Lookup_PagedHeldSecond_OpensOnBlankCodeRow', 'before=V2 outcome=ok value= at=I1/ validated=<V2><>');
+        Observer.Verify();
     end;
 
     [TryFunction]
