@@ -1471,6 +1471,122 @@ codeunit 94487 "PGWR Empty AGR Tests"
         Observer.Expect('walk log', '');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure E_Fld_Edit_AGR_N3_Get102_NoUpd()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 3, 0);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure E_Fld_Edit_AGR_N3_First_NoUpd()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 1, 0);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure E_Fld_View_AGR_N3_Get102_NoUpd()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 3, 0);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        Ws.OpenView();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure E_Fld_Edit_AGR_N20_Get102_NoUpd()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 3, 0);
+        AddKeys(101, 20);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure E_Fld_Edit_AGR_N19_Last_NoUpd()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 2, 0);
+        AddKeys(101, 19);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
 }
 
 // CLAIM: a page empty at the open shows the row Rec is on after the refill and lists exactly the new rows; each test adds the order of the row triggers (AGCR page).
@@ -2020,6 +2136,29 @@ codeunit 94488 "PGWR Empty AGCR Tests"
         Observer.Expect('rows', '101 102 ');
         Observer.Expect('walk log', 'C101;C102;');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure E_Fld_Edit_AGCR_N2_Last_NoUpd()
+    var
+        Ws: TestPage "PGWR Curr Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 2, 0);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
     end;
 }
 
@@ -3933,6 +4072,52 @@ codeunit 94489 "PGWR Empty BOTH Tests"
         Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;R103;R103;C103;');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure E_Fld_Edit_BOTH_N3_Get102_NoUpd()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 3, 0);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Log.AddKey(103);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure E_Fld_Edit_BOTH_N20_First_NoUpd()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 1, 0);
+        AddKeys(101, 20);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
 }
 
 // CLAIM: a page empty at the open shows the row Rec is on after the refill and lists exactly the new rows; the page has no row triggers (NONE page).
@@ -4680,5 +4865,28 @@ codeunit 94491 "PGWR Empty BARE Tests"
         Observer.Expect('rows', '101 102 ');
         Observer.Expect('walk log', 'R101;R101;C101;R102;R102;C102;');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure E_Fld_Edit_BARE_N2_First_NoUpd()
+    var
+        Ws: TestPage "PGWR No Open Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(0, 1, 0);
+        Log.AddKey(101);
+        Log.AddKey(102);
+        Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
     end;
 }
