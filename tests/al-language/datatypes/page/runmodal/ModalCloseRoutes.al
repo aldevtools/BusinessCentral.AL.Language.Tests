@@ -16,6 +16,12 @@
 //   - A part that refuses the close ends the walk after its own events; TestPage.Close and TestPage.OK raise no error. A refused
 //     modal OK runs the walk twice and the action is None.
 //   - TestPage.Cancel is not found on a Card opened with OpenEdit (not asserted here).
+// Measured on 28.5 only, on parts whose OnQueryClosePageEvent subscriber or trigger raises, asks or refused:
+//   - After a refused Close or OK the last error is FormCloseNotAllowed; a refused Close leaves the page not open, a
+//     refused OK leaves it open.
+//   - A part's subscribers run after its trigger refused, and their dialogs reach the handlers.
+//   - An error of a part's trigger or subscriber is shown as a message, so without a MessageHandler the test gets
+//     "Unhandled UI: Message <text>"; an unhandled Confirm of a subscriber comes out as it is. The walk ends at that part.
 // BC versions: 27, 28, 29
 codeunit 87017 "LT MXR Close Routes"
 {
@@ -712,6 +718,218 @@ codeunit 87017 "LT MXR Close Routes"
             P.OK().Invoke()
         else
             P.Close();
+    end;
+
+    [Test]
+    procedure RefusedClose_LastError()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Codeunit "LT MXR Trace";
+        P: TestPage "LT MXR HV";
+    begin
+        OpenHV(P, '1V', '', '');
+        P.Close();
+        ObserveLastError(Observer);
+        Observer.Observe('trace', T.GetTrace());
+        asserterror P.Close();
+        Observer.Observe('second code', GetLastErrorCode());
+        T.Reset('', '');
+        Observer.Expect('code', 'FormCloseNotAllowed');
+        Observer.Expect('text', 'The page cannot be closed at this time.');
+        Observer.Expect('trace', '2V.q(None)|2V.qe(Yes)|1V.q(None)|1V.qe(Yes)');
+        Observer.Expect('second code', 'TestPageNotOpened');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RefusedOk_LastError()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Codeunit "LT MXR Trace";
+        P: TestPage "LT MXR HV";
+    begin
+        OpenHV(P, '1V', '', '');
+        P.OK().Invoke();
+        ObserveLastError(Observer);
+        // The page stays open: this Close asks the parts again and closes it.
+        T.Reset('', '');
+        P.Close();
+        Observer.Expect('code', 'FormCloseNotAllowed');
+        Observer.Expect('text', 'The page cannot be closed at this time.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TraceConfirm')]
+    procedure SubscriberConfirm_AfterRefusingTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Codeunit "LT MXR Trace";
+        P: TestPage "LT MXR HV";
+    begin
+        OpenHV(P, '1V', '', 'confirm');
+        P.Close();
+        ObserveLastError(Observer);
+        Observer.Observe('trace', T.GetTrace());
+        T.Reset('', '');
+        Observer.Expect('code', 'FormCloseNotAllowed');
+        Observer.Expect('text', 'The page cannot be closed at this time.');
+        Observer.Expect('trace', '2V.q(None)|2V.qe(Yes)|1V.q(None)|1V.qe(Yes)|confirm:SUBQ|answer=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TraceMessage')]
+    procedure SubscriberRaises_MessageHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Codeunit "LT MXR Trace";
+        P: TestPage "LT MXR HV";
+    begin
+        OpenHV(P, '', '', 'error');
+        P.Close();
+        ObserveLastError(Observer);
+        Observer.Observe('trace', T.GetTrace());
+        T.Reset('', '');
+        Observer.Expect('code', 'Dialog');
+        Observer.Expect('text', 'SUBERR');
+        Observer.Expect('trace', '2V.q(None)|2V.qe(Yes)|1V.q(None)|1V.qe(Yes)|message:SUBERR');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SubscriberRaises_Close_NoHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "LT MXR HV";
+    begin
+        OpenHV(P, '', '', 'error');
+        asserterror P.Close();
+        VerifyUnhandled(Observer, 'MissingUIHandler', 'Unhandled UI: Message SUBERR', '2V.q(None)|2V.qe(Yes)|1V.q(None)|1V.qe(Yes)');
+    end;
+
+    [Test]
+    procedure SubscriberRaises_Ok_NoHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "LT MXR HV";
+    begin
+        OpenHV(P, '', '', 'error');
+        asserterror P.OK().Invoke();
+        VerifyUnhandled(Observer, 'TestWrapped:MissingUIHandler', 'Unhandled UI: Message SUBERR', '2V.q(None)|2V.qe(Yes)|1V.q(None)|1V.qe(Yes)');
+    end;
+
+    [Test]
+    procedure SubscriberConfirm_NoHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "LT MXR HV";
+    begin
+        OpenHV(P, '', '', 'confirm');
+        asserterror P.Close();
+        VerifyUnhandled(Observer, 'TestWrapped', 'Unhandled UI: Confirm SUBQ', '2V.q(None)|2V.qe(Yes)|1V.q(None)|1V.qe(Yes)');
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalOkHV')]
+    procedure SubscriberConfirm_Modal_NoHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Codeunit "LT MXR Trace";
+    begin
+        Setup('', '');
+        T.SetMode('confirm');
+        asserterror RunHV();
+        Observer.Observe('text', GetLastErrorText());
+        Observer.Observe('trace', T.GetTrace());
+        T.Reset('', '');
+        Observer.Expect('text', 'Unhandled UI: Confirm SUBQ');
+        Observer.Expect('trace', '2V.q(None)|2V.qe(Yes)|1V.q(None)|1V.qe(Yes)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TraceMessage')]
+    procedure TriggerRaises_MessageHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Codeunit "LT MXR Trace";
+        P: TestPage "LT MXR HV";
+    begin
+        OpenHV(P, '', '', 'trigger-error');
+        P.Close();
+        ObserveLastError(Observer);
+        Observer.Observe('trace', T.GetTrace());
+        T.Reset('', '');
+        Observer.Expect('code', 'Dialog');
+        Observer.Expect('text', 'TRIGERR');
+        Observer.Expect('trace', '2V.q(None)|2V.qe(Yes)|1V.q(None)|message:TRIGERR');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TriggerRaises_Close_NoHandler()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "LT MXR HV";
+    begin
+        OpenHV(P, '', '', 'trigger-error');
+        asserterror P.Close();
+        VerifyUnhandled(Observer, 'MissingUIHandler', 'Unhandled UI: Message TRIGERR', '2V.q(None)|2V.qe(Yes)|1V.q(None)');
+    end;
+
+    local procedure OpenHV(var P: TestPage "LT MXR HV"; RefuseSet: Text; VetoSet: Text; Mode: Text)
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        Setup('', '');
+        P.OpenEdit();
+        T.Reset(RefuseSet, VetoSet);
+        T.SetMode(Mode);
+        ClearLastError();
+    end;
+
+    local procedure ObserveLastError(var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('text', GetLastErrorText());
+    end;
+
+    local procedure VerifyUnhandled(var Observer: Codeunit "Probe Observer"; ExpectedCode: Text; ExpectedText: Text; ExpectedTrace: Text)
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        ObserveLastError(Observer);
+        Observer.Observe('trace', T.GetTrace());
+        T.Reset('', '');
+        Observer.Expect('code', ExpectedCode);
+        Observer.Expect('text', ExpectedText);
+        Observer.Expect('trace', ExpectedTrace);
+        Observer.Verify();
+    end;
+
+    local procedure RunHV()
+    var
+        P: Page "LT MXR HV";
+    begin
+        P.RunModal();
+    end;
+
+    [ConfirmHandler]
+    procedure TraceConfirm(Question: Text[1024]; var Reply: Boolean)
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        T.Mark('confirm:' + Question);
+        Reply := true;
+    end;
+
+    [MessageHandler]
+    procedure TraceMessage(Msg: Text[1024])
+    var
+        T: Codeunit "LT MXR Trace";
+    begin
+        T.Mark('message:' + Msg);
     end;
 
     [ModalPageHandler]

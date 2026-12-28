@@ -26,11 +26,20 @@ codeunit 87015 "LT MXR Trace"
         Trace := '';
         Refuse := ',' + RefuseSet + ',';
         Veto := ',' + VetoSet + ',';
+        Mode := '';
+    end;
+
+    // What part 1V does when it is asked: 'trigger-error' (its OnQueryClosePage raises), 'error' or 'confirm' (its subscriber).
+    procedure SetMode(NewMode: Text)
+    begin
+        Mode := NewMode;
     end;
 
     procedure Query(Label: Text; CloseAction: Action): Boolean
     begin
         Mark(Label + '.q(' + Format(CloseAction, 0, 9) + ')');
+        if (Mode = 'trigger-error') and (Label = '1V') then
+            Error('TRIGERR');
         exit(StrPos(Refuse, ',' + Label + ',') = 0);
     end;
 
@@ -39,6 +48,13 @@ codeunit 87015 "LT MXR Trace"
         Mark(Label + '.qe(' + Format(AllowClose) + ')');
         if StrPos(Veto, ',' + Label + ',') > 0 then
             AllowClose := false;
+        if Label <> '1V' then
+            exit;
+        if Mode = 'error' then
+            Error('SUBERR');
+        if Mode = 'confirm' then
+            if Confirm('SUBQ') then
+                Mark('answer=Yes');
     end;
 
     procedure Mark(Text: Text)
@@ -57,6 +73,7 @@ codeunit 87015 "LT MXR Trace"
         Trace: Text;
         Refuse: Text;
         Veto: Text;
+        Mode: Text;
 }
 
 page 95551 "LT MXR P1"
