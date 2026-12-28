@@ -5,7 +5,7 @@
 // Measured on BC 28.5 (local container, standalone app). An empty value means the own procedure did not run; 'ui' that
 // the page handler of the platform Run or RunModal ran.
 
-codeunit 58431 "OPM Own Method Tests"
+codeunit 57001 "OPM Own Method Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
