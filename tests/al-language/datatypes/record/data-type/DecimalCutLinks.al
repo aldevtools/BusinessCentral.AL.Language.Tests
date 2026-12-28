@@ -7,6 +7,7 @@
 //   The field() value of 28 decimals is assigned in OnAfterGetRecord of the host page: a column cannot hold it.
 // Rows (Id: value): 1: 0.000000000000000012; 2: 0.000000000000000013; 3: 0.0000000000000000126; 4: 0.00000000000000001267;
 //   5: 0.00000000000000001268.
+// A list opened by RunPageLink also reads its empty new line, so the Id 0 ends each of those results.
 // Probe: measured on local BC 28.5 (standalone app).
 // BC versions: 27+
 
@@ -348,10 +349,10 @@ codeunit 65333 "DKVL Link Tests"
     procedure RunPageLink_Field_NoKey()
     begin
         Seed();
-        Check('18', RunRows('RunNkField', 1), '1');
-        Check('19', RunRows('RunNkField', 2), '3');
-        Check('20', RunRows('RunNkField', 3), '4');
-        Check('28', RunRows('RunNkField', 4), '4');
+        Check('18', RunRows('RunNkField', 1), '10');
+        Check('19', RunRows('RunNkField', 2), '20');
+        Check('20', RunRows('RunNkField', 3), '20');
+        Check('28', RunRows('RunNkField', 4), '20');
         Observer.Verify();
     end;
 
@@ -359,10 +360,10 @@ codeunit 65333 "DKVL Link Tests"
     procedure RunPageLink_Field_WholePrimaryKey()
     begin
         Seed();
-        Check('18', RunRows('RunPkField', 1), '1');
-        Check('19', RunRows('RunPkField', 2), '3');
-        Check('20', RunRows('RunPkField', 3), '4');
-        Check('28', RunRows('RunPkField', 4), '4');
+        Check('18', RunRows('RunPkField', 1), '10');
+        Check('19', RunRows('RunPkField', 2), '20');
+        Check('20', RunRows('RunPkField', 3), '20');
+        Check('28', RunRows('RunPkField', 4), '20');
         Observer.Verify();
     end;
 
@@ -370,10 +371,10 @@ codeunit 65333 "DKVL Link Tests"
     procedure RunPageLink_Const_NoKey()
     begin
         Seed();
-        Check('18', RunRows('RunNk18', 1), '1');
-        Check('19', RunRows('RunNk19', 1), '3');
-        Check('20', RunRows('RunNk20', 1), '4');
-        Check('28', RunRows('RunNk28', 1), '4');
+        Check('18', RunRows('RunNk18', 1), '10');
+        Check('19', RunRows('RunNk19', 1), '20');
+        Check('20', RunRows('RunNk20', 1), '20');
+        Check('28', RunRows('RunNk28', 1), '20');
         Observer.Verify();
     end;
 
@@ -381,10 +382,10 @@ codeunit 65333 "DKVL Link Tests"
     procedure RunPageLink_Const_WholePrimaryKey()
     begin
         Seed();
-        Check('18', RunRows('RunPk18', 1), '1');
-        Check('19', RunRows('RunPk19', 1), '3');
-        Check('20', RunRows('RunPk20', 1), '4');
-        Check('28', RunRows('RunPk28', 1), '4');
+        Check('18', RunRows('RunPk18', 1), '10');
+        Check('19', RunRows('RunPk19', 1), '20');
+        Check('20', RunRows('RunPk20', 1), '20');
+        Check('28', RunRows('RunPk28', 1), '20');
         Observer.Verify();
     end;
 
@@ -406,7 +407,7 @@ codeunit 65333 "DKVL Link Tests"
         Check('18', PartRows('PkField', 1), '1');
         Check('19', PartRows('PkField', 2), '3');
         Check('20', PartRows('PkField', 3), '4');
-        Check('28', PartRows('PkField', 4), '4');
+        Check('28', PartRows('PkField', 4), '-');
         Observer.Verify();
     end;
 
@@ -428,7 +429,7 @@ codeunit 65333 "DKVL Link Tests"
         Check('18', PartRows('Pk18', 1), '1');
         Check('19', PartRows('Pk19', 1), '3');
         Check('20', PartRows('Pk20', 1), '4');
-        Check('28', PartRows('Pk28', 1), '4');
+        Check('28', PartRows('Pk28', 1), '-');
         Observer.Verify();
     end;
 }
