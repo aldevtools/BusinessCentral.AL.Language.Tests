@@ -1068,6 +1068,247 @@ codeunit 67255 "VLW Lookup Where Shapes"
         P.VariantCode.Lookup();
     end;
 
+    // CLAIM: The rows a two-condition lookup from a subpage lists, counted without reading a field.
+    [Test]
+    [HandlerFunctions('CountOnly')]
+    procedure TestField_Lookup_LinesCount_ListsRows()
+    var
+        Line: Record "VLW Doc Line";
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.VLWVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesCount_ListsRows(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText();
+        Value := P.Lines.VLWVariant.Value();
+        P.Close();
+        Line.Get('D1', 10000);
+        Observer.Observe('TestField_Lookup_LinesCount_ListsRows', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' saved=' + Line."VLW Variant" + '/' + Line."No Where Variant" + ' ' + Seen);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesCount_ListsRows(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.VLWVariant.Lookup();
+    end;
+
+    // CLAIM: Last and OK in a two-condition lookup from a subpage.
+    [Test]
+    [HandlerFunctions('PickLast')]
+    procedure TestField_Lookup_LinesPickLastOk_Outcome()
+    var
+        Line: Record "VLW Doc Line";
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.VLWVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesPickLastOk_Outcome(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText();
+        Value := P.Lines.VLWVariant.Value();
+        P.Close();
+        Line.Get('D1', 10000);
+        Observer.Observe('TestField_Lookup_LinesPickLastOk_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' saved=' + Line."VLW Variant" + '/' + Line."No Where Variant" + ' ' + Seen);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesPickLastOk_Outcome(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.VLWVariant.Lookup();
+    end;
+
+    // CLAIM: First and OK in a two-condition lookup from a subpage.
+    [Test]
+    [HandlerFunctions('PickFirst')]
+    procedure TestField_Lookup_LinesPickFirstOk_Outcome()
+    var
+        Line: Record "VLW Doc Line";
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+    begin
+        Initialize();
+        HoldOnLine('V2');
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.VLWVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesPickFirstOk_Outcome(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText();
+        Value := P.Lines.VLWVariant.Value();
+        P.Close();
+        Line.Get('D1', 10000);
+        Observer.Observe('TestField_Lookup_LinesPickFirstOk_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' saved=' + Line."VLW Variant" + '/' + Line."No Where Variant" + ' ' + Seen);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesPickFirstOk_Outcome(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.VLWVariant.Lookup();
+    end;
+
+    // CLAIM: Last and return in a two-condition lookup from a subpage.
+    [Test]
+    [HandlerFunctions('LastOnly')]
+    procedure TestField_Lookup_LinesLastReturn_Outcome()
+    var
+        Line: Record "VLW Doc Line";
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+    begin
+        Initialize();
+        HoldOnLine('V1');
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.VLWVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesLastReturn_Outcome(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText();
+        Value := P.Lines.VLWVariant.Value();
+        P.Close();
+        Line.Get('D1', 10000);
+        Observer.Observe('TestField_Lookup_LinesLastReturn_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' saved=' + Line."VLW Variant" + '/' + Line."No Where Variant" + ' ' + Seen);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesLastReturn_Outcome(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.VLWVariant.Lookup();
+    end;
+
+    // CLAIM: Last and Cancel in a two-condition lookup from a subpage.
+    [Test]
+    [HandlerFunctions('LastCancel')]
+    procedure TestField_Lookup_LinesLastCancel_Outcome()
+    var
+        Line: Record "VLW Doc Line";
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+    begin
+        Initialize();
+        HoldOnLine('V1');
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.VLWVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesLastCancel_Outcome(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText();
+        Value := P.Lines.VLWVariant.Value();
+        P.Close();
+        Line.Get('D1', 10000);
+        Observer.Observe('TestField_Lookup_LinesLastCancel_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' saved=' + Line."VLW Variant" + '/' + Line."No Where Variant" + ' ' + Seen);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesLastCancel_Outcome(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.VLWVariant.Lookup();
+    end;
+
+    // CLAIM: The rows a lookup from a subpage without where() lists.
+    [Test]
+    [HandlerFunctions('CountOnly')]
+    procedure TestField_Lookup_LinesNoWhereCount_ListsRows()
+    var
+        Line: Record "VLW Doc Line";
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.NoWhereVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesNoWhereCount_ListsRows(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText();
+        Value := P.Lines.NoWhereVariant.Value();
+        P.Close();
+        Line.Get('D1', 10000);
+        Observer.Observe('TestField_Lookup_LinesNoWhereCount_ListsRows', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' saved=' + Line."VLW Variant" + '/' + Line."No Where Variant" + ' ' + Seen);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesNoWhereCount_ListsRows(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.NoWhereVariant.Lookup();
+    end;
+
+    // CLAIM: Last and OK in a lookup from a subpage without where().
+    [Test]
+    [HandlerFunctions('PickLast')]
+    procedure TestField_Lookup_LinesNoWherePickLastOk_Outcome()
+    var
+        Line: Record "VLW Doc Line";
+        P: TestPage "VLW Doc Page";
+        Outcome: Text;
+        Value: Text;
+        Before: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Lines.First();
+        Before := P.Lines.NoWhereVariant.Value();
+        ClearLastError();
+        Commit();
+        if Try_LinesNoWherePickLastOk_Outcome(P) then
+            Outcome := 'ok'
+        else
+            Outcome := GetLastErrorText();
+        Value := P.Lines.NoWhereVariant.Value();
+        P.Close();
+        Line.Get('D1', 10000);
+        Observer.Observe('TestField_Lookup_LinesNoWherePickLastOk_Outcome', 'before=' + Before + ' outcome=' + Outcome + ' value=' + Value + ' saved=' + Line."VLW Variant" + '/' + Line."No Where Variant" + ' ' + Seen);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure Try_LinesNoWherePickLastOk_Outcome(var P: TestPage "VLW Doc Page")
+    begin
+        P.Lines.NoWhereVariant.Lookup();
+    end;
+
     [ModalPageHandler]
     procedure WalkVariants(var L: TestPage "VLW Variants")
     begin
@@ -1131,6 +1372,53 @@ codeunit 67255 "VLW Lookup Where Shapes"
         L.New();
         L."Code".SetValue('BOX');
         Seen += 'item=' + L."Item No.".Value();
+        L.Cancel().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure CountOnly(var L: TestPage "VLW Variants")
+    var
+        Rows: Integer;
+    begin
+        if L.First() then
+            repeat
+                Rows += 1;
+            until not L.Next();
+        Seen += 'rows=' + Format(Rows) + ' caption=' + L.Caption();
+    end;
+
+    [ModalPageHandler]
+    procedure PickLast(var L: TestPage "VLW Variants")
+    var
+        Rows: Integer;
+    begin
+        Seen += 'last=' + Format(L.Last());
+        L.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PickFirst(var L: TestPage "VLW Variants")
+    var
+        Rows: Integer;
+    begin
+        Seen += 'first=' + Format(L.First());
+        L.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LastOnly(var L: TestPage "VLW Variants")
+    var
+        Rows: Integer;
+    begin
+        Seen += 'last=' + Format(L.Last());
+    end;
+
+    [ModalPageHandler]
+    procedure LastCancel(var L: TestPage "VLW Variants")
+    var
+        Rows: Integer;
+    begin
+        Seen += 'last=' + Format(L.Last());
         L.Cancel().Invoke();
     end;
 }
