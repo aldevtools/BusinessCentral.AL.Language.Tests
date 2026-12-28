@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 97290 and 97291, codeunits 97290 and 97291
+// Fixtures used: Probe Observer (69160); own tables 97290 to 97293, codeunits 97290 and 97291
 // local object: the tests must commit and call Codeunit.Run with a used return value, and the row table needs an OnModify trigger that counts.
 // Probe: al-runner issue 6924, the matrix behind one rule for the stale record buffer. Every value is the one BC 27.5, 28.5 and 29.0
 // produced (the same on all three), pinned with Observer.Expect and Observer.Verify.
@@ -30,6 +30,9 @@
 //   kd   Delete of row 2 of the other table                              kim  Insert into the other table, then Modify of that row
 //   kda  DeleteAll on the other table                                    kma  ModifyAll on the other table
 //   kl   LockTable on the other table                                    kr   ReadIsolation UpdLock, FindFirst on the other table
+//   kg   ReadIsolation UpdLock, Get(1) on the other table                 kp   ReadIsolation RepeatableRead, FindFirst on the other table
+//   kn   ReadIsolation UpdLock, FindLast on the other table, then Modify of that row (the way No. Series takes a number)
+//   ro   ReadIsolation UpdLock, Get(8) on the row table                   rs   ReadIsolation UpdLock, Get(6) on the row table
 //   rb   asserterror Error(...): rolls back the open transaction
 //   g:x  step x inside `if Codeunit.Run(...)` (return value used); the cell records Y or N for the return value in '<cell>|runs'
 //   r:x  step x inside Codeunit.Run(...) as a statement (return value not used); recorded as r in '<cell>|runs'
@@ -39,12 +42,19 @@
 // own-write buffers; the row read under LockTable; table contact only (other rows written, LockTable) at 1, 2 and 4 Commits; ModifyAll and
 // DeleteAll on the same table; no contact with the table at 1, 2 and 4 Commits; Modify(false) and Delete(false) as the stale write; a
 // rolled-back open transaction; `if Codeunit.Run` and Codeunit.Run as a statement around the writes; the committed-read buffer and the
-// two Get buffers with an own write or an uncommitted row.
+// two Get buffers with an own write or an uncommitted row; reads under a locking ReadIsolation (kr, kn, kg, kp, ro, rs) beside table
+// contact, row contact and no contact at 1, 2 and 4 Commits. Their values are predicted from the other groups; the CI run confirms them.
 // Already pinned elsewhere (this file measures the mixes they leave open): datatypes/record/modify/SbStaleOwnModify.al (own Insert and Modify, 1 to 3
 // Commits, one action in the new transaction), datatypes/record/modify/Y76StaleBuffers.al and datatypes/record/find/Y89StaleFind.al (an Insert of another
 // row plus one more action), record/crud/Y27StaleOtherVarTests.al and Y27StaleOwnInsertMore.al (the row modified in the new transaction),
 // datatypes/record/modify/TestRecordStaleBufferWrite.al (the committed-read buffer at one Commit), record/crud/StaleTwoCommitsOtherVars.al (the reporter's
-// sequence with `if Codeunit.Run`).
+// sequence with `if Codeunit.Run`), record/crud/CodeunitRunTableNoWrites.al (codeunit "CRT Stale Other Row Tests": one read under a
+// ReadIsolation as the last step, at one Commit) and record/crud/StaleOtherRowLocksElsewhere.al (locks on other tables at 1 and 4 Commits,
+// with and without another row written: the outcomes of the OtherRowWritten and OtherTableOnly tests with kr and kg here). Those two make
+// the buffer stale with the write of a partial record; the locking-read cells here do it with a full Modify(false). New here: a Modify of
+// the row read under the lock (kn), RepeatableRead of another table (kp), 2 Commits, locking reads of the own table at 2 and 4 Commits
+// or before the write of the other row, LockTable or a write of the row itself beside a locking read, the insert-only buffer, and
+// Modify(false) and Delete(false) as the stale write.
 // BC versions: 27+
 
 table 97290 "REC StaleMx Row"
@@ -201,6 +211,42 @@ codeunit 97290 "REC StaleMx Ops"
                     Other.ReadIsolation := IsolationLevel::UpdLock;
                     Other.FindFirst();
                 end;
+            'kg':
+                begin
+                    Other.ReadIsolation := IsolationLevel::UpdLock;
+                    Other.Get(1);
+                end;
+            'kp':
+                begin
+                    Other.ReadIsolation := IsolationLevel::RepeatableRead;
+                    Other.FindFirst();
+                end;
+            'kn':
+                begin
+                    Other.ReadIsolation := IsolationLevel::UpdLock;
+                    Other.FindLast();
+                    Other.Name := 'n' + Format(Seq);
+                    Other.Modify();
+                end;
+            'ro':
+                begin
+                    Row.ReadIsolation := IsolationLevel::UpdLock;
+                    Row.Get(8);
+                end;
+            'rs':
+                begin
+                    Row.ReadIsolation := IsolationLevel::UpdLock;
+                    Row.Get(6);
+                end;
+            'rp':
+                begin
+                    Row.ReadIsolation := IsolationLevel::RepeatableRead;
+                    Row.Get(6);
+                end;
+            'ri':
+                GetById(6, IsolationLevel::UpdLock);
+            'rj':
+                GetById(6, IsolationLevel::RepeatableRead);
             'rb':
                 begin
                     asserterror Error('REC_STALEMX_ROLLBACK');
@@ -209,6 +255,17 @@ codeunit 97290 "REC StaleMx Ops"
             else
                 Error('REC StaleMx: unknown step %1', Token);
         end;
+    end;
+
+    // A locking Get by the RecordId of a row, built without a read.
+    local procedure GetById(EntryNo: Integer; Level: IsolationLevel)
+    var
+        KeyRow: Record "REC StaleMx Row";
+        Row: Record "REC StaleMx Row";
+    begin
+        KeyRow."Entry No." := EntryNo;
+        Row.ReadIsolation := Level;
+        Row.Get(KeyRow.RecordId);
     end;
 }
 
@@ -344,6 +401,8 @@ codeunit 97291 "REC StaleMx Probe"
                 end;
             'delete_false':
                 Row.Delete(false);
+            'delete_true':
+                Row.Delete(true);
             else
                 Error('REC StaleMx: unknown final write %1', Final);
         end;
@@ -1248,4 +1307,772 @@ codeunit 97291 "REC StaleMx Probe"
         Observer.Expect('om|stored', 'start|5|0|1 buf=1');
         Observer.Verify();
     end;
+
+    // Reads under a locking ReadIsolation in the open transaction (al-runner issue 6924). BC lets one partner test write through a buffer
+    // that is stale after four Commits; its open transaction takes numbers from No. Series under UpdLock and writes another row of the table.
+    // Next to it: CodeunitRunTableNoWrites.al has one locking read as the last step at 1 Commit, StaleOtherRowLocksElsewhere.al has locks
+    // on other tables at 1 and 4 Commits, and LTWBP4StaleBuffer.Codeunit.al one locking read of another table at 4 Commits without a write
+    // of the table.
+
+    [Test]
+    procedure StaleMx_LockingRead_OtherRowWritten_1C_Written()
+    // CLAIM: after one Commit, a write of another row of the table lets the stale Modify through, also beside reads of another table under a locking ReadIsolation, before or after that write.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'om_kr', 'insert_modify', 'rm C om kr', 'modify_true');
+        Cell(Observer, 'kr_om', 'insert_modify', 'rm C kr om', 'modify_true');
+        Cell(Observer, 'om_kg', 'insert_modify', 'rm C om kg', 'modify_true');
+        Cell(Observer, 'om_kn', 'insert_modify', 'rm C om kn', 'modify_true');
+        Cell(Observer, 'kn_om', 'insert_modify', 'rm C kn om', 'modify_true');
+        Cell(Observer, 'kn_oi_om_kn', 'insert_modify', 'rm C kn oi om kn', 'modify_true');
+        Observer.Expect('om_kr', 'ok');
+        Observer.Expect('om_kr|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kr_om', 'ok');
+        Observer.Expect('kr_om|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('om_kg', 'ok');
+        Observer.Expect('om_kg|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('om_kn', 'ok');
+        Observer.Expect('om_kn|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kn_om', 'ok');
+        Observer.Expect('kn_om|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kn_oi_om_kn', 'ok');
+        Observer.Expect('kn_oi_om_kn|stored', 'start|5|1|2 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OtherTableOnly_1C_Refused()
+    // CLAIM: after one Commit, reads of another table under a locking ReadIsolation, with or without writes of that table, do not let the stale Modify through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'kr', 'insert_modify', 'rm C kr', 'modify_true');
+        Cell(Observer, 'kg', 'insert_modify', 'rm C kg', 'modify_true');
+        Cell(Observer, 'kn', 'insert_modify', 'rm C kn', 'modify_true');
+        Cell(Observer, 'kn_ki_kn', 'insert_modify', 'rm C kn ki kn', 'modify_true');
+        Cell(Observer, 'ki_kr', 'insert_modify', 'rm C ki kr', 'modify_true');
+        Cell(Observer, 'kr_km', 'insert_modify', 'rm C kr km', 'modify_true');
+        Observer.Expect('kr', 'error');
+        Observer.Expect('kr|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kr|code', 'DB:RecordChanged');
+        Observer.Expect('kr|stored', 'o1|0|1|1 buf=2');
+        Observer.Expect('kg', 'error');
+        Observer.Expect('kg|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kg|code', 'DB:RecordChanged');
+        Observer.Expect('kg|stored', 'o1|0|1|1 buf=2');
+        Observer.Expect('kn', 'error');
+        Observer.Expect('kn|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kn|code', 'DB:RecordChanged');
+        Observer.Expect('kn|stored', 'o1|0|1|1 buf=2');
+        Observer.Expect('kn_ki_kn', 'error');
+        Observer.Expect('kn_ki_kn|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kn_ki_kn|code', 'DB:RecordChanged');
+        Observer.Expect('kn_ki_kn|stored', 'o1|0|1|1 buf=2');
+        Observer.Expect('ki_kr', 'error');
+        Observer.Expect('ki_kr|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('ki_kr|code', 'DB:RecordChanged');
+        Observer.Expect('ki_kr|stored', 'o1|0|1|1 buf=2');
+        Observer.Expect('kr_km', 'error');
+        Observer.Expect('kr_km|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kr_km|code', 'DB:RecordChanged');
+        Observer.Expect('kr_km|stored', 'o1|0|1|1 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnTable_OtherRowWritten_1C_Written()
+    // CLAIM: after one Commit, a write of another row of the table lets the stale Modify through, also beside a read of the same table under UpdLock.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'om_ro', 'insert_modify', 'rm C om ro', 'modify_true');
+        Cell(Observer, 'ro_om', 'insert_modify', 'rm C ro om', 'modify_true');
+        Cell(Observer, 'om_rs', 'insert_modify', 'rm C om rs', 'modify_true');
+        Cell(Observer, 'rs_om', 'insert_modify', 'rm C rs om', 'modify_true');
+        Observer.Expect('om_ro', 'ok');
+        Observer.Expect('om_ro|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('ro_om', 'ok');
+        Observer.Expect('ro_om|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('om_rs', 'ok');
+        Observer.Expect('om_rs|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('rs_om', 'ok');
+        Observer.Expect('rs_om|stored', 'start|5|1|2 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnTable_1C_Refused()
+    // CLAIM: after one Commit, a read of the table under UpdLock alone, of the row itself or of another row, does not let the stale Modify through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'ro', 'insert_modify', 'rm C ro', 'modify_true');
+        Cell(Observer, 'rs', 'insert_modify', 'rm C rs', 'modify_true');
+        Cell(Observer, 'rs_km', 'insert_modify', 'rm C rs km', 'modify_true');
+        Observer.Expect('ro', 'error');
+        Observer.Expect('ro|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('ro|code', 'DB:RecordChanged');
+        Observer.Expect('ro|stored', 'o1|0|1|1 buf=2');
+        Observer.Expect('rs', 'error');
+        Observer.Expect('rs|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('rs|code', 'DB:RecordChanged');
+        Observer.Expect('rs|stored', 'o1|0|1|1 buf=2');
+        Observer.Expect('rs_km', 'error');
+        Observer.Expect('rs_km|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('rs_km|code', 'DB:RecordChanged');
+        Observer.Expect('rs_km|stored', 'o1|0|1|1 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OtherRowWritten_2C_Written()
+    // CLAIM: after two Commits, a write of another row of the table lets the stale Modify through, also beside reads of another table under a locking ReadIsolation, before or after that write.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'om_kr', 'insert_modify', 'C rm C om kr', 'modify_true');
+        Cell(Observer, 'kr_om', 'insert_modify', 'C rm C kr om', 'modify_true');
+        Cell(Observer, 'om_kg', 'insert_modify', 'C rm C om kg', 'modify_true');
+        Cell(Observer, 'om_kn', 'insert_modify', 'C rm C om kn', 'modify_true');
+        Cell(Observer, 'kn_om', 'insert_modify', 'C rm C kn om', 'modify_true');
+        Cell(Observer, 'kn_oi_om_kn', 'insert_modify', 'C rm C kn oi om kn', 'modify_true');
+        Observer.Expect('om_kr', 'ok');
+        Observer.Expect('om_kr|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kr_om', 'ok');
+        Observer.Expect('kr_om|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('om_kg', 'ok');
+        Observer.Expect('om_kg|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('om_kn', 'ok');
+        Observer.Expect('om_kn|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kn_om', 'ok');
+        Observer.Expect('kn_om|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kn_oi_om_kn', 'ok');
+        Observer.Expect('kn_oi_om_kn|stored', 'start|5|1|2 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OtherTableOnly_2C_Refused()
+    // CLAIM: after two Commits, reads of another table under a locking ReadIsolation, with or without writes of that table, do not let the stale Modify through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'kr', 'insert_modify', 'C rm C kr', 'modify_true');
+        Cell(Observer, 'kg', 'insert_modify', 'C rm C kg', 'modify_true');
+        Cell(Observer, 'kn', 'insert_modify', 'C rm C kn', 'modify_true');
+        Cell(Observer, 'kn_ki_kn', 'insert_modify', 'C rm C kn ki kn', 'modify_true');
+        Cell(Observer, 'ki_kr', 'insert_modify', 'C rm C ki kr', 'modify_true');
+        Cell(Observer, 'kr_km', 'insert_modify', 'C rm C kr km', 'modify_true');
+        Observer.Expect('kr', 'error');
+        Observer.Expect('kr|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kr|code', 'DB:RecordChanged');
+        Observer.Expect('kr|stored', 'o2|0|1|1 buf=2');
+        Observer.Expect('kg', 'error');
+        Observer.Expect('kg|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kg|code', 'DB:RecordChanged');
+        Observer.Expect('kg|stored', 'o2|0|1|1 buf=2');
+        Observer.Expect('kn', 'error');
+        Observer.Expect('kn|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kn|code', 'DB:RecordChanged');
+        Observer.Expect('kn|stored', 'o2|0|1|1 buf=2');
+        Observer.Expect('kn_ki_kn', 'error');
+        Observer.Expect('kn_ki_kn|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kn_ki_kn|code', 'DB:RecordChanged');
+        Observer.Expect('kn_ki_kn|stored', 'o2|0|1|1 buf=2');
+        Observer.Expect('ki_kr', 'error');
+        Observer.Expect('ki_kr|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('ki_kr|code', 'DB:RecordChanged');
+        Observer.Expect('ki_kr|stored', 'o2|0|1|1 buf=2');
+        Observer.Expect('kr_km', 'error');
+        Observer.Expect('kr_km|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kr_km|code', 'DB:RecordChanged');
+        Observer.Expect('kr_km|stored', 'o2|0|1|1 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnTable_OtherRowWritten_2C_Written()
+    // CLAIM: after two Commits, a write of another row of the table lets the stale Modify through, also beside a read of the same table under UpdLock.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'om_ro', 'insert_modify', 'C rm C om ro', 'modify_true');
+        Cell(Observer, 'ro_om', 'insert_modify', 'C rm C ro om', 'modify_true');
+        Cell(Observer, 'om_rs', 'insert_modify', 'C rm C om rs', 'modify_true');
+        Cell(Observer, 'rs_om', 'insert_modify', 'C rm C rs om', 'modify_true');
+        Observer.Expect('om_ro', 'ok');
+        Observer.Expect('om_ro|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('ro_om', 'ok');
+        Observer.Expect('ro_om|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('om_rs', 'ok');
+        Observer.Expect('om_rs|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('rs_om', 'ok');
+        Observer.Expect('rs_om|stored', 'start|5|1|2 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnTable_2C_Refused()
+    // CLAIM: after two Commits, a read of the table under UpdLock alone, of the row itself or of another row, does not let the stale Modify through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'ro', 'insert_modify', 'C rm C ro', 'modify_true');
+        Cell(Observer, 'rs', 'insert_modify', 'C rm C rs', 'modify_true');
+        Cell(Observer, 'rs_km', 'insert_modify', 'C rm C rs km', 'modify_true');
+        Observer.Expect('ro', 'error');
+        Observer.Expect('ro|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('ro|code', 'DB:RecordChanged');
+        Observer.Expect('ro|stored', 'o2|0|1|1 buf=2');
+        Observer.Expect('rs', 'error');
+        Observer.Expect('rs|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('rs|code', 'DB:RecordChanged');
+        Observer.Expect('rs|stored', 'o2|0|1|1 buf=2');
+        Observer.Expect('rs_km', 'error');
+        Observer.Expect('rs_km|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('rs_km|code', 'DB:RecordChanged');
+        Observer.Expect('rs_km|stored', 'o2|0|1|1 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OtherRowWritten_4C_Written()
+    // CLAIM: after four Commits, a write of another row of the table lets the stale Modify through, also beside reads of another table under a locking ReadIsolation, before or after that write.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'om_kr', 'insert_modify', 'C ki C ki C rm C om kr', 'modify_true');
+        Cell(Observer, 'kr_om', 'insert_modify', 'C ki C ki C rm C kr om', 'modify_true');
+        Cell(Observer, 'om_kg', 'insert_modify', 'C ki C ki C rm C om kg', 'modify_true');
+        Cell(Observer, 'om_kn', 'insert_modify', 'C ki C ki C rm C om kn', 'modify_true');
+        Cell(Observer, 'kn_om', 'insert_modify', 'C ki C ki C rm C kn om', 'modify_true');
+        Cell(Observer, 'kn_oi_om_kn', 'insert_modify', 'C ki C ki C rm C kn oi om kn', 'modify_true');
+        Observer.Expect('om_kr', 'ok');
+        Observer.Expect('om_kr|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kr_om', 'ok');
+        Observer.Expect('kr_om|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('om_kg', 'ok');
+        Observer.Expect('om_kg|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('om_kn', 'ok');
+        Observer.Expect('om_kn|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kn_om', 'ok');
+        Observer.Expect('kn_om|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kn_oi_om_kn', 'ok');
+        Observer.Expect('kn_oi_om_kn|stored', 'start|5|1|2 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OtherTableOnly_4C_Refused()
+    // CLAIM: after four Commits, reads of another table under a locking ReadIsolation, with or without writes of that table, do not let the stale Modify through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'kr', 'insert_modify', 'C ki C ki C rm C kr', 'modify_true');
+        Cell(Observer, 'kg', 'insert_modify', 'C ki C ki C rm C kg', 'modify_true');
+        Cell(Observer, 'kn', 'insert_modify', 'C ki C ki C rm C kn', 'modify_true');
+        Cell(Observer, 'kn_ki_kn', 'insert_modify', 'C ki C ki C rm C kn ki kn', 'modify_true');
+        Cell(Observer, 'ki_kr', 'insert_modify', 'C ki C ki C rm C ki kr', 'modify_true');
+        Cell(Observer, 'kr_km', 'insert_modify', 'C ki C ki C rm C kr km', 'modify_true');
+        Observer.Expect('kr', 'error');
+        Observer.Expect('kr|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kr|code', 'DB:RecordChanged');
+        Observer.Expect('kr|stored', 'o6|0|1|1 buf=2');
+        Observer.Expect('kg', 'error');
+        Observer.Expect('kg|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kg|code', 'DB:RecordChanged');
+        Observer.Expect('kg|stored', 'o6|0|1|1 buf=2');
+        Observer.Expect('kn', 'error');
+        Observer.Expect('kn|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kn|code', 'DB:RecordChanged');
+        Observer.Expect('kn|stored', 'o6|0|1|1 buf=2');
+        Observer.Expect('kn_ki_kn', 'error');
+        Observer.Expect('kn_ki_kn|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kn_ki_kn|code', 'DB:RecordChanged');
+        Observer.Expect('kn_ki_kn|stored', 'o6|0|1|1 buf=2');
+        Observer.Expect('ki_kr', 'error');
+        Observer.Expect('ki_kr|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('ki_kr|code', 'DB:RecordChanged');
+        Observer.Expect('ki_kr|stored', 'o6|0|1|1 buf=2');
+        Observer.Expect('kr_km', 'error');
+        Observer.Expect('kr_km|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kr_km|code', 'DB:RecordChanged');
+        Observer.Expect('kr_km|stored', 'o6|0|1|1 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnTable_OtherRowWritten_4C_Written()
+    // CLAIM: after four Commits, a write of another row of the table lets the stale Modify through, also beside a read of the same table under UpdLock.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'om_ro', 'insert_modify', 'C ki C ki C rm C om ro', 'modify_true');
+        Cell(Observer, 'ro_om', 'insert_modify', 'C ki C ki C rm C ro om', 'modify_true');
+        Cell(Observer, 'om_rs', 'insert_modify', 'C ki C ki C rm C om rs', 'modify_true');
+        Cell(Observer, 'rs_om', 'insert_modify', 'C ki C ki C rm C rs om', 'modify_true');
+        Observer.Expect('om_ro', 'ok');
+        Observer.Expect('om_ro|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('ro_om', 'ok');
+        Observer.Expect('ro_om|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('om_rs', 'ok');
+        Observer.Expect('om_rs|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('rs_om', 'ok');
+        Observer.Expect('rs_om|stored', 'start|5|1|2 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnTable_4C_Refused()
+    // CLAIM: after four Commits, a read of the table under UpdLock alone, of the row itself or of another row, does not let the stale Modify through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'ro', 'insert_modify', 'C ki C ki C rm C ro', 'modify_true');
+        Cell(Observer, 'rs', 'insert_modify', 'C ki C ki C rm C rs', 'modify_true');
+        Cell(Observer, 'rs_km', 'insert_modify', 'C ki C ki C rm C rs km', 'modify_true');
+        Observer.Expect('ro', 'error');
+        Observer.Expect('ro|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('ro|code', 'DB:RecordChanged');
+        Observer.Expect('ro|stored', 'o6|0|1|1 buf=2');
+        Observer.Expect('rs', 'error');
+        Observer.Expect('rs|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('rs|code', 'DB:RecordChanged');
+        Observer.Expect('rs|stored', 'o6|0|1|1 buf=2');
+        Observer.Expect('rs_km', 'error');
+        Observer.Expect('rs_km|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('rs_km|code', 'DB:RecordChanged');
+        Observer.Expect('rs_km|stored', 'o6|0|1|1 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_LockTable_2C_Written()
+    // CLAIM: after two Commits, a LockTable of the table lets the stale Modify through, also beside reads of another table under a locking ReadIsolation.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'lk_kr', 'insert_modify', 'C rm C lk kr', 'modify_true');
+        Cell(Observer, 'kr_lk', 'insert_modify', 'C rm C kr lk', 'modify_true');
+        Cell(Observer, 'lk_kn', 'insert_modify', 'C rm C lk kn', 'modify_true');
+        Observer.Expect('lk_kr', 'ok');
+        Observer.Expect('lk_kr|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kr_lk', 'ok');
+        Observer.Expect('kr_lk|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('lk_kn', 'ok');
+        Observer.Expect('lk_kn|stored', 'start|5|1|2 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_RowModified_2C_Written()
+    // CLAIM: after two Commits, a Modify of the row in the open transaction lets the stale Modify through, also beside a read of the same table under UpdLock.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'rm_ro', 'insert_modify', 'C rm C rm ro', 'modify_true');
+        Cell(Observer, 'rm_rs', 'insert_modify', 'C rm C rm rs', 'modify_true');
+        Cell(Observer, 'rs_rm', 'insert_modify', 'C rm C rs rm', 'modify_true');
+        Observer.Expect('rm_ro', 'ok');
+        Observer.Expect('rm_ro|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('rm_rs', 'ok');
+        Observer.Expect('rm_rs|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('rs_rm', 'ok');
+        Observer.Expect('rs_rm|stored', 'start|5|1|2 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_RepeatableRead_2C_OnlyOtherRowWrites()
+    // CLAIM: after two Commits, a read of another table under RepeatableRead changes nothing: the stale Modify is written beside a write of another row of the table, and refused without it.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'om_kp', 'insert_modify', 'C rm C om kp', 'modify_true');
+        Cell(Observer, 'kp_om', 'insert_modify', 'C rm C kp om', 'modify_true');
+        Cell(Observer, 'kp', 'insert_modify', 'C rm C kp', 'modify_true');
+        Cell(Observer, 'kp_km', 'insert_modify', 'C rm C kp km', 'modify_true');
+        Observer.Expect('om_kp', 'ok');
+        Observer.Expect('om_kp|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kp_om', 'ok');
+        Observer.Expect('kp_om|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('kp', 'error');
+        Observer.Expect('kp|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kp|code', 'DB:RecordChanged');
+        Observer.Expect('kp|stored', 'o2|0|1|1 buf=2');
+        Observer.Expect('kp_km', 'error');
+        Observer.Expect('kp_km|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kp_km|code', 'DB:RecordChanged');
+        Observer.Expect('kp_km|stored', 'o2|0|1|1 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_InsertBuffer_2C_OnlyOtherRowWrites()
+    // CLAIM: the same for a buffer that only inserted its row: written beside a write of another row of the table, refused without it.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'kn_om_kn', 'insert', 'C rm C kn om kn', 'modify_true');
+        Cell(Observer, 'om_ro', 'insert', 'C rm C om ro', 'modify_true');
+        Cell(Observer, 'kn', 'insert', 'C rm C kn', 'modify_true');
+        Cell(Observer, 'ro', 'insert', 'C rm C ro', 'modify_true');
+        Observer.Expect('kn_om_kn', 'ok');
+        Observer.Expect('kn_om_kn|stored', 'start|5|0|1 buf=1');
+        Observer.Expect('om_ro', 'ok');
+        Observer.Expect('om_ro|stored', 'start|5|0|1 buf=1');
+        Observer.Expect('kn', 'error');
+        Observer.Expect('kn|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kn|code', 'DB:RecordChanged');
+        Observer.Expect('kn|stored', 'o2|0|0|0 buf=1');
+        Observer.Expect('ro', 'error');
+        Observer.Expect('ro|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('ro|code', 'DB:RecordChanged');
+        Observer.Expect('ro|stored', 'o2|0|0|0 buf=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_ModifyFalse_2C_OnlyOtherRowWrites()
+    // CLAIM: the same for Modify(false) as the stale write.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'kn_om_kn', 'insert_modify', 'C rm C kn om kn', 'modify_false');
+        Cell(Observer, 'om_ro', 'insert_modify', 'C rm C om ro', 'modify_false');
+        Cell(Observer, 'kn', 'insert_modify', 'C rm C kn', 'modify_false');
+        Cell(Observer, 'ro', 'insert_modify', 'C rm C ro', 'modify_false');
+        Observer.Expect('kn_om_kn', 'ok');
+        Observer.Expect('kn_om_kn|stored', 'start|5|1|1 buf=1');
+        Observer.Expect('om_ro', 'ok');
+        Observer.Expect('om_ro|stored', 'start|5|1|1 buf=1');
+        Observer.Expect('kn', 'error');
+        Observer.Expect('kn|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kn|code', 'DB:RecordChanged');
+        Observer.Expect('kn|stored', 'o2|0|1|1 buf=1');
+        Observer.Expect('ro', 'error');
+        Observer.Expect('ro|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('ro|code', 'DB:RecordChanged');
+        Observer.Expect('ro|stored', 'o2|0|1|1 buf=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_DeleteFalse_2C_OnlyOtherRowWrites()
+    // CLAIM: the same for Delete(false) as the stale write.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'kn_om_kn', 'insert_modify', 'C rm C kn om kn', 'delete_false');
+        Cell(Observer, 'om_ro', 'insert_modify', 'C rm C om ro', 'delete_false');
+        Cell(Observer, 'kn', 'insert_modify', 'C rm C kn', 'delete_false');
+        Cell(Observer, 'ro', 'insert_modify', 'C rm C ro', 'delete_false');
+        Observer.Expect('kn_om_kn', 'ok');
+        Observer.Expect('kn_om_kn|stored', 'none buf=1');
+        Observer.Expect('om_ro', 'ok');
+        Observer.Expect('om_ro|stored', 'none buf=1');
+        Observer.Expect('kn', 'error');
+        Observer.Expect('kn|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('kn|code', 'DB:RecordChanged');
+        Observer.Expect('kn|stored', 'o2|0|1|1 buf=1');
+        Observer.Expect('ro', 'error');
+        Observer.Expect('ro|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('ro|code', 'DB:RecordChanged');
+        Observer.Expect('ro|stored', 'o2|0|1|1 buf=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_NumbersAndLocksOfOtherTables_4C_Written()
+    // CLAIM: the sequence of the partner test: four Commits, then numbers taken from another table under UpdLock, Inserts, Modifies and a LockTable of that table, and between them an Insert and a Modify of another row of the table: the stale Modify is written.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'all_steps', 'insert_modify', 'rm ki C ki C ki C ki C kn ki kn km oi om kn ki kl kn om kn km', 'modify_true');
+        Cell(Observer, 'without_locktable', 'insert_modify', 'rm ki C ki C ki C ki C kn ki kn km oi om kn ki kn om kn km', 'modify_true');
+        Observer.Expect('all_steps', 'ok');
+        Observer.Expect('all_steps|stored', 'start|5|1|2 buf=2');
+        Observer.Expect('without_locktable', 'ok');
+        Observer.Expect('without_locktable|stored', 'start|5|1|2 buf=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_NumbersAndLocksOfOtherTables_4C_Refused()
+    // CLAIM: the same sequence without the writes of another row of the table: the stale Modify is refused.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'all_steps', 'insert_modify', 'rm ki C ki C ki C ki C kn ki kn km kn ki kl kn kn km', 'modify_true');
+        Cell(Observer, 'without_locktable', 'insert_modify', 'rm ki C ki C ki C ki C kn ki kn km kn ki kn kn km', 'modify_true');
+        Observer.Expect('all_steps', 'error');
+        Observer.Expect('all_steps|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('all_steps|code', 'DB:RecordChanged');
+        Observer.Expect('all_steps|stored', 'o1|0|1|1 buf=2');
+        Observer.Expect('without_locktable', 'error');
+        Observer.Expect('without_locktable|text', 'The changes to the REC StaleMx Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Entry No.=''6''');
+        Observer.Expect('without_locktable|code', 'DB:RecordChanged');
+        Observer.Expect('without_locktable|stored', 'o1|0|1|1 buf=2');
+        Observer.Verify();
+    end;
+
+    // The buffer's own row read by Get under UpdLock (rs, ri by RecordId) and RepeatableRead (rp, rj by RecordId), 1, 2 and 4 Commits.
+    local procedure OwnRowCells(var Observer: Codeunit "Probe Observer"; Final: Text)
+    var
+        Specs: List of [Text];
+        Reads: List of [Text];
+        Spec: Text;
+        Read: Text;
+        Name: Text;
+        Stored: Text;
+    begin
+        Specs.AddRange('rm C', 'C rm C', 'C rm C C C');
+        Reads.AddRange('rs', 'rp', 'ri', 'rj');
+        foreach Spec in Specs do
+            foreach Read in Reads do begin
+                Name := Spec + ' ' + Read;
+                if RunOnce('insert_modify', Name, Final, false, Stored) then
+                    Observer.Observe(Name, 'ok')
+                else
+                    Observer.Observe(Name, LastCode);
+                Observer.Expect(Name, 'DB:RecordChanged');
+            end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_ModifyTrue_Refused()
+    // CLAIM: a locking Get of the buffer's own row, by key or RecordId, does not let the stale Modify(true) through.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OwnRowCells(Observer, 'modify_true');
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_ModifyFalse_Refused()
+    // CLAIM: the same for Modify(false).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OwnRowCells(Observer, 'modify_false');
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_DeleteFalse_Refused()
+    // CLAIM: the same for Delete(false).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OwnRowCells(Observer, 'delete_false');
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_DeleteTrue_Refused()
+    // CLAIM: the same for Delete(true).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OwnRowCells(Observer, 'delete_true');
+    end;
+
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_OtherRowWritten_Written()
+    // CLAIM: with a write of another row beside the locking Get of the buffer's own row, the stale Modify is written.
+    var
+        Observer: Codeunit "Probe Observer";
+        Specs: List of [Text];
+        Reads: List of [Text];
+        Spec: Text;
+        Read: Text;
+        Name: Text;
+        Stored: Text;
+    begin
+        Specs.AddRange('rm C om', 'C rm C om', 'C rm C C C om');
+        Reads.AddRange('rs', 'rp');
+        foreach Spec in Specs do
+            foreach Read in Reads do begin
+                Name := Spec + ' ' + Read;
+                if RunOnce('insert_modify', Name, 'modify_true', false, Stored) then
+                    Observer.Observe(Name, 'ok')
+                else
+                    Observer.Observe(Name, LastCode);
+                Observer.Expect(Name, 'ok');
+            end;
+        Observer.Verify();
+    end;
+
+    // A Get of the buffer's own row written in another case (table "REC StaleMx Code") or with the second key value left out
+    // (table "REC StaleMx Two").
+    [Test]
+    procedure StaleMx_LockingRead_OwnRow_KeyForms_Refused()
+    // CLAIM: a Get in another case or with a key value left out finds the buffer's own row and does not let the stale write through.
+    var
+        Observer: Codeunit "Probe Observer";
+        Levels: List of [Text];
+        Level: Text;
+        Commits: Integer;
+        Final: Integer;
+    begin
+        Levels.AddRange('RepeatableRead', 'UpdLock');
+        foreach Level in Levels do
+            for Commits := 1 to 4 do
+                if Commits <> 3 then
+                    for Final := 1 to 4 do begin
+                        Observer.Observe(StrSubstNo('lower %1 %2 %3', Level, Commits, Final), LowerCaseCell(Level, Commits, Final));
+                        Observer.Expect(StrSubstNo('lower %1 %2 %3', Level, Commits, Final), 'DB:RecordChanged');
+                        Observer.Observe(StrSubstNo('short %1 %2 %3', Level, Commits, Final), ShortKeyCell(Level, Commits, Final));
+                        Observer.Expect(StrSubstNo('short %1 %2 %3', Level, Commits, Final), 'DB:RecordChanged');
+                    end;
+        Observer.Verify();
+    end;
+
+    local procedure Isolation(Level: Text): IsolationLevel
+    begin
+        if Level = 'RepeatableRead' then
+            exit(IsolationLevel::RepeatableRead);
+        exit(IsolationLevel::UpdLock);
+    end;
+
+    // The same Commit steps as the row-table cells: 1 Commit 'rm C', 2 'C rm C', 4 'C rm C C C'. Returns 'ok' or the error code.
+    local procedure LowerCaseCell(Level: Text; Commits: Integer; Final: Integer): Text
+    var
+        Old: Record "REC StaleMx Code";
+        Row: Record "REC StaleMx Code";
+        Other: Record "REC StaleMx Code";
+        R: Record "REC StaleMx Code";
+        I: Integer;
+    begin
+        Old.DeleteAll();
+        Commit();
+        Row."No." := 'A';
+        Row.Insert(true);
+        Row.Qty := 1;
+        Row.Modify(true);
+        if Commits > 1 then
+            Commit();
+        Other.Get('A');
+        Other.Note := 'o';
+        Other.Modify(false);
+        Commit();
+        for I := 3 to Commits do
+            Commit();
+        R.ReadIsolation := Isolation(Level);
+        R.Get('a');
+        ClearLastError();
+        asserterror
+        begin
+            case Final of
+                1:
+                    begin
+                        Row.Note := 'mine';
+                        Row.Modify(false);
+                    end;
+                2:
+                    begin
+                        Row.Note := 'mine';
+                        Row.Modify(true);
+                    end;
+                3:
+                    Row.Delete(false);
+                4:
+                    Row.Delete(true);
+            end;
+            Error('REC_STALEMX_WRITE_DONE');
+        end;
+        exit(Outcome());
+    end;
+
+    local procedure ShortKeyCell(Level: Text; Commits: Integer; Final: Integer): Text
+    var
+        Old: Record "REC StaleMx Two";
+        Row: Record "REC StaleMx Two";
+        Other: Record "REC StaleMx Two";
+        R: Record "REC StaleMx Two";
+        I: Integer;
+    begin
+        Old.DeleteAll();
+        Commit();
+        Row."No." := 'A';
+        Row.Insert(true);
+        Row.Qty := 1;
+        Row.Modify(true);
+        if Commits > 1 then
+            Commit();
+        Other.Get('A', 0);
+        Other.Note := 'o';
+        Other.Modify(false);
+        Commit();
+        for I := 3 to Commits do
+            Commit();
+        R.ReadIsolation := Isolation(Level);
+        R.Get('A');
+        ClearLastError();
+        asserterror
+        begin
+            case Final of
+                1:
+                    begin
+                        Row.Note := 'mine';
+                        Row.Modify(false);
+                    end;
+                2:
+                    begin
+                        Row.Note := 'mine';
+                        Row.Modify(true);
+                    end;
+                3:
+                    Row.Delete(false);
+                4:
+                    Row.Delete(true);
+            end;
+            Error('REC_STALEMX_WRITE_DONE');
+        end;
+        exit(Outcome());
+    end;
+
+    local procedure Outcome() Result: Text
+    begin
+        if GetLastErrorText() = 'REC_STALEMX_WRITE_DONE' then
+            Result := 'ok'
+        else
+            Result := GetLastErrorCode();
+        ClearLastError();
+    end;
+}
+
+table 97292 "REC StaleMx Code"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; Qty; Integer) { }
+        field(3; Note; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 97293 "REC StaleMx Two"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Line No."; Integer) { }
+        field(3; Qty; Integer) { }
+        field(4; Note; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "No.", "Line No.") { Clustered = true; }
+    }
 }
