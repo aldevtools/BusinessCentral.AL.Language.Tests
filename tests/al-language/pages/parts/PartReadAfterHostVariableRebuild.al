@@ -15,8 +15,8 @@
 // Not measured: a part with OnFindRecord, OnNextRecord or OnAfterGetCurrRecord, a stored (not temporary) part, a host over a
 //   temporary table, a host that is not a Card, a CardPart, more than one part, a fill from an action or a host field trigger
 //   other than a page variable control, a changed key of the current row, the four linked facts one at a time, several rows
-//   with no CurrPage.Update or with Update(true) or two calls, kept rows with several rows or with Update(true), a linked part
-//   with several rows.
+//   with no CurrPage.Update or with Update(true) or two calls, kept rows with several rows, Update(true) or two calls, a linked part
+//   with several rows, and kept rows, Update(true), several rows or no read before the change on the other two Cards.
 // al-runner issue 12354.
 // BC versions: 27-29
 
