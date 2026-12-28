@@ -346,6 +346,84 @@ page 93134 "PTX Confirm Host"
     end;
 }
 
+page 93135 "PTX Held CardPart"
+{
+    PageType = CardPart;
+    SourceTable = "PTH Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec.Id) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Sub: Codeunit "PTY Sub";
+
+    trigger OnOpenPage()
+    var
+        Flag: Codeunit "PTY Log";
+    begin
+        if Flag.BindsOnOpen() then
+            Hold();
+    end;
+
+    procedure Hold()
+    var
+        Log: Codeunit "PTY Log";
+    begin
+        Sub.SetCell(Log.CurrCell());
+        BindSubscription(Sub);
+    end;
+}
+
+pageextension 93127 "PTX Held CardPart Ext" extends "PTX Held CardPart"
+{
+    var
+        ExtSub: Codeunit "PTY Sub";
+
+    trigger OnOpenPage()
+    var
+        Flag: Codeunit "PTY Log";
+    begin
+        if Flag.ExtBindsOnOpen() then
+            ExtHold();
+    end;
+
+    procedure ExtHold()
+    var
+        Log: Codeunit "PTY Log";
+    begin
+        ExtSub.SetCell(Log.CurrCell());
+        BindSubscription(ExtSub);
+    end;
+}
+
+page 93136 "PTX CardPart Host"
+{
+    PageType = Card;
+    SourceTable = "PTH Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec.Id) { ApplicationArea = All; }
+            part(Lines; "PTX Held CardPart") { ApplicationArea = All; }
+        }
+    }
+
+    procedure HoldInPart(Ext: Boolean)
+    begin
+        if Ext then
+            CurrPage.Lines.Page.ExtHold()
+        else
+            CurrPage.Lines.Page.Hold();
+    end;
+}
+
 codeunit 94184 "PTX Held Part Binding Tests"
 {
     Subtype = Test;
@@ -1040,5 +1118,85 @@ codeunit 94184 "PTX Held Part Binding Tests"
     procedure ConfirmationDialog_PartBinding_NotSeenByTheNextTest()
     begin
         CheckNoneBound(8);
+    end;
+
+    local procedure OpenCardPart(Cell: Integer; var P: Page "PTX CardPart Host"; var T: TestPage "PTX CardPart Host")
+    var
+        Row: Record "PTH Row";
+    begin
+        Start(Cell, Row);
+        if Mode(Cell) = 1 then
+            P.HoldInPart(Ext(Cell));
+        T.Trap();
+        if Mode(Cell) = 2 then
+            Page.Run(Page::"PTX CardPart Host", Row)
+        else
+            P.Run();
+    end;
+
+    local procedure CloseCardPart(Cell: Integer)
+    var
+        P: Page "PTX CardPart Host";
+        T: TestPage "PTX CardPart Host";
+        Pub: Codeunit "PTY Pub";
+    begin
+        OpenCardPart(Cell, P, T);
+        Pub.Raise('open');
+        T.Close();
+        Pub.Raise('ended');
+        Check(Cell, 'open;SUB;ended;');
+    end;
+
+    local procedure LeaveCardPart(Cell: Integer)
+    var
+        P: Page "PTX CardPart Host";
+        T: TestPage "PTX CardPart Host";
+        Pub: Codeunit "PTY Pub";
+    begin
+        OpenCardPart(Cell, P, T);
+        Pub.Raise('open');
+    end;
+
+    local procedure StayCardPart(Cell: Integer; var P: Page "PTX CardPart Host"; var T: TestPage "PTX CardPart Host")
+    var
+        Pub: Codeunit "PTY Pub";
+    begin
+        OpenCardPart(Cell, P, T);
+        Pub.Raise('open');
+        Check(Cell, 'open;SUB;');
+    end;
+
+    [Test]
+    procedure CardPart_PartBinding_CloseAndHelperReturnEndIt()
+    var
+        Pub: Codeunit "PTY Pub";
+        Combo: Integer;
+    begin
+        for Combo := 1 to 6 do begin
+            CloseCardPart(9001 + Combo * 10);
+            LeaveCardPart(9003 + Combo * 10);
+            Pub.Raise('ended');
+            Check(9003 + Combo * 10, 'open;SUB;ended;');
+        end;
+    end;
+
+    [Test]
+    procedure CardPart_PartBinding_LeftOpenAtTestEnd()
+    var
+        P1, P2, P3, P4, P5, P6 : Page "PTX CardPart Host";
+        T1, T2, T3, T4, T5, T6 : TestPage "PTX CardPart Host";
+    begin
+        StayCardPart(9014, P1, T1);
+        StayCardPart(9024, P2, T2);
+        StayCardPart(9034, P3, T3);
+        StayCardPart(9044, P4, T4);
+        StayCardPart(9054, P5, T5);
+        StayCardPart(9064, P6, T6);
+    end;
+
+    [Test]
+    procedure CardPart_PartBinding_NotSeenByTheNextTest()
+    begin
+        CheckNoneBound(9);
     end;
 }
