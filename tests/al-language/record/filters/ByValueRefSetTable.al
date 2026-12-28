@@ -1,0 +1,472 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-settable-method
+// Scope: in-scope
+// Fixtures used: own objects 87600..87612 (BVS Header, BVS Line, BVS Log, BVS Reader, the BVS reports, BVS Tests)
+// local object: a record that reached a RecordRef as a by-value copy and leaves it through SetTable is what is under test.
+// The chain (AL Runner issue 12371): a report's data item record is handed by value to a local procedure of the report,
+//   which hands it to a Variant parameter of a codeunit, which does RecordRef.GetTable on the Variant (what
+//   "Data Type Management".GetRecordRef does for a record) and RecordRef.SetTable into its own local record.
+//   Readings of the filled record: AreFieldsLoaded of a field no code names, the fields, GetFilters, FilterGroup,
+//   MarkedOnly, Count, CurrentKey and Ascending. The cells differ in what the data item's record holds at the hand-off.
+table 87600 "BVS Header"
+{
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Kind"; Integer) { }
+        field(3; "Customer No."; Code[20]) { }
+        field(4; "Note"; Text[30]) { }
+        field(5; "Entries"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("BVS Line" where("Header No." = field("No.")));
+        }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+        key(ByKind; Kind, "No.") { }
+    }
+}
+
+table 87601 "BVS Line"
+{
+    fields
+    {
+        field(1; "Header No."; Code[20]) { }
+        field(2; "Line No."; Integer) { }
+    }
+    keys
+    {
+        key(PK; "Header No.", "Line No.") { Clustered = true; }
+    }
+}
+
+codeunit 87602 "BVS Log"
+{
+    SingleInstance = true;
+
+    var
+        Text: Text;
+        View: Boolean;
+
+    procedure WantView(Wanted: Boolean)
+    begin
+        View := Wanted;
+    end;
+
+    procedure ViewWanted(): Boolean
+    begin
+        exit(View);
+    end;
+
+    procedure Set(Value: Text)
+    begin
+        Text += Value;
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Text;
+        Text := '';
+    end;
+}
+
+codeunit 87603 "BVS Reader"
+{
+    procedure Read(RecVariant: Variant)
+    var
+        Header: Record "BVS Header";
+        Log: Codeunit "BVS Log";
+        RecRef: RecordRef;
+        NoteLoaded: Boolean;
+    begin
+        RecRef.GetTable(RecVariant);
+        RecRef.SetTable(Header);
+        NoteLoaded := Header.AreFieldsLoaded(Note);
+        Log.Set(StrSubstNo('loaded=%1 no=%2 cust=%3 ent=%4;', NoteLoaded, Header."No.", Header."Customer No.", Header.Entries));
+        if not Log.ViewWanted() then
+            exit;
+        Log.Set(StrSubstNo(' f={%1} grp=%2 mo=%3', Header.GetFilters(), Header.FilterGroup(), Header.MarkedOnly()));
+        Log.Set(StrSubstNo(' n=%1 key=%2 asc=%3;', Header.Count(), Header.CurrentKey(), Header.Ascending()));
+    end;
+}
+
+report 87604 "BVS Plain"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Header; "BVS Header")
+        {
+            trigger OnAfterGetRecord()
+            begin
+                ByValue(Header);
+            end;
+        }
+    }
+
+    local procedure ByValue(Rec: Record "BVS Header")
+    var
+        Reader: Codeunit "BVS Reader";
+    begin
+        Reader.Read(Rec);
+    end;
+}
+
+report 87605 "BVS Nested View"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Header; "BVS Header")
+        {
+            DataItemTableView = sorting(Kind, "No.") where(Kind = filter(1 ..));
+
+            trigger OnAfterGetRecord()
+            begin
+                Outer();
+            end;
+        }
+    }
+
+    local procedure Outer()
+    begin
+        ByValue(Header);
+    end;
+
+    local procedure ByValue(Rec: Record "BVS Header")
+    var
+        Reader: Codeunit "BVS Reader";
+    begin
+        Reader.Read(Rec);
+    end;
+}
+
+report 87606 "BVS Set Ascending"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Header; "BVS Header")
+        {
+            trigger OnPreDataItem()
+            begin
+                SetCurrentKey(Kind);
+                SetAscending(Kind, false);
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                ByValue(Header);
+            end;
+        }
+    }
+
+    local procedure ByValue(Rec: Record "BVS Header")
+    var
+        Reader: Codeunit "BVS Reader";
+    begin
+        Reader.Read(Rec);
+    end;
+}
+
+report 87607 "BVS Auto Calc"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Header; "BVS Header")
+        {
+            trigger OnPreDataItem()
+            begin
+                SetAutoCalcFields(Entries);
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                ByValue(Header);
+            end;
+        }
+    }
+
+    local procedure ByValue(Rec: Record "BVS Header")
+    var
+        Reader: Codeunit "BVS Reader";
+    begin
+        Reader.Read(Rec);
+    end;
+}
+
+report 87608 "BVS Load Fields"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Header; "BVS Header")
+        {
+            trigger OnPreDataItem()
+            begin
+                SetLoadFields("Customer No.");
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                ByValue(Header);
+            end;
+        }
+    }
+
+    local procedure ByValue(Rec: Record "BVS Header")
+    var
+        Reader: Codeunit "BVS Reader";
+    begin
+        Reader.Read(Rec);
+    end;
+}
+
+report 87609 "BVS Group Three"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Header; "BVS Header")
+        {
+            trigger OnPreDataItem()
+            begin
+                FilterGroup(3);
+                SetRange(Kind, 1);
+                FilterGroup(0);
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                ByValue(Header);
+            end;
+        }
+    }
+
+    local procedure ByValue(Rec: Record "BVS Header")
+    var
+        Reader: Codeunit "BVS Reader";
+    begin
+        Reader.Read(Rec);
+    end;
+}
+
+report 87610 "BVS Marks"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Header; "BVS Header")
+        {
+            trigger OnPreDataItem()
+            begin
+                Get('A');
+                Mark(true);
+                MarkedOnly(true);
+                SetAscending("No.", false);
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                ByValue(Header);
+            end;
+        }
+    }
+
+    local procedure ByValue(Rec: Record "BVS Header")
+    var
+        Reader: Codeunit "BVS Reader";
+    begin
+        Reader.Read(Rec);
+    end;
+}
+
+codeunit 87611 "BVS Tests"
+{
+    Subtype = Test;
+
+    local procedure Seed()
+    var
+        Header: Record "BVS Header";
+        Line: Record "BVS Line";
+        Log: Codeunit "BVS Log";
+    begin
+        Header.DeleteAll();
+        Line.DeleteAll();
+        Header.Init();
+        Header."No." := 'A';
+        Header.Kind := 1;
+        Header."Customer No." := 'C1';
+        Header.Insert();
+        Header."No." := 'B';
+        Header.Kind := 2;
+        Header."Customer No." := 'C2';
+        Header.Insert();
+        Line."Header No." := 'A';
+        Line."Line No." := 1;
+        Line.Insert();
+        Line."Line No." := 2;
+        Line.Insert();
+        Log.Take();
+    end;
+
+    local procedure Expect(Expected: Text)
+    var
+        Log: Codeunit "BVS Log";
+        Got: Text;
+    begin
+        Got := Log.Take();
+        if Got <> Expected then
+            Error('Expected <%1>, got <%2>', Expected, Got);
+    end;
+
+    local procedure RunReport(ReportId: Integer)
+    var
+        Header: Record "BVS Header";
+    begin
+        Seed();
+        Header.SetRange("No.", 'A');
+        Report.RunModal(ReportId, false, false, Header);
+    end;
+
+    [Test]
+    procedure DataItem_Plain()
+    begin
+        RunReport(Report::"BVS Plain");
+        Expect('loaded=Yes no=A cust=C1 ent=0;');
+    end;
+
+    [Test]
+    procedure DataItem_NestedView()
+    begin
+        RunReport(Report::"BVS Nested View");
+        Expect('loaded=Yes no=A cust=C1 ent=0;');
+    end;
+
+    [Test]
+    procedure DataItem_SetAscending()
+    begin
+        RunReport(Report::"BVS Set Ascending");
+        Expect('loaded=Yes no=A cust=C1 ent=0;');
+    end;
+
+    [Test]
+    procedure DataItem_SetAutoCalcFields()
+    begin
+        RunReport(Report::"BVS Auto Calc");
+        Expect('loaded=Yes no=A cust=C1 ent=2;');
+    end;
+
+    [Test]
+    procedure DataItem_SetLoadFields()
+    begin
+        RunReport(Report::"BVS Load Fields");
+        Expect('loaded=No no=A cust=C1 ent=0;');
+    end;
+
+    [Test]
+    procedure DataItem_FilterGroupThree()
+    begin
+        RunReport(Report::"BVS Group Three");
+        Expect('loaded=Yes no=A cust=C1 ent=0;');
+    end;
+
+    [Test]
+    procedure DataItem_MarkedOnly()
+    begin
+        RunReport(Report::"BVS Marks");
+        Expect('loaded=Yes no=A cust=C1 ent=0;');
+    end;
+
+    [Test]
+    procedure CodeunitProcedure_SetAscending()
+    var
+        Header: Record "BVS Header";
+    begin
+        Seed();
+        Header.SetCurrentKey(Kind);
+        Header.SetAscending(Kind, false);
+        Header.SetRange("No.", 'A');
+        Header.FindFirst();
+        ByValue(Header);
+        Expect('loaded=Yes no=A cust=C1 ent=0;');
+    end;
+
+    local procedure RunView(ReportId: Integer; Loaded: Text; Entries: Integer)
+    var
+        Header: Record "BVS Header";
+        Log: Codeunit "BVS Log";
+    begin
+        Seed();
+        Header.SetRange("No.", 'A');
+        Log.WantView(true);
+        Report.RunModal(ReportId, false, false, Header);
+        Log.WantView(false);
+        Expect(StrSubstNo('loaded=%1 no=A cust=C1 ent=%2; f={} grp=0 mo=No n=2 key=No. asc=Yes;', Loaded, Entries));
+    end;
+
+    [Test]
+    procedure View_Plain()
+    begin
+        RunView(Report::"BVS Plain", 'Yes', 0);
+    end;
+
+    [Test]
+    procedure View_NestedView()
+    begin
+        RunView(Report::"BVS Nested View", 'Yes', 0);
+    end;
+
+    [Test]
+    procedure View_SetAscending()
+    begin
+        RunView(Report::"BVS Set Ascending", 'Yes', 0);
+    end;
+
+    [Test]
+    procedure View_SetAutoCalcFields()
+    begin
+        RunView(Report::"BVS Auto Calc", 'Yes', 2);
+    end;
+
+    [Test]
+    procedure View_SetLoadFields()
+    begin
+        RunView(Report::"BVS Load Fields", 'No', 0);
+    end;
+
+    [Test]
+    procedure View_FilterGroupThree()
+    begin
+        RunView(Report::"BVS Group Three", 'Yes', 0);
+    end;
+
+    [Test]
+    procedure View_MarkedOnly()
+    begin
+        RunView(Report::"BVS Marks", 'Yes', 0);
+    end;
+
+    local procedure ByValue(Rec: Record "BVS Header")
+    var
+        Reader: Codeunit "BVS Reader";
+    begin
+        Reader.Read(Rec);
+    end;
+}
