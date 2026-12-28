@@ -319,7 +319,7 @@ page 96294 "PTA Named"
     end;
 }
 
-codeunit 96310 "PTA Trigger Answer Tests"
+codeunit 96311 "PTA Trigger Answer Tests"
 {
     Subtype = Test;
 
