@@ -421,6 +421,16 @@ codeunit 91935 "LT Y19 Perm Helper"
             Mock.Start();
     end;
 
+    // Deletes every Record Link row and commits, so the delete survives the rollback of asserterror. A Rename needs the read
+    // permission of Record Link only when that table holds a row, and other tests can leave one behind.
+    procedure ClearRecordLinks()
+    var
+        RecordLink: Record "Record Link";
+    begin
+        RecordLink.DeleteAll();
+        Commit();
+    end;
+
     procedure RestoreMock(var Mock: Codeunit "Permissions Mock"; WasStarted: Boolean)
     begin
         Mock.ClearAssignments();
