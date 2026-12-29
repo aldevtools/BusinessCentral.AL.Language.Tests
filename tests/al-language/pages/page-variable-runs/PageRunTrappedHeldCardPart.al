@@ -1,14 +1,159 @@
 // A manual binding held by a global of a CardPart (or of its page extension) after a trapped Run, for every host page type
-// that PageRunTrappedHeldPartBinding.al covers with a ListPart. Each host shows two CardParts: "PTX Held CardPart" in the
+// that PageRunTrappedHeldPartBinding.al covers with a ListPart. Each host shows two CardParts: "PTZ Held CardPart" in the
 // content area and "PTZ Fact CardPart" in the FactBoxes area.
 // Cell = host * 1000 + combo * 10 + end (1 TestPage.Close, 3 a helper returns with the page open, 4 left open at the end of
 // the test method). Combo 1..6: the content part, 7..12: the FactBoxes part; of each six the first three bind in the part's
 // global, the last three in a global of its page extension. Of each three: a host procedure binds through
 // CurrPage.<part>.Page before the Page variable's Run; the part's OnOpenPage + static Page.Run with a record; the part's
 // OnOpenPage + Page variable Run.
-// Uses "PTH Row" of PageRunTrappedHeldBinding.al and "PTY Log", "PTY Pub", "PTY Sub", "PTX Held CardPart" of
-// PageRunTrappedHeldPartBinding.al.
+// Uses "PTH Row" of PageRunTrappedHeldBinding.al. The log, publisher, subscriber and content CardPart are its own.
 // Fixtures used: Assert
+
+codeunit 94189 "PTZ Log"
+{
+    SingleInstance = true;
+
+    var
+        OpenBinds: Boolean;
+        ExtOpenBinds: Boolean;
+        Cell: Integer;
+        Hits: Text;
+
+    procedure Start(NewCell: Integer)
+    begin
+        Cell := NewCell;
+        Hits := '';
+        ExtOpenBinds := false;
+    end;
+
+    procedure SetExtBindsOnOpen()
+    begin
+        ExtOpenBinds := true;
+    end;
+
+    procedure ExtBindsOnOpen(): Boolean
+    begin
+        exit(ExtOpenBinds);
+    end;
+
+    procedure CurrCell(): Integer
+    begin
+        exit(Cell);
+    end;
+
+    procedure Add(T: Text)
+    begin
+        Hits += T + ';';
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(Hits);
+    end;
+
+    procedure SetBindsOnOpen(NewOpenBinds: Boolean)
+    begin
+        OpenBinds := NewOpenBinds;
+    end;
+
+    procedure BindsOnOpen(): Boolean
+    begin
+        exit(OpenBinds);
+    end;
+}
+
+codeunit 94190 "PTZ Pub"
+{
+    procedure Raise(Tag: Text)
+    var
+        Log: Codeunit "PTZ Log";
+    begin
+        Log.Add(Tag);
+        OnRaise();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnRaise()
+    begin
+    end;
+}
+
+codeunit 94191 "PTZ Sub"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        MyCell: Integer;
+
+    procedure SetCell(NewCell: Integer)
+    begin
+        MyCell := NewCell;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"PTZ Pub", 'OnRaise', '', false, false)]
+    local procedure OnRaise()
+    var
+        Log: Codeunit "PTZ Log";
+    begin
+        if MyCell = Log.CurrCell() then
+            Log.Add('SUB');
+    end;
+}
+
+page 93146 "PTZ Held CardPart"
+{
+    PageType = CardPart;
+    SourceTable = "PTH Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec.Id) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Sub: Codeunit "PTZ Sub";
+
+    trigger OnOpenPage()
+    var
+        Flag: Codeunit "PTZ Log";
+    begin
+        if Flag.BindsOnOpen() then
+            Hold();
+    end;
+
+    procedure Hold()
+    var
+        Log: Codeunit "PTZ Log";
+    begin
+        Sub.SetCell(Log.CurrCell());
+        BindSubscription(Sub);
+    end;
+}
+
+pageextension 93129 "PTZ Held CardPart Ext" extends "PTZ Held CardPart"
+{
+    var
+        ExtSub: Codeunit "PTZ Sub";
+
+    trigger OnOpenPage()
+    var
+        Flag: Codeunit "PTZ Log";
+    begin
+        if Flag.ExtBindsOnOpen() then
+            ExtHold();
+    end;
+
+    procedure ExtHold()
+    var
+        Log: Codeunit "PTZ Log";
+    begin
+        ExtSub.SetCell(Log.CurrCell());
+        BindSubscription(ExtSub);
+    end;
+}
 
 page 93137 "PTZ Fact CardPart"
 {
@@ -24,11 +169,11 @@ page 93137 "PTZ Fact CardPart"
     }
 
     var
-        Sub: Codeunit "PTY Sub";
+        Sub: Codeunit "PTZ Sub";
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "PTY Log";
+        Log: Codeunit "PTZ Log";
     begin
         if (Log.CurrCell() mod 1000) div 10 in [8, 9] then
             Hold();
@@ -36,7 +181,7 @@ page 93137 "PTZ Fact CardPart"
 
     procedure Hold()
     var
-        Log: Codeunit "PTY Log";
+        Log: Codeunit "PTZ Log";
     begin
         Sub.SetCell(Log.CurrCell());
         BindSubscription(Sub);
@@ -46,11 +191,11 @@ page 93137 "PTZ Fact CardPart"
 pageextension 93128 "PTZ Fact CardPart Ext" extends "PTZ Fact CardPart"
 {
     var
-        ExtSub: Codeunit "PTY Sub";
+        ExtSub: Codeunit "PTZ Sub";
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "PTY Log";
+        Log: Codeunit "PTZ Log";
     begin
         if (Log.CurrCell() mod 1000) div 10 in [11, 12] then
             ExtHold();
@@ -58,7 +203,7 @@ pageextension 93128 "PTZ Fact CardPart Ext" extends "PTZ Fact CardPart"
 
     procedure ExtHold()
     var
-        Log: Codeunit "PTY Log";
+        Log: Codeunit "PTZ Log";
     begin
         ExtSub.SetCell(Log.CurrCell());
         BindSubscription(ExtSub);
@@ -75,7 +220,7 @@ page 93138 "PTZ Card"
         area(Content)
         {
             field(IdCtl; Rec.Id) { ApplicationArea = All; }
-            part(Lines; "PTX Held CardPart") { ApplicationArea = All; }
+            part(Lines; "PTZ Held CardPart") { ApplicationArea = All; }
         }
         area(FactBoxes)
         {
@@ -111,7 +256,7 @@ page 93139 "PTZ List"
             {
                 field(IdCtl; Rec.Id) { ApplicationArea = All; }
             }
-            part(Lines; "PTX Held CardPart") { ApplicationArea = All; }
+            part(Lines; "PTZ Held CardPart") { ApplicationArea = All; }
         }
         area(FactBoxes)
         {
@@ -144,7 +289,7 @@ page 93140 "PTZ Document"
         area(Content)
         {
             field(IdCtl; Rec.Id) { ApplicationArea = All; }
-            part(Lines; "PTX Held CardPart") { ApplicationArea = All; }
+            part(Lines; "PTZ Held CardPart") { ApplicationArea = All; }
         }
         area(FactBoxes)
         {
@@ -177,7 +322,7 @@ page 93141 "PTZ ListPlus"
         area(Content)
         {
             field(IdCtl; Rec.Id) { ApplicationArea = All; }
-            part(Lines; "PTX Held CardPart") { ApplicationArea = All; }
+            part(Lines; "PTZ Held CardPart") { ApplicationArea = All; }
         }
         area(FactBoxes)
         {
@@ -213,7 +358,7 @@ page 93142 "PTZ Worksheet"
             {
                 field(IdCtl; Rec.Id) { ApplicationArea = All; }
             }
-            part(Lines; "PTX Held CardPart") { ApplicationArea = All; }
+            part(Lines; "PTZ Held CardPart") { ApplicationArea = All; }
         }
         area(FactBoxes)
         {
@@ -246,7 +391,7 @@ page 93143 "PTZ NavigatePage"
         area(Content)
         {
             field(IdCtl; Rec.Id) { ApplicationArea = All; }
-            part(Lines; "PTX Held CardPart") { ApplicationArea = All; }
+            part(Lines; "PTZ Held CardPart") { ApplicationArea = All; }
         }
         area(FactBoxes)
         {
@@ -279,7 +424,7 @@ page 93144 "PTZ StandardDialog"
         area(Content)
         {
             field(IdCtl; Rec.Id) { ApplicationArea = All; }
-            part(Lines; "PTX Held CardPart") { ApplicationArea = All; }
+            part(Lines; "PTZ Held CardPart") { ApplicationArea = All; }
         }
         area(FactBoxes)
         {
@@ -312,7 +457,7 @@ page 93145 "PTZ ConfirmationDialog"
         area(Content)
         {
             field(IdCtl; Rec.Id) { ApplicationArea = All; }
-            part(Lines; "PTX Held CardPart") { ApplicationArea = All; }
+            part(Lines; "PTZ Held CardPart") { ApplicationArea = All; }
         }
         area(FactBoxes)
         {
@@ -341,8 +486,8 @@ codeunit 94188 "PTZ Held CardPart Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "PTY Log";
-        Pub: Codeunit "PTY Pub";
+        Log: Codeunit "PTZ Log";
+        Pub: Codeunit "PTZ Pub";
 
     // Sets up one cell: the log, what the content part binds on open, and the row the pages show.
     local procedure Start(Cell: Integer; var Row: Record "PTH Row")
