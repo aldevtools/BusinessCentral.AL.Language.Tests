@@ -42,13 +42,13 @@ jobs:
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/onprem'] || '60000..60099' }}
 """
 
-def fake_app(names):
+def fake_app(names, kind='Tables'):
     """A symbol package: the 40-byte NAVX header, then a zip with SymbolReference.json."""
     import io
     import zipfile
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w') as z:
-        z.writestr('SymbolReference.json', json.dumps({'Namespaces': [{'Tables': [{'Id': 18, 'Name': n} for n in names]}]}))
+        z.writestr('SymbolReference.json', json.dumps({'Namespaces': [{kind: [{'Id': 18, 'Name': n} for n in names]}]}))
     return b'NAVX' + b' ' * 36 + buf.getvalue()
 
 
@@ -187,6 +187,30 @@ def subscribers():
         st.MAX_PUBLISHER_USERS = saved
     check('full run: subscriber to a publisher used by more than MAX_PUBLISHER_USERS test codeunits', r['mode'] == 'full'
           and any('test codeunits use (more than 1)' in x for x in r['reasons']), r['reasons'])
+
+    # The second argument is only a number: ObjectType::Codeunit, Report::"Probe Report" is the codeunit with the report's id.
+    other = 'Codeunit, Report::"Probe Report"'
+    twin = dict(BASE_FILES)
+    twin['tests/main/Twin.al'] = ('codeunit 50004 "Id Twin"\n{\n}\ncodeunit 50016 "Uses Id Twin"\n{\n    Subtype = Test;\n    [Test]\n'
+                                  '    procedure A()\n    var T: Codeunit "Id Twin";\n    begin end;\n}\n')
+    r = make({'tests/main/Subs.al': subscriber(50020, other, 'OnX')}, twin)
+    check('subscriber with the kind word of another kind: the tests that use the named object or the one with its id',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50015, 50016], r.get('reasons') or r['apps'])
+    r = make({'tests/main/Subs.al': subscriber(50020, other, 'OnX')})
+    check('full run: another kind word, and no object of the ObjectType kind has that id', r['mode'] == 'full'
+          and any('no codeunit of the test apps has the id of report "probe report"' in x for x in r['reasons']), r['reasons'])
+    r = make({'tests/main/Subs.al': subscriber(50020, 'Codeunit, Report::"Customer - List"', 'OnX')}, twin)
+    check('full run: another kind word, and the named object is not in the test apps', r['mode'] == 'full'
+          and any('subscribes to report "customer - list" event onx, which is not an object' in x for x in r['reasons']), r['reasons'])
+    held = dict(twin, **{'tests/main/Subs.al': subscriber(50020, other, 'OnX')})
+    r = make({'tests/main/Rep.al': BASE_FILES['tests/main/Rep.al'].replace('report 50004', 'report 50024')}, held)
+    check('full run: the object that such a subscriber names gets another id, so its publisher before the change is another one',
+          r['mode'] == 'full' and any('has another id than before' in x for x in r['reasons']), r['reasons'])
+    clash = dict(twin)
+    clash['tests/main/.alpackages/Base Application.app'] = fake_app(['Probe Report'], 'Reports')
+    r = make({'tests/main/Subs.al': subscriber(50020, other, 'OnX')}, clash)
+    check('full run: another kind word, and a Microsoft object of that kind has the name too', r['mode'] == 'full'
+          and any('a Microsoft object has that name too' in x for x in r['reasons']), r['reasons'])
 
     named = dict(BASE_FILES)
     named['tests/main/.alpackages/Base Application.app'] = fake_app(['Probe Rec'])

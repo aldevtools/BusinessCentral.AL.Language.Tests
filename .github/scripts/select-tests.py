@@ -160,13 +160,16 @@ SUBTYPE = re.compile(r'\bSubtype\s*=\s*(\w+)\s*;', re.I)
 TEST_ATTR = re.compile(r'\[\s*Test\s*\]', re.I)
 HANDLER_ATTR = re.compile(r'\[\s*HandlerFunctions\s*\(', re.I)
 SUBSCRIBER_ATTR = re.compile(r'\[\s*EventSubscriber\s*\(', re.I)
-# [EventSubscriber(ObjectType::Table, Database::"X", 'OnAfterInsertEvent', ...)]: the publisher's type, its name or id, the event.
-SUBSCRIBER_ARGS = re.compile(r"\[\s*EventSubscriber\s*\(\s*ObjectType\s*::\s*(\w+)\s*,\s*(?:\w+\s*::\s*(%s)|(\d+))\s*,\s*"
+# [EventSubscriber(ObjectType::Table, Database::"X", 'OnAfterInsertEvent', ...)]: the publisher's type, the kind word before the
+# name, its name or id, the event.
+SUBSCRIBER_ARGS = re.compile(r"\[\s*EventSubscriber\s*\(\s*ObjectType\s*::\s*(\w+)\s*,\s*(?:(\w+)\s*::\s*(%s)|(\d+))\s*,\s*"
                              r"('(?:[^']|'')*'|%s)" % (QUALIFIED, NAME), re.I)
 MANUAL = re.compile(r'\bEventSubscriberInstance\s*=\s*Manual\s*;', re.I)
 SINGLE_INSTANCE = re.compile(r'\bSingleInstance\s*=\s*true\s*;', re.I)
 PUBLISHER_KINDS = {'table': 'table', 'codeunit': 'codeunit', 'page': 'page', 'report': 'report', 'query': 'query',
                    'xmlport': 'xmlport'}
+# The kind word before `::` in the second argument -> the kind of the object it names (`Database::"X"` is a table).
+WORD_KINDS = dict(PUBLISHER_KINDS, database='table')
 # Platform codeunits whose events fire in every session or around install and upgrade, whatever a test names. They are
 # not corpus objects, so a subscriber to them is unresolved anyway; the list keeps that true if a corpus object ever
 # takes one of these names.
@@ -241,7 +244,7 @@ def last_name(qualified):
 
 class Obj:
     __slots__ = ('path', 'kind', 'id', 'name', 'display', 'target', 'subtype', 'tests', 'handlers', 'subscriber', 'size',
-                 'tokens', 'aliases', 'conditional', 'subscriptions', 'manual', 'single', 'text')
+                 'tokens', 'aliases', 'conditional', 'subscriptions', 'words', 'manual', 'single', 'text')
 
     def keys(self):
         """What other objects use to name this one."""
@@ -392,9 +395,11 @@ def finish(o, body):
     o.handlers = bool(HANDLER_ATTR.search(text))
     o.subscriber = bool(SUBSCRIBER_ATTR.search(text))
     # one (publisher kind, publisher name or id, event) per [EventSubscriber]; None for one this scan cannot read
-    subs = [(m.group(1).lower(), last_name(m.group(2)) if m.group(2) else m.group(3),
-             unquote(m.group(4).strip("'"))) for m in SUBSCRIBER_ARGS.finditer(text)]
+    args = list(SUBSCRIBER_ARGS.finditer(text))
+    subs = [(m.group(1).lower(), last_name(m.group(3)) if m.group(3) else m.group(4), unquote(m.group(5).strip("'"))) for m in args]
     o.subscriptions = subs + [None] * (len(SUBSCRIBER_ATTR.findall(text)) - len(subs))
+    # per subscription the kind word before the name, None for an id or one this scan cannot read
+    o.words = [(m.group(2) or '').lower() or None for m in args] + [None] * (len(o.subscriptions) - len(subs))
     o.manual = bool(MANUAL.search(text))
     o.single = bool(SINGLE_INSTANCE.search(text))
     o.size = len(text)
@@ -780,6 +785,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
     base_texts = git.read(base, [f for f in relevant if f.endswith('.al')])
     seeds = []  # (description, keys, head object indices, needs_coverage, follow_events)
     why = {}  # every test codeunit declared in a changed file runs, changed or not
+    before = []  # the base version of every changed or removed object
     for f in relevant:
         if f.endswith('.al'):
             here = by_path.get(f, []) if f in texts else []
@@ -795,6 +801,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                 base_sig, head_sig = {sig(o) for o in base_objs}, {sig(objs[n]) for n in here}
             changed_here = [n for n in here if sig(objs[n]) not in base_sig]
             changed_base = [o for o in base_objs if sig(o) not in head_sig]
+            before += changed_base
             for o in [objs[n] for n in changed_here] + changed_base:
                 if app_of(f, ci_apps) in dependency_only and (o.kind not in DEPENDENCY_NEW_KINDS or o.subtype not in (None, 'normal')
                                                               or o.subscriber):
@@ -833,6 +840,12 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                 reasons.append(('unnamed-file', 'no AL object names the changed file %s' % f))
             seeds.append(('changed: %s (named in %s)' % (f, ', '.join(sorted({objs[n].path for n in users})) or 'nothing'),
                           set(), users, f in all_files, True))
+    # A subscriber that names its publisher through another kind word (other_kind_names) had the old id of the named object.
+    by_other_word = {x for o in objs + before for x in other_kind_names(o)}
+    for o in before:
+        if (o.kind, o.name) in by_other_word and not any(objs[n].id == o.id for n in graph.by_kind.get((o.kind, o.name), ())):
+            reasons.append(('subscriber', '%s has another id than before (or is gone), and an event subscriber takes its publisher '
+                            'from that id' % o.label()))
     if reasons:
         return full(result, *reasons)
 
@@ -963,6 +976,11 @@ def given(git, head, text, ci_text=None):
     return result
 
 
+def other_kind_names(o):
+    """[(kind, name)] of the objects that a subscription of `o` names with the kind word of another kind than its ObjectType."""
+    return [(WORD_KINDS.get(w), s[1]) for s, w in zip(o.subscriptions, o.words) if w and WORD_KINDS.get(w) != PUBLISHER_KINDS.get(s[0])]
+
+
 class Graph:
     """The reference graph of the test apps' objects: who may run what."""
 
@@ -986,14 +1004,18 @@ class Graph:
         if not o.subscriptions or (o.manual and not o.single):
             return [], None
         out = []
-        for s in o.subscriptions:
+        for s, word in zip(o.subscriptions, o.words):
             if s is None:
                 return [], 'has an [EventSubscriber] whose publisher this scan cannot read, so it can run in any test'
             kind, name, event = s
+            wanted = PUBLISHER_KINDS.get(kind)
+            if word:  # the second argument is only a number: `ObjectType::Codeunit, Report::"X"` is the codeunit with X's id
+                kind = 'table' if word == 'database' else word
+            named = WORD_KINDS.get(kind)
             what = '%s %s event %s' % (kind, name if name.isdigit() else '"%s"' % name, event)
             if GLOBAL_EVENT.search(event) or name in GLOBAL_PUBLISHERS:
                 return [], 'subscribes to %s, which fires around install, upgrade or every session' % what
-            found = self.by_kind.get((PUBLISHER_KINDS.get(kind), name))
+            found = self.by_kind.get((named, name))
             if not found:
                 return [], ('subscribes to %s, which is not an object of the test apps (a platform, System or Base '
                             'Application object), so it can run in any test' % what)
@@ -1004,9 +1026,15 @@ class Graph:
                     self.ms_names = 'the Microsoft symbol packages could not be read (%s: %s)' % (type(e).__name__, e)
             if isinstance(self.ms_names, str):
                 return [], 'subscribes to %s; %s, so it can run in any test' % (what, self.ms_names)
-            if (PUBLISHER_KINDS.get(kind), name) in self.ms_names:
+            if (named, name) in self.ms_names:
                 return [], ('subscribes to %s; a Microsoft object has that name too, so the scan cannot tell which one, '
                             'and it can run in any test' % what)
+            if named != wanted:  # take the tests of both: the object with the id raises the event, the named one is its source
+                by_id = [p for n in found for p in self.by_kind.get((wanted, self.objs[n].id), ())]
+                if not by_id:
+                    return [], ('subscribes to %s with ObjectType::%s, and no %s of the test apps has the id of %s "%s", so it can '
+                                'run in any test' % (what, s[0], s[0], kind, name))
+                found = found + by_id
             for p in found:
                 k = self.user_count(p)
                 if k > MAX_PUBLISHER_USERS:
