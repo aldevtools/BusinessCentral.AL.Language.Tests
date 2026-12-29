@@ -5,6 +5,7 @@
 // Facts: the request page routes of a report that has report extensions: a layout from an extension, and extensions without a layout
 // property of which only the first adds to the request page. In the OnPrem app because the request page file names come from
 // TemporaryPath and the dataset file of SaveAsXml is read with File.
+// With SaveValues = true the value of a run that ends in ReportUnsupportedFormat is kept, the value of a cancelled run is not.
 // Signature per mode (1 SaveAsXml, 2 Cancel, 3 OK, 4 SaveAsPdf, 5 SaveAsWord, 6 SaveAsExcel): ok or error code, whether the dataset
 // file holds the column of the extension (mode 1), and the trigger log.
 // local object: the report and report extension definitions are under test.
@@ -75,9 +76,10 @@ report 98367 "XLP RPSWxRW"
     DefaultRenderingLayout = Wd;
     dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = filter(1 .. 2)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
     rendering { layout(Wd) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpr/b65.docx'; } }
+    requestpage { SaveValues = true; layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP RP Log";
+    var L: Codeunit "XLP RP Log"; Opt: Integer;
 }
 reportextension 98367 "XLP x RPSWxRW" extends "XLP RPSWxRW"
 {
@@ -161,6 +163,7 @@ codeunit 98366 "XLP Request Page Tests"
         L: Codeunit "XLP RP Log";
         Mode: Integer;
         DataFile: Text;
+        Seen: Text;
 
     local procedure NewFile(): Text
     begin
@@ -348,6 +351,53 @@ codeunit 98366 "XLP Request Page Tests"
         Assert.IsTrue(TryRequestPage(Parameters), 'OK');
         Assert.AreNotEqual('', Parameters, 'OK returns parameters');
         Assert.AreEqual('', L.Take(), 'no trigger runs');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleSaved')]
+    procedure RequestPage_SaveValues_KeptAfterAFailedSaveAsExcel_NotAfterCancel()
+    var
+        Id: Integer;
+        NewMode: Integer;
+    begin
+        // The first opening is not read: an earlier test may have saved a value. Each opening sets the option to its mode.
+        Id := Report::"XLP RPSWxRW";
+        Outcome(Id, 1);
+        Seen := '';
+        foreach NewMode in ModesAfterTheFirstSave() do
+            Outcome(Id, NewMode);
+        Assert.AreEqual('1,1,4,5,6,', Seen, 'the value at the openings for Cancel, Pdf, Word, Excel (fails) and Xml');
+    end;
+
+    local procedure ModesAfterTheFirstSave() Modes: List of [Integer]
+    begin
+        Modes.Add(2);
+        Modes.Add(4);
+        Modes.Add(5);
+        Modes.Add(6);
+        Modes.Add(1);
+    end;
+
+    [RequestPageHandler]
+    procedure HandleSaved(var RequestPage: TestRequestPage "XLP RPSWxRW")
+    begin
+        Seen += RequestPage.Opt.Value() + ',';
+        RequestPage.Opt.SetValue(Mode);
+        case Mode of
+            1:
+                begin
+                    DataFile := NewFile();
+                    RequestPage.SaveAsXml(NewFile(), DataFile);
+                end;
+            2:
+                RequestPage.Cancel().Invoke();
+            4:
+                RequestPage.SaveAsPdf(NewFile());
+            5:
+                RequestPage.SaveAsWord(NewFile());
+            6:
+                RequestPage.SaveAsExcel(NewFile());
+        end;
     end;
 
     [TryFunction]

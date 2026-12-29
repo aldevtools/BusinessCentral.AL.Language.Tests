@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-extension-object
 // Scope: in-scope
-// Fixtures used: codeunits 98351-98353 and reports/extensions 98351-98365 below; layout files in ./xlp (files with the marker <!--x--> belong to an extension).
+// Fixtures used: codeunits 98351-98353 and reports/extensions 98351-98365 and 98374-98376 below; layout files in ./xlp (files with the marker <!--x--> belong to an extension).
 // Probe: measured with standalone apps on a local BC 28.5; other BC versions are checked by the corpus CI matrix.
 // Facts: the layout properties (RDLCLayout, WordLayout, ExcelLayout) of a report extension. Per report the signature is:
 //   Report.DefaultLayout [Report Layout List rows] Run,Execute,SaveAs Xml,Pdf,Word,Excel,Html (ok or error code) trigger log of the routes that run,
@@ -328,6 +328,52 @@ reportextension 98365 "XLP x SMxRW" extends "XLP SMxRW"
     var M: Codeunit "XLP Log";
 }
 
+// DefaultLayout = Word with an RDLC file only, extension RDLC file only: no side has a Word layout.
+report 98374 "XLP DRxR"
+{
+    UseRequestPage = false;
+    DefaultLayout = Word;
+    RDLCLayout = './reports/layouts-saveas/xlp/b19.rdlc';
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = filter(1 .. 2)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
+    var L: Codeunit "XLP Log";
+}
+reportextension 98374 "XLP x DRxR" extends "XLP DRxR"
+{
+    RDLCLayout = './reports/layouts-saveas/xlp/x19.rdlc';
+    trigger OnPreReport() begin M.A('XPre'); end;
+    var M: Codeunit "XLP Log";
+}
+
+// As above, the extension gives the Word layout.
+report 98375 "XLP DRxW"
+{
+    UseRequestPage = false;
+    DefaultLayout = Word;
+    RDLCLayout = './reports/layouts-saveas/xlp/b19.rdlc';
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = filter(1 .. 2)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
+    var L: Codeunit "XLP Log";
+}
+reportextension 98375 "XLP x DRxW" extends "XLP DRxW"
+{
+    WordLayout = './reports/layouts-saveas/xlp/x19.docx';
+    trigger OnPreReport() begin M.A('XPre'); end;
+    var M: Codeunit "XLP Log";
+}
+
+// The extension has a rendering section (RDLC) and no layout property; the base report has no layout.
+report 98376 "XLP NxSR"
+{
+    UseRequestPage = false;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = filter(1 .. 2)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
+    var L: Codeunit "XLP Log";
+}
+reportextension 98376 "XLP x NxSR" extends "XLP NxSR"
+{
+    rendering { layout(XR) { Type = RDLC; LayoutFile = './reports/layouts-saveas/xlp/x19.rdlc'; } }
+    trigger OnPreReport() begin M.A('XPre'); end;
+    var M: Codeunit "XLP Log";
+}
+
 codeunit 98353 "XLP Layout Property Tests"
 {
     Subtype = Test;
@@ -398,9 +444,8 @@ codeunit 98353 "XLP Layout Property Tests"
         exit(Result);
     end;
 
-    local procedure Signature(Id: Integer): Text
+    local procedure Signature(Id: Integer; WithRdlcSide: Boolean): Text
     var
-        InS: InStream;
         Result: Text;
         Outcomes: Text;
         Log: Text;
@@ -429,10 +474,33 @@ codeunit 98353 "XLP Layout Property Tests"
                 Assert.AreEqual('', Log, 'a route that fails runs no trigger, route ' + Format(Route));
             end;
         end;
-        Result += Outcomes + ' log=' + RanLog + ' rdlc=' + RdlcSide(Id);
-        Result += ' word=' + Format(Report.WordLayout(Id, InS), 0, 2);
+        exit(Result + Outcomes + ' log=' + RanLog);
+    end;
+
+    local procedure WordAndExcelStreams(Id: Integer): Text
+    var
+        InS: InStream;
+        Result: Text;
+    begin
+        Result := ' word=' + Format(Report.WordLayout(Id, InS), 0, 2);
         Result += ' excel=' + Format(Report.ExcelLayout(Id, InS), 0, 2);
         exit(Result);
+    end;
+
+    // As Signature, but the RDLC stream as answer only: which side's file it holds was not measured for these reports.
+    local procedure ShortSignature(Id: Integer): Text
+    var
+        InS: InStream;
+        Result: Text;
+    begin
+        Result := Signature(Id, false);
+        Result += ' rdlc=' + Format(Report.RdlcLayout(Id, InS), 0, 2);
+        exit(Result + WordAndExcelStreams(Id));
+    end;
+
+    local procedure Signature(Id: Integer): Text
+    begin
+        exit(Signature(Id, true) + WordAndExcelStreams(Id));
     end;
 
     [Test]
@@ -576,5 +644,29 @@ codeunit 98353 "XLP Layout Property Tests"
         Assert.ExpectedError('The Excel output format is not supported by the current report layout format.');
         Assert.IsFalse(TryRoute(Report::"XLP NxRW", 7), 'Html of an RDLC report');
         Assert.ExpectedError('The Html output format is not supported by the current report layout format.');
+    end;
+
+    [Test]
+    procedure BaseDefaultLayoutWord_NoWordLayoutAnywhere_HasNoLayout()
+    begin
+        Assert.AreEqual(
+          'Word [b19.rdlc:RDLC;x19.rdlc:RDLC;] ReportNoLayout,ReportNoLayout,ok,ReportNoLayout,ReportNoLayout,ReportNoLayout,ReportNoLayout, log=XPre,Row,Row rdlc=1 word=0 excel=0',
+          ShortSignature(Report::"XLP DRxR"), 'DRxR');
+    end;
+
+    [Test]
+    procedure BaseDefaultLayoutWord_ExtWord_IsWordReport()
+    begin
+        Assert.AreEqual(
+          'Word [b19.rdlc:RDLC;x19.docx:Word;] ok,ok,ok,ok,ok,ReportUnsupportedFormat,ok, log=XPre,Row,Row rdlc=1 word=1 excel=0',
+          ShortSignature(Report::"XLP DRxW"), 'DRxW');
+    end;
+
+    [Test]
+    procedure NoBaseLayout_ExtensionRenderingRdlc_IsRdlcReport()
+    begin
+        Assert.AreEqual(
+          'RDLC [XR:RDLC;] ok,ok,ok,ok,ok,ok,ReportUnsupportedFormat, log=XPre,Row,Row rdlc=1 word=0 excel=0',
+          ShortSignature(Report::"XLP NxSR"), 'NxSR');
     end;
 }
