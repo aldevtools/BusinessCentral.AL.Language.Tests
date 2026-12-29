@@ -15,7 +15,7 @@ table 66802 "RXI Doc"
     keys { key(PK; No, HeadNo) { } }
 }
 
-codeunit 66802 "RXI Log"
+codeunit 66814 "RXI Log"
 {
     SingleInstance = true;
 
