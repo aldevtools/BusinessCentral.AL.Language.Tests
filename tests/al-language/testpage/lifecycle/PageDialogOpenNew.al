@@ -7,7 +7,31 @@
 // Name := 'b', then {what ran} (N OnNewRecord, I OnInsertRecord, M OnModifyRecord) and the stored rows.
 //
 // Measured with a standalone app on a local BC before this file was written.
-// Fixtures used: Assert (60021), "PTV State", and in the last test the page "PTV Dialog" and the codeunit "PTV Step".
+// Fixtures used: Assert (60021), and the objects declared below.
+// The same OpenNew on a page with a page extension is in PageTriggerAnswerShapes.al, StandardDialogOpenNewDoesNotInsert.
+
+codeunit 95550 "PTV Open State"
+{
+    SingleInstance = true;
+
+    var
+        T: Text;
+
+    procedure Init()
+    begin
+        T := '';
+    end;
+
+    procedure Log(What: Text)
+    begin
+        T += What + ' ';
+    end;
+
+    procedure Trace(): Text
+    begin
+        exit(T.TrimEnd());
+    end;
+}
 
 table 95549 "PTV Open Row"
 {
@@ -54,7 +78,7 @@ page 95560 "PTV Open Dialog"
     end;
 
     var
-        S: Codeunit "PTV State";
+        S: Codeunit "PTV Open State";
 }
 
 page 95561 "PTV Open Dialog No Insert"
@@ -90,7 +114,7 @@ page 95561 "PTV Open Dialog No Insert"
     end;
 
     var
-        S: Codeunit "PTV State";
+        S: Codeunit "PTV Open State";
 }
 
 codeunit 95548 "PTV Open Step"
@@ -151,7 +175,7 @@ codeunit 95549 "PTV OpenNew Tests"
 
     var
         Assert: Codeunit Assert;
-        State: Codeunit "PTV State";
+        State: Codeunit "PTV Open State";
 
     [Test]
     procedure OpenNewModifiesTheFirstRow()
@@ -190,42 +214,6 @@ codeunit 95549 "PTV OpenNew Tests"
         Check(false, 'edit', 0, 'show=/ editable=true name!TestRowNotFound:The row does not exist on the TestPage. show=/ editable=true {N} rows=');
     end;
 
-    [Test]
-    procedure OpenNewOnADialogWithAnExtensionRunsOnlyModify()
-    var
-        Row: Record "PTV Row";
-        Step: Codeunit "PTV Step";
-        Call: Text;
-        Result: Text;
-        I: Integer;
-    begin
-        // [GIVEN] rows 2 and 3, and page and extension that answer Yes
-        Row.DeleteAll();
-        for I := 2 to 3 do begin
-            Row.Init();
-            Row.Id := I;
-            Row.Name := 'a';
-            Row.Insert();
-        end;
-        State.Init('I', 'Yes');
-
-        // [WHEN] OpenNew, Id := 1, Name := 'b', Close
-        foreach Call in 'o,k,n,C'.Split(',') do begin
-            Commit();
-            Step.SetUp('Dialog', Call);
-            if not Step.Run() then
-                Result += Call + '!' + GetLastErrorText() + ' ';
-        end;
-
-        // [THEN] no insert: row 2 is renamed and changed through OnModifyRecord
-        Result += '{' + State.Trace() + '}';
-        if Row.FindSet() then
-            repeat
-                Result += Format(Row.Id) + Row.Name + ',';
-            until Row.Next() = 0;
-        Assert.AreEqual('{M XM Tm Cl}2b,3a,', Result, 'OpenNew on a StandardDialog');
-    end;
-
     local procedure Check(NoInsert: Boolean; Mode: Text; Rows: Integer; Expected: Text)
     var
         Row: Record "PTV Open Row";
@@ -241,7 +229,7 @@ codeunit 95549 "PTV OpenNew Tests"
             Row.Name := 'r' + Format(I);
             Row.Insert();
         end;
-        State.Init('', '');
+        State.Init();
         foreach Call in (Mode + ',show,name,show,close').Split(',') do begin
             Commit();
             Step.SetUp(NoInsert, Call);

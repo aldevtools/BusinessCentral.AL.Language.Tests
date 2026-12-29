@@ -523,6 +523,13 @@ codeunit 95547 "PTV Shape Tests"
     end;
 
     [Test]
+    procedure StandardDialogOpenNewDoesNotInsert()
+    begin
+        Start('Dialog', 'I');
+        Cell('Yes', 'o,k,n,C', '{M XM Tm Cl}2b,3a, s=c');
+    end;
+
+    [Test]
     procedure StandardDialogInsertDelayedInsert()
     begin
         Start('DialogDelayed', 'I');
