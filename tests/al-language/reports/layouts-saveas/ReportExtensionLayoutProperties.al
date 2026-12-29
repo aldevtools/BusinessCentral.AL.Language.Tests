@@ -389,7 +389,7 @@ codeunit 98353 "XLP Layout Property Tests"
         if Layout.FindSet() then
             repeat
                 Result += Layout.Name.Replace('./reports/layouts-saveas/xlp/', '') + ':' + Format(Layout."Layout Format");
-                if (Layout.Caption <> Layout.Name) or Layout.ExcelLayoutMultipleDataSheets or (Layout."Application ID" <> Me.Id) or
+                if (Layout.Caption <> Layout.Name) or (Format(Layout.ExcelLayoutMultipleDataSheets, 0, 9) <> '0') or (Layout."Application ID" <> Me.Id) or
                    (Layout."Layout Publisher" <> Me.Name + ' by ' + Me.Publisher)
                 then
                     Result += '!';
