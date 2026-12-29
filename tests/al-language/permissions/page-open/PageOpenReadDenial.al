@@ -1134,4 +1134,237 @@ codeunit 89128 "PERM PageOpen Read Denial"
     begin
         RunExact(Opened);
     end;
+
+    [Test]
+    procedure ProcCaption()
+    var
+        Opened: TestPage "PERM PageOpen Caption";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunCaption(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcStmt()
+    var
+        Opened: TestPage "PERM PageOpen Stmt";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunStmt(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcUnit()
+    var
+        Opened: TestPage "PERM PageOpen Unit";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunUnit(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcCalc()
+    var
+        Opened: TestPage "PERM PageOpen Calc";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunCalc(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcFindSet()
+    var
+        Opened: TestPage "PERM PageOpen FindSet";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunFindSet(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcIsEmpty()
+    var
+        Opened: TestPage "PERM PageOpen IsEmpty";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunIsEmpty(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcList()
+    var
+        Opened: TestPage "PERM PageOpen List";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunList(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcLogged()
+    var
+        Opened: TestPage "PERM PageOpen Logged";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunLogged(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcTwoRows()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(2, 'PERM PO READ');
+        asserterror RunPlain(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcAsserterrorInside()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        AssertRunInside(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CodeunitProcRun()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+        Opener: Codeunit "PERM PageOpen Opener";
+    begin
+        Initialize(1, 'PERM PO READ');
+        Opened.Trap();
+        asserterror Opener.RunPlain();
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CodeunitOnRunRun()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        Opened.Trap();
+        asserterror Codeunit.Run(Codeunit::"PERM PageOpen Opener");
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TryFunctionRun()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        if TryRunPlainPage(Opened) then
+            Observer.Observe('try', 'true')
+        else
+            Observer.Observe('try', 'false');
+        Finally();
+        Observer.Finish();
+    end;
+
+    local procedure RunCaption(var Opened: TestPage "PERM PageOpen Caption")
+    var
+        Opening: Page "PERM PageOpen Caption";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunStmt(var Opened: TestPage "PERM PageOpen Stmt")
+    var
+        Opening: Page "PERM PageOpen Stmt";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunUnit(var Opened: TestPage "PERM PageOpen Unit")
+    var
+        Opening: Page "PERM PageOpen Unit";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunCalc(var Opened: TestPage "PERM PageOpen Calc")
+    var
+        Opening: Page "PERM PageOpen Calc";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunFindSet(var Opened: TestPage "PERM PageOpen FindSet")
+    var
+        Opening: Page "PERM PageOpen FindSet";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunIsEmpty(var Opened: TestPage "PERM PageOpen IsEmpty")
+    var
+        Opening: Page "PERM PageOpen IsEmpty";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunList(var Opened: TestPage "PERM PageOpen List")
+    var
+        Opening: Page "PERM PageOpen List";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunLogged(var Opened: TestPage "PERM PageOpen Logged")
+    var
+        Opening: Page "PERM PageOpen Logged";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure AssertRunInside(var Opened: TestPage "PERM PageOpen Plain")
+    var
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryRunPlainPage(var Opened: TestPage "PERM PageOpen Plain")
+    var
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
 }

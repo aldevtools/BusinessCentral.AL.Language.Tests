@@ -744,3 +744,16 @@ permissionset 89132 "PERM PO EXACT3"
         tabledata "PERM PageOpen FlowRow" = R,
         page "PERM PageOpen Exact" = X;
 }
+
+codeunit 89129 "PERM PageOpen Opener"
+{
+    trigger OnRun()
+    begin
+        Page.Run(Page::"PERM PageOpen Plain");
+    end;
+
+    procedure RunPlain()
+    begin
+        Page.Run(Page::"PERM PageOpen Plain");
+    end;
+}
