@@ -3,9 +3,11 @@
 // Fixtures used: Probe Observer (69160); enums 69864-69871, enum 69872 (support app), enumextensions 69864-69867, reports 69864-69866, test codeunit 69864
 // Probe: al-runner issue 12433. A text of spaces typed into an Enum control on a request page, bound to a variable of the report,
 // where one member has the caption ' '. Measured on BC 27.5, 28.5 and 29.0 with the same values.
-// Result: one space and two spaces select the blank member, whether it is the first member or not: the control shows ' ',
-//   OnValidate runs and the report reads the member's ordinal. The same through Report.Run, RunModal on a report variable,
-//   Report.RunRequestPage and on the request page of a report with a dataset.
+// Result: one, two and ten spaces select the blank member: the control shows ' ', OnValidate runs and the report reads the
+//   member's ordinal. The member may have a blank or another name, stand first or later in the declaration, have ordinal 0, 1, 2
+//   or 1000, belong to an extensible or a closed enum, or be added by an enumextension of the same or another app. The same
+//   through Report.Run, RunModal on a report variable, Report.RunRequestPage and on the request page of a report with a dataset.
+//   Two spaces are measured on the first report's controls only.
 // Not asserted here: a text in a Variant, the empty text, a control over a variable of the requestpage section, over a record
 //   field or an array element, a control of a report extension, an XmlPort request page.
 // BC versions: 27, 28, 29
@@ -231,7 +233,7 @@ codeunit 69864 "LT RqBlank Tests"
     // CLAIM: one space into controls at their start value runs OnValidate and leaves the blank member; a blank that is not the first member is selected.
     [Test]
     [HandlerFunctions('Handler,Reads')]
-    procedure SpaceSelectsTheBlankMemberFromTheStartValue()
+    procedure TestRequestPage_SetValue_OneSpaceFromTheStartValue_SelectsBlank()
     begin
         Run('start');
         Observer.Expect('before', '[ ][ ][First] 0');
@@ -246,7 +248,7 @@ codeunit 69864 "LT RqBlank Tests"
     // CLAIM: one space after another member selects the blank member, and the report reads its ordinal.
     [Test]
     [HandlerFunctions('Handler,Reads')]
-    procedure SpaceReplacesAnotherMemberWithTheBlankOne()
+    procedure TestRequestPage_SetValue_OneSpaceFromOtherMember_SelectsBlank()
     begin
         Run('changed');
         Observer.Expect('before', '[First][First][Second] 1');
@@ -261,7 +263,7 @@ codeunit 69864 "LT RqBlank Tests"
     // CLAIM: two spaces select the blank member as one does.
     [Test]
     [HandlerFunctions('Handler,Reads')]
-    procedure TwoSpacesSelectTheBlankMember()
+    procedure TestRequestPage_SetValue_TwoSpacesFromOtherMember_SelectsBlank()
     begin
         Run('two');
         Observer.Expect('before', '[First][First][Second] 1');
@@ -276,7 +278,7 @@ codeunit 69864 "LT RqBlank Tests"
     // CLAIM: the same through RunModal on a report variable.
     [Test]
     [HandlerFunctions('Handler,Reads')]
-    procedure SpaceSelectsTheBlankMemberUnderRunModal()
+    procedure TestRequestPage_SetValue_OneSpaceUnderRunModal_SelectsBlank()
     var
         Choices: Report "LT RqBlank Report";
     begin
@@ -295,7 +297,7 @@ codeunit 69864 "LT RqBlank Tests"
     // CLAIM: RunRequestPage returns the ordinals of the blank members.
     [Test]
     [HandlerFunctions('Handler')]
-    procedure RunRequestPageReturnsTheBlankMember()
+    procedure TestRequestPage_SetValue_OneSpaceUnderRunRequestPage_ReturnsBlank()
     var
         Parameters: Text;
     begin
@@ -315,7 +317,7 @@ codeunit 69864 "LT RqBlank Tests"
     // CLAIM: the same on the request page of a report with a dataset.
     [Test]
     [HandlerFunctions('DatasetHandler')]
-    procedure SpaceSelectsTheBlankMemberOnADatasetReport()
+    procedure TestRequestPage_SetValue_OneSpaceOnADatasetReport_SelectsBlank()
     var
         Parameters: Text;
     begin
@@ -329,26 +331,42 @@ codeunit 69864 "LT RqBlank Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: what one space does for each shape of the blank member.
+    // CLAIM: one space selects the blank member whatever its name, position, ordinal, extensibility and declaring object.
     [Test]
     [HandlerFunctions('ShapesHandler,Reads')]
-    procedure BlankMemberShapes()
+    procedure TestRequestPage_SetValue_OneSpaceForEveryBlankShape_SelectsBlank()
     begin
         Clear(Observer);
         Mode := 'one';
         Report.Run(Report::"LT RqBlank Shapes");
-        Observer.Finish();
+        Observer.Expect('Named', '[ ]');
+        Observer.Expect('After', '[ ]');
+        Observer.Expect('Closed', '[ ]');
+        Observer.Expect('Two', '[ ]');
+        Observer.Expect('Large', '[ ]');
+        Observer.Expect('Extended', '[ ]');
+        Observer.Expect('OtherApp', '[ ]');
+        Observer.Expect('report reads', '0|0|0|2|1000|69866|69867');
+        Observer.Verify();
     end;
 
-    // CLAIM: what ten spaces do.
+    // CLAIM: ten spaces select the blank member of each of these shapes as one space does.
     [Test]
     [HandlerFunctions('ShapesHandler,Reads')]
-    procedure TenSpaces()
+    procedure TestRequestPage_SetValue_TenSpacesForEveryBlankShape_SelectsBlank()
     begin
         Clear(Observer);
         Mode := 'ten';
         Report.Run(Report::"LT RqBlank Shapes");
-        Observer.Finish();
+        Observer.Expect('Named', '[ ]');
+        Observer.Expect('After', '[ ]');
+        Observer.Expect('Closed', '[ ]');
+        Observer.Expect('Two', '[ ]');
+        Observer.Expect('Large', '[ ]');
+        Observer.Expect('Extended', '[ ]');
+        Observer.Expect('OtherApp', '[ ]');
+        Observer.Expect('report reads', '0|0|0|2|1000|69866|69867');
+        Observer.Verify();
     end;
 
     local procedure Run(NewMode: Text)
