@@ -11,7 +11,7 @@
 //   NoOrderBy: Chain4_Default_TableFilter_Count without OrderBy, one invoice.
 //   A row is <invoice>/<shipment>><type>:<order>[<All Done>,<Line Count>,<Has Done>,<Flag>]*<count>. A missing order header gives the defaults of its columns.
 //   "All Done" is a min() over a Boolean, "Line Count" a count(), "Has Done" an exist().
-// Results: the values are predicted; no BC run has measured them.
+// Results: measured on 27.5, 28.5 and 29.0, the same on all three.
 // Not measured: RightOuterJoin and FullOuterJoin, a filter() element, a ColumnFilter, a FlowFilter, SaveAsXml and SaveAsCsv, other methods than Count.
 // BC versions: 27, 28, 29
 
