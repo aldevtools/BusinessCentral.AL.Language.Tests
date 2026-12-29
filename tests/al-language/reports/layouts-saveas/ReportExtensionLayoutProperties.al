@@ -334,7 +334,7 @@ codeunit 98353 "XLP Layout Property Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         L: Codeunit "XLP Log";
 
     [TryFunction]
