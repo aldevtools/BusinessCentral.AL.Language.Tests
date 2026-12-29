@@ -433,6 +433,53 @@ codeunit 95083 "LT Dec Field Fmt Strings"
         Observer.Verify();
     end;
 
+    // Each row lists the texts for 1234.5 and -1234.5. A Length of -20 adds nothing.
+    [Test]
+    procedure LoneStandardFormats_OnATwoPlaceAndANoPlaceField_PadAndCut()
+    begin
+        PairRows('<Standard Format,0>', '1,234.50|-1,234.50', '1,235|-1,235', '1,23|-1,2', '1,23|-1,2');
+        PairRows('<standard format,0>', '1,234.50|-1,234.50', '1,235|-1,235', '1,23|-1,2', '1,23|-1,2');
+        PairRows('<Standard Format,1>', '1234.50|-1234.50', '1235|-1235', '1234|-123', '1235|-123');
+        PairRows('<Standard Format,9>', '1234.50|-1234.50', '1235|-1235', '1234|-123', '1235|-123');
+        PairRows('<STANDARD FORMAT,9>', '1234.50|-1234.50', '1235|-1235', '1234|-123', '1235|-123');
+        Observer.Verify();
+    end;
+
+    local procedure PairRows(Fmt: Text; D22: Text; D00: Text; CutD22: Text; CutD00: Text)
+    begin
+        PairRow(Fmt + ' 2:2', 5, 0, Fmt, D22);
+        PairRow(Fmt + ' 0:0', 6, 0, Fmt, D00);
+        PairRow(Fmt + ' 2:2 -20', 5, -20, Fmt, D22);
+        PairRow(Fmt + ' 0:0 -20', 6, -20, Fmt, D00);
+        PairRow(Fmt + ' 2:2 20', 5, 20, Fmt, Pad(D22));
+        PairRow(Fmt + ' 0:0 20', 6, 20, Fmt, Pad(D00));
+        PairRow(Fmt + ' 2:2 4', 5, 4, Fmt, CutD22);
+        PairRow(Fmt + ' 0:0 4', 6, 4, Fmt, CutD00);
+    end;
+
+    local procedure PairRow(Tag: Text; FieldNo: Integer; Len: Integer; Fmt: Text; Expected: Text)
+    var
+        Rec: Record "LT Dec Field Fmt Str Row";
+        Result: Text;
+        V: Decimal;
+        I: Integer;
+    begin
+        for I := 1 to 2 do begin
+            V := 1234.5;
+            if I = 2 then
+                V := -V;
+            SetValue(Rec, FieldNo, V);
+            if I > 1 then
+                Result += '|';
+            if FieldNo = 5 then
+                Result += Format(Rec.D22, Len, Fmt)
+            else
+                Result += Format(Rec.D00, Len, Fmt);
+        end;
+        Observer.Observe(Tag, Result);
+        Observer.Expect(Tag, Expected);
+    end;
+
     local procedure LoneRows(Tag: Text; Len: Integer; Fmt: Text; D02: Text; D25: Text; AFX: Text; AF1: Text; Stored: Text)
     begin
         Observer.Observe(Tag + ' 0:2', SevenRow(2, 0, Len, Fmt));
