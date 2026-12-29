@@ -335,8 +335,10 @@ codeunit 89702 "PGC ShowMandSib Tests"
         P.OpenNew();
         ObserveState(P, 'new');
         P.NoCtl.SetValue('N');
+        P.FlagCtl.SetValue(false);
+        ObserveState(P, 'false');
         P.FlagCtl.SetValue(true);
-        ObserveState(P, 'flagged');
+        ObserveState(P, 'true');
         P.Close();
         Observer.Finish();
     end;
