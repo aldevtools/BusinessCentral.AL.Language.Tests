@@ -10,13 +10,13 @@
 //   OnAfterGetRecord.
 // Observed: after the open, after SetFilter and after each GoToRecord, the log (F:<row Rec stood on><which>=<answer>@<row
 //   after> for OnFindRecord, R:<row> for OnAfterGetRecord), the result, the row shown and the variable column OnAfterGetRecord
-//   sets, as shown for that row.
+//   sets, as shown for that row. The PlainFind_* cells observe only after SetFilter and after each GoToRecord.
 // Result: on the pages that log OnFindRecord (68973, 68976), SetFilter asks OnFindRecord('-') and stands on the first match; with OnAfterGetRecord
 //   it reads the matches forward, and the GoToRecord calls then run neither OnFindRecord nor OnAfterGetRecord.
-// Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension,
-//   a filter that leaves no row or a number of rows other than 1, 2 or 5 of ten, SetCurrentKey and Ascending.
 //   The PlainFind_* cells (page 68977, OnFindRecord exactly exit(Rec.Find(Which)), which logs nothing) show the same rows read
 //   after SetFilter, the first match shown and GoToRecord finding its rows without another OnAfterGetRecord.
+// Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension,
+//   a filter that leaves no row or a number of rows other than 1, 2 or 5 of ten, SetCurrentKey and Ascending.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
