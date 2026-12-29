@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotorecord-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage, no UI handlers.
-// Fixtures used: Probe Observer (codeunit 69160); own table 68971, log codeunit 68972, pages 68973, 68974 and 68976, test codeunit 68975
+// Fixtures used: Probe Observer (codeunit 69160); own table 68971, setup codeunit 68972, SH Trace (codeunit 53001), pages 68973, 68974 and 68976, test codeunit 68975
 // Probe (al-runner issue 12431; values from the CI run on BC 27.5, 28.5 and 29.0, the same on all three): TestPage.GoToRecord after TestPage.Filter.SetFilter on a list with a temporary source table that
 //   OnOpenPage fills with ten rows and leaves Rec on the last one, whose OnFindRecord answers Rec.Find(Which) and which has
 //   OnAfterGetRecord. Cells vary which rows the filter leaves (the last two, the first two, two in the middle, one, five), where Rec
@@ -32,22 +32,25 @@ table 68971 "LT GF Row"
     }
 }
 
-codeunit 68972 "LT GF Log"
+codeunit 68972 "LT GF Setup"
 {
     SingleInstance = true;
 
     var
-        Entries: Text;
         FirstMatch: Integer;
         LastMatch: Integer;
         OnFirst: Boolean;
 
     procedure Setup(NewFirstMatch: Integer; NewLastMatch: Integer)
     begin
-        Entries := '';
         FirstMatch := NewFirstMatch;
         LastMatch := NewLastMatch;
         OnFirst := false;
+    end;
+
+    procedure Matches(No: Integer): Boolean
+    begin
+        exit((No >= FirstMatch) and (No <= LastMatch));
     end;
 
     procedure StandOnFirst()
@@ -59,24 +62,7 @@ codeunit 68972 "LT GF Log"
     begin
         exit(OnFirst);
     end;
-
-    procedure Matches(No: Integer): Boolean
-    begin
-        exit((No >= FirstMatch) and (No <= LastMatch));
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Entries += Line + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
-
 page 68973 "LT GF Find List"
 {
     PageType = List;
@@ -109,13 +95,13 @@ page 68973 "LT GF Find List"
             Rec.Init();
             Rec."Order No." := 'O' + Format(100 + No);
             Rec."Line No." := 10000;
-            if Log.Matches(No) then
+            if Setup.Matches(No) then
                 Rec."Item No." := 'BIKE'
             else
                 Rec."Item No." := 'CART';
             Rec.Insert(false);
         end;
-        if Log.StandsOnFirst() then
+        if Setup.StandsOnFirst() then
             Rec.FindFirst();
     end;
 
@@ -126,18 +112,19 @@ page 68973 "LT GF Find List"
     begin
         Before := Rec."Order No.";
         Found := Rec.Find(Which);
-        Log.Add('F:' + Before + Which + '=' + Format(Found) + '@' + Rec."Order No.");
+        Trace.Add('F:' + Before + Which + '=' + Format(Found) + '@' + Rec."Order No.");
         exit(Found);
     end;
 
     trigger OnAfterGetRecord()
     begin
         Seen := Rec."Order No.";
-        Log.Add('R:' + Rec."Order No.");
+        Trace.Add('R:' + Rec."Order No.");
     end;
 
     var
-        Log: Codeunit "LT GF Log";
+        Setup: Codeunit "LT GF Setup";
+        Trace: Codeunit "SH Trace";
         Seen: Code[20];
 }
 
@@ -173,13 +160,13 @@ page 68976 "LT GF Find Only List"
             Rec.Init();
             Rec."Order No." := 'O' + Format(100 + No);
             Rec."Line No." := 10000;
-            if Log.Matches(No) then
+            if Setup.Matches(No) then
                 Rec."Item No." := 'BIKE'
             else
                 Rec."Item No." := 'CART';
             Rec.Insert(false);
         end;
-        if Log.StandsOnFirst() then
+        if Setup.StandsOnFirst() then
             Rec.FindFirst();
     end;
 
@@ -190,12 +177,13 @@ page 68976 "LT GF Find Only List"
     begin
         Before := Rec."Order No.";
         Found := Rec.Find(Which);
-        Log.Add('F:' + Before + Which + '=' + Format(Found) + '@' + Rec."Order No.");
+        Trace.Add('F:' + Before + Which + '=' + Format(Found) + '@' + Rec."Order No.");
         exit(Found);
     end;
 
     var
-        Log: Codeunit "LT GF Log";
+        Setup: Codeunit "LT GF Setup";
+        Trace: Codeunit "SH Trace";
         Seen: Code[20];
 }
 
@@ -231,24 +219,25 @@ page 68974 "LT GF Plain List"
             Rec.Init();
             Rec."Order No." := 'O' + Format(100 + No);
             Rec."Line No." := 10000;
-            if Log.Matches(No) then
+            if Setup.Matches(No) then
                 Rec."Item No." := 'BIKE'
             else
                 Rec."Item No." := 'CART';
             Rec.Insert(false);
         end;
-        if Log.StandsOnFirst() then
+        if Setup.StandsOnFirst() then
             Rec.FindFirst();
     end;
 
     trigger OnAfterGetRecord()
     begin
         Seen := Rec."Order No.";
-        Log.Add('R:' + Rec."Order No.");
+        Trace.Add('R:' + Rec."Order No.");
     end;
 
     var
-        Log: Codeunit "LT GF Log";
+        Setup: Codeunit "LT GF Setup";
+        Trace: Codeunit "SH Trace";
         Seen: Code[20];
 }
 
@@ -258,7 +247,8 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT GF Log";
+        Setup: Codeunit "LT GF Setup";
+        Trace: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
 
     [TryFunction]
@@ -280,7 +270,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
             Observer.Observe(OrderNo + '-shown', P."Order No.".Value() + '|' + P.Seen.Value());
         end else
             Observer.ObserveError(OrderNo + '-goto');
-        Observer.Observe(OrderNo + '-log', Log.Take());
+        Observer.Observe(OrderNo + '-log', Trace.Take());
     end;
 
     [TryFunction]
@@ -302,7 +292,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
             Observer.Observe(OrderNo + '-shown', P."Order No.".Value() + '|' + P.Seen.Value());
         end else
             Observer.ObserveError(OrderNo + '-goto');
-        Observer.Observe(OrderNo + '-log', Log.Take());
+        Observer.Observe(OrderNo + '-log', Trace.Take());
     end;
 
     [TryFunction]
@@ -324,7 +314,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
             Observer.Observe(OrderNo + '-shown', P."Order No.".Value() + '|' + P.Seen.Value());
         end else
             Observer.ObserveError(OrderNo + '-goto');
-        Observer.Observe(OrderNo + '-log', Log.Take());
+        Observer.Observe(OrderNo + '-log', Trace.Take());
     end;
 
     [TryFunction]
@@ -339,7 +329,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
             Observer.Observe('filter-shown', P."Order No.".Value())
         else
             Observer.ObserveError('filter');
-        Observer.Observe('filter-log', Log.Take());
+        Observer.Observe('filter-log', Trace.Take());
     end;
 
     [TryFunction]
@@ -354,7 +344,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
             Observer.Observe('filter-shown', P."Order No.".Value())
         else
             Observer.ObserveError('filter');
-        Observer.Observe('filter-log', Log.Take());
+        Observer.Observe('filter-log', Trace.Take());
     end;
 
     [TryFunction]
@@ -369,25 +359,26 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
             Observer.Observe('filter-shown', P."Order No.".Value())
         else
             Observer.ObserveError('filter');
-        Observer.Observe('filter-log', Log.Take());
+        Observer.Observe('filter-log', Trace.Take());
     end;
 
     local procedure Initialize(FirstMatch: Integer; LastMatch: Integer)
     begin
         Observer.Discard();
-        Log.Setup(FirstMatch, LastMatch);
+        Trace.Reset();
+        Setup.Setup(FirstMatch, LastMatch);
     end;
 
     [Test]
-    procedure LastTwoRows_SetFilterAsksMinus_GoToRecordFirstThenSecondRunsNoTrigger()
-    // CLAIM: with the last two rows left, SetFilter asks OnFindRecord(-), stands on the first of them, and GoToRecord to each runs no trigger
+    procedure LastTwoRows_SetFilterAsksMinus_GoToRecordFirstThenSecondRunsNoLoggedTrigger()
+    // CLAIM: with the last two rows left, SetFilter asks OnFindRecord(-), stands on the first of them, and GoToRecord to each runs neither OnFindRecord nor OnAfterGetRecord
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(9, 10);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilter(P);
         GoTo(P, 'O109');
         GoTo(P, 'O110');
@@ -406,15 +397,15 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure LastTwoRows_SetFilterAsksMinus_GoToRecordSecondThenFirstRunsNoTrigger()
-    // CLAIM: the same with GoToRecord to the second row first
+    procedure LastTwoRows_SetFilterAsksMinus_GoToRecordSecondThenFirstRunsNoLoggedTrigger()
+    // CLAIM: with the last two rows left, GoToRecord to the second and then the first finds both and runs neither OnFindRecord nor OnAfterGetRecord
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(9, 10);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilter(P);
         GoTo(P, 'O110');
         GoTo(P, 'O109');
@@ -433,15 +424,15 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure FirstTwoRows_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
-    // CLAIM: with the first two rows left, SetFilter asks OnFindRecord(-) and GoToRecord runs no trigger
+    procedure FirstTwoRows_SetFilterAsksMinus_GoToRecordRunsNoLoggedTrigger()
+    // CLAIM: with the first two rows left, SetFilter asks OnFindRecord(-) and GoToRecord runs neither OnFindRecord nor OnAfterGetRecord
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(1, 2);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilter(P);
         GoTo(P, 'O101');
         GoTo(P, 'O102');
@@ -460,15 +451,15 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure MiddleTwoRows_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
-    // CLAIM: with two middle rows left, SetFilter asks OnFindRecord(-) and GoToRecord runs no trigger
+    procedure MiddleTwoRows_SetFilterAsksMinus_GoToRecordRunsNoLoggedTrigger()
+    // CLAIM: with two middle rows left, SetFilter asks OnFindRecord(-) and GoToRecord runs neither OnFindRecord nor OnAfterGetRecord
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(5, 6);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilter(P);
         GoTo(P, 'O105');
         GoTo(P, 'O106');
@@ -487,15 +478,15 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure LastRowOnly_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
-    // CLAIM: with the last row left, SetFilter asks OnFindRecord(-) and GoToRecord runs no trigger
+    procedure LastRowOnly_SetFilterAsksMinus_GoToRecordRunsNoLoggedTrigger()
+    // CLAIM: with the last row left, SetFilter asks OnFindRecord(-) and GoToRecord runs neither OnFindRecord nor OnAfterGetRecord
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(10, 10);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilter(P);
         GoTo(P, 'O110');
         P.Close();
@@ -510,15 +501,15 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure MiddleRowOnly_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
-    // CLAIM: with one middle row left, SetFilter asks OnFindRecord(-) and GoToRecord runs no trigger
+    procedure MiddleRowOnly_SetFilterAsksMinus_GoToRecordRunsNoLoggedTrigger()
+    // CLAIM: with one middle row left, SetFilter asks OnFindRecord(-) and GoToRecord runs neither OnFindRecord nor OnAfterGetRecord
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(5, 5);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilter(P);
         GoTo(P, 'O105');
         P.Close();
@@ -533,15 +524,15 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure LastFiveRows_SetFilterReadsThemAll_GoToRecordRunsNoTrigger()
-    // CLAIM: with the last five rows left, SetFilter reads all five and GoToRecord runs no trigger
+    procedure LastFiveRows_SetFilterReadsThemAll_GoToRecordRunsNoLoggedTrigger()
+    // CLAIM: with the last five rows left, SetFilter reads all five and GoToRecord runs neither OnFindRecord nor OnAfterGetRecord
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(6, 10);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilter(P);
         GoTo(P, 'O106');
         GoTo(P, 'O110');
@@ -564,15 +555,15 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure MiddleFiveRows_SetFilterReadsThemAll_GoToRecordRunsNoTrigger()
-    // CLAIM: with five middle rows left, SetFilter reads all five and GoToRecord runs no trigger
+    procedure MiddleFiveRows_SetFilterReadsThemAll_GoToRecordRunsNoLoggedTrigger()
+    // CLAIM: with five middle rows left, SetFilter reads all five and GoToRecord runs neither OnFindRecord nor OnAfterGetRecord
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(5, 9);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilter(P);
         GoTo(P, 'O105');
         GoTo(P, 'O109');
@@ -595,15 +586,15 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure NoFilter_OpenReadsRowsFromTheLastUp_GoToRecordRunsNoTrigger()
-    // CLAIM: control: without a filter the open asks OnFindRecord(=>) and reads all ten rows from the last up; GoToRecord runs no trigger
+    procedure NoFilter_OpenReadsRowsFromTheLastUp_GoToRecordRunsNoLoggedTrigger()
+    // CLAIM: control: without a filter the open asks OnFindRecord(=>) and reads all ten rows from the last up; GoToRecord runs neither OnFindRecord nor OnAfterGetRecord
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(9, 10);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         GoTo(P, 'O109');
         GoTo(P, 'O110');
         P.Close();
@@ -627,7 +618,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         Initialize(9, 10);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilterPlain(P);
         GoToPlain(P, 'O109');
         GoToPlain(P, 'O110');
@@ -646,16 +637,16 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure RecOnFirstRowAtOpen_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
-    // CLAIM: with OnOpenPage leaving Rec on the first row, SetFilter asks OnFindRecord(-) too
+    procedure RecOnFirstRowAtOpen_SetFilterAsksMinus_GoToRecordRunsNoLoggedTrigger()
+    // CLAIM: with OnOpenPage leaving Rec on the first row, SetFilter asks OnFindRecord(-) and GoToRecord finds both rows, running neither trigger
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(9, 10);
-        Log.StandOnFirst();
+        Setup.StandOnFirst();
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilter(P);
         GoTo(P, 'O109');
         GoTo(P, 'O110');
@@ -674,15 +665,15 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure GoToRecordBeforeTheFilter_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
-    // CLAIM: after a GoToRecord before the filter, SetFilter asks OnFindRecord(-) too
+    procedure GoToRecordBeforeTheFilter_SetFilterAsksMinus_GoToRecordRunsNoLoggedTrigger()
+    // CLAIM: after a GoToRecord before the filter, SetFilter asks OnFindRecord(-) and GoToRecord finds both rows, running neither trigger
     var
         P: TestPage "LT GF Find List";
     begin
         Initialize(9, 10);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         GoTo(P, 'O102');
         SetBikeFilter(P);
         GoTo(P, 'O109');
@@ -706,14 +697,14 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure NoOnAfterGetRecord_SetFilterAsksMinus_GoToRecordFindsBothRows()
-    // CLAIM: control: the same list without OnAfterGetRecord asks OnFindRecord(-) after SetFilter
+    // CLAIM: without OnAfterGetRecord, SetFilter asks OnFindRecord(-), GoToRecord finds both rows and the variable column stays blank
     var
         P: TestPage "LT GF Find Only List";
     begin
         Initialize(9, 10);
         P.OpenView();
         Observer.Observe('open-shown', P."Order No.".Value());
-        Observer.Observe('open-log', Log.Take());
+        Observer.Observe('open-log', Trace.Take());
         SetBikeFilterNoRead(P);
         GoToNoRead(P, 'O109');
         GoToNoRead(P, 'O110');
