@@ -29,7 +29,7 @@ query 67430 "WBI Query"
     }
 }
 
-codeunit 67430 "WBI Write Behind InStream"
+codeunit 67438 "WBI Write Behind InStream"
 {
     Subtype = Test;
     TestPermissions = Disabled;
