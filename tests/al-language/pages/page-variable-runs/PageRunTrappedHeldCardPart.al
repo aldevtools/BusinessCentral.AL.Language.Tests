@@ -1095,4 +1095,165 @@ codeunit 94188 "PTZ Held CardPart Tests"
             if BindsInFactBoxOnOpen(C) then
                 EndConfirm(18001 + C * 10);
     end;
+
+    // Part properties. The end does not depend on the part's area or Visible, or on List used as the part.
+    local procedure PropCell(Which: Integer; EndNo: Integer)
+    var
+        Row: Record "PTH Row";
+        P: Page "PTZ Props Card";
+        T: TestPage "PTZ Props Card";
+    begin
+        Log.Start(19000 + Which * 10 + EndNo);
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        // Which 0: the host control's OnValidate binds in the hidden part while the page is open.
+        if Which > 0 then
+            P.HoldIn(Which);
+        T.Trap();
+        P.Run();
+        if Which = 0 then
+            T.GoCtl.SetValue('go');
+        Pub.Raise('open');
+        if EndNo = 1 then
+            T.Close();
+    end;
+
+    local procedure PropEnds(Which: Integer)
+    var
+        EndNo: Integer;
+    begin
+        for EndNo := 1 to 2 do begin
+            PropCell(Which, EndNo);
+            Pub.Raise('after');
+            Check(19000 + Which * 10 + EndNo, 'open;SUB;after;');
+        end;
+    end;
+
+    [Test]
+    procedure HiddenPartBoundWhileOpen_CloseAndHelperReturnEndIt()
+    begin
+        PropEnds(0);
+    end;
+
+    [Test]
+    procedure FactBoxListPart_CloseAndHelperReturnEndIt()
+    begin
+        PropEnds(1);
+    end;
+
+    [Test]
+    procedure HiddenByExpressionPart_CloseAndHelperReturnEndIt()
+    begin
+        PropEnds(3);
+    end;
+
+    [Test]
+    procedure ListUsedAsPart_CloseAndHelperReturnEndIt()
+    begin
+        PropEnds(4);
+    end;
+}
+
+page 93147 "PTZ Props ListPart"
+{
+    PageType = ListPart;
+    SourceTable = "PTH Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(IdCtl; Rec.Id) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Sub: Codeunit "PTZ Sub";
+
+    procedure Hold()
+    var
+        Log: Codeunit "PTZ Log";
+    begin
+        Sub.SetCell(Log.CurrCell());
+        BindSubscription(Sub);
+    end;
+}
+
+page 93148 "PTZ Props List"
+{
+    PageType = List;
+    SourceTable = "PTH Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(IdCtl; Rec.Id) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Sub: Codeunit "PTZ Sub";
+
+    procedure Hold()
+    var
+        Log: Codeunit "PTZ Log";
+    begin
+        Sub.SetCell(Log.CurrCell());
+        BindSubscription(Sub);
+    end;
+}
+
+page 93149 "PTZ Props Card"
+{
+    PageType = Card;
+    SourceTable = "PTH Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec.Id) { ApplicationArea = All; }
+            field(GoCtl; GoText)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                begin
+                    CurrPage.Hidden.Page.Hold();
+                end;
+            }
+            part(Hidden; "PTZ Props ListPart") { ApplicationArea = All; Visible = false; }
+            part(ByExpr; "PTZ Props ListPart") { ApplicationArea = All; Visible = Show; }
+            part(AsList; "PTZ Props List") { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Facts; "PTZ Props ListPart") { ApplicationArea = All; }
+        }
+    }
+
+    procedure HoldIn(Which: Integer)
+    begin
+        case Which of
+            1:
+                CurrPage.Facts.Page.Hold();
+            3:
+                CurrPage.ByExpr.Page.Hold();
+            4:
+                CurrPage.AsList.Page.Hold();
+        end;
+    end;
+
+    var
+        GoText: Text;
+        Show: Boolean;
 }
