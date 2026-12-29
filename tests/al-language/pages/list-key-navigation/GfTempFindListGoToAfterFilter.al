@@ -183,7 +183,7 @@ page 68973 "LT GF Find List"
     begin
         Rec.Reset();
         Rec.DeleteAll(false);
-        for No := 1 to 10 do begin
+        for No := 1 to Setup.Rows() do begin
             Rec.Init();
             Rec."Order No." := 'O' + Format(100 + No);
             Rec."Line No." := 10000;
@@ -195,6 +195,8 @@ page 68973 "LT GF Find List"
         end;
         if Setup.StandsOnFirst() then
             Rec.FindFirst();
+        if Setup.StandsOn() <> 0 then
+            Rec.Get('O' + Format(100 + Setup.StandsOn()), 10000);
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
@@ -307,7 +309,7 @@ page 68974 "LT GF Plain List"
     begin
         Rec.Reset();
         Rec.DeleteAll(false);
-        for No := 1 to 10 do begin
+        for No := 1 to Setup.Rows() do begin
             Rec.Init();
             Rec."Order No." := 'O' + Format(100 + No);
             Rec."Line No." := 10000;
@@ -319,6 +321,8 @@ page 68974 "LT GF Plain List"
         end;
         if Setup.StandsOnFirst() then
             Rec.FindFirst();
+        if Setup.StandsOn() <> 0 then
+            Rec.Get('O' + Format(100 + Setup.StandsOn()), 10000);
     end;
 
     trigger OnAfterGetRecord()
@@ -514,6 +518,38 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         P.OpenView();
         Trace.Take();
         SetBikeFilterRec(P);
+    end;
+
+    local procedure OpenCellFind(Total: Integer; StandNo: Integer)
+    var
+        P: TestPage "LT GF Find List";
+    begin
+        Initialize(1, Total);
+        Setup.SetTotal(Total);
+        Setup.StandOn(StandNo);
+        P.OpenView();
+        Observer.Observe('open-shown', P."Order No.".Value());
+        Observer.Observe('open-log', Trace.Take());
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first-shown', P."Order No.".Value());
+        Observer.Observe('first-log', Trace.Take());
+        P.Close();
+    end;
+
+    local procedure OpenCellPlain(Total: Integer; StandNo: Integer)
+    var
+        P: TestPage "LT GF Plain List";
+    begin
+        Initialize(1, Total);
+        Setup.SetTotal(Total);
+        Setup.StandOn(StandNo);
+        P.OpenView();
+        Observer.Observe('open-shown', P."Order No.".Value());
+        Observer.Observe('open-log', Trace.Take());
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first-shown', P."Order No.".Value());
+        Observer.Observe('first-log', Trace.Take());
+        P.Close();
     end;
 
     local procedure Initialize(FirstMatch: Integer; LastMatch: Integer)
@@ -1289,5 +1325,197 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         Observer.Expect('O109-shown', 'O109|O109');
         Observer.Expect('O109-log', '');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure FindOpen_1Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 1
+    begin
+        OpenCellFind(1, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_1Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 1
+    begin
+        OpenCellPlain(1, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_2Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 2
+    begin
+        OpenCellFind(2, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_2Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 2
+    begin
+        OpenCellPlain(2, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_2Rows_RecOnRow2()
+    // CLAIM: observe: open with Rec left on row 2 of 2
+    begin
+        OpenCellFind(2, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_2Rows_RecOnRow2()
+    // CLAIM: observe: open with Rec left on row 2 of 2
+    begin
+        OpenCellPlain(2, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_10Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 10
+    begin
+        OpenCellFind(10, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_10Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 10
+    begin
+        OpenCellPlain(10, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_10Rows_RecOnRow2()
+    // CLAIM: observe: open with Rec left on row 2 of 10
+    begin
+        OpenCellFind(10, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_10Rows_RecOnRow2()
+    // CLAIM: observe: open with Rec left on row 2 of 10
+    begin
+        OpenCellPlain(10, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_10Rows_RecOnRow5()
+    // CLAIM: observe: open with Rec left on row 5 of 10
+    begin
+        OpenCellFind(10, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_10Rows_RecOnRow5()
+    // CLAIM: observe: open with Rec left on row 5 of 10
+    begin
+        OpenCellPlain(10, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_10Rows_RecOnRow9()
+    // CLAIM: observe: open with Rec left on row 9 of 10
+    begin
+        OpenCellFind(10, 9);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_10Rows_RecOnRow9()
+    // CLAIM: observe: open with Rec left on row 9 of 10
+    begin
+        OpenCellPlain(10, 9);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_10Rows_RecOnRow10()
+    // CLAIM: observe: open with Rec left on row 10 of 10
+    begin
+        OpenCellFind(10, 10);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_10Rows_RecOnRow10()
+    // CLAIM: observe: open with Rec left on row 10 of 10
+    begin
+        OpenCellPlain(10, 10);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_30Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 30
+    begin
+        OpenCellFind(30, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_30Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 30
+    begin
+        OpenCellPlain(30, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_30Rows_RecOnRow15()
+    // CLAIM: observe: open with Rec left on row 15 of 30
+    begin
+        OpenCellFind(30, 15);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_30Rows_RecOnRow15()
+    // CLAIM: observe: open with Rec left on row 15 of 30
+    begin
+        OpenCellPlain(30, 15);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_30Rows_RecOnRow25()
+    // CLAIM: observe: open with Rec left on row 25 of 30
+    begin
+        OpenCellFind(30, 25);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_30Rows_RecOnRow25()
+    // CLAIM: observe: open with Rec left on row 25 of 30
+    begin
+        OpenCellPlain(30, 25);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_30Rows_RecOnRow30()
+    // CLAIM: observe: open with Rec left on row 30 of 30
+    begin
+        OpenCellFind(30, 30);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_30Rows_RecOnRow30()
+    // CLAIM: observe: open with Rec left on row 30 of 30
+    begin
+        OpenCellPlain(30, 30);
+        Observer.Finish();
     end;
 }
