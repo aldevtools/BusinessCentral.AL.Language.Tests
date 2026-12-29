@@ -188,9 +188,9 @@ codeunit 96753 "REC G1C Calls"
 
     local procedure SetInLocal()
     var
-        Local: Record "G1C Row";
+        ScopedRow: Record "G1C Row";
     begin
-        SetIt(Local);
+        SetIt(ScopedRow);
     end;
 
     local procedure Finish(): Text
