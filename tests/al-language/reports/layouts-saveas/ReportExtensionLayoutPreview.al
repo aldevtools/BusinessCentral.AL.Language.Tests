@@ -1,6 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-extension-object
 // Scope: in-scope
-// Fixtures used: codeunits 98354-98356, reports 98372, 98373 and 98377-98398 and their extensions below; layout files in ./xlpv.
+// Fixtures used: codeunits 98354-98356, reports 98306-98318, 98372, 98373 and 98377-98398 and their extensions below; layout files
+// in ./xlpv.
+// Facts, part 3: an extension's rendering layout without a layout property counts as a layout of its kind: RDLC alone shows Preview,
+// Word or Excel does not, and next to an own layout the report's default layout decides. Preview is enabled even when hidden.
+// Preview.Visible is the same for Report.Run, Report.RunModal and a report variable's Run and RunModal; the page RunRequestPage
+// opens has no Preview action.
+// Facts, part 4: with an Excel rendering default the request page has no OK action under any of those four ways; Cancel and a handler
+// that returns end the run without an error; Preview and Print raise ReportUnsupportedOperation; so does a run without request page.
 // Probe: measured with a standalone app on a local BC 28.5; other BC versions are checked by the corpus CI matrix.
 // Facts, part 1: the built-in actions of a request page. Preview is visible exactly when the default layout is an RDLC layout, the
 // report's own or an extension's. Extension triggers and the number of extensions make no difference.
@@ -474,9 +481,355 @@ codeunit 98354 "XLP Preview Tests"
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
     end;
+
+    // Preview per way of opening the request page: 1 Report.Run, 2 Report.RunModal, 3 variable Run, 4 variable RunModal,
+    // 5 Report.RunRequestPage, 6 variable RunRequestPage. The page RunRequestPage opens has no Preview action.
+    [TryFunction]
+    local procedure Open(Id: Integer; Opener: Integer)
+    var
+        NoLayout: Report "XLP PV None";
+        OwnRdlc: Report "XLP PV OwnRdlc";
+        ExtRdlc: Report "XLP PV xRdlc";
+        OwnWord: Report "XLP PV OwnWord";
+        ExtWord: Report "XLP PV xWord";
+        OwnExcel: Report "XLP PV OwnRendExcel";
+        ExtExcel: Report "XLP PV xRendExcel";
+        Parameters: Text;
+    begin
+        case Opener of
+            1:
+                Report.Run(Id);
+            2:
+                Report.RunModal(Id);
+            3:
+                case Id of
+                    Report::"XLP PV None":
+                        NoLayout.Run();
+                    Report::"XLP PV OwnRdlc":
+                        OwnRdlc.Run();
+                    Report::"XLP PV xRdlc":
+                        ExtRdlc.Run();
+                    Report::"XLP PV OwnWord":
+                        OwnWord.Run();
+                    Report::"XLP PV xWord":
+                        ExtWord.Run();
+                    Report::"XLP PV OwnRendExcel":
+                        OwnExcel.Run();
+                    Report::"XLP PV xRendExcel":
+                        ExtExcel.Run();
+                end;
+            4:
+                case Id of
+                    Report::"XLP PV None":
+                        NoLayout.RunModal();
+                    Report::"XLP PV OwnRdlc":
+                        OwnRdlc.RunModal();
+                    Report::"XLP PV xRdlc":
+                        ExtRdlc.RunModal();
+                    Report::"XLP PV OwnWord":
+                        OwnWord.RunModal();
+                    Report::"XLP PV xWord":
+                        ExtWord.RunModal();
+                    Report::"XLP PV OwnRendExcel":
+                        OwnExcel.RunModal();
+                    Report::"XLP PV xRendExcel":
+                        ExtExcel.RunModal();
+                end;
+            5:
+                Parameters := Report.RunRequestPage(Id);
+            6:
+                case Id of
+                    Report::"XLP PV None":
+                        Parameters := NoLayout.RunRequestPage();
+                    Report::"XLP PV OwnRdlc":
+                        Parameters := OwnRdlc.RunRequestPage();
+                    Report::"XLP PV xRdlc":
+                        Parameters := ExtRdlc.RunRequestPage();
+                    Report::"XLP PV OwnWord":
+                        Parameters := OwnWord.RunRequestPage();
+                    Report::"XLP PV xWord":
+                        Parameters := ExtWord.RunRequestPage();
+                    Report::"XLP PV OwnRendExcel":
+                        Parameters := OwnExcel.RunRequestPage();
+                    Report::"XLP PV xRendExcel":
+                        Parameters := ExtExcel.RunRequestPage();
+                end;
+        end;
+    end;
+
+    local procedure OpenedState(Id: Integer; Opener: Integer): Text
+    begin
+        Seen := '';
+        Commit();
+        ClearLastError();
+        if Open(Id, Opener) then
+            exit(Seen);
+        exit(GetLastErrorCode() + ' ' + GetLastErrorText());
+    end;
+
+    local procedure AssertEveryOpener(Id: Integer; Expected: Text)
+    var
+        Opener: Integer;
+    begin
+        for Opener := 1 to 4 do
+            Assert.AreEqual(Expected, OpenedState(Id, Opener), 'opener ' + Format(Opener));
+        for Opener := 5 to 6 do
+            Assert.AreEqual(
+              'TestActionNotFound The built-in action = Preview is not found on the page.', OpenedState(Id, Opener),
+              'opener ' + Format(Opener));
+    end;
+
+    local procedure PreviewState(Visible: Boolean; Enabled: Boolean): Text
+    begin
+        exit('visible=' + Format(Visible, 0, 9) + ' enabled=' + Format(Enabled, 0, 9));
+    end;
+
+    [Test]
+    [HandlerFunctions('PvNoneHandler')]
+    procedure EveryOpener_NoLayout()
+    begin
+        AssertEveryOpener(Report::"XLP PV None", 'visible=false enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('PvOwnRdlcHandler')]
+    procedure EveryOpener_OwnRdlc()
+    begin
+        AssertEveryOpener(Report::"XLP PV OwnRdlc", 'visible=true enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('PvXRdlcHandler')]
+    procedure EveryOpener_ExtRdlc()
+    begin
+        AssertEveryOpener(Report::"XLP PV xRdlc", 'visible=true enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('PvOwnWordHandler')]
+    procedure EveryOpener_OwnWord()
+    begin
+        AssertEveryOpener(Report::"XLP PV OwnWord", 'visible=false enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('PvXWordHandler')]
+    procedure EveryOpener_ExtWord()
+    begin
+        AssertEveryOpener(Report::"XLP PV xWord", 'visible=false enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('PvOwnExcelHandler')]
+    procedure EveryOpener_OwnRenderingExcel()
+    begin
+        AssertEveryOpener(Report::"XLP PV OwnRendExcel", 'visible=false enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('PvXExcelHandler')]
+    procedure EveryOpener_ExtRenderingExcel()
+    begin
+        AssertEveryOpener(Report::"XLP PV xRendExcel", 'visible=false enabled=true');
+    end;
+
+    [RequestPageHandler]
+    procedure PvNoneHandler(var P: TestRequestPage "XLP PV None")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PvOwnRdlcHandler(var P: TestRequestPage "XLP PV OwnRdlc")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PvXRdlcHandler(var P: TestRequestPage "XLP PV xRdlc")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PvOwnWordHandler(var P: TestRequestPage "XLP PV OwnWord")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PvXWordHandler(var P: TestRequestPage "XLP PV xWord")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PvOwnExcelHandler(var P: TestRequestPage "XLP PV OwnRendExcel")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PvXExcelHandler(var P: TestRequestPage "XLP PV xRendExcel")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    // Part 3: an extension's rendering layout without a layout property, under Report.Run and Report.RunModal.
+    local procedure AssertRunAndRunModal(Id: Integer; Expected: Text)
+    var
+        Opener: Integer;
+    begin
+        for Opener := 1 to 2 do
+            Assert.AreEqual(Expected, PageState(Id, Opener), 'opener ' + Format(Opener));
+    end;
+
+    local procedure PageState(Id: Integer; Opener: Integer): Text
+    begin
+        Seen := '';
+        Commit();
+        if Opener = 1 then
+            Report.Run(Id)
+        else
+            Report.RunModal(Id);
+        exit(Seen);
+    end;
+
+    [Test]
+    [HandlerFunctions('W0Handler')]
+    procedure ExtRenderingWord_PreviewIsHidden()
+    begin
+        AssertRunAndRunModal(Report::"XLP PV W0", 'visible=false enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('W1Handler')]
+    procedure OwnWordAndExtRenderingWord_PreviewIsHidden()
+    begin
+        AssertRunAndRunModal(Report::"XLP PV W1", 'visible=false enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('W2Handler')]
+    procedure OwnRenderingWordAndExtRenderingWord_PreviewIsHidden()
+    begin
+        AssertRunAndRunModal(Report::"XLP PV W2", 'visible=false enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('X1Handler')]
+    procedure OwnExcelAndExtRenderingExcel_PreviewIsHidden()
+    begin
+        AssertRunAndRunModal(Report::"XLP PV X1", 'visible=false enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('X2Handler')]
+    procedure OwnRenderingExcelAndExtRenderingExcel_PreviewIsHidden()
+    begin
+        AssertRunAndRunModal(Report::"XLP PV X2", 'visible=false enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('R0Handler')]
+    procedure ExtRenderingRdlc_PreviewIsShown()
+    begin
+        AssertRunAndRunModal(Report::"XLP PV R0", 'visible=true enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('M1Handler')]
+    procedure OwnRdlcAndExtRenderingWord_PreviewIsShown()
+    begin
+        AssertRunAndRunModal(Report::"XLP PV M1", 'visible=true enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('M2Handler')]
+    procedure OwnRdlcAndExtRenderingExcel_PreviewIsShown()
+    begin
+        AssertRunAndRunModal(Report::"XLP PV M2", 'visible=true enabled=true');
+    end;
+
+    [Test]
+    [HandlerFunctions('M3Handler')]
+    procedure OwnWordAndExtRenderingRdlc_PreviewIsHidden()
+    begin
+        AssertRunAndRunModal(Report::"XLP PV M3", 'visible=false enabled=true');
+    end;
+
+    [RequestPageHandler]
+    procedure W0Handler(var P: TestRequestPage "XLP PV W0")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure W1Handler(var P: TestRequestPage "XLP PV W1")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure W2Handler(var P: TestRequestPage "XLP PV W2")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure X1Handler(var P: TestRequestPage "XLP PV X1")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure X2Handler(var P: TestRequestPage "XLP PV X2")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure R0Handler(var P: TestRequestPage "XLP PV R0")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure M1Handler(var P: TestRequestPage "XLP PV M1")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure M2Handler(var P: TestRequestPage "XLP PV M2")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure M3Handler(var P: TestRequestPage "XLP PV M3")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
 }
 
-// Part 2: F = no request page, T = request page.
+// Part 2: F = no request page, T = request page; A = no OnInitReport and request page, B = no OnInitReport and none.
 
 codeunit 98356 "XLP XD Log"
 {
@@ -690,6 +1043,7 @@ codeunit 98355 "XLP Excel Default Tests"
         L: Codeunit "XLP XD Log";
         Size: Integer;
         UsePreview: Boolean;
+        CloseBy: Integer;
 
     [TryFunction]
     local procedure Go(Id: Integer; Route: Integer)
@@ -925,4 +1279,376 @@ codeunit 98355 "XLP Excel Default Tests"
         else
             P.Print().Invoke();
     end;
+
+    // Part 4: how the request page is closed, per way of running: 1 Report.Run, 2 Report.RunModal, 3 variable Run,
+    // 4 variable RunModal. There is no OK action; Cancel and a handler that just returns end the run without an error.
+    [TryFunction]
+    local procedure Open(Id: Integer; Opener: Integer)
+    begin
+        case Opener of
+            1:
+                Report.Run(Id);
+            2:
+                Report.RunModal(Id);
+            3:
+                OpenVariable(Id, false);
+            4:
+                OpenVariable(Id, true);
+        end;
+    end;
+
+    local procedure OpenVariable(Id: Integer; Modal: Boolean)
+    var
+        A00: Report "XLP XD A00";
+        T0: Report "XLP XD T0";
+        A10: Report "XLP XD A10";
+        T2: Report "XLP XD T2";
+        B00: Report "XLP XD B00";
+        F0: Report "XLP XD F0";
+        B10: Report "XLP XD B10";
+        F2: Report "XLP XD F2";
+    begin
+        case Id of
+            Report::"XLP XD A00":
+                if Modal then A00.RunModal() else A00.Run();
+            Report::"XLP XD T0":
+                if Modal then T0.RunModal() else T0.Run();
+            Report::"XLP XD A10":
+                if Modal then A10.RunModal() else A10.Run();
+            Report::"XLP XD T2":
+                if Modal then T2.RunModal() else T2.Run();
+            Report::"XLP XD B00":
+                if Modal then B00.RunModal() else B00.Run();
+            Report::"XLP XD F0":
+                if Modal then F0.RunModal() else F0.Run();
+            Report::"XLP XD B10":
+                if Modal then B10.RunModal() else B10.Run();
+            Report::"XLP XD F2":
+                if Modal then F2.RunModal() else F2.Run();
+        end;
+    end;
+
+    local procedure Outcome(Id: Integer; Opener: Integer): Text
+    begin
+        Commit();
+        if L.Take() <> '' then;
+        ClearLastError();
+        if Open(Id, Opener) then
+            exit('ok ' + L.Take());
+        if (GetLastErrorCode() = 'TestActionNotFound') and
+           (GetLastErrorText() = 'The built-in action = OK is not found on the page.')
+        then
+            exit('NOK ' + L.Take());
+        exit(ErrorName() + ' ' + L.Take());
+    end;
+
+    local procedure AssertCloses(Id: Integer; Log: Text)
+    var
+        Opener: Integer;
+        Result: Text;
+    begin
+        for Opener := 1 to 4 do begin
+            Result := '';
+            for CloseBy := 1 to 5 do
+                Result += Format(CloseBy) + ':' + Outcome(Id, Opener) + '; ';
+            Assert.AreEqual(
+              '1:NOK ' + Log + '; 2:ok ' + Log + '; 3:RUO ' + Log + '; 4:RUO ' + Log + '; 5:ok ' + Log + '; ', Result,
+              'opener ' + Format(Opener));
+        end;
+    end;
+
+    local procedure AssertNoRequestPage(Id: Integer; Log: Text)
+    var
+        Opener: Integer;
+    begin
+        for Opener := 1 to 4 do
+            Assert.AreEqual('RUO ' + Log, Outcome(Id, Opener), 'opener ' + Format(Opener));
+    end;
+
+    [Test]
+    [HandlerFunctions('A00Close')]
+    procedure Closes_NoExtension()
+    begin
+        AssertCloses(Report::"XLP XD A00", 'Page');
+    end;
+
+    [Test]
+    [HandlerFunctions('T0Close')]
+    procedure Closes_NoExtensionWithOnInitReport()
+    begin
+        AssertCloses(Report::"XLP XD T0", 'Init,Page');
+    end;
+
+    [Test]
+    [HandlerFunctions('A10Close')]
+    procedure Closes_ExtRdlcAndTrigger()
+    begin
+        AssertCloses(Report::"XLP XD A10", 'Page');
+    end;
+
+    [Test]
+    [HandlerFunctions('T2Close')]
+    procedure Closes_ExtRdlcAndTriggerWithOnInitReport()
+    begin
+        AssertCloses(Report::"XLP XD T2", 'Init,Page');
+    end;
+
+    [Test]
+    procedure NoRequestPageEveryOpener_NoExtension()
+    begin
+        AssertNoRequestPage(Report::"XLP XD B00", '');
+    end;
+
+    [Test]
+    procedure NoRequestPageEveryOpener_NoExtensionWithOnInitReport()
+    begin
+        AssertNoRequestPage(Report::"XLP XD F0", 'Init');
+    end;
+
+    [Test]
+    procedure NoRequestPageEveryOpener_ExtRdlcAndTrigger()
+    begin
+        AssertNoRequestPage(Report::"XLP XD B10", '');
+    end;
+
+    [Test]
+    procedure NoRequestPageEveryOpener_ExtRdlcAndTriggerWithOnInitReport()
+    begin
+        AssertNoRequestPage(Report::"XLP XD F2", 'Init');
+    end;
+
+    [RequestPageHandler]
+    procedure A00Close(var P: TestRequestPage "XLP XD A00")
+    begin
+        L.A('Page');
+        case CloseBy of
+            1:
+                P.OK().Invoke();
+            2:
+                P.Cancel().Invoke();
+            3:
+                P.Preview().Invoke();
+            4:
+                P.Print().Invoke();
+        end;
+    end;
+
+    [RequestPageHandler]
+    procedure T0Close(var P: TestRequestPage "XLP XD T0")
+    begin
+        L.A('Page');
+        case CloseBy of
+            1:
+                P.OK().Invoke();
+            2:
+                P.Cancel().Invoke();
+            3:
+                P.Preview().Invoke();
+            4:
+                P.Print().Invoke();
+        end;
+    end;
+
+    [RequestPageHandler]
+    procedure A10Close(var P: TestRequestPage "XLP XD A10")
+    begin
+        L.A('Page');
+        case CloseBy of
+            1:
+                P.OK().Invoke();
+            2:
+                P.Cancel().Invoke();
+            3:
+                P.Preview().Invoke();
+            4:
+                P.Print().Invoke();
+        end;
+    end;
+
+    [RequestPageHandler]
+    procedure T2Close(var P: TestRequestPage "XLP XD T2")
+    begin
+        L.A('Page');
+        case CloseBy of
+            1:
+                P.OK().Invoke();
+            2:
+                P.Cancel().Invoke();
+            3:
+                P.Preview().Invoke();
+            4:
+                P.Print().Invoke();
+        end;
+    end;
+}
+
+// Part 3 reports: an extension adds a rendering layout and no layout property.
+report 98310 "XLP PV W0"
+{
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+reportextension 98308 "XLP PV x W0" extends "XLP PV W0"
+{
+    rendering { layout(ExtW0) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
+}
+
+report 98311 "XLP PV W1"
+{
+    DefaultLayout = Word;
+    WordLayout = './reports/layouts-saveas/xlpv/c2.docx';
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+reportextension 98309 "XLP PV x W1" extends "XLP PV W1"
+{
+    rendering { layout(ExtW1) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
+}
+
+report 98312 "XLP PV W2"
+{
+    DefaultRenderingLayout = OwnW2;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    rendering { layout(OwnW2) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/c2.docx'; } }
+    var Opt: Integer;
+}
+reportextension 98310 "XLP PV x W2" extends "XLP PV W2"
+{
+    rendering { layout(ExtW2) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
+}
+
+report 98313 "XLP PV X1"
+{
+    DefaultLayout = Excel;
+    ExcelLayout = './reports/layouts-saveas/xlpv/c6.xlsx';
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+reportextension 98311 "XLP PV x X1" extends "XLP PV X1"
+{
+    rendering { layout(ExtX1) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/a6.xlsx'; } }
+}
+
+report 98314 "XLP PV X2"
+{
+    DefaultRenderingLayout = OwnX2;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    rendering { layout(OwnX2) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/c6.xlsx'; } }
+    var Opt: Integer;
+}
+reportextension 98312 "XLP PV x X2" extends "XLP PV X2"
+{
+    rendering { layout(ExtX2) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/a6.xlsx'; } }
+}
+
+report 98315 "XLP PV R0"
+{
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+reportextension 98313 "XLP PV x R0" extends "XLP PV R0"
+{
+    rendering { layout(ExtR0) { Type = RDLC; LayoutFile = './reports/layouts-saveas/xlpv/a1.rdlc'; } }
+}
+
+report 98316 "XLP PV M1"
+{
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/layouts-saveas/xlpv/c1.rdlc';
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+reportextension 98314 "XLP PV x M1" extends "XLP PV M1"
+{
+    rendering { layout(ExtM1) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
+}
+
+report 98317 "XLP PV M2"
+{
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/layouts-saveas/xlpv/c1.rdlc';
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+reportextension 98315 "XLP PV x M2" extends "XLP PV M2"
+{
+    rendering { layout(ExtM2) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/a6.xlsx'; } }
+}
+
+report 98318 "XLP PV M3"
+{
+    DefaultLayout = Word;
+    WordLayout = './reports/layouts-saveas/xlpv/c2.docx';
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+reportextension 98316 "XLP PV x M3" extends "XLP PV M3"
+{
+    rendering { layout(ExtM3) { Type = RDLC; LayoutFile = './reports/layouts-saveas/xlpv/a1.rdlc'; } }
+}
+
+// Part 4 reports: an Excel rendering default without OnInitReport (A00, A10 with a request page; B00, B10 without).
+report 98306 "XLP XD A00"
+{
+    DefaultRenderingLayout = Xl;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    rendering { layout(Xl) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/t0.xlsx'; } }
+    trigger OnPreReport() begin L.A('Pre'); end;
+    trigger OnPostReport() begin L.A('Post'); end;
+    var L: Codeunit "XLP XD Log"; Opt: Integer;
+}
+
+report 98307 "XLP XD A10"
+{
+    DefaultRenderingLayout = Xl;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    rendering { layout(Xl) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/t2.xlsx'; } }
+    trigger OnPreReport() begin L.A('Pre'); end;
+    trigger OnPostReport() begin L.A('Post'); end;
+    var L: Codeunit "XLP XD Log"; Opt: Integer;
+}
+reportextension 98306 "XLP XD x A10" extends "XLP XD A10"
+{
+    RDLCLayout = './reports/layouts-saveas/xlpv/t2.rdlc';
+    trigger OnPreReport() begin XL.A('XPre'); end;
+    var XL: Codeunit "XLP XD Log";
+}
+
+report 98308 "XLP XD B00"
+{
+    UseRequestPage = false;
+    DefaultRenderingLayout = Xl;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
+    rendering { layout(Xl) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/f0.xlsx'; } }
+    trigger OnPreReport() begin L.A('Pre'); end;
+    trigger OnPostReport() begin L.A('Post'); end;
+    var L: Codeunit "XLP XD Log";
+}
+
+report 98309 "XLP XD B10"
+{
+    UseRequestPage = false;
+    DefaultRenderingLayout = Xl;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
+    rendering { layout(Xl) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/f2.xlsx'; } }
+    trigger OnPreReport() begin L.A('Pre'); end;
+    trigger OnPostReport() begin L.A('Post'); end;
+    var L: Codeunit "XLP XD Log";
+}
+reportextension 98307 "XLP XD x B10" extends "XLP XD B10"
+{
+    RDLCLayout = './reports/layouts-saveas/xlpv/f2.rdlc';
+    trigger OnPreReport() begin XL.A('XPre'); end;
+    var XL: Codeunit "XLP XD Log";
 }
