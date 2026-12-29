@@ -420,7 +420,7 @@ codeunit 95399 "LT MXS Close Matrix"
 
 // Each test leaves its page open. The next test stores what the close left, and the last test reads all of them, so the
 // tests run in the order written here.
-codeunit 94395 "LT MXS Left Open Matrix"
+codeunit 95458 "LT MXS Left Open Matrix"
 {
     Subtype = Test;
     TestPermissions = Disabled;
