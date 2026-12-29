@@ -43,7 +43,7 @@
 // DeleteAll on the same table; no contact with the table at 1, 2 and 4 Commits; Modify(false) and Delete(false) as the stale write; a
 // rolled-back open transaction; `if Codeunit.Run` and Codeunit.Run as a statement around the writes; the committed-read buffer and the
 // two Get buffers with an own write or an uncommitted row; reads under a locking ReadIsolation (kr, kn, kg, kp, ro, rs) beside table
-// contact, row contact and no contact at 1, 2 and 4 Commits. Their values are predicted from the other groups; the CI run confirms them.
+// contact, row contact and no contact at 1, 2 and 4 Commits. Every value was predicted from the other groups and is measured on 27.5, 28.5 and 29.0.
 // Already pinned elsewhere (this file measures the mixes they leave open): datatypes/record/modify/SbStaleOwnModify.al (own Insert and Modify, 1 to 3
 // Commits, one action in the new transaction), datatypes/record/modify/Y76StaleBuffers.al and datatypes/record/find/Y89StaleFind.al (an Insert of another
 // row plus one more action), record/crud/Y27StaleOtherVarTests.al and Y27StaleOwnInsertMore.al (the row modified in the new transaction),
