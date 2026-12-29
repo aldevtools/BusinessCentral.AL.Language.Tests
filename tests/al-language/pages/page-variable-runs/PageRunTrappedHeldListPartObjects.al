@@ -20,7 +20,7 @@ table 93210 "PTL Row"
     }
 }
 
-codeunit 94260 "PTL Log"
+codeunit 94264 "PTL Log"
 {
     SingleInstance = true;
 
