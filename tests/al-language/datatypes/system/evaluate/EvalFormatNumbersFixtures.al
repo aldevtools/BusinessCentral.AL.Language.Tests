@@ -1,4 +1,4 @@
-// Fixtures of codeunit 62010 "Eval Format Numbers": an enum whose captions differ from its value names, and a table for RecordId texts.
+// Fixtures of codeunit 62037 "Eval Format Numbers": an enum whose captions differ from its value names, and a table for RecordId texts.
 table 62010 "Eval Fmt Num Row"
 {
     DataClassification = SystemMetadata;

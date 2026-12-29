@@ -11,7 +11,7 @@
 //   't' and 'w' and the Time text 't' (they depend on the current day and time).
 // BC versions: 28.5 measured (27 and 29 by CI)
 
-codeunit 62010 "Eval Format Numbers"
+codeunit 62037 "Eval Format Numbers"
 {
     Subtype = Test;
     TestPermissions = Disabled;
