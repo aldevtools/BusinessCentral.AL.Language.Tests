@@ -201,18 +201,23 @@ def short(sha):
     return sha[:7]
 
 
+LEG_CHECK = re.compile(r'^BC [^/]+ / test$')  # the check of a whole leg, not of a shard (`BC 29.0 / shard 1 of 1 / test`)
+
+
 def bc_jobs_green(jobs, required):
     """True when every required check and every job of the run that starts with `BC ` ended in success. The jobs a
-    reusable workflow has inside a leg (`BC 29.0 / slim_check`, `/ drop_slim_results`, `/ slim shard ...`; a name with
-    ' / ' that does not end in ' / test') are skipped in every green run, so there `skipped` counts as green. A red, cancelled,
-    unfinished or missing job, and a skipped leg (a name without ' / ' or ending in ' / test'), does not."""
-    if not all(jobs.get(name) == 'success' for name in required):
+    reusable workflow has inside a leg (`BC 29.0 / slim_check`, `/ list_slim_results`, `/ slim shard ...`; a name with
+    ' / ' that does not end in ' / test') are skipped in every green run, so there `skipped` counts as green. It
+    also does for the check of a leg (`BC OnPrem 29.0 / test`): bc-leg.yml skips that job only when the leg has no shard,
+    because nothing in its app is affected; and for `BC WebService`, skipped when the change touches none of its files. A red,
+    cancelled, unfinished or missing job, any other skipped leg and a skipped shard do not."""
+    if not all(jobs.get(name) == 'success' or (jobs.get(name) == 'skipped' and LEG_CHECK.match(name)) for name in required):
         return False
     for name, conclusion in jobs.items():
         if not name.startswith('BC ') or conclusion == 'success':
             continue
         inner = ' / ' in name and not name.endswith(' / test')
-        if not (inner and conclusion == 'skipped'):
+        if not ((inner or LEG_CHECK.match(name) or name.startswith('BC WebService ')) and conclusion == 'skipped'):
             return False
     return True
 

@@ -4,7 +4,7 @@
   "publisher": "Quebec Probe Publisher",
   "version": "1.0.0.0",
   "brief": "Cross-app fixture Q: layout Q of the xRec layout probe; application plus System Application, Base Application and XApp A.",
-  "description": "Holds the chain objects of layout Q of the xRec layout probe (al-runner issue 6924, tests/al-language/table-objects/extensions/xrec-insert-delete/XRecLayoutTests.al): Sales Line and Customer table extensions, their codeunits and a subscriber; it logs into XApp A. Its manifest has platform, application, System Application, Base Application and the non-Microsoft XApp A on purpose (the dependency form under test). No app depends on it.",
+  "description": "Holds the chain objects of layout Q of the xRec layout probe (al-runner issue 6924, tests/al-language/datatypes/record/data-type/XRecLayoutTests.al): Sales Line and Customer table extensions, their codeunits and a subscriber; it logs into XApp A. Its manifest has platform, application, System Application, Base Application and the non-Microsoft XApp A on purpose (the dependency form under test). No app depends on it.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",

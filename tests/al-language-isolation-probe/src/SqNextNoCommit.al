@@ -24,7 +24,7 @@ using System.TestTools.TestRunner;
 //   - K5: IsolatedStorage.Set of a key that existed with DataScope::Company, after the Commit() of Initialize, as K1;
 //   - D1, D2, D3 (79390, 79391, 79394): the implementation's own overloads, without a CompanySpecific argument (Insert(Name,
 //     StartingNo - IncrementBy, IncrementBy) in OnRun, Next(Name)), so the sequence is company-specific
-//     (session-system/TestNumberSequence.al:15-30); two, one and three Nexts through a TryFunction, no Commit(). D3 is an observe
+//     (tests/al-language/datatypes/numbersequence/data-type/TestNumberSequence.al:15-30); two, one and three Nexts through a TryFunction, no Commit(). D3 is an observe
 //     round under every runner.
 //   No cell calls the No. Series API (Business Foundation is not a dependency); T1 and D1-D3 make its calls. N1-N3, C1, T1 and R1
 //   pass CompanySpecific false.

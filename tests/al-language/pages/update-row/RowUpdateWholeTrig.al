@@ -4,7 +4,7 @@
 // local object: the page's own row, filter and key behavior is under test
 // Probe: al-runner issues 10563 and 10564; written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: an editable List over an own table with rows 1, 2, 3 (names N1, N2, N3), no filter, opened on row 1. The action "Go" changes Rec and then calls
-//   CurrPage.Update or not. Isolating cells for the pinned QL_RecAssign cells (testpage/PnGRefresh.al), which move the page after `Rec := Other` +
+//   CurrPage.Update or not. Isolating cells for the pinned QL_RecAssign cells (datatypes/testpage/data-type/PnGRefresh.al), which move the page after `Rec := Other` +
 //   CurrPage.Update(false) on a page opened with OpenEdit and with OnAfterGetRecord and OnAfterGetCurrRecord, while RowUpdateRowNavOpen.al keeps the shown row
 //   after `Rec.Id := other row` + CurrPage.Update(false). Each cell differs from its neighbor in one fact.
 //   Page: plain = no row trigger (91010), trig = OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord (91011). Open: View = TestPage.OpenView, Edit = TestPage.OpenEdit.
