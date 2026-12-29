@@ -990,6 +990,51 @@ codeunit 89128 "PERM PageOpen Read Denial"
         InitializeExact('PERM PO EXACT');
         asserterror begin
             Opened.OpenView();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure InlineOpenEditExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror begin
+            Opened.OpenEdit();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure InlineStaticRunExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror begin
+            Opened.Trap();
+            Page.Run(Page::"PERM PageOpen Exact");
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrapOutsideBlockRunExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+        Opening: Page "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        Opened.Trap();
+        asserterror begin
+            Opening.Run();
         end;
         Finally();
         Observer.Finish();
