@@ -704,6 +704,136 @@ page 86007 "PTA Rule Host DI"
     }
 }
 
+// The last three pages log all their triggers and veto the insert only: with mode 'own' the page's OnInsertRecord
+// answers No, with mode 'ext' the extension's does, with mode 'yes' nobody does. They are used by the tests of a
+// page that AL code opens, of a temporary list, of OpenEdit and New, and of a TestPage local to a try function.
+page 86008 "PTA Open Card"
+{
+    PageType = Card;
+    SourceTable = "PTA Rule Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        S.Log('I');
+        exit(S.Body('V') <> 'own');
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        S.Log('M');
+    end;
+
+    var
+        S: Codeunit "PTA Rule State";
+}
+
+pageextension 86008 "PTA Open Card Ext" extends "PTA Open Card"
+{
+    trigger OnInsertRecord(BelowxRec: Boolean) Ok: Boolean
+    var
+        S: Codeunit "PTA Rule State";
+    begin
+        if S.Body('V') = 'ext' then
+            Ok := false;
+    end;
+}
+
+page 86009 "PTA Open List"
+{
+    PageType = List;
+    SourceTable = "PTA Rule Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Id; Rec.Id) { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        S.Log('I');
+        exit(S.Body('V') <> 'own');
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        S.Log('M');
+    end;
+
+    var
+        S: Codeunit "PTA Rule State";
+}
+
+pageextension 86009 "PTA Open List Ext" extends "PTA Open List"
+{
+    trigger OnInsertRecord(BelowxRec: Boolean) Ok: Boolean
+    var
+        S: Codeunit "PTA Rule State";
+    begin
+        if S.Body('V') = 'ext' then
+            Ok := false;
+    end;
+}
+
+page 86010 "PTA Open Temp List"
+{
+    PageType = List;
+    SourceTable = "PTA Rule Row";
+    SourceTableTemporary = true;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Id; Rec.Id) { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        S.Log('I');
+        exit(S.Body('V') <> 'own');
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        S.Log('M');
+    end;
+
+    var
+        S: Codeunit "PTA Rule State";
+}
+
+pageextension 86010 "PTA Open Temp List Ext" extends "PTA Open Temp List"
+{
+    trigger OnInsertRecord(BelowxRec: Boolean) Ok: Boolean
+    var
+        S: Codeunit "PTA Rule State";
+    begin
+        if S.Body('V') = 'ext' then
+            Ok := false;
+    end;
+}
+
 // The calls: E OpenEdit, N OpenNew (on a part: OpenEdit and New), W New, k1 and nb write a field, A the action,
 // G2 GoToKey(2), X Next, P Previous, O OK, C Close, ? reads the current row.
 codeunit 86020 "PTA Rule Drive Card" implements "PTA Rule Page"
@@ -911,6 +1041,7 @@ codeunit 86026 "PTA Trigger Rule Tests"
     var
         Assert: Codeunit Assert;
         S: Codeunit "PTA Rule State";
+        Out: Text;
 
     // Rule 1: the answer is the final value of the return value.
 
@@ -1532,6 +1663,322 @@ codeunit 86026 "PTA Trigger Rule Tests"
     begin
         Start();
         Assert.AreEqual('{I Cl}1a,2a,3a,s=c', PartDI('E W k1 nb C'), '');
+    end;
+
+    // A page that AL code opens, a temporary list, OpenEdit and New, and a TestPage local to a try function.
+    // A result is each step, ok or its error (cut as Note does it), then what had run until then, and the rows.
+
+    [Test]
+    [HandlerFunctions('ListModal')]
+    procedure ModalListByVariableOwnNo()
+    begin
+        VetoStart('own');
+        Note('run', RunListModal(false));
+        Assert.AreEqual('run!TestValidation:Validation error for Field: ,  Message = ''The view is filter {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListModal')]
+    procedure ModalListByVariableExtensionNo()
+    begin
+        VetoStart('ext');
+        Note('run', RunListModal(false));
+        Assert.AreEqual('run!TestValidation:Validation error for Field: ,  Message = ''The view is filter {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListModal')]
+    procedure ModalListByVariableYesSaves()
+    begin
+        VetoStart('yes');
+        Note('run', RunListModal(false));
+        Assert.AreEqual('run=ok {I Ti M Tm}  rows=1b,2a,', Finish(), '');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListModal')]
+    procedure LookupListOwnNo()
+    begin
+        VetoStart('own');
+        Note('run', RunListModal(true));
+        Assert.AreEqual('run=ok {I}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListModal')]
+    procedure LookupListExtensionNo()
+    begin
+        VetoStart('ext');
+        Note('run', RunListModal(true));
+        Assert.AreEqual('run=ok {I}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListOpened')]
+    procedure PageRunListOwnNo()
+    begin
+        VetoStart('own');
+        Note('run', RunList());
+        Assert.AreEqual('run!TestValidation:Validation error for Field: ,  Message = ''The view is filter {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListOpened')]
+    procedure PageRunListExtensionNo()
+    begin
+        VetoStart('ext');
+        Note('run', RunList());
+        Assert.AreEqual('run!TestValidation:Validation error for Field: ,  Message = ''The view is filter {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardOpened')]
+    procedure PageRunCardExtensionNo()
+    begin
+        VetoStart('ext');
+        Note('run', RunCard());
+        Assert.AreEqual('run!TestValidation:Validation error for Field: ,  Message = ''The view is filter {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    procedure TemporaryListOpenNewOwnNo()
+    var
+        P: TestPage "PTA Open Temp List";
+    begin
+        VetoStart('own');
+        P.OpenNew();
+        P.Id.SetValue(1);
+        Note('nb', TempName(P));
+        Note('C', TempClose(P));
+        Assert.AreEqual('nb!TestValidation:Validation error for Field: ,  Message = ''The view is filter {I} C!TestWrapped:The PTA Rule Row does not exist. Identification fields and values: {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    procedure TemporaryListOpenNewExtensionNo()
+    var
+        P: TestPage "PTA Open Temp List";
+    begin
+        VetoStart('ext');
+        P.OpenNew();
+        P.Id.SetValue(1);
+        Note('nb', TempName(P));
+        Note('C', TempClose(P));
+        Assert.AreEqual('nb!TestValidation:Validation error for Field: ,  Message = ''The view is filter {I} C!TestWrapped:The PTA Rule Row does not exist. Identification fields and values: {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    procedure OpenEditNewExtensionNoSecondClose()
+    var
+        P: TestPage "PTA Open List";
+    begin
+        VetoStart('ext');
+        P.OpenEdit();
+        P.New();
+        P.Id.SetValue(1);
+        Note('nb', ListName(P, 'b'));
+        Out += 'shows ' + P.Id.Value + '/' + P.Name.Value + ' ';
+        Note('C', ListClose(P));
+        Note('C2', ListClose(P));
+        Assert.AreEqual('nb!TestValidation:Validation error for Field: ,  Message = ''The view is filter {I} shows 1/b C!TestWrapped:The PTA Rule Row does not exist. Identification fields and values: {I M Tm} C2=ok {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    procedure OpenEditNewOwnNoThirdWrite()
+    var
+        P: TestPage "PTA Open List";
+    begin
+        VetoStart('own');
+        P.OpenEdit();
+        P.New();
+        P.Id.SetValue(1);
+        Note('nb', ListName(P, 'b'));
+        Note('nc', ListName(P, 'c'));
+        Note('C', ListClose(P));
+        Assert.AreEqual('nb!TestValidation:Validation error for Field: ,  Message = ''The view is filter {I} nc=ok {I} C!TestWrapped:The PTA Rule Row does not exist. Identification fields and values: {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    procedure LocalTestPageEditNewExtensionNo()
+    begin
+        VetoStart('ext');
+        Note('try', LocalListEditNew());
+        Assert.AreEqual('try!DB:RecordNotFound:The PTA Rule Row does not exist. Identification fields and values: {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    procedure LocalTestPageOpenNewExtensionNo()
+    begin
+        VetoStart('ext');
+        Note('try', LocalListOpenNew());
+        Assert.AreEqual('try!DB:RecordNotFound:The PTA Rule Row does not exist. Identification fields and values: {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    procedure LocalTestPageOpenNewOwnNo()
+    begin
+        VetoStart('own');
+        Note('try', LocalListOpenNew());
+        Assert.AreEqual('try!DB:RecordNotFound:The PTA Rule Row does not exist. Identification fields and values: {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    [Test]
+    procedure LocalTestPageCardOpenNewExtensionNo()
+    begin
+        VetoStart('ext');
+        Note('try', LocalCardOpenNew());
+        Assert.AreEqual('try!MissingUIHandler:Unhandled UI: Message The record that you tried to open is n {I M Tm}  rows=2a,', Finish(), '');
+    end;
+
+    // Row 2 alone, committed.
+    local procedure VetoStart(Mode: Text)
+    var
+        Row: Record "PTA Rule Row";
+    begin
+        S.Init();
+        S.ResetData(false);
+        Row.Get(3);
+        Row.Delete();
+        S.SetBody('V', Mode);
+        Out := '';
+        Commit();
+    end;
+
+    // An error text is cut after 60 characters, or after 'values:' where it goes on with the key.
+    local procedure Note(Step: Text; Ok: Boolean)
+    var
+        Msg: Text;
+        Cut: Integer;
+    begin
+        if Ok then
+            Out += Step + '=ok '
+        else begin
+            Msg := GetLastErrorText();
+            Cut := StrPos(Msg, ' Identification fields and values:');
+            if Cut > 0 then
+                Msg := CopyStr(Msg, 1, Cut + StrLen(' Identification fields and values:') - 1)
+            else
+                Msg := CopyStr(Msg, 1, 60);
+            Out += Step + '!' + GetLastErrorCode() + ':' + Msg + ' ';
+        end;
+        Out += '{' + S.Trace() + '} ';
+    end;
+
+    local procedure Finish(): Text
+    var
+        Row: Record "PTA Rule Row";
+        Rows: Text;
+    begin
+        if Row.FindSet() then
+            repeat
+                Rows += Format(Row.Id) + Row.Name + ',';
+            until Row.Next() = 0;
+        exit(Out + ' rows=' + Rows);
+    end;
+
+    [ModalPageHandler]
+    procedure ListModal(var P: TestPage "PTA Open List")
+    begin
+        P.New();
+        P.Id.SetValue(1);
+        P.Name.SetValue('b');
+        P.OK().Invoke();
+    end;
+
+    [PageHandler]
+    procedure ListOpened(var P: TestPage "PTA Open List")
+    begin
+        P.New();
+        P.Id.SetValue(1);
+        P.Name.SetValue('b');
+        P.Close();
+    end;
+
+    [PageHandler]
+    procedure CardOpened(var P: TestPage "PTA Open Card")
+    begin
+        P.New();
+        P.Id.SetValue(1);
+        P.Name.SetValue('b');
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure RunListModal(AsLookup: Boolean)
+    var
+        L: Page "PTA Open List";
+    begin
+        L.LookupMode(AsLookup);
+        L.RunModal();
+    end;
+
+    [TryFunction]
+    local procedure RunList()
+    begin
+        Page.Run(Page::"PTA Open List");
+    end;
+
+    [TryFunction]
+    local procedure RunCard()
+    begin
+        Page.Run(Page::"PTA Open Card");
+    end;
+
+    [TryFunction]
+    local procedure TempName(var P: TestPage "PTA Open Temp List")
+    begin
+        P.Name.SetValue('b');
+    end;
+
+    [TryFunction]
+    local procedure TempClose(var P: TestPage "PTA Open Temp List")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure ListName(var P: TestPage "PTA Open List"; NewName: Text)
+    begin
+        P.Name.SetValue(NewName);
+    end;
+
+    [TryFunction]
+    local procedure ListClose(var P: TestPage "PTA Open List")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure LocalListEditNew()
+    var
+        P: TestPage "PTA Open List";
+    begin
+        P.OpenEdit();
+        P.New();
+        P.Id.SetValue(1);
+        P.Name.SetValue('b');
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure LocalListOpenNew()
+    var
+        P: TestPage "PTA Open List";
+    begin
+        P.OpenNew();
+        P.Id.SetValue(1);
+        P.Name.SetValue('b');
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure LocalCardOpenNew()
+    var
+        P: TestPage "PTA Open Card";
+    begin
+        P.OpenNew();
+        P.Id.SetValue(1);
+        P.Name.SetValue('b');
+        P.Close();
     end;
 
     local procedure Start()

@@ -413,7 +413,7 @@ page 96290 "PTA Value"
     end;
 }
 
-page 96291 "PTA Only"
+page 86011 "PTA Only"
 {
     PageType = Card;
     SourceTable = "PTA Row";
@@ -443,7 +443,7 @@ page 96291 "PTA Only"
     end;
 }
 
-page 96292 "PTA Ext Base"
+page 86012 "PTA Ext Base"
 {
     PageType = Card;
     SourceTable = "PTA Row";
@@ -467,7 +467,7 @@ page 96292 "PTA Ext Base"
     end;
 }
 
-pageextension 96292 "PTA Ext Bare" extends "PTA Ext Base"
+pageextension 86012 "PTA Ext Bare" extends "PTA Ext Base"
 {
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
@@ -819,7 +819,7 @@ page 96297 "PTA Veto Part"
     end;
 }
 
-page 96298 "PTA Veto Host"
+page 86013 "PTA Veto Host"
 {
     PageType = Card;
     SourceTable = "PTA Log Row";
