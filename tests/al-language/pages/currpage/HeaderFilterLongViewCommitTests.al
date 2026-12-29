@@ -11,8 +11,13 @@
 // Log: O = OnOpenPage, W = OnNewRecord, R<n> = OnAfterGetRecord of row n (R1-20 = rows 1 to 20 in that order), C<n> = OnAfterGetCurrRecord, V / v =
 //   start / end of the control's OnValidate, A<n>/<batch> and a<n>/<batch> = start / end of the action with the No. and Batch of Rec.
 //   D = OnOpenPage of the modal page, M = the MessageHandler. _ = blank No.
-// Predicted, not measured yet: the triggers and rows are those measured for the same row changes without a Commit() (HeaderFilterLongViewActionTests.al
-//   of corpus pull request 3052). The Delete cells only observe: they are red until BC gave the values.
+// Results (BC 27.5, 28.5 and 29.0 gave the same values):
+//   - Commit() changes nothing: the triggers, the row shown and Close() are the same with and without it, before or after the write, also with a
+//     modal page and a Message after it. For the inserts the values without Commit() are those of HeaderFilterLongViewActionTests.al.
+//   - Modify of K001 through another variable: as an action that writes nothing.
+//   - Delete of the last row: the page reads the view again and stays where it was, on the blank new line (39 rows) or on K001 (40 rows or more).
+//     With 40 rows 39 remain, and the page still stays on K001.
+//   - Delete of K001: the page stays on the blank new line (39 rows), or moves from K001 to K002 (40 rows or more).
 // Measured elsewhere: actions that only read or insert, without Commit() (corpus pull request 3052).
 // Not measured: Rename, ModifyAll, DeleteAll, a write through Rec itself, OpenView, a start from a row, other page types.
 // BC versions: 27.5, 28.5, 29.0
@@ -293,8 +298,8 @@ codeunit 87405 "HLC Commit Tests"
     end;
 
     [Test]
-    procedure RecNew_39_DeleteLastUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure RecNew_39_DeleteLastUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLC RecNew";
     begin
@@ -308,12 +313,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;W;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R20-38;W;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_39_DeleteLastCommitUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure RecNew_39_DeleteLastCommitUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLC RecNew";
     begin
@@ -327,12 +337,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;W;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R20-38;W;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_39_DeleteRowUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure RecNew_39_DeleteRowUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLC RecNew";
     begin
@@ -346,12 +361,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;W;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R2-21;R2;R21-39;W;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_39_DeleteRowCommitUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure RecNew_39_DeleteRowCommitUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLC RecNew";
     begin
@@ -365,7 +385,12 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;W;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R2-21;R2;R21-39;W;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -635,8 +660,8 @@ codeunit 87405 "HLC Commit Tests"
     end;
 
     [Test]
-    procedure RecNew_40_DeleteLastUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_40_DeleteLastUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -650,12 +675,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-39;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_40_DeleteLastCommitUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_40_DeleteLastCommitUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -669,12 +699,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-39;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_40_DeleteRowUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_40_DeleteRowUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -688,12 +723,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R2;R2-21;R2;R21-40;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', 'R2;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_40_DeleteRowCommitUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_40_DeleteRowCommitUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -707,7 +747,12 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R2;R2-21;R2;R21-40;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', 'R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -977,8 +1022,8 @@ codeunit 87405 "HLC Commit Tests"
     end;
 
     [Test]
-    procedure RecNew_41_DeleteLastUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_41_DeleteLastUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -992,12 +1037,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_41_DeleteLastCommitUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_41_DeleteLastCommitUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -1011,12 +1061,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_41_DeleteRowUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_41_DeleteRowUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -1030,12 +1085,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R2;R2-21;R2;R21-41;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', 'R2;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_41_DeleteRowCommitUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_41_DeleteRowCommitUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -1049,7 +1109,12 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R2;R2-21;R2;R21-41;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', 'R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1319,8 +1384,8 @@ codeunit 87405 "HLC Commit Tests"
     end;
 
     [Test]
-    procedure RecNew_55_DeleteLastUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_55_DeleteLastUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -1334,12 +1399,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_55_DeleteLastCommitUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_55_DeleteLastCommitUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -1353,12 +1423,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_55_DeleteRowUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_55_DeleteRowUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -1372,12 +1447,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R2;R2-21;R2;R21-41;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', 'R2;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_55_DeleteRowCommitUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_55_DeleteRowCommitUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC RecNew";
     begin
@@ -1391,7 +1471,12 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R2;R2-21;R2;R21-41;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', 'R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1661,8 +1746,8 @@ codeunit 87405 "HLC Commit Tests"
     end;
 
     [Test]
-    procedure Both_39_DeleteLastUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure Both_39_DeleteLastUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLC Both";
     begin
@@ -1676,12 +1761,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;R1;R1;C1;W;C_;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R20-38;R1;R1;C1;W;C_;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_39_DeleteLastCommitUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure Both_39_DeleteLastCommitUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLC Both";
     begin
@@ -1695,12 +1785,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;R1;R1;C1;W;C_;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R20-38;R1;R1;C1;W;C_;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_39_DeleteRowUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure Both_39_DeleteRowUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLC Both";
     begin
@@ -1714,12 +1809,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;R1;R1;C1;W;C_;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R2-21;R2;R21-39;R2;R2;C2;W;C_;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_39_DeleteRowCommitUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure Both_39_DeleteRowCommitUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLC Both";
     begin
@@ -1733,7 +1833,12 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;R1;R1;C1;W;C_;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R2-21;R2;R21-39;R2;R2;C2;W;C_;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2003,8 +2108,8 @@ codeunit 87405 "HLC Commit Tests"
     end;
 
     [Test]
-    procedure Both_40_DeleteLastUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_40_DeleteLastUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC Both";
     begin
@@ -2018,12 +2123,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-39;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_40_DeleteLastCommitUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_40_DeleteLastCommitUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC Both";
     begin
@@ -2037,12 +2147,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-39;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_40_DeleteRowUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_40_DeleteRowUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC Both";
     begin
@@ -2056,12 +2171,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R2;R2;C2;R2-21;R2;R21-40;R2;R2;C2;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_40_DeleteRowCommitUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_40_DeleteRowCommitUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC Both";
     begin
@@ -2075,7 +2195,12 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R2;R2;C2;R2-21;R2;R21-40;R2;R2;C2;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2345,8 +2470,8 @@ codeunit 87405 "HLC Commit Tests"
     end;
 
     [Test]
-    procedure Both_41_DeleteLastUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_41_DeleteLastUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC Both";
     begin
@@ -2360,12 +2485,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_41_DeleteLastCommitUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_41_DeleteLastCommitUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC Both";
     begin
@@ -2379,12 +2509,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_41_DeleteRowUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_41_DeleteRowUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC Both";
     begin
@@ -2398,12 +2533,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R2;R2;C2;R2-21;R2;R21-41;R2;R2;C2;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_41_DeleteRowCommitUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_41_DeleteRowCommitUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC Both";
     begin
@@ -2417,7 +2557,12 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R2;R2;C2;R2-21;R2;R21-41;R2;R2;C2;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2687,8 +2832,8 @@ codeunit 87405 "HLC Commit Tests"
     end;
 
     [Test]
-    procedure Both_55_DeleteLastUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_55_DeleteLastUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that deletes the last row, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC Both";
     begin
@@ -2702,12 +2847,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_55_DeleteLastCommitUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_55_DeleteLastCommitUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that deletes the last row, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the first row (K001).
     var
         P: TestPage "HLC Both";
     begin
@@ -2721,12 +2871,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_55_DeleteRowUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_55_DeleteRowUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that deletes K001, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC Both";
     begin
@@ -2740,12 +2895,17 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R2;R2;C2;R2-21;R2;R21-41;R2;R2;C2;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_55_DeleteRowCommitUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_55_DeleteRowCommitUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that deletes K001, then calls Commit() and CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the second row (K002).
     var
         P: TestPage "HLC Both";
     begin
@@ -2759,7 +2919,12 @@ codeunit 87405 "HLC Commit Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R2;R2;C2;R2-21;R2;R21-41;R2;R2;C2;');
+        Observer.Expect('shown', 'K002/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
