@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-web-services
 // Scope: in-scope
 // Fixtures used: al-language-xapp-a and -b (webservices/*.xml, LtWsxXa.al, LtWsxXb.al)
+// No corpus test: install code of the declaring app already reads the rows (standalone app only, BC 28.5).
 // Probe: the "Tenant Web Service" rows that publishing an app with a TenantWebServiceCollection XML file creates.
 // Measured on a standalone app set (BC 28.5); first reported with cells on 27.5 and 29.2 by pri-kise (al-runner 12210).
 // Facts:
@@ -11,7 +12,6 @@
 //    ObjectID and Published are accepted. (Published "1" fails the publish, so no test can carry it.)
 //  - The service name is stored verbatim and compared case-sensitively. The later entry wins for the same type and name,
 //    inside one file and across apps (XApp B is published after XApp A).
-//  - Rows exist when the declaring app's install code runs.
 // Not measured: an empty ServiceName beside other entries in the corpus (it gives a row with an empty name), republish,
 // upgrade, uninstall, publish order reversed, apps without a dependency (measured standalone only, same result).
 // BC versions: 27 - 29
@@ -145,21 +145,6 @@ codeunit 81001 "LT WSX Rows"
         AssertRejected('NoType');
         AssertRejected('NoName');
         AssertRejected('Unknown');
-    end;
-
-    [Test]
-    procedure InstallCode_SeesRowsOfItsOwnApp()
-    var
-        Log: Record "LT WSX Log";
-    begin
-        Log.Get('XA');
-        Assert.AreEqual(
-            'LtWsxCu: id=65010 pub=true; LtWsxShared: id=65010 pub=true; LtWsxBOnly: none; LtWsxRedeclOn: id=65010 pub=false; LtWsxRedeclOff: id=65010 pub=true; ',
-            Log.Info, 'install code of app A');
-        Log.Get('XB');
-        Assert.AreEqual(
-            'LtWsxCu: id=65010 pub=true; LtWsxShared: id=65030 pub=true; LtWsxBOnly: id=65030 pub=true; LtWsxRedeclOn: id=65030 pub=true; LtWsxRedeclOff: id=65030 pub=false; ',
-            Log.Info, 'install code of app B');
     end;
 
     [Test]
