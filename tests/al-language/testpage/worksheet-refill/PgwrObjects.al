@@ -47,6 +47,7 @@ codeunit 94486 "PGWR Log"
         OpenCount: Integer;
         FindMode: Integer;
         UpdateMode: Integer;
+        NoRefill: Boolean;
 
     // Find: 0 no Find, 1 FindFirst, 2 FindLast, 3 Get(102). Update: 0 no call, 1 CurrPage.Update(false), 2 CurrPage.Update(true).
     procedure Setup(RowsAtOpen: Integer; NewFind: Integer; NewUpdate: Integer)
@@ -56,6 +57,17 @@ codeunit 94486 "PGWR Log"
         OpenCount := RowsAtOpen;
         FindMode := NewFind;
         UpdateMode := NewUpdate;
+        NoRefill := false;
+    end;
+
+    procedure SetNoRefill()
+    begin
+        NoRefill := true;
+    end;
+
+    procedure Skips(): Boolean
+    begin
+        exit(NoRefill);
     end;
 
     procedure AddKey(NewKey: Integer)
@@ -169,6 +181,10 @@ page 94481 "PGWR Row Trigger"
         NewKey: Integer;
     begin
         Log.Add('T');
+        if Log.Skips() then begin
+            Log.Add('E');
+            exit;
+        end;
         Rec.Reset();
         Rec.DeleteAll();
         foreach NewKey in Log.Keys() do begin
@@ -370,6 +386,10 @@ page 94483 "PGWR Both Triggers"
         NewKey: Integer;
     begin
         Log.Add('T');
+        if Log.Skips() then begin
+            Log.Add('E');
+            exit;
+        end;
         Rec.Reset();
         Rec.DeleteAll();
         foreach NewKey in Log.Keys() do begin

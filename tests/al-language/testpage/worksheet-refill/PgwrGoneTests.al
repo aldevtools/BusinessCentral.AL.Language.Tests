@@ -16,7 +16,7 @@
 // Names: E_ = empty at the open, G_ = the page held rows. Fld / Act = the header field or the action refills. View / Edit = OpenView /
 //   OpenEdit. Page: AGR = only OnAfterGetRecord, AGCR = only OnAfterGetCurrRecord, BOTH, NONE, BARE = both and no OnOpenPage.
 //   N<n> = n rows after. H<h>_S<s> = h rows held, the client on row s; then All<n> = n new keys, ShownGone / OneOtherGone /
-//   OthersGone = the shown row, one other row, or every other row is gone, Kept = no row changes. NoFind / First / Last / Get102 =
+//   OthersGone = the shown row, one other row, or every other row is gone, Kept = no row changes; NoRefill = the trigger runs and touches nothing. NoFind / First / Last / Get102 =
 //   the Find the refill ends with. NoUpd / UpdF / UpdT = no CurrPage.Update, Update(false), Update(true).
 // Not measured: OpenNew, a table with another key or a filter, a part or a modal page, a page with OnFindRecord or OnNextRecord,
 //   more than 45 rows, a page that held rows and ends with none, a second refill.
@@ -1962,8 +1962,9 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_AGR_H2_S2_Kept_First_UpdF()
+    procedure G_Fld_Edit_AGR_H2_S2_Kept_First_UpdF_Shows20Of2Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -1983,11 +1984,19 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('drive log', 'R20;T;E;R20;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'No|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 3 rows.
     [Test]
-    procedure G_Fld_Edit_AGR_H3_S2_Kept_First_UpdF()
+    procedure G_Fld_Edit_AGR_H3_S2_Kept_First_UpdF_Shows20Of3Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -2008,11 +2017,19 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R10;');
+        Observer.Expect('drive log', 'R20;T;E;R20;R20;R30;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'Yes|30');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 30 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: the header field puts back the same keys; the page shows 10 and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_AGR_H2_S1_Kept_First_UpdF()
+    procedure G_Fld_Edit_AGR_H2_S1_Kept_First_UpdF_Shows10Of2Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -2021,6 +2038,36 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Log.AddKey(10);
         Log.AddKey(20);
         Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('drive log', 'T;E;R10;R20;R10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_AGR_H2_S2_NoRefill_NoUpd()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 0, 0);
+        Log.SetNoRefill();
+        Ws.OpenEdit();
+        Ws.Next();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
@@ -5194,8 +5241,9 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_BOTH_H2_S2_Kept_First_UpdF()
+    procedure G_Fld_Edit_BOTH_H2_S2_Kept_First_UpdF_Shows20Of2Rows()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -5215,11 +5263,19 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;R10;C10;R20;R20;C20;');
+        Observer.Expect('drive log', 'T;E;R20;R20;R10;R20;R20;C20;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'No|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', 'R10;R10;C10;R20;R20;C20;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 3 rows.
     [Test]
-    procedure G_Fld_Edit_BOTH_H3_S2_Kept_First_UpdF()
+    procedure G_Fld_Edit_BOTH_H3_S2_Kept_First_UpdF_Shows20Of3Rows()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -5240,11 +5296,19 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R30;R10;R10;C10;R20;R20;C20;');
+        Observer.Expect('drive log', 'T;E;R20;R20;R30;R20;R10;R20;R20;C20;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'Yes|30');
+        Observer.Expect('next log', 'R30;R30;C30;');
+        Observer.Expect('rows', '10 20 30 ');
+        Observer.Expect('walk log', 'R10;R10;C10;R20;R20;C20;R30;R30;C30;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the header field puts back the same keys; the page shows 10 and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_BOTH_H2_S1_Kept_First_UpdF()
+    procedure G_Fld_Edit_BOTH_H2_S1_Kept_First_UpdF_Shows10Of2Rows()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -5253,6 +5317,36 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Log.AddKey(10);
         Log.AddKey(20);
         Ws.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Expect('open log', 'O;R10;R20;R10;R10;C10;');
+        Observer.Expect('drive log', 'T;E;R10;R20;R10;R10;C10;');
+        Observer.Expect('shown', '10');
+        Observer.Expect('next', 'Yes|20');
+        Observer.Expect('next log', 'R20;R20;C20;');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', 'R10;R10;C10;R20;R20;C20;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_BOTH_H2_S2_NoRefill_NoUpd()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 0, 0);
+        Log.SetNoRefill();
+        Ws.OpenEdit();
+        Ws.Next();
         Observer.Observe('open log', Log.Take());
         if not TrySetZone(Ws) then
             Observer.ObserveError('drive');
