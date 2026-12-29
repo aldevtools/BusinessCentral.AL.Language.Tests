@@ -15,7 +15,7 @@
 // HA the host's action, Cl OnClosePage. Errors: the codes of Tag in "PTA V4 State".
 // Measured with a standalone app on a local BC 28.5 before these files were written.
 // Fixtures used: Assert (60021), and the objects in PageTriggerVeto*.al.
-table 81900 "PTA V4 Row"
+table 86130"PTA V4 Row"
 {
     fields
     {
@@ -38,13 +38,13 @@ table 81900 "PTA V4 Row"
         S: Codeunit "PTA V4 State";
 }
 
-table 81901 "PTA V4 Head"
+table 86131"PTA V4 Head"
 {
     fields { field(1; Id; Integer) { } field(2; Txt; Text[30]) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 81900 "PTA V4 State"
+codeunit 86130"PTA V4 State"
 {
     SingleInstance = true;
 
@@ -172,7 +172,7 @@ codeunit 81900 "PTA V4 State"
     end;
 }
 
-codeunit 81902 "PTA V4 Run"
+codeunit 86132"PTA V4 Run"
 {
     var
         S: Codeunit "PTA V4 State";

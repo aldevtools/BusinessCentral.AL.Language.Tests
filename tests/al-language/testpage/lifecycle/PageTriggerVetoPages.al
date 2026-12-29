@@ -1,5 +1,5 @@
 // C=Card L=List S=ListPart; U=unnamed trigger, N=named, X=trigger only in the extension; 0/1=DelayedInsert off/on
-page 81900 "PTA V4 CU0"
+page 86130"PTA V4 CU0"
 {
     PageType = Card; SourceTable = "PTA V4 Row";
     layout { area(content) { group(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -9,7 +9,7 @@ page 81900 "PTA V4 CU0"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81901 "PTA V4 CU1"
+page 86131"PTA V4 CU1"
 {
     PageType = Card; SourceTable = "PTA V4 Row"; DelayedInsert = true;
     layout { area(content) { group(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -19,7 +19,7 @@ page 81901 "PTA V4 CU1"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81902 "PTA V4 LU0"
+page 86132"PTA V4 LU0"
 {
     PageType = List; SourceTable = "PTA V4 Row";
     layout { area(content) { repeater(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -29,7 +29,7 @@ page 81902 "PTA V4 LU0"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81903 "PTA V4 LU1"
+page 86133"PTA V4 LU1"
 {
     PageType = List; SourceTable = "PTA V4 Row"; DelayedInsert = true;
     layout { area(content) { repeater(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -39,7 +39,7 @@ page 81903 "PTA V4 LU1"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81904 "PTA V4 CN0"
+page 86134"PTA V4 CN0"
 {
     PageType = Card; SourceTable = "PTA V4 Row";
     layout { area(content) { group(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -49,7 +49,7 @@ page 81904 "PTA V4 CN0"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81905 "PTA V4 CN1"
+page 86135"PTA V4 CN1"
 {
     PageType = Card; SourceTable = "PTA V4 Row"; DelayedInsert = true;
     layout { area(content) { group(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -59,7 +59,7 @@ page 81905 "PTA V4 CN1"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81906 "PTA V4 LN0"
+page 86136"PTA V4 LN0"
 {
     PageType = List; SourceTable = "PTA V4 Row";
     layout { area(content) { repeater(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -69,7 +69,7 @@ page 81906 "PTA V4 LN0"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81907 "PTA V4 LN1"
+page 86137"PTA V4 LN1"
 {
     PageType = List; SourceTable = "PTA V4 Row"; DelayedInsert = true;
     layout { area(content) { repeater(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -79,7 +79,7 @@ page 81907 "PTA V4 LN1"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81908 "PTA V4 CX0"
+page 86138"PTA V4 CX0"
 {
     PageType = Card; SourceTable = "PTA V4 Row";
     layout { area(content) { group(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -87,7 +87,7 @@ page 81908 "PTA V4 CX0"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81909 "PTA V4 CX1"
+page 86139"PTA V4 CX1"
 {
     PageType = Card; SourceTable = "PTA V4 Row"; DelayedInsert = true;
     layout { area(content) { group(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -95,7 +95,7 @@ page 81909 "PTA V4 CX1"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81910 "PTA V4 LX0"
+page 86140"PTA V4 LX0"
 {
     PageType = List; SourceTable = "PTA V4 Row";
     layout { area(content) { repeater(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -103,7 +103,7 @@ page 81910 "PTA V4 LX0"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81911 "PTA V4 LX1"
+page 86141"PTA V4 LX1"
 {
     PageType = List; SourceTable = "PTA V4 Row"; DelayedInsert = true;
     layout { area(content) { repeater(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -111,7 +111,7 @@ page 81911 "PTA V4 LX1"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81912 "PTA V4 SN0"
+page 86142"PTA V4 SN0"
 {
     PageType = ListPart; SourceTable = "PTA V4 Row";
     layout { area(content) { repeater(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -120,7 +120,7 @@ page 81912 "PTA V4 SN0"
     trigger OnModifyRecord() Ok: Boolean begin S.Log('M'); case S.PageAns('M', Rec.Id) of 1: exit(false); 2: Ok := false; 3: S.SetNo(Ok); end; end;
     var S: Codeunit "PTA V4 State";
 }
-page 81913 "PTA V4 SN1"
+page 86143"PTA V4 SN1"
 {
     PageType = ListPart; SourceTable = "PTA V4 Row"; DelayedInsert = true;
     layout { area(content) { repeater(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
@@ -129,21 +129,21 @@ page 81913 "PTA V4 SN1"
     trigger OnModifyRecord() Ok: Boolean begin S.Log('M'); case S.PageAns('M', Rec.Id) of 1: exit(false); 2: Ok := false; 3: S.SetNo(Ok); end; end;
     var S: Codeunit "PTA V4 State";
 }
-page 81914 "PTA V4 SX0"
+page 86144"PTA V4 SX0"
 {
     PageType = ListPart; SourceTable = "PTA V4 Row";
     layout { area(content) { repeater(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
     actions { area(processing) { action(Act) { trigger OnAction() begin S.Log('A'); end; } action(Err) { trigger OnAction() begin Error('act'); end; } } }
     var S: Codeunit "PTA V4 State";
 }
-page 81915 "PTA V4 SX1"
+page 86145"PTA V4 SX1"
 {
     PageType = ListPart; SourceTable = "PTA V4 Row"; DelayedInsert = true;
     layout { area(content) { repeater(G) { field(Id; Rec.Id) { } field(Name; Rec.Name) { } field(Other; Rec.Other) { } } } }
     actions { area(processing) { action(Act) { trigger OnAction() begin S.Log('A'); end; } action(Err) { trigger OnAction() begin Error('act'); end; } } }
     var S: Codeunit "PTA V4 State";
 }
-page 81916 "PTA V4 PN0"
+page 86146"PTA V4 PN0"
 {
     PageType = Card; SourceTable = "PTA V4 Head";
     layout { area(content) { group(G) { field(Txt; Rec.Txt) { } } part(Lines; "PTA V4 SN0") { } } }
@@ -151,7 +151,7 @@ page 81916 "PTA V4 PN0"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81917 "PTA V4 PN1"
+page 86147"PTA V4 PN1"
 {
     PageType = Card; SourceTable = "PTA V4 Head";
     layout { area(content) { group(G) { field(Txt; Rec.Txt) { } } part(Lines; "PTA V4 SN1") { } } }
@@ -159,7 +159,7 @@ page 81917 "PTA V4 PN1"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81918 "PTA V4 PX0"
+page 86148"PTA V4 PX0"
 {
     PageType = Card; SourceTable = "PTA V4 Head";
     layout { area(content) { group(G) { field(Txt; Rec.Txt) { } } part(Lines; "PTA V4 SX0") { } } }
@@ -167,7 +167,7 @@ page 81918 "PTA V4 PX0"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-page 81919 "PTA V4 PX1"
+page 86149"PTA V4 PX1"
 {
     PageType = Card; SourceTable = "PTA V4 Head";
     layout { area(content) { group(G) { field(Txt; Rec.Txt) { } } part(Lines; "PTA V4 SX1") { } } }
@@ -175,37 +175,37 @@ page 81919 "PTA V4 PX1"
     trigger OnClosePage() begin S.Log('Cl'); end;
     var S: Codeunit "PTA V4 State";
 }
-pageextension 81950 "PTA V4 CX0 X" extends "PTA V4 CX0"
+pageextension 86130"PTA V4 CX0 X" extends "PTA V4 CX0"
 {
     trigger OnInsertRecord(B: Boolean): Boolean begin S.Log('XI'); if S.ExtNo('I', Rec.Id) then exit(false); end;
     trigger OnModifyRecord(): Boolean begin S.Log('XM'); if S.ExtNo('M', Rec.Id) then exit(false); end;
     var S: Codeunit "PTA V4 State";
 }
-pageextension 81951 "PTA V4 CX1 X" extends "PTA V4 CX1"
+pageextension 86131"PTA V4 CX1 X" extends "PTA V4 CX1"
 {
     trigger OnInsertRecord(B: Boolean): Boolean begin S.Log('XI'); if S.ExtNo('I', Rec.Id) then exit(false); end;
     trigger OnModifyRecord(): Boolean begin S.Log('XM'); if S.ExtNo('M', Rec.Id) then exit(false); end;
     var S: Codeunit "PTA V4 State";
 }
-pageextension 81952 "PTA V4 LX0 X" extends "PTA V4 LX0"
+pageextension 86132"PTA V4 LX0 X" extends "PTA V4 LX0"
 {
     trigger OnInsertRecord(B: Boolean): Boolean begin S.Log('XI'); if S.ExtNo('I', Rec.Id) then exit(false); end;
     trigger OnModifyRecord(): Boolean begin S.Log('XM'); if S.ExtNo('M', Rec.Id) then exit(false); end;
     var S: Codeunit "PTA V4 State";
 }
-pageextension 81953 "PTA V4 LX1 X" extends "PTA V4 LX1"
+pageextension 86133"PTA V4 LX1 X" extends "PTA V4 LX1"
 {
     trigger OnInsertRecord(B: Boolean): Boolean begin S.Log('XI'); if S.ExtNo('I', Rec.Id) then exit(false); end;
     trigger OnModifyRecord(): Boolean begin S.Log('XM'); if S.ExtNo('M', Rec.Id) then exit(false); end;
     var S: Codeunit "PTA V4 State";
 }
-pageextension 81954 "PTA V4 SX0 X" extends "PTA V4 SX0"
+pageextension 86134"PTA V4 SX0 X" extends "PTA V4 SX0"
 {
     trigger OnInsertRecord(B: Boolean): Boolean begin S.Log('XI'); if S.ExtNo('I', Rec.Id) then exit(false); end;
     trigger OnModifyRecord(): Boolean begin S.Log('XM'); if S.ExtNo('M', Rec.Id) then exit(false); end;
     var S: Codeunit "PTA V4 State";
 }
-pageextension 81955 "PTA V4 SX1 X" extends "PTA V4 SX1"
+pageextension 86135"PTA V4 SX1 X" extends "PTA V4 SX1"
 {
     trigger OnInsertRecord(B: Boolean): Boolean begin S.Log('XI'); if S.ExtNo('I', Rec.Id) then exit(false); end;
     trigger OnModifyRecord(): Boolean begin S.Log('XM'); if S.ExtNo('M', Rec.Id) then exit(false); end;
