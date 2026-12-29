@@ -133,6 +133,24 @@ codeunit 98870 "XWM File Matrix Tests"
     end;
 
     [Test]
+    procedure File_Node_ThroughXmlNode()
+    begin
+        FileNodes('n');
+    end;
+
+    [Test]
+    procedure File_Node_WithOptions()
+    begin
+        FileNodes('o');
+    end;
+
+    [Test]
+    procedure File_Node_ThroughXmlNodeWithOptions()
+    begin
+        FileNodes('x');
+    end;
+
+    [Test]
     procedure File_QueryCsvAlone_StoresTheBlobBytes()
     // [SCENARIO] SaveAsCsv into a File: Close and reading it back give the same bytes as into a Blob.
     var
@@ -215,6 +233,21 @@ codeunit 98870 "XWM File Matrix Tests"
                     end;
                 end;
             end;
+    end;
+
+    // The chains of BlobNodes on a File.
+    local procedure FileNodes(NodeForm: Text)
+    var
+        F: File;
+        OutS: OutStream;
+        Path: Text;
+        Chain: Text;
+    begin
+        foreach Chain in Writers.NodeChains(NodeForm, true) do begin
+            Create(F, OutS, Path);
+            Writers.WriteChain(Chain, OutS);
+            Writers.AssertChain('File ' + Chain, Chain, CloseAndRead(F, Path));
+        end;
     end;
 
     local procedure Create(var F: File; var OutS: OutStream; var Path: Text)

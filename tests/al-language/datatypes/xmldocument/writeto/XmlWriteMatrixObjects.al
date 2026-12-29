@@ -15,6 +15,9 @@
 //   A cell is asserted as: the stored bytes equal the two writers' own outputs, each taken alone from an empty Blob, put
 //   together by these rules (procedure Expected). A report changes a few bytes from one export to the next: a cell with a report
 //   compares the length within 4 bytes, the first 60 and the last 16 bytes.
+//   A node through XmlNode (prefix n), with XmlWriteOptions (o) or both (x) follows rule 3 like its own type; behind every first
+//   writer, as SaveAsCsv behind every pair of writers, a chain is asserted the same way. Those chains were measured on a Temp
+//   Blob and on a File.
 // Writers: W WriteText('AB'), B Write(Integer); D8, Dw, D16 an XmlDocument read with a utf-8, windows-1252 or utf-16
 //   declaration, Do the utf-8 one with XmlWriteOptions.PreserveWhitespace; E XmlElement, Co XmlComment, Tx XmlText, Cd XmlCData,
 //   Pi XmlProcessingInstruction, At XmlAttribute; Q, QC Query.SaveAsXml, SaveAsCsv; R Report.SaveAs Xml; M Media.ExportStream;
@@ -194,6 +197,10 @@ codeunit 66970 "XWM Writers"
         Q: Query "XWM Query";
         Number: Integer;
     begin
+        if CopyStr(Code, 1, 1) in ['n', 'o', 'x'] then begin
+            WriteNode(CopyStr(Code, 1, 1), CopyStr(Code, 2), Long, Target);
+            exit;
+        end;
         Data(Long);
         case Code of
             'W':
@@ -259,6 +266,52 @@ codeunit 66970 "XWM Writers"
                     Xmlport.Export(Xmlport::"XWM Long Fixed Port", Target)
                 else
                     Xmlport.Export(Xmlport::"XWM Fixed Port", Target);
+        end;
+    end;
+
+    // A node through XmlNode (n), through its own type with XmlWriteOptions.PreserveWhitespace (o), or both (x).
+    local procedure WriteNode(NodeForm: Text; Code: Text; Long: Boolean; var Target: OutStream)
+    var
+        N: XmlNode;
+        Options: XmlWriteOptions;
+        Value: Text;
+    begin
+        Value := 'v';
+        if Long then
+            Value := PadStr('', 2000, 'v');
+        Options.PreserveWhitespace(true);
+        case Code of
+            'E':
+                N := XmlElement.Create('e', '', Value).AsXmlNode();
+            'Co':
+                N := XmlComment.Create(Value).AsXmlNode();
+            'Tx':
+                N := XmlText.Create(Value).AsXmlNode();
+            'Cd':
+                N := XmlCData.Create(Value).AsXmlNode();
+            'Pi':
+                N := XmlProcessingInstruction.Create('i', Value).AsXmlNode();
+            'At':
+                N := XmlAttribute.Create('a', Value).AsXmlNode();
+        end;
+        case NodeForm of
+            'n':
+                N.WriteTo(Target);
+            'x':
+                N.WriteTo(Options, Target);
+            'o':
+                case Code of
+                    'E':
+                        N.AsXmlElement().WriteTo(Options, Target);
+                    'Co':
+                        N.AsXmlComment().WriteTo(Options, Target);
+                    'Tx':
+                        N.AsXmlText().WriteTo(Options, Target);
+                    'Cd':
+                        N.AsXmlCData().WriteTo(Options, Target);
+                    'Pi':
+                        N.AsXmlProcessingInstruction().WriteTo(Options, Target);
+                end;
         end;
     end;
 
@@ -355,7 +408,7 @@ codeunit 66970 "XWM Writers"
                 Over(Data);
         end;
         case Code of
-            'W', 'B', 'At', 'Z':
+            'W', 'B', 'At', 'nAt', 'xAt', 'Z':
                 Position += StrLen(Data);
             'P', 'CSV', 'FIX':
                 Position := StrLen(Buffer);
@@ -398,6 +451,102 @@ codeunit 66970 "XWM Writers"
         if Long then
             exit(Code + '+');
         exit(Code);
+    end;
+
+    // A chain is writer codes joined with +, each with an L behind it for the long form; Z is WriteText('ZZ').
+    procedure WriteChain(Chain: Text; var Target: OutStream)
+    var
+        Name: Text;
+    begin
+        foreach Name in Chain.Split('+') do
+            case true of
+                Name = 'Z':
+                    Target.WriteText('ZZ');
+                Name.EndsWith('L'):
+                    Write(CopyStr(Name, 1, StrLen(Name) - 1), true, Target);
+                else
+                    Write(Name, false, Target);
+            end;
+    end;
+
+    // The stored bytes of a chain by the rules in the header.
+    procedure AssertChain(Claim: Text; Chain: Text; Got: Text)
+    var
+        Names: List of [Text];
+        Name: Text;
+        ReportCell: Text;
+    begin
+        Names := Chain.Split('+');
+        Buffer := '';
+        Position := 0;
+        ReportCell := 'N';
+        foreach Name in Names do
+            if Name.EndsWith('L') then
+                Apply(CopyStr(Name, 1, StrLen(Name) - 1), true)
+            else
+                Apply(Name, false);
+        if Names.Contains('R') or Names.Contains('RL') then
+            ReportCell := 'R';
+        AssertCell(Claim, ReportCell, 'N', Buffer, Got);
+    end;
+
+    local procedure BlobChain(Chain: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+    begin
+        TempBlob.CreateOutStream(OutS);
+        WriteChain(Chain, OutS);
+        TempBlob.CreateInStream(InS);
+        AssertChain(Chain, Chain, Bytes(InS));
+    end;
+
+    // Every chain of the first writers (none for N), one node in one form and WriteText: the node once, twice, and a long node
+    // before a short one. SaveAsCsv closes a File stream, so it is no first writer on a File.
+    procedure NodeChains(NodeForm: Text; ToFile: Boolean) Chains: List of [Text]
+    var
+        First: Text;
+        Node: Text;
+        Prefix: Text;
+        Nodes: Text;
+    begin
+        Nodes := 'E,Co,Tx,Cd,Pi,At';
+        if NodeForm = 'o' then
+            Nodes := 'E,Co,Tx,Cd,Pi';
+        foreach First in
+            'N,W,WL,B,D8,D8L,Dw,DwL,D16,D16L,Do,DoL,E,EL,Co,CoL,Tx,TxL,Cd,CdL,Pi,PiL,At,AtL,Q,QL,QC,QCL,R,RL,M,ML,P,PL,CSV,CSVL,FIX,FIXL,W+Q,W+QL,W+R,W+M,W+QC,Q+W,Q+Q,Dw+Q'.Split(',')
+        do
+            if not (ToFile and (First in ['QC', 'QCL', 'W+QC'])) then
+                foreach Node in Nodes.Split(',') do begin
+                    Prefix := '';
+                    if First <> 'N' then
+                        Prefix := First + '+';
+                    Chains.Add(Prefix + NodeForm + Node + '+Z');
+                    Chains.Add(Prefix + NodeForm + Node + '+' + NodeForm + Node + '+Z');
+                    Chains.Add(Prefix + NodeForm + Node + 'L+' + NodeForm + Node + '+Z');
+                end;
+    end;
+
+    procedure BlobNodes(NodeForm: Text)
+    var
+        Chain: Text;
+    begin
+        foreach Chain in NodeChains(NodeForm, false) do
+            BlobChain(Chain);
+    end;
+
+    // SaveAsCsv behind every pair of writers, then WriteText.
+    procedure BlobCsvBehindPairs()
+    var
+        A: Integer;
+        B: Integer;
+    begin
+        for A := 1 to WriterCount() do
+            for B := 1 to WriterCount() do begin
+                BlobChain(Writer(A) + '+' + Writer(B) + '+QC+Z');
+                BlobChain(Writer(A) + 'L+' + Writer(B) + '+QC+Z');
+            end;
     end;
 
     // One claim for each second writer and for each length of the two writers. N and B have no long form.

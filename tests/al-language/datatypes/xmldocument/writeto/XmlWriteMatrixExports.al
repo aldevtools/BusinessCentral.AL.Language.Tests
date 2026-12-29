@@ -53,4 +53,11 @@ codeunit 66974 "XWM Export Matrix Tests"
     begin
         Writers.BlobRow('FIX');
     end;
+
+    [Test]
+    procedure Pairs_CsvBehindTwoWriters()
+    // [SCENARIO] SaveAsCsv behind any two writers writes where the position stands, and leaves it there.
+    begin
+        Writers.BlobCsvBehindPairs();
+    end;
 }

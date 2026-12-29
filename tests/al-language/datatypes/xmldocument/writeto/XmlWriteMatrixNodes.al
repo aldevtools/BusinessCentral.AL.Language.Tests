@@ -41,4 +41,25 @@ codeunit 66973 "XWM Node Matrix Tests"
     begin
         Writers.BlobRow('Pi');
     end;
+
+    [Test]
+    procedure Node_ThroughXmlNode()
+    // [SCENARIO] XmlNode.WriteTo behind every first writer leaves the position as the node's own type does.
+    begin
+        Writers.BlobNodes('n');
+    end;
+
+    [Test]
+    procedure Node_WithOptions()
+    // [SCENARIO] WriteTo with XmlWriteOptions on the node's own type does the same.
+    begin
+        Writers.BlobNodes('o');
+    end;
+
+    [Test]
+    procedure Node_ThroughXmlNodeWithOptions()
+    // [SCENARIO] XmlNode.WriteTo with XmlWriteOptions does the same.
+    begin
+        Writers.BlobNodes('x');
+    end;
 }
