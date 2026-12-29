@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-extension-object
 // Scope: in-scope
-// Fixtures used: codeunits 98354-98356, reports 98306-98318, 98372, 98373 and 98377-98398 and their extensions below; layout files
+// Fixtures used: codeunits 98354-98356, reports 97600-97612, 98372, 98373 and 98377-98398 and their extensions below; layout files
 // in ./xlpv.
 // Facts, part 3: an extension's rendering layout without a layout property counts as a layout of its kind: RDLC alone shows Preview,
 // Word or Excel does not, and next to an own layout the report's default layout decides. Preview is enabled even when hidden.
@@ -1483,18 +1483,18 @@ codeunit 98355 "XLP Excel Default Tests"
 }
 
 // Part 3 reports: an extension adds a rendering layout and no layout property.
-report 98310 "XLP PV W0"
+report 97604 "XLP PV W0"
 {
     dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
     requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
     var Opt: Integer;
 }
-reportextension 98308 "XLP PV x W0" extends "XLP PV W0"
+reportextension 97602 "XLP PV x W0" extends "XLP PV W0"
 {
     rendering { layout(ExtW0) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
 }
 
-report 98311 "XLP PV W1"
+report 97605 "XLP PV W1"
 {
     DefaultLayout = Word;
     WordLayout = './reports/layouts-saveas/xlpv/c2.docx';
@@ -1502,12 +1502,12 @@ report 98311 "XLP PV W1"
     requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
     var Opt: Integer;
 }
-reportextension 98309 "XLP PV x W1" extends "XLP PV W1"
+reportextension 97603 "XLP PV x W1" extends "XLP PV W1"
 {
     rendering { layout(ExtW1) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
 }
 
-report 98312 "XLP PV W2"
+report 97606 "XLP PV W2"
 {
     DefaultRenderingLayout = OwnW2;
     dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
@@ -1515,12 +1515,12 @@ report 98312 "XLP PV W2"
     rendering { layout(OwnW2) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/c2.docx'; } }
     var Opt: Integer;
 }
-reportextension 98310 "XLP PV x W2" extends "XLP PV W2"
+reportextension 97604 "XLP PV x W2" extends "XLP PV W2"
 {
     rendering { layout(ExtW2) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
 }
 
-report 98313 "XLP PV X1"
+report 97607 "XLP PV X1"
 {
     DefaultLayout = Excel;
     ExcelLayout = './reports/layouts-saveas/xlpv/c6.xlsx';
@@ -1528,12 +1528,12 @@ report 98313 "XLP PV X1"
     requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
     var Opt: Integer;
 }
-reportextension 98311 "XLP PV x X1" extends "XLP PV X1"
+reportextension 97605 "XLP PV x X1" extends "XLP PV X1"
 {
     rendering { layout(ExtX1) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/a6.xlsx'; } }
 }
 
-report 98314 "XLP PV X2"
+report 97608 "XLP PV X2"
 {
     DefaultRenderingLayout = OwnX2;
     dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
@@ -1541,23 +1541,23 @@ report 98314 "XLP PV X2"
     rendering { layout(OwnX2) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/c6.xlsx'; } }
     var Opt: Integer;
 }
-reportextension 98312 "XLP PV x X2" extends "XLP PV X2"
+reportextension 97606 "XLP PV x X2" extends "XLP PV X2"
 {
     rendering { layout(ExtX2) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/a6.xlsx'; } }
 }
 
-report 98315 "XLP PV R0"
+report 97609 "XLP PV R0"
 {
     dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
     requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
     var Opt: Integer;
 }
-reportextension 98313 "XLP PV x R0" extends "XLP PV R0"
+reportextension 97607 "XLP PV x R0" extends "XLP PV R0"
 {
     rendering { layout(ExtR0) { Type = RDLC; LayoutFile = './reports/layouts-saveas/xlpv/a1.rdlc'; } }
 }
 
-report 98316 "XLP PV M1"
+report 97610 "XLP PV M1"
 {
     DefaultLayout = RDLC;
     RDLCLayout = './reports/layouts-saveas/xlpv/c1.rdlc';
@@ -1565,12 +1565,12 @@ report 98316 "XLP PV M1"
     requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
     var Opt: Integer;
 }
-reportextension 98314 "XLP PV x M1" extends "XLP PV M1"
+reportextension 97608 "XLP PV x M1" extends "XLP PV M1"
 {
     rendering { layout(ExtM1) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
 }
 
-report 98317 "XLP PV M2"
+report 97611 "XLP PV M2"
 {
     DefaultLayout = RDLC;
     RDLCLayout = './reports/layouts-saveas/xlpv/c1.rdlc';
@@ -1578,12 +1578,12 @@ report 98317 "XLP PV M2"
     requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
     var Opt: Integer;
 }
-reportextension 98315 "XLP PV x M2" extends "XLP PV M2"
+reportextension 97609 "XLP PV x M2" extends "XLP PV M2"
 {
     rendering { layout(ExtM2) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/a6.xlsx'; } }
 }
 
-report 98318 "XLP PV M3"
+report 97612 "XLP PV M3"
 {
     DefaultLayout = Word;
     WordLayout = './reports/layouts-saveas/xlpv/c2.docx';
@@ -1591,13 +1591,13 @@ report 98318 "XLP PV M3"
     requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
     var Opt: Integer;
 }
-reportextension 98316 "XLP PV x M3" extends "XLP PV M3"
+reportextension 97610 "XLP PV x M3" extends "XLP PV M3"
 {
     rendering { layout(ExtM3) { Type = RDLC; LayoutFile = './reports/layouts-saveas/xlpv/a1.rdlc'; } }
 }
 
 // Part 4 reports: an Excel rendering default without OnInitReport (A00, A10 with a request page; B00, B10 without).
-report 98306 "XLP XD A00"
+report 97600 "XLP XD A00"
 {
     DefaultRenderingLayout = Xl;
     dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
@@ -1608,7 +1608,7 @@ report 98306 "XLP XD A00"
     var L: Codeunit "XLP XD Log"; Opt: Integer;
 }
 
-report 98307 "XLP XD A10"
+report 97601 "XLP XD A10"
 {
     DefaultRenderingLayout = Xl;
     dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
@@ -1618,14 +1618,14 @@ report 98307 "XLP XD A10"
     trigger OnPostReport() begin L.A('Post'); end;
     var L: Codeunit "XLP XD Log"; Opt: Integer;
 }
-reportextension 98306 "XLP XD x A10" extends "XLP XD A10"
+reportextension 97600 "XLP XD x A10" extends "XLP XD A10"
 {
     RDLCLayout = './reports/layouts-saveas/xlpv/t2.rdlc';
     trigger OnPreReport() begin XL.A('XPre'); end;
     var XL: Codeunit "XLP XD Log";
 }
 
-report 98308 "XLP XD B00"
+report 97602 "XLP XD B00"
 {
     UseRequestPage = false;
     DefaultRenderingLayout = Xl;
@@ -1636,7 +1636,7 @@ report 98308 "XLP XD B00"
     var L: Codeunit "XLP XD Log";
 }
 
-report 98309 "XLP XD B10"
+report 97603 "XLP XD B10"
 {
     UseRequestPage = false;
     DefaultRenderingLayout = Xl;
@@ -1646,7 +1646,7 @@ report 98309 "XLP XD B10"
     trigger OnPostReport() begin L.A('Post'); end;
     var L: Codeunit "XLP XD Log";
 }
-reportextension 98307 "XLP XD x B10" extends "XLP XD B10"
+reportextension 97601 "XLP XD x B10" extends "XLP XD B10"
 {
     RDLCLayout = './reports/layouts-saveas/xlpv/f2.rdlc';
     trigger OnPreReport() begin XL.A('XPre'); end;
