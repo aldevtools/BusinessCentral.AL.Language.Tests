@@ -11,14 +11,14 @@
 // Not measured here: a static ColumnFilter, max, sum, lookup, average and their negated forms, a query without a parent data item.
 // BC versions: 27, 28, 29
 
-table 87770 "QFF Grand"
+table 87770 "QFTJGrand"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Code[10]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 87771 "QFF Parent"
+table 87771 "QFTJParent"
 {
     DataClassification = SystemMetadata;
     fields
@@ -30,7 +30,7 @@ table 87771 "QFF Parent"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 87772 "QFF Line"
+table 87772 "QFTJLine"
 {
     DataClassification = SystemMetadata;
     fields
@@ -42,32 +42,32 @@ table 87772 "QFF Line"
     keys { key(PK; "Header No.", "Line No.") { Clustered = true; } }
 }
 
-table 87773 "QFF Header"
+table 87773 "QFTJHeader"
 {
     DataClassification = SystemMetadata;
     fields
     {
         field(1; "No."; Code[10]) { }
         field(2; Type; Option) { OptionMembers = A,B; }
-        field(11; MinV; Decimal) { FieldClass = FlowField; CalcFormula = min("QFF Line".Amount where("Header No." = field("No."))); }
-        field(13; CntV; Integer) { FieldClass = FlowField; CalcFormula = count("QFF Line" where("Header No." = field("No."))); }
-        field(14; ExV; Boolean) { FieldClass = FlowField; CalcFormula = exist("QFF Line" where("Header No." = field("No."))); }
-        field(21; NMin; Decimal) { FieldClass = FlowField; CalcFormula = - min("QFF Line".Amount where("Header No." = field("No."))); }
-        field(23; NCnt; Integer) { FieldClass = FlowField; CalcFormula = - count("QFF Line" where("Header No." = field("No."))); }
-        field(24; NEx; Boolean) { FieldClass = FlowField; CalcFormula = - exist("QFF Line" where("Header No." = field("No."))); }
+        field(11; MinV; Decimal) { FieldClass = FlowField; CalcFormula = min("QFTJLine".Amount where("Header No." = field("No."))); }
+        field(13; CntV; Integer) { FieldClass = FlowField; CalcFormula = count("QFTJLine" where("Header No." = field("No."))); }
+        field(14; ExV; Boolean) { FieldClass = FlowField; CalcFormula = exist("QFTJLine" where("Header No." = field("No."))); }
+        field(21; NMin; Decimal) { FieldClass = FlowField; CalcFormula = - min("QFTJLine".Amount where("Header No." = field("No."))); }
+        field(23; NCnt; Integer) { FieldClass = FlowField; CalcFormula = - count("QFTJLine" where("Header No." = field("No."))); }
+        field(24; NEx; Boolean) { FieldClass = FlowField; CalcFormula = - exist("QFTJLine" where("Header No." = field("No."))); }
     }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-query 87770 "QFF T MinV"
+query 87770 "QFTJT MinV"
 {
     OrderBy = ascending(P);
     elements
     {
-        dataitem(Par; "QFF Parent")
+        dataitem(Par; "QFTJParent")
         {
             column(P; "No.") { }
-            dataitem(Hdr; "QFF Header")
+            dataitem(Hdr; "QFTJHeader")
             {
                 DataItemLink = "No." = Par."Header No.";
                 DataItemTableFilter = Type = const(A);
@@ -78,15 +78,15 @@ query 87770 "QFF T MinV"
     }
 }
 
-query 87771 "QFF T CntV"
+query 87771 "QFTJT CntV"
 {
     OrderBy = ascending(P);
     elements
     {
-        dataitem(Par; "QFF Parent")
+        dataitem(Par; "QFTJParent")
         {
             column(P; "No.") { }
-            dataitem(Hdr; "QFF Header")
+            dataitem(Hdr; "QFTJHeader")
             {
                 DataItemLink = "No." = Par."Header No.";
                 DataItemTableFilter = Type = const(A);
@@ -97,15 +97,15 @@ query 87771 "QFF T CntV"
     }
 }
 
-query 87772 "QFF T ExV"
+query 87772 "QFTJT ExV"
 {
     OrderBy = ascending(P);
     elements
     {
-        dataitem(Par; "QFF Parent")
+        dataitem(Par; "QFTJParent")
         {
             column(P; "No.") { }
-            dataitem(Hdr; "QFF Header")
+            dataitem(Hdr; "QFTJHeader")
             {
                 DataItemLink = "No." = Par."Header No.";
                 DataItemTableFilter = Type = const(A);
@@ -116,16 +116,16 @@ query 87772 "QFF T ExV"
     }
 }
 
-query 87773 "QFF P MinV"
+query 87773 "QFTJP MinV"
 {
     OrderBy = ascending(P);
     TopNumberOfRows = 2;
     elements
     {
-        dataitem(Par; "QFF Parent")
+        dataitem(Par; "QFTJParent")
         {
             column(P; "No.") { }
-            dataitem(Hdr; "QFF Header")
+            dataitem(Hdr; "QFTJHeader")
             {
                 DataItemLink = "No." = Par."Header No.";
                 DataItemTableFilter = Type = const(A);
@@ -136,16 +136,16 @@ query 87773 "QFF P MinV"
     }
 }
 
-query 87774 "QFF P CntV"
+query 87774 "QFTJP CntV"
 {
     OrderBy = ascending(P);
     TopNumberOfRows = 2;
     elements
     {
-        dataitem(Par; "QFF Parent")
+        dataitem(Par; "QFTJParent")
         {
             column(P; "No.") { }
-            dataitem(Hdr; "QFF Header")
+            dataitem(Hdr; "QFTJHeader")
             {
                 DataItemLink = "No." = Par."Header No.";
                 DataItemTableFilter = Type = const(A);
@@ -156,16 +156,16 @@ query 87774 "QFF P CntV"
     }
 }
 
-query 87775 "QFF P ExV"
+query 87775 "QFTJP ExV"
 {
     OrderBy = ascending(P);
     TopNumberOfRows = 2;
     elements
     {
-        dataitem(Par; "QFF Parent")
+        dataitem(Par; "QFTJParent")
         {
             column(P; "No.") { }
-            dataitem(Hdr; "QFF Header")
+            dataitem(Hdr; "QFTJHeader")
             {
                 DataItemLink = "No." = Par."Header No.";
                 DataItemTableFilter = Type = const(A);
@@ -176,15 +176,15 @@ query 87775 "QFF P ExV"
     }
 }
 
-query 87776 "QFF Neg Min"
+query 87776 "QFTJNeg Min"
 {
     OrderBy = ascending(P);
     elements
     {
-        dataitem(Par; "QFF Parent")
+        dataitem(Par; "QFTJParent")
         {
             column(P; "No.") { }
-            dataitem(Hdr; "QFF Header")
+            dataitem(Hdr; "QFTJHeader")
             {
                 DataItemLink = "No." = Par."Header No.";
                 DataItemTableFilter = Type = const(A);
@@ -195,15 +195,15 @@ query 87776 "QFF Neg Min"
     }
 }
 
-query 87777 "QFF Neg"
+query 87777 "QFTJNeg"
 {
     OrderBy = ascending(P);
     elements
     {
-        dataitem(Par; "QFF Parent")
+        dataitem(Par; "QFTJParent")
         {
             column(P; "No.") { }
-            dataitem(Hdr; "QFF Header")
+            dataitem(Hdr; "QFTJHeader")
             {
                 DataItemLink = "No." = Par."Header No.";
                 DataItemTableFilter = Type = const(A);
@@ -215,19 +215,19 @@ query 87777 "QFF Neg"
     }
 }
 
-query 87778 "QFF J Default"
+query 87778 "QFTJJ Default"
 {
     OrderBy = ascending(G), ascending(P);
     elements
     {
-        dataitem(Grand; "QFF Grand")
+        dataitem(Grand; "QFTJGrand")
         {
             column(G; "No.") { }
-            dataitem(Par; "QFF Parent")
+            dataitem(Par; "QFTJParent")
             {
                 DataItemLink = "Grand No." = Grand."No.";
                 column(P; "No.") { }
-                dataitem(Hdr; "QFF Header")
+                dataitem(Hdr; "QFTJHeader")
                 {
                     DataItemLink = "No." = Par."Header No.";
                     DataItemTableFilter = Type = const(A);
@@ -241,20 +241,20 @@ query 87778 "QFF J Default"
     }
 }
 
-query 87779 "QFF J Inner"
+query 87779 "QFTJJ Inner"
 {
     OrderBy = ascending(G), ascending(P);
     elements
     {
-        dataitem(Grand; "QFF Grand")
+        dataitem(Grand; "QFTJGrand")
         {
             column(G; "No.") { }
-            dataitem(Par; "QFF Parent")
+            dataitem(Par; "QFTJParent")
             {
                 DataItemLink = "Grand No." = Grand."No.";
                 SqlJoinType = InnerJoin;
                 column(P; "No.") { }
-                dataitem(Hdr; "QFF Header")
+                dataitem(Hdr; "QFTJHeader")
                 {
                     DataItemLink = "No." = Par."Header No.";
                     DataItemTableFilter = Type = const(A);
@@ -268,20 +268,20 @@ query 87779 "QFF J Inner"
     }
 }
 
-query 87780 "QFF J Left"
+query 87780 "QFTJJ Left"
 {
     OrderBy = ascending(G), ascending(P);
     elements
     {
-        dataitem(Grand; "QFF Grand")
+        dataitem(Grand; "QFTJGrand")
         {
             column(G; "No.") { }
-            dataitem(Par; "QFF Parent")
+            dataitem(Par; "QFTJParent")
             {
                 DataItemLink = "Grand No." = Grand."No.";
                 SqlJoinType = LeftOuterJoin;
                 column(P; "No.") { }
-                dataitem(Hdr; "QFF Header")
+                dataitem(Hdr; "QFTJHeader")
                 {
                     DataItemLink = "No." = Par."Header No.";
                     DataItemTableFilter = Type = const(A);
@@ -295,7 +295,7 @@ query 87780 "QFF J Left"
     }
 }
 
-codeunit 87770 "QFF Filter Top Join Tests"
+codeunit 87770 "QFTJFilter Top Join Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -668,10 +668,10 @@ codeunit 87770 "QFF Filter Top Join Tests"
 
     local procedure Seed()
     var
-        G: Record "QFF Grand";
-        P: Record "QFF Parent";
-        H: Record "QFF Header";
-        L: Record "QFF Line";
+        G: Record "QFTJGrand";
+        P: Record "QFTJParent";
+        H: Record "QFTJHeader";
+        L: Record "QFTJLine";
     begin
         G.DeleteAll();
         P.DeleteAll();
@@ -701,7 +701,7 @@ codeunit 87770 "QFF Filter Top Join Tests"
 
     local procedure AddParent(No: Code[10]; HeaderNo: Code[10])
     var
-        P: Record "QFF Parent";
+        P: Record "QFTJParent";
     begin
         P."No." := No;
         P."Header No." := HeaderNo;
@@ -711,7 +711,7 @@ codeunit 87770 "QFF Filter Top Join Tests"
 
     local procedure AddHeader(No: Code[10]; T: Integer)
     var
-        H: Record "QFF Header";
+        H: Record "QFTJHeader";
     begin
         H."No." := No;
         H.Type := T;
@@ -720,7 +720,7 @@ codeunit 87770 "QFF Filter Top Join Tests"
 
     local procedure AddLine(No: Code[10]; LineNo: Integer; Amount: Decimal)
     var
-        L: Record "QFF Line";
+        L: Record "QFTJLine";
     begin
         L."Header No." := No;
         L."Line No." := LineNo;
@@ -736,8 +736,8 @@ codeunit 87770 "QFF Filter Top Join Tests"
     // Flt: 0 none, 1 one value, 2 zero value, 3 two values, 4 expression, 5 blank. T: run-time TopNumberOfRows, 0 = no call.
     local procedure TopMin(Prop: Boolean; T: Integer; Flt: Integer): Text
     var
-        Q: Query "QFF T MinV";
-        Z: Query "QFF P MinV";
+        Q: Query "QFTJT MinV";
+        Z: Query "QFTJP MinV";
         R: Text;
     begin
         if Prop then begin
@@ -772,8 +772,8 @@ codeunit 87770 "QFF Filter Top Join Tests"
 
     local procedure TopCnt(Prop: Boolean; T: Integer; Flt: Integer): Text
     var
-        Q: Query "QFF T CntV";
-        Z: Query "QFF P CntV";
+        Q: Query "QFTJT CntV";
+        Z: Query "QFTJP CntV";
         R: Text;
     begin
         if Prop then begin
@@ -808,8 +808,8 @@ codeunit 87770 "QFF Filter Top Join Tests"
 
     local procedure TopEx(Prop: Boolean; T: Integer; Flt: Integer): Text
     var
-        Q: Query "QFF T ExV";
-        Z: Query "QFF P ExV";
+        Q: Query "QFTJT ExV";
+        Z: Query "QFTJP ExV";
         R: Text;
     begin
         if Prop then begin
@@ -844,7 +844,7 @@ codeunit 87770 "QFF Filter Top Join Tests"
 
     local procedure NegMin(Flt: Integer): Text
     var
-        Q: Query "QFF Neg Min";
+        Q: Query "QFTJNeg Min";
         R: Text;
     begin
         case Flt of
@@ -862,7 +862,7 @@ codeunit 87770 "QFF Filter Top Join Tests"
 
     local procedure NegCnt(Flt: Integer): Text
     var
-        Q: Query "QFF Neg";
+        Q: Query "QFTJNeg";
         R: Text;
     begin
         case Flt of
@@ -880,7 +880,7 @@ codeunit 87770 "QFF Filter Top Join Tests"
 
     local procedure NegEx(Flt: Integer): Text
     var
-        Q: Query "QFF Neg";
+        Q: Query "QFTJNeg";
         R: Text;
     begin
         case Flt of
@@ -899,9 +899,9 @@ codeunit 87770 "QFF Filter Top Join Tests"
     // J: 1 no SqlJoinType, 2 InnerJoin, 3 LeftOuterJoin. Col: 1 min, 3 count, 4 exist. Flt: 1 one value, 2 zero value.
     local procedure Join(J: Integer; Col: Integer; Flt: Integer): Text
     var
-        A: Query "QFF J Default";
-        B: Query "QFF J Inner";
-        C: Query "QFF J Left";
+        A: Query "QFTJJ Default";
+        B: Query "QFTJJ Inner";
+        C: Query "QFTJJ Left";
         R: Text;
     begin
         case J of
