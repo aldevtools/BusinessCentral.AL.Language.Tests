@@ -1,7 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-extension-object
 // Scope: in-scope
-// Fixtures used: codeunits 98354 and 98355, reports 98372, 98373 and 98377-98398 and their extensions below, "XLP Log" (98351) of
-// ReportExtensionLayoutProperties.al; layout files in ./xlpv.
+// Fixtures used: codeunits 98354-98356, reports 98372, 98373 and 98377-98398 and their extensions below; layout files in ./xlpv.
 // Probe: measured with a standalone app on a local BC 28.5; other BC versions are checked by the corpus CI matrix.
 // Facts, part 1: the built-in actions of a request page. Preview is visible exactly when the default layout is an RDLC layout, the
 // report's own or an extension's. Extension triggers and the number of extensions make no difference.
@@ -479,6 +478,30 @@ codeunit 98354 "XLP Preview Tests"
 
 // Part 2: F = no request page, T = request page.
 
+codeunit 98356 "XLP XD Log"
+{
+    SingleInstance = true;
+
+    var
+        Items: Text;
+
+    procedure A(Item: Text)
+    begin
+        if Items <> '' then
+            Items += ',';
+        Items += Item;
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Items;
+        Items := '';
+        exit(Result);
+    end;
+}
+
 report 98389 "XLP XD F0"
 {
     UseRequestPage = false;
@@ -488,7 +511,7 @@ report 98389 "XLP XD F0"
     trigger OnInitReport() begin L.A('Init'); end;
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log";
+    var L: Codeunit "XLP XD Log";
 }
 
 report 98390 "XLP XD F1"
@@ -500,7 +523,7 @@ report 98390 "XLP XD F1"
     trigger OnInitReport() begin L.A('Init'); end;
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log";
+    var L: Codeunit "XLP XD Log";
 }
 reportextension 98386 "XLP XD x F1" extends "XLP XD F1"
 {
@@ -509,7 +532,7 @@ reportextension 98386 "XLP XD x F1" extends "XLP XD F1"
 reportextension 98389 "XLP XD y F1" extends "XLP XD F1"
 {
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP XD Log";
 }
 
 report 98391 "XLP XD F2"
@@ -521,13 +544,13 @@ report 98391 "XLP XD F2"
     trigger OnInitReport() begin L.A('Init'); end;
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log";
+    var L: Codeunit "XLP XD Log";
 }
 reportextension 98390 "XLP XD x F2" extends "XLP XD F2"
 {
     RDLCLayout = './reports/layouts-saveas/xlpv/f2.rdlc';
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP XD Log";
 }
 
 report 98392 "XLP XD F3"
@@ -539,12 +562,12 @@ report 98392 "XLP XD F3"
     trigger OnInitReport() begin L.A('Init'); end;
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log";
+    var L: Codeunit "XLP XD Log";
 }
 reportextension 98391 "XLP XD x F3" extends "XLP XD F3"
 {
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP XD Log";
 }
 reportextension 98392 "XLP XD y F3" extends "XLP XD F3"
 {
@@ -560,12 +583,12 @@ report 98393 "XLP XD F4"
     trigger OnInitReport() begin L.A('Init'); end;
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log";
+    var L: Codeunit "XLP XD Log";
 }
 reportextension 98393 "XLP XD x F4" extends "XLP XD F4"
 {
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP XD Log";
 }
 
 report 98394 "XLP XD T0"
@@ -577,7 +600,7 @@ report 98394 "XLP XD T0"
     trigger OnInitReport() begin L.A('Init'); end;
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log"; Opt: Integer;
+    var L: Codeunit "XLP XD Log"; Opt: Integer;
 }
 
 report 98395 "XLP XD T1"
@@ -589,7 +612,7 @@ report 98395 "XLP XD T1"
     trigger OnInitReport() begin L.A('Init'); end;
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log"; Opt: Integer;
+    var L: Codeunit "XLP XD Log"; Opt: Integer;
 }
 reportextension 98394 "XLP XD x T1" extends "XLP XD T1"
 {
@@ -598,7 +621,7 @@ reportextension 98394 "XLP XD x T1" extends "XLP XD T1"
 reportextension 98395 "XLP XD y T1" extends "XLP XD T1"
 {
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP XD Log";
 }
 
 report 98396 "XLP XD T2"
@@ -610,13 +633,13 @@ report 98396 "XLP XD T2"
     trigger OnInitReport() begin L.A('Init'); end;
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log"; Opt: Integer;
+    var L: Codeunit "XLP XD Log"; Opt: Integer;
 }
 reportextension 98396 "XLP XD x T2" extends "XLP XD T2"
 {
     RDLCLayout = './reports/layouts-saveas/xlpv/t2.rdlc';
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP XD Log";
 }
 
 report 98397 "XLP XD T3"
@@ -628,12 +651,12 @@ report 98397 "XLP XD T3"
     trigger OnInitReport() begin L.A('Init'); end;
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log"; Opt: Integer;
+    var L: Codeunit "XLP XD Log"; Opt: Integer;
 }
 reportextension 98397 "XLP XD x T3" extends "XLP XD T3"
 {
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP XD Log";
 }
 reportextension 98398 "XLP XD y T3" extends "XLP XD T3"
 {
@@ -649,12 +672,12 @@ report 98398 "XLP XD T4"
     trigger OnInitReport() begin L.A('Init'); end;
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log"; Opt: Integer;
+    var L: Codeunit "XLP XD Log"; Opt: Integer;
 }
 reportextension 98399 "XLP XD x T4" extends "XLP XD T4"
 {
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP XD Log";
 }
 
 codeunit 98355 "XLP Excel Default Tests"
@@ -664,7 +687,7 @@ codeunit 98355 "XLP Excel Default Tests"
 
     var
         Assert: Codeunit Assert;
-        L: Codeunit "XLP Log";
+        L: Codeunit "XLP XD Log";
         Size: Integer;
         UsePreview: Boolean;
 
