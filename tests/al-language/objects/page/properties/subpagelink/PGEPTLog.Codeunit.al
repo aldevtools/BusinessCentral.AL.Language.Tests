@@ -26,7 +26,8 @@
 // Area 2 (tests EmptyPart_Proc*, pages 87397 to 87399): the reporter's hosts assign CurrPage.Editable in a procedure of the page that
 //   OnOpenPage calls, from the answer of a codeunit, not in OnOpenPage itself. Same matrix on the reporter's form: both triggers,
 //   both triggers and an OnDrillDown with CurrPage.Update(true) on a repeater field (also invoked before the action), and only
-//   OnOpenPage. Measured on 27.5, 28.5 and 29.0, the same on all three: the values of the hosts with the direct assignment.
+//   OnOpenPage. Measured on 27.5, 28.5 and 29.0, the same on all three. ProcBoth and ProcOpenOnly give the values of the hosts with the direct
+//   assignment (RepBoth, RepOpenOnly). No host with the direct assignment has an OnDrillDown; ProcDrill gives the values of ProcBoth.
 // BC versions: 27-29
 
 table 76860 "PG EPT Head"

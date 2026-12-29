@@ -482,7 +482,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('NoPartOk')]
     procedure Page_RunModal_NoPart_Empty_OpenTrue_Allowed_Closes()
-    // CLAIM: OK on a Worksheet without a part, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage allows the close: Answer=LookupOK;Log=Q LookupOK;C;
+    // CLAIM: OK on a Worksheet without a part, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage allows the close: Answer=LookupOK;Log=Q LookupOK;C;
     var
         Pg: Page "PLE Close NoPart";
         CloseLog: Codeunit "PLE Close Log";
@@ -503,7 +503,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('NoPartOk')]
     procedure Page_RunModal_NoPart_Empty_OpenTrue_Refused_Closes()
-    // CLAIM: OK on a Worksheet without a part, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage answers false for every action but LookupCancel: Answer=LookupCancel;Log=Q LookupOK;Q LookupCancel;C;
+    // CLAIM: OK on a Worksheet without a part, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage answers false for every action but LookupCancel: Answer=LookupCancel;Log=Q LookupOK;Q LookupCancel;C;
     var
         Pg: Page "PLE Close NoPart";
         CloseLog: Codeunit "PLE Close Log";
@@ -524,7 +524,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('NoPartOk')]
     procedure Page_RunModal_NoPart_Empty_OpenTrue_Raises_NoClose()
-    // CLAIM: OK on a Worksheet without a part, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
+    // CLAIM: OK on a Worksheet without a part, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close NoPart";
         CloseLog: Codeunit "PLE Close Log";
@@ -545,7 +545,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('NoPartOk,CloseMessage')]
     procedure Page_RunModal_NoPart_Empty_OpenTrue_RaisesMsg_Closes()
-    // CLAIM: OK on a Worksheet without a part, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, with a MessageHandler: Answer=LookupCancel;Log=Q LookupOK;M;Q LookupCancel;C;
+    // CLAIM: OK on a Worksheet without a part, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, with a MessageHandler: Answer=LookupCancel;Log=Q LookupOK;M;Q LookupCancel;C;
     var
         Pg: Page "PLE Close NoPart";
         CloseLog: Codeunit "PLE Close Log";
@@ -826,7 +826,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxOk')]
     procedure Page_RunModal_FactBox_Empty_OpenTrue_Allowed_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage allows the close: Answer=LookupOK;Log=Q LookupOK;C;
+    // CLAIM: OK on a Worksheet with a FactBox without triggers, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage allows the close: Answer=LookupOK;Log=Q LookupOK;C;
     var
         Pg: Page "PLE Close FactBox";
         CloseLog: Codeunit "PLE Close Log";
@@ -847,7 +847,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxOk')]
     procedure Page_RunModal_FactBox_Empty_OpenTrue_Refused_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage answers false for every action but LookupCancel: Answer=LookupCancel;Log=Q LookupOK;Q LookupCancel;C;
+    // CLAIM: OK on a Worksheet with a FactBox without triggers, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage answers false for every action but LookupCancel: Answer=LookupCancel;Log=Q LookupOK;Q LookupCancel;C;
     var
         Pg: Page "PLE Close FactBox";
         CloseLog: Codeunit "PLE Close Log";
@@ -868,7 +868,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxOk')]
     procedure Page_RunModal_FactBox_Empty_OpenTrue_Raises_NoClose()
-    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
+    // CLAIM: OK on a Worksheet with a FactBox without triggers, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close FactBox";
         CloseLog: Codeunit "PLE Close Log";
@@ -889,7 +889,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxOk,CloseMessage')]
     procedure Page_RunModal_FactBox_Empty_OpenTrue_RaisesMsg_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, with a MessageHandler: Answer=LookupCancel;Log=Q LookupOK;M;Q LookupCancel;C;
+    // CLAIM: OK on a Worksheet with a FactBox without triggers, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, with a MessageHandler: Answer=LookupCancel;Log=Q LookupOK;M;Q LookupCancel;C;
     var
         Pg: Page "PLE Close FactBox";
         CloseLog: Codeunit "PLE Close Log";
@@ -1170,7 +1170,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxLogOk')]
     procedure Page_RunModal_FactBoxLog_Empty_OpenTrue_Allowed_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage allows the close: Answer=LookupOK;Log=P None;Q LookupOK;PC;C;
+    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage allows the close: Answer=LookupOK;Log=P None;Q LookupOK;PC;C;
     var
         Pg: Page "PLE Close FactBoxLog";
         CloseLog: Codeunit "PLE Close Log";
@@ -1191,7 +1191,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxLogOk')]
     procedure Page_RunModal_FactBoxLog_Empty_OpenTrue_Refused_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage answers false for every action but LookupCancel: Answer=LookupCancel;Log=P None;Q LookupOK;P None;Q LookupCancel;PC;C;
+    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage answers false for every action but LookupCancel: Answer=LookupCancel;Log=P None;Q LookupOK;P None;Q LookupCancel;PC;C;
     var
         Pg: Page "PLE Close FactBoxLog";
         CloseLog: Codeunit "PLE Close Log";
@@ -1212,7 +1212,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxLogOk')]
     procedure Page_RunModal_FactBoxLog_Empty_OpenTrue_Raises_NoClose()
-    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=P None;Q LookupOK;
+    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=P None;Q LookupOK;
     var
         Pg: Page "PLE Close FactBoxLog";
         CloseLog: Codeunit "PLE Close Log";
@@ -1233,7 +1233,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxLogOk,CloseMessage')]
     procedure Page_RunModal_FactBoxLog_Empty_OpenTrue_RaisesMsg_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, with a MessageHandler: Answer=LookupCancel;Log=P None;Q LookupOK;M;P None;Q LookupCancel;PC;C;
+    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, with a MessageHandler: Answer=LookupCancel;Log=P None;Q LookupOK;M;P None;Q LookupCancel;PC;C;
     var
         Pg: Page "PLE Close FactBoxLog";
         CloseLog: Codeunit "PLE Close Log";
@@ -1514,7 +1514,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxCallOk')]
     procedure Page_RunModal_FactBoxCall_Empty_OpenTrue_Allowed_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage allows the close: Answer=LookupOK;Log=Q LookupOK;C;
+    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage allows the close: Answer=LookupOK;Log=Q LookupOK;C;
     var
         Pg: Page "PLE Close FactBoxCall";
         CloseLog: Codeunit "PLE Close Log";
@@ -1535,7 +1535,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxCallOk')]
     procedure Page_RunModal_FactBoxCall_Empty_OpenTrue_Refused_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage answers false for every action but LookupCancel: Answer=LookupCancel;Log=Q LookupOK;Q LookupCancel;C;
+    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage answers false for every action but LookupCancel: Answer=LookupCancel;Log=Q LookupOK;Q LookupCancel;C;
     var
         Pg: Page "PLE Close FactBoxCall";
         CloseLog: Codeunit "PLE Close Log";
@@ -1556,7 +1556,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxCallOk')]
     procedure Page_RunModal_FactBoxCall_Empty_OpenTrue_Raises_NoClose()
-    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
+    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close FactBoxCall";
         CloseLog: Codeunit "PLE Close Log";
@@ -1577,7 +1577,7 @@ codeunit 87189 "PLE Lookup Close Tests"
     [Test]
     [HandlerFunctions('FactBoxCallOk,CloseMessage')]
     procedure Page_RunModal_FactBoxCall_Empty_OpenTrue_RaisesMsg_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, with a MessageHandler: Answer=LookupCancel;Log=Q LookupOK;M;Q LookupCancel;C;
+    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, with a MessageHandler: Answer=LookupCancel;Log=Q LookupOK;M;Q LookupCancel;C;
     var
         Pg: Page "PLE Close FactBoxCall";
         CloseLog: Codeunit "PLE Close Log";
