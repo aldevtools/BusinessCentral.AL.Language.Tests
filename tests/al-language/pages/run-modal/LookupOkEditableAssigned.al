@@ -16,6 +16,12 @@
 //   WorksheetPayment_OpenTrue_PresetFalse, Worksheet_InitFalse_PresetTrue and Worksheet_InitTrue_PresetFalse.
 // Not measured: Page.RunModal(0, Rec) and a TableRelation lookup, a static run of a page over a temporary table, an assignment in another trigger,
 //   a page extension that assigns it, a page without a repeater (corpus PR 2804 has pages without a repeater and without an assignment).
+// Second batch (the "_Cells" tests, the "_Mode" tests and the "_Twice" tests; pages 86569 to 86573), one string per cell:
+//   measured on 28.5 only. A lookup run by id, filtered-empty, temporary record behaves like (Id, Rec). ModifyAllowed = false and
+//   DeleteAllowed = false change nothing. CurrPage.LookupMode in OnOpenPage, true or false, changes neither OK nor the answer.
+//   A false assigned on a page variable stays for its next run.
+// Not measured in the second batch: a third run after false then true, LookupMode in OnInit, a page run twice with LookupMode(false)
+//   in the first run, RunModal after Run on one variable, LookupMode calls on Document, ListPlus, List and a page without PageType.
 // BC versions: 27, 28, 29
 
 table 87186 "PLE Row"
@@ -38,11 +44,25 @@ codeunit 87186 "PLE Setup"
     var
         InitCode: Integer;
         OpenCode: Integer;
+        LookupModeCode: Integer;
 
     procedure Set(NewInitCode: Integer; NewOpenCode: Integer)
     begin
         InitCode := NewInitCode;
         OpenCode := NewOpenCode;
+        LookupModeCode := 0;
+    end;
+
+    // Read by the two "PLE LookupMode" pages: 1 = OnOpenPage calls CurrPage.LookupMode(true) before the assignment,
+    // 2 = LookupMode(true) after it, 3 = LookupMode(false) after it.
+    procedure SetLookupMode(NewLookupModeCode: Integer)
+    begin
+        LookupModeCode := NewLookupModeCode;
+    end;
+
+    procedure OnOpenLookupMode(): Integer
+    begin
+        exit(LookupModeCode);
     end;
 
     // 0 = no assignment, 1 = true, 2 = false, 3 = false then true, 4 = true then false
@@ -714,6 +734,230 @@ page 86561 "PLE WorksheetPayment"
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
         Rec.Name := 'NEW';
+    end;
+}
+
+page 86569 "PLE LookupMode Worksheet"
+{
+    PageType = Worksheet;
+    SourceTable = "PLE Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    trigger OnInit()
+    var
+        Setup: Codeunit "PLE Setup";
+    begin
+        case Setup.OnInitCode() of
+            1:
+                CurrPage.Editable := true;
+            2:
+                CurrPage.Editable := false;
+        end;
+    end;
+
+    trigger OnOpenPage()
+    var
+        Setup: Codeunit "PLE Setup";
+    begin
+        if Setup.OnOpenLookupMode() = 1 then
+            CurrPage.LookupMode(true);
+        case Setup.OnOpenCode() of
+            1:
+                CurrPage.Editable := true;
+            2:
+                CurrPage.Editable := false;
+            4:
+                begin
+                    CurrPage.Editable := true;
+                    CurrPage.Editable := false;
+                end;
+        end;
+        if Setup.OnOpenLookupMode() = 2 then
+            CurrPage.LookupMode(true);
+        if Setup.OnOpenLookupMode() = 3 then
+            CurrPage.LookupMode(false);
+    end;
+}
+
+page 86570 "PLE LookupMode Card"
+{
+    PageType = Card;
+    SourceTable = "PLE Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    trigger OnInit()
+    var
+        Setup: Codeunit "PLE Setup";
+    begin
+        case Setup.OnInitCode() of
+            1:
+                CurrPage.Editable := true;
+            2:
+                CurrPage.Editable := false;
+        end;
+    end;
+
+    trigger OnOpenPage()
+    var
+        Setup: Codeunit "PLE Setup";
+    begin
+        if Setup.OnOpenLookupMode() = 1 then
+            CurrPage.LookupMode(true);
+        case Setup.OnOpenCode() of
+            1:
+                CurrPage.Editable := true;
+            2:
+                CurrPage.Editable := false;
+            4:
+                begin
+                    CurrPage.Editable := true;
+                    CurrPage.Editable := false;
+                end;
+        end;
+        if Setup.OnOpenLookupMode() = 2 then
+            CurrPage.LookupMode(true);
+        if Setup.OnOpenLookupMode() = 3 then
+            CurrPage.LookupMode(false);
+    end;
+}
+
+page 86571 "PLE WorksheetNoModify"
+{
+    PageType = Worksheet;
+    SourceTable = "PLE Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    ModifyAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Setup: Codeunit "PLE Setup";
+    begin
+        case Setup.OnOpenCode() of
+            1:
+                CurrPage.Editable := true;
+            2:
+                CurrPage.Editable := false;
+            4:
+                begin
+                    CurrPage.Editable := true;
+                    CurrPage.Editable := false;
+                end;
+        end;
+    end;
+}
+
+page 86572 "PLE CardNoModify"
+{
+    PageType = Card;
+    SourceTable = "PLE Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    ModifyAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Setup: Codeunit "PLE Setup";
+    begin
+        case Setup.OnOpenCode() of
+            1:
+                CurrPage.Editable := true;
+            2:
+                CurrPage.Editable := false;
+            4:
+                begin
+                    CurrPage.Editable := true;
+                    CurrPage.Editable := false;
+                end;
+        end;
+    end;
+}
+
+page 86573 "PLE CardNoDelete"
+{
+    PageType = Card;
+    SourceTable = "PLE Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Setup: Codeunit "PLE Setup";
+    begin
+        case Setup.OnOpenCode() of
+            1:
+                CurrPage.Editable := true;
+            2:
+                CurrPage.Editable := false;
+            4:
+                begin
+                    CurrPage.Editable := true;
+                    CurrPage.Editable := false;
+                end;
+        end;
     end;
 }
 
@@ -3870,6 +4114,711 @@ codeunit 87187 "PLE Lookup OK Tests"
 
     [TryFunction]
     local procedure TryWorksheetPaymentOk(var P: TestPage "PLE WorksheetPayment")
+    begin
+        P.OK().Invoke();
+    end;
+
+    // The tests below hold one string per cell: "<OK of the page: f found, n not found>,<answer of the run>".
+    // Route: V = page variable with LookupMode(true), W = page variable without it, S0 = Page.RunModal(Id),
+    // SR = Page.RunModal(Id, Rec), SF = the same with a filtered-empty Rec over a table with a row,
+    // ST = with a temporary Rec, SU = with a temporary Rec while the table has a row.
+    // Value: o0 = no assignment, o1 = true, o2 = false, o4 = true then false in OnOpenPage; i2 = false in OnInit.
+
+    local procedure Prepare(Route: Text; InitCode: Integer; OpenCode: Integer; LookupModeCode: Integer)
+    var
+        Row: Record "PLE Row";
+        Setup: Codeunit "PLE Setup";
+    begin
+        Initialize();
+        if (Route = 'SF') or (Route = 'SU') then
+            AddRow();
+        Setup.Set(InitCode, OpenCode);
+        Setup.SetLookupMode(LookupModeCode);
+    end;
+
+    local procedure Cell(PageId: Integer; Route: Text; InitCode: Integer; OpenCode: Integer; LookupModeCode: Integer): Text
+    var
+        Row: Record "PLE Row";
+        TempRow: Record "PLE Row" temporary;
+        Closed: Action;
+    begin
+        Prepare(Route, InitCode, OpenCode, LookupModeCode);
+        asserterror
+        begin
+            case Route of
+                'V', 'W':
+                    Closed := RunVariable(PageId, Route = 'V');
+                'S0':
+                    Closed := Page.RunModal(PageId);
+                'SR':
+                    Closed := Page.RunModal(PageId, Row);
+                'SF':
+                    begin
+                        Row.SetRange("Line No.", 1);
+                        Closed := Page.RunModal(PageId, Row);
+                    end;
+                'ST', 'SU':
+                    Closed := Page.RunModal(PageId, TempRow);
+            end;
+            Error('PLE marker');
+        end;
+        exit(Found() + ',' + Answer(Closed));
+    end;
+
+    local procedure Found(): Text
+    begin
+        case OkAnswer of
+            'found':
+                exit('f');
+            'TestActionNotFound':
+                exit('n');
+        end;
+        exit(OkAnswer);
+    end;
+
+    local procedure Answer(Closed: Action): Text
+    begin
+        if GetLastErrorText() = 'PLE marker' then
+            exit(Format(Closed));
+        exit('E:' + GetLastErrorCode());
+    end;
+
+    local procedure RunVariable(PageId: Integer; Lookup: Boolean): Action
+    var
+        Worksheet: Page "PLE Worksheet";
+        CardPage: Page "PLE Card";
+        ModeWorksheet: Page "PLE LookupMode Worksheet";
+        ModeCard: Page "PLE LookupMode Card";
+        NoModifyWorksheet: Page "PLE WorksheetNoModify";
+        NoModifyCard: Page "PLE CardNoModify";
+        NoDeleteCard: Page "PLE CardNoDelete";
+    begin
+        case PageId of
+            Page::"PLE Worksheet":
+                begin
+                    if Lookup then
+                        Worksheet.LookupMode(true);
+                    exit(Worksheet.RunModal());
+                end;
+            Page::"PLE Card":
+                begin
+                    if Lookup then
+                        CardPage.LookupMode(true);
+                    exit(CardPage.RunModal());
+                end;
+            Page::"PLE LookupMode Worksheet":
+                begin
+                    if Lookup then
+                        ModeWorksheet.LookupMode(true);
+                    exit(ModeWorksheet.RunModal());
+                end;
+            Page::"PLE LookupMode Card":
+                begin
+                    if Lookup then
+                        ModeCard.LookupMode(true);
+                    exit(ModeCard.RunModal());
+                end;
+            Page::"PLE WorksheetNoModify":
+                begin
+                    if Lookup then
+                        NoModifyWorksheet.LookupMode(true);
+                    exit(NoModifyWorksheet.RunModal());
+                end;
+            Page::"PLE CardNoModify":
+                begin
+                    if Lookup then
+                        NoModifyCard.LookupMode(true);
+                    exit(NoModifyCard.RunModal());
+                end;
+            Page::"PLE CardNoDelete":
+                begin
+                    if Lookup then
+                        NoDeleteCard.LookupMode(true);
+                    exit(NoDeleteCard.RunModal());
+                end;
+        end;
+    end;
+
+    local procedure AssertFollowsAssignment(PageId: Integer; Route: Text)
+    begin
+        Assert.AreEqual('f,LookupOK', Cell(PageId, Route, 0, 0, 0), Route + '.o0');
+        Assert.AreEqual('f,LookupOK', Cell(PageId, Route, 0, 1, 0), Route + '.o1');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, Route, 0, 2, 0), Route + '.o2');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, Route, 0, 4, 0), Route + '.o4');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetHandler')]
+    procedure Page_RunModal_Worksheet_StaticId_Cells()
+    // CLAIM: Page.RunModal(Id) on a Worksheet over no row: OK follows the assignment of CurrPage.Editable.
+    begin
+        AssertFollowsAssignment(Page::"PLE Worksheet", 'S0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetHandler')]
+    procedure Page_RunModal_Worksheet_StaticFiltered_Cells()
+    // CLAIM: Page.RunModal(Id, Rec) with a filtered-empty Rec on a Worksheet: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE Worksheet", 'SF');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetHandler')]
+    procedure Page_RunModal_Worksheet_StaticTemp_Cells()
+    // CLAIM: Page.RunModal(Id, temporary Rec) on a Worksheet over a persisted source table: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE Worksheet", 'ST');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetHandler')]
+    procedure Page_RunModal_Worksheet_StaticTempRow_Cells()
+    // CLAIM: the same while the table has a row.
+    begin
+        AssertFollowsAssignment(Page::"PLE Worksheet", 'SU');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardHandler')]
+    procedure Page_RunModal_Card_StaticId_Cells()
+    // CLAIM: Page.RunModal(Id) on a Card over no row: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE Card", 'S0');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardHandler')]
+    procedure Page_RunModal_Card_StaticFiltered_Cells()
+    // CLAIM: a Card run with a filtered-empty Rec: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE Card", 'SF');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardHandler')]
+    procedure Page_RunModal_Card_StaticTemp_Cells()
+    // CLAIM: a Card run with a temporary Rec: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE Card", 'ST');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardHandler')]
+    procedure Page_RunModal_Card_StaticTempRow_Cells()
+    // CLAIM: a Card run with a temporary Rec while the table has a row: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE Card", 'SU');
+    end;
+
+    [Test]
+    [HandlerFunctions('DocumentHandler')]
+    procedure Page_RunModal_Document_StaticId_Cells()
+    // CLAIM: Page.RunModal(Id) on a Document over no row: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE Document", 'S0');
+    end;
+
+    [Test]
+    [HandlerFunctions('DocumentHandler')]
+    procedure Page_RunModal_Document_StaticFiltered_Cells()
+    // CLAIM: a Document run with a filtered-empty Rec: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE Document", 'SF');
+    end;
+
+    [Test]
+    [HandlerFunctions('DocumentHandler')]
+    procedure Page_RunModal_Document_StaticTemp_Cells()
+    // CLAIM: a Document run with a temporary Rec: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE Document", 'ST');
+    end;
+
+    [Test]
+    [HandlerFunctions('DocumentHandler')]
+    procedure Page_RunModal_Document_StaticTempRow_Cells()
+    // CLAIM: a Document run with a temporary Rec while the table has a row: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE Document", 'SU');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListPlusHandler')]
+    procedure Page_RunModal_ListPlus_StaticId_Cells()
+    // CLAIM: Page.RunModal(Id) on a ListPlus over no row: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE ListPlus", 'S0');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListPlusHandler')]
+    procedure Page_RunModal_ListPlus_StaticFiltered_Cells()
+    // CLAIM: a ListPlus run with a filtered-empty Rec: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE ListPlus", 'SF');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListPlusHandler')]
+    procedure Page_RunModal_ListPlus_StaticTemp_Cells()
+    // CLAIM: a ListPlus run with a temporary Rec: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE ListPlus", 'ST');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListPlusHandler')]
+    procedure Page_RunModal_ListPlus_StaticTempRow_Cells()
+    // CLAIM: a ListPlus run with a temporary Rec while the table has a row: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE ListPlus", 'SU');
+    end;
+
+    [Test]
+    [HandlerFunctions('NoTypeHandler')]
+    procedure Page_RunModal_NoType_StaticId_Cells()
+    // CLAIM: Page.RunModal(Id) on a page without PageType over no row: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE NoType", 'S0');
+    end;
+
+    [Test]
+    [HandlerFunctions('NoTypeHandler')]
+    procedure Page_RunModal_NoType_StaticFiltered_Cells()
+    // CLAIM: a page without PageType run with a filtered-empty Rec: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE NoType", 'SF');
+    end;
+
+    [Test]
+    [HandlerFunctions('NoTypeHandler')]
+    procedure Page_RunModal_NoType_StaticTemp_Cells()
+    // CLAIM: a page without PageType run with a temporary Rec: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE NoType", 'ST');
+    end;
+
+    [Test]
+    [HandlerFunctions('NoTypeHandler')]
+    procedure Page_RunModal_NoType_StaticTempRow_Cells()
+    // CLAIM: a page without PageType run with a temporary Rec while the table has a row: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE NoType", 'SU');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetNoDeleteHandler')]
+    procedure Page_RunModal_WorksheetNoDelete_StaticId_Cells()
+    // CLAIM: DeleteAllowed = false, Page.RunModal(Id): OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE WorksheetNoDelete", 'S0');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardNoDeleteHandler')]
+    procedure Page_RunModal_CardNoDelete_Var_Cells()
+    // CLAIM: a Card with DeleteAllowed = false, page variable in lookup mode: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE CardNoDelete", 'V');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardNoDeleteHandler')]
+    procedure Page_RunModal_CardNoDelete_StaticId_Cells()
+    // CLAIM: the same, Page.RunModal(Id).
+    begin
+        AssertFollowsAssignment(Page::"PLE CardNoDelete", 'S0');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardNoDeleteHandler')]
+    procedure Page_RunModal_CardNoDelete_Static_Cells()
+    // CLAIM: the same, Page.RunModal(Id, Rec).
+    begin
+        AssertFollowsAssignment(Page::"PLE CardNoDelete", 'SR');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetNoModifyHandler')]
+    procedure Page_RunModal_WorksheetNoModify_Var_Cells()
+    // CLAIM: ModifyAllowed = false, page variable in lookup mode: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE WorksheetNoModify", 'V');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetNoModifyHandler')]
+    procedure Page_RunModal_WorksheetNoModify_StaticId_Cells()
+    // CLAIM: the same, Page.RunModal(Id).
+    begin
+        AssertFollowsAssignment(Page::"PLE WorksheetNoModify", 'S0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetNoModifyHandler')]
+    procedure Page_RunModal_WorksheetNoModify_Static_Cells()
+    // CLAIM: the same, Page.RunModal(Id, Rec).
+    begin
+        AssertFollowsAssignment(Page::"PLE WorksheetNoModify", 'SR');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardNoModifyHandler')]
+    procedure Page_RunModal_CardNoModify_Var_Cells()
+    // CLAIM: a Card with ModifyAllowed = false, page variable in lookup mode: OK follows the assignment.
+    begin
+        AssertFollowsAssignment(Page::"PLE CardNoModify", 'V');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardNoModifyHandler')]
+    procedure Page_RunModal_CardNoModify_StaticId_Cells()
+    // CLAIM: the same, Page.RunModal(Id).
+    begin
+        AssertFollowsAssignment(Page::"PLE CardNoModify", 'S0');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardNoModifyHandler')]
+    procedure Page_RunModal_CardNoModify_Static_Cells()
+    // CLAIM: the same, Page.RunModal(Id, Rec).
+    begin
+        AssertFollowsAssignment(Page::"PLE CardNoModify", 'SR');
+    end;
+
+    // OnOpenPage calls CurrPage.LookupMode(true) before (Position 1) or after (Position 2) the assignment.
+    local procedure AssertModeTrueLookup(PageId: Integer; Position: Integer)
+    begin
+        Assert.AreEqual('f,LookupOK', Cell(PageId, 'V', 0, 1, Position), 'V.o1');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'V', 0, 2, Position), 'V.o2');
+        Assert.AreEqual('f,LookupOK', Cell(PageId, 'S0', 0, 1, Position), 'S0.o1');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'S0', 0, 2, Position), 'S0.o2');
+        Assert.AreEqual('f,LookupOK', Cell(PageId, 'SR', 0, 1, Position), 'SR.o1');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'SR', 0, 2, Position), 'SR.o2');
+    end;
+
+    local procedure AssertModeTrueNoLookup(PageId: Integer; Position: Integer)
+    begin
+        Assert.AreEqual('f,OK', Cell(PageId, 'W', 0, 2, Position), 'W.o2');
+        Assert.AreEqual('f,OK', Cell(PageId, 'W', 0, 4, Position), 'W.o4');
+        Assert.AreEqual('f,OK', Cell(PageId, 'W', 2, 0, Position), 'W.i2');
+    end;
+
+    local procedure AssertModeFalseOk(PageId: Integer)
+    begin
+        Assert.AreEqual('f,LookupOK', Cell(PageId, 'V', 0, 1, 3), 'V.o1');
+        Assert.AreEqual('f,LookupOK', Cell(PageId, 'S0', 0, 1, 3), 'S0.o1');
+        Assert.AreEqual('f,LookupOK', Cell(PageId, 'SR', 0, 1, 3), 'SR.o1');
+    end;
+
+    local procedure AssertModeFalseNoOk(PageId: Integer)
+    begin
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'V', 0, 2, 3), 'V.o2');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'V', 0, 4, 3), 'V.o4');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'V', 2, 0, 3), 'V.i2');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'S0', 0, 2, 3), 'S0.o2');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'S0', 0, 4, 3), 'S0.o4');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'S0', 2, 0, 3), 'S0.i2');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'SR', 0, 2, 3), 'SR.o2');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'SR', 0, 4, 3), 'SR.o4');
+        Assert.AreEqual('n,LookupCancel', Cell(PageId, 'SR', 2, 0, 3), 'SR.i2');
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeWorksheetHandler')]
+    procedure Page_RunModal_Worksheet_ModeBefore_Lookup()
+    // CLAIM: LookupMode(true) in OnOpenPage before the assignment changes nothing for a lookup run.
+    begin
+        AssertModeTrueLookup(Page::"PLE LookupMode Worksheet", 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeWorksheetHandler')]
+    procedure Page_RunModal_Worksheet_ModeBefore_NoLookup()
+    // CLAIM: a page variable not in lookup mode keeps OK and answers OK when OnOpenPage calls LookupMode(true) first.
+    begin
+        AssertModeTrueNoLookup(Page::"PLE LookupMode Worksheet", 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeWorksheetHandler')]
+    procedure Page_RunModal_Worksheet_ModeAfter_Lookup()
+    // CLAIM: LookupMode(true) after the assignment changes nothing for a lookup run.
+    begin
+        AssertModeTrueLookup(Page::"PLE LookupMode Worksheet", 2);
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeWorksheetHandler')]
+    procedure Page_RunModal_Worksheet_ModeAfter_NoLookup()
+    // CLAIM: a page variable not in lookup mode keeps OK and answers OK with LookupMode(true) after the assignment.
+    begin
+        AssertModeTrueNoLookup(Page::"PLE LookupMode Worksheet", 2);
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeWorksheetHandler')]
+    procedure Page_RunModal_Worksheet_ModeFalse_Ok()
+    // CLAIM: LookupMode(false) in OnOpenPage does not take the lookup answer from a run with OK.
+    begin
+        AssertModeFalseOk(Page::"PLE LookupMode Worksheet");
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeWorksheetHandler')]
+    procedure Page_RunModal_Worksheet_ModeFalse_NoOk()
+    // CLAIM: LookupMode(false) in OnOpenPage does not bring OK back to a lookup run without it.
+    begin
+        AssertModeFalseNoOk(Page::"PLE LookupMode Worksheet");
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeCardHandler')]
+    procedure Page_RunModal_Card_ModeBefore_Lookup()
+    // CLAIM: Card, LookupMode(true) before the assignment, lookup runs.
+    begin
+        AssertModeTrueLookup(Page::"PLE LookupMode Card", 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeCardHandler')]
+    procedure Page_RunModal_Card_ModeBefore_NoLookup()
+    // CLAIM: Card, LookupMode(true) before the assignment, page variable not in lookup mode.
+    begin
+        AssertModeTrueNoLookup(Page::"PLE LookupMode Card", 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeCardHandler')]
+    procedure Page_RunModal_Card_ModeAfter_Lookup()
+    // CLAIM: Card, LookupMode(true) after the assignment, lookup runs.
+    begin
+        AssertModeTrueLookup(Page::"PLE LookupMode Card", 2);
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeCardHandler')]
+    procedure Page_RunModal_Card_ModeAfter_NoLookup()
+    // CLAIM: Card, LookupMode(true) after the assignment, page variable not in lookup mode.
+    begin
+        AssertModeTrueNoLookup(Page::"PLE LookupMode Card", 2);
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeCardHandler')]
+    procedure Page_RunModal_Card_ModeFalse_Ok()
+    // CLAIM: Card, LookupMode(false) in OnOpenPage, runs with OK.
+    begin
+        AssertModeFalseOk(Page::"PLE LookupMode Card");
+    end;
+
+    [Test]
+    [HandlerFunctions('LookupModeCardHandler')]
+    procedure Page_RunModal_Card_ModeFalse_NoOk()
+    // CLAIM: Card, LookupMode(false) in OnOpenPage, lookup runs without OK.
+    begin
+        AssertModeFalseNoOk(Page::"PLE LookupMode Card");
+    end;
+
+    // One page variable run twice. Cell: "<first run>|<second run>"; OpenCode of each run as o<first>o<second>.
+    local procedure Twice(PageId: Integer; Lookup: Boolean; First: Integer; Second: Integer): Text
+    var
+        Setup: Codeunit "PLE Setup";
+        Worksheet: Page "PLE Worksheet";
+        CardPage: Page "PLE Card";
+        Closed: Action;
+        Closed2: Action;
+        FirstFound: Text;
+    begin
+        Prepare('V', 0, First, 0);
+        asserterror
+        begin
+            if PageId = Page::"PLE Worksheet" then begin
+                if Lookup then
+                    Worksheet.LookupMode(true);
+                Closed := Worksheet.RunModal();
+            end else begin
+                if Lookup then
+                    CardPage.LookupMode(true);
+                Closed := CardPage.RunModal();
+            end;
+            FirstFound := Found();
+            OkAnswer := 'nh';
+            Setup.Set(0, Second);
+            if PageId = Page::"PLE Worksheet" then
+                Closed2 := Worksheet.RunModal()
+            else
+                Closed2 := CardPage.RunModal();
+            Error('PLE marker');
+        end;
+        if GetLastErrorText() <> 'PLE marker' then
+            exit('E:' + GetLastErrorCode());
+        exit(FirstFound + ',' + Format(Closed) + '|' + Found() + ',' + Format(Closed2));
+    end;
+
+    local procedure AssertTwiceOk(PageId: Integer)
+    begin
+        Assert.AreEqual('f,LookupOK|f,LookupOK', Twice(PageId, true, 1, 1), 'o1o1');
+        Assert.AreEqual('f,LookupOK|f,LookupOK', Twice(PageId, true, 0, 1), 'o0o1');
+        Assert.AreEqual('f,LookupOK|f,LookupOK', Twice(PageId, true, 1, 0), 'o1o0');
+    end;
+
+    local procedure AssertTwiceNoOk(PageId: Integer)
+    begin
+        Assert.AreEqual('n,LookupCancel|n,LookupCancel', Twice(PageId, true, 2, 0), 'o2o0');
+        Assert.AreEqual('n,LookupCancel|n,LookupCancel', Twice(PageId, true, 2, 1), 'o2o1');
+        Assert.AreEqual('n,LookupCancel|n,LookupCancel', Twice(PageId, true, 2, 2), 'o2o2');
+    end;
+
+    local procedure AssertTwiceOkThenNoOk(PageId: Integer)
+    begin
+        Assert.AreEqual('f,LookupOK|n,LookupCancel', Twice(PageId, true, 0, 2), 'o0o2');
+        Assert.AreEqual('f,LookupOK|n,LookupCancel', Twice(PageId, true, 1, 2), 'o1o2');
+    end;
+
+    local procedure AssertTwiceNoLookup(PageId: Integer)
+    begin
+        Assert.AreEqual('f,OK|f,OK', Twice(PageId, false, 2, 0), 'W.o2o0');
+        Assert.AreEqual('f,OK|f,OK', Twice(PageId, false, 2, 2), 'W.o2o2');
+        Assert.AreEqual('f,OK|f,OK', Twice(PageId, false, 0, 2), 'W.o0o2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetHandler')]
+    procedure Page_RunModal_Worksheet_Twice_HasOk()
+    // CLAIM: a lookup page variable run twice keeps OK when neither run assigns false.
+    begin
+        AssertTwiceOk(Page::"PLE Worksheet");
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetHandler')]
+    procedure Page_RunModal_Worksheet_Twice_NoOk()
+    // CLAIM: a false assigned in the first run stays on the page variable for the second.
+    begin
+        AssertTwiceNoOk(Page::"PLE Worksheet");
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetHandler')]
+    procedure Page_RunModal_Worksheet_Twice_OkThenNoOk()
+    // CLAIM: false assigned in the second run takes OK from the second run only.
+    begin
+        AssertTwiceOkThenNoOk(Page::"PLE Worksheet");
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetHandler')]
+    procedure Page_RunModal_Worksheet_Twice_NoLookup()
+    // CLAIM: a page variable not in lookup mode has OK in both runs.
+    begin
+        AssertTwiceNoLookup(Page::"PLE Worksheet");
+    end;
+
+    [Test]
+    [HandlerFunctions('CardHandler')]
+    procedure Page_RunModal_Card_Twice_HasOk()
+    // CLAIM: Card, run twice, neither run assigns false.
+    begin
+        AssertTwiceOk(Page::"PLE Card");
+    end;
+
+    [Test]
+    [HandlerFunctions('CardHandler')]
+    procedure Page_RunModal_Card_Twice_NoOk()
+    // CLAIM: Card, a false assigned in the first run stays.
+    begin
+        AssertTwiceNoOk(Page::"PLE Card");
+    end;
+
+    [Test]
+    [HandlerFunctions('CardHandler')]
+    procedure Page_RunModal_Card_Twice_OkThenNoOk()
+    // CLAIM: Card, false assigned in the second run only.
+    begin
+        AssertTwiceOkThenNoOk(Page::"PLE Card");
+    end;
+
+    [Test]
+    [HandlerFunctions('CardHandler')]
+    procedure Page_RunModal_Card_Twice_NoLookup()
+    // CLAIM: Card, page variable not in lookup mode, both runs have OK.
+    begin
+        AssertTwiceNoLookup(Page::"PLE Card");
+    end;
+
+    [ModalPageHandler]
+    procedure LookupModeWorksheetHandler(var P: TestPage "PLE LookupMode Worksheet")
+    begin
+        if TryLookupModeWorksheetOk(P) then
+            OkAnswer := 'found'
+        else
+            OkAnswer := GetLastErrorCode();
+    end;
+
+    [TryFunction]
+    local procedure TryLookupModeWorksheetOk(var P: TestPage "PLE LookupMode Worksheet")
+    begin
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LookupModeCardHandler(var P: TestPage "PLE LookupMode Card")
+    begin
+        if TryLookupModeCardOk(P) then
+            OkAnswer := 'found'
+        else
+            OkAnswer := GetLastErrorCode();
+    end;
+
+    [TryFunction]
+    local procedure TryLookupModeCardOk(var P: TestPage "PLE LookupMode Card")
+    begin
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WorksheetNoModifyHandler(var P: TestPage "PLE WorksheetNoModify")
+    begin
+        if TryWorksheetNoModifyOk(P) then
+            OkAnswer := 'found'
+        else
+            OkAnswer := GetLastErrorCode();
+    end;
+
+    [TryFunction]
+    local procedure TryWorksheetNoModifyOk(var P: TestPage "PLE WorksheetNoModify")
+    begin
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure CardNoModifyHandler(var P: TestPage "PLE CardNoModify")
+    begin
+        if TryCardNoModifyOk(P) then
+            OkAnswer := 'found'
+        else
+            OkAnswer := GetLastErrorCode();
+    end;
+
+    [TryFunction]
+    local procedure TryCardNoModifyOk(var P: TestPage "PLE CardNoModify")
+    begin
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure CardNoDeleteHandler(var P: TestPage "PLE CardNoDelete")
+    begin
+        if TryCardNoDeleteOk(P) then
+            OkAnswer := 'found'
+        else
+            OkAnswer := GetLastErrorCode();
+    end;
+
+    [TryFunction]
+    local procedure TryCardNoDeleteOk(var P: TestPage "PLE CardNoDelete")
     begin
         P.OK().Invoke();
     end;
