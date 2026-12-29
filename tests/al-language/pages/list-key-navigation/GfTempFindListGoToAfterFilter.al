@@ -5,7 +5,7 @@
 // Probe (al-runner issue 12431; values from the CI run on BC 27.5, 28.5 and 29.0, the same on all three): TestPage.GoToRecord
 //   after TestPage.Filter.SetFilter on a list with a temporary source table that OnOpenPage fills with ten rows and leaves Rec on
 //   the last one (some PlainFind_* cells use 2, 30, 60 or 70 rows, or leave Rec elsewhere), whose OnFindRecord answers Rec.Find(Which) and which has OnAfterGetRecord. Cells vary which rows the filter
-//   leaves (the last two, the first two, two in the middle, one, five), whether OnOpenPage leaves Rec on the first row instead, a
+//   leaves (none, the last two, the first two, two in the middle, one, three, five, 19, 20 or 60), whether OnOpenPage leaves Rec on the first row instead, a
 //   GoToRecord before the filter and the order of the GoToRecord calls; controls without a filter, OnFindRecord or
 //   OnAfterGetRecord.
 // Observed: after the open, after SetFilter and after each GoToRecord, the log (F:<row Rec stood on><which>=<answer>@<row
@@ -17,7 +17,7 @@
 //   SetFilter with 0, 1, 2, 3, 5, 19, 20 and 60 matching rows, from several positions of Rec, after a GoToRecord and on a
 //   second SetFilter: the first match shown, the matches read forward, 20 rows at most.
 // Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension,
-//   what GoToRecord reads past the first 20 rows, SetCurrentKey and Ascending.
+//   GoToRecord with more than 20 matching rows, SetCurrentKey and Ascending.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
@@ -1060,7 +1060,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainFind_NineteenRows_SetFilterReadsThem_GoToRecordFindsThem()
-    // CLAIM: with 19 rows left SetFilter reads all 19 and GoToRecord finds them, reading nothing more
+    // CLAIM: with 19 rows left SetFilter reads all 19 and GoToRecord finds three of them, reading nothing more
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1085,7 +1085,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainFind_TwentyRows_SetFilterReadsThem_GoToRecordFindsThem()
-    // CLAIM: with 20 rows left SetFilter reads all 20 and GoToRecord finds them, reading nothing more
+    // CLAIM: with 20 rows left SetFilter reads all 20 and GoToRecord finds three of them, reading nothing more
     var
         P: TestPage "LT GF Rec Find List";
     begin
