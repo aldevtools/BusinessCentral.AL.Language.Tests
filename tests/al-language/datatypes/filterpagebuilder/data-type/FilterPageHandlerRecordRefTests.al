@@ -31,14 +31,13 @@
 //   TwoTables_*: a builder with two tables; the handler has one RecordRef per table and does the step for the first one only.
 //   Observed: RunModal, the views the handler saw, GetView (field numbers and names), Count, Name, and the filter of the caller's record.
 // Results (BC 27.5, 28.5 and 29.0 gave the same values, on Linux containers):
-//   The builder has no copy of its own: after RunModal, GetView gives the view of the RecordRef as the handler left it, also when that is a
+//   After RunModal, GetView gives the view of the RecordRef as the handler left it, also when that is a
 //     RecordRef on another table, and also when the handler answers false (RunModal then returns false). Filters do not add up.
 //   After Close or Clear in the handler GetView raises RecordNotOpened.
 //   AddRecord: the caller's record keeps its filter. AddRecordRef: the caller's RecordRef is the one the handler changes, its table included.
 //   A second RunModal starts with the filters the table was added with: 1..3 for AddRecord and AddRecordRef, none for AddTable (the view of
 //     SetView is gone), on the table the first handler left. After Close it returns false and calls no handler.
 //   A handler with one RecordRef for a builder with two tables fails with a TargetParameterCountException of .NET (not kept as a test).
-//   Not confirmed by BC yet: the *_GetTableOtherField_*, *_GetTableSorted_* and TwoTables_* tests.
 // BC versions: 27, 28, 29
 
 codeunit 80091 "PAG FPH RecordRef Tests"

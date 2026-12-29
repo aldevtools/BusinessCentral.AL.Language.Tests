@@ -1,13 +1,17 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-saverecord-method
 // Scope: in-scope
 // local object: the triggers of the host Document, of the lines part and of their page extensions are what is under test
-// Fixtures used: Assert, table "LT Y41 GK Row"; own objects 84443 to 84452
+// Fixtures used: Assert, table "LT Y41 GK Row"; own objects 84443 to 84452 and 87066 to 87079
 // Probe (al-runner issue 12249): which xRec does the OnAfterValidate of a page extension on an order lines part read when a PAGE EXTENSION of the host
 //   Document declares page triggers? The hosts of corpus PR 2931 have triggers of their own and no page extension.
 // Cells: Host_<triggers of the host's extension>_<what the control's OnValidate calls>. Each walk types two values on a new line, one on a second new line,
 //   two on a stored line, one on the next line and one on a new line below them.
-// Results: expected values, the ones that corpus PR 2931 asserts for the other hosts; no BC run has measured them yet.
-// Not measured: an extension trigger that updates the page or changes Rec, the order of the triggers.
+// Results: measured by the corpus CI of PR 2992 on 27.5, 28.5 and 29.0: the same values as XRecPartOrderPageShape.al (corpus PR 2931) has for the other hosts, so a page extension of the host changes none of them.
+// Second part, cells Host_Order* (pages 87066 to 87078): the same question under a host with all triggers of the order page, RefreshOnActivate and
+//   UpdatePropagation = Both (OrderNoProps: without these two properties), when page extensions of the HOST and of the PART declare page triggers together.
+//   The part extension has OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, with or without OnModifyRecord, or only OnModifyRecord; one cell
+//   group has two page extensions on both pages. Measured by the CI of corpus PR 3031 on 27.5, 28.5 and 29.0: the same values as the first part.
+// Not measured: two extensions that both have OnAfterValidate on the control, an extension trigger that updates the page or changes Rec, the order of the triggers.
 // BC versions: 27, 28, 29
 
 table 84443 "TPE Line"
@@ -828,4 +832,1701 @@ codeunit 84452 "TPE Host Extension Tests"
         Assert.IsTrue(Log.HasRun('part OnModifyRecord'), 'OnModifyRecord of the part page extension ran');
         Check(Mode);
     end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExtModify_Nothing_LineNoStaysZero()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After an OnValidate that does not save, OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
+    begin
+        Host_Order_HostExt_PartExtModify(1);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExtModify_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.SaveRecord(), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartExtModify(2);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExtModify_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.Update(true), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartExtModify(3);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExtModify_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.SaveRecord() and Update(false), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartExtModify(4);
+    end;
+
+    local procedure Host_Order_HostExt_PartExtModify(Mode: Integer)
+    var
+        Doc: TestPage "TPE Order 87070";
+    begin
+        Initialize(Mode);
+        Doc.OpenNew();
+        Doc."No.".SetValue('N1');
+        Log.Phase('new');
+        Doc.Lines.Ref.SetValue('R1');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Lines.Q.SetValue(6);
+        Log.Phase('second');
+        Doc.Lines.New();
+        Doc.Lines.Ref.SetValue('R2');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Doc.OpenEdit();
+        Doc.GoToKey('H1');
+        Doc.Lines.First();
+        Log.Phase('stored');
+        Doc.Lines.Q.SetValue(7);
+        Doc.Lines.Q.SetValue(8);
+        Log.Phase('next');
+        Doc.Lines.Next();
+        Doc.Lines.Q.SetValue(9);
+        Log.Phase('below');
+        Doc.Lines.New();
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Assert.IsTrue(Log.HasRun('host OnOpenPage'), 'OnOpenPage of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetRecord'), 'OnAfterGetRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnOpenPage'), 'OnOpenPage of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetRecord'), 'OnAfterGetRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnModifyRecord'), 'OnModifyRecord of the part page extension ran');
+        Check(Mode);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExt_Nothing_LineNoStaysZero()
+    // CLAIM: the host has the triggers and properties of the order page, and the page extensions of the host and of the part both declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After an OnValidate that does not save, OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
+    begin
+        Host_Order_HostExt_PartExt(1);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExt_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, and the page extensions of the host and of the part both declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After CurrPage.SaveRecord(), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartExt(2);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExt_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, and the page extensions of the host and of the part both declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After CurrPage.Update(true), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartExt(3);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExt_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, and the page extensions of the host and of the part both declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After CurrPage.SaveRecord() and Update(false), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartExt(4);
+    end;
+
+    local procedure Host_Order_HostExt_PartExt(Mode: Integer)
+    var
+        Doc: TestPage "TPE Order 87071";
+    begin
+        Initialize(Mode);
+        Doc.OpenNew();
+        Doc."No.".SetValue('N1');
+        Log.Phase('new');
+        Doc.Lines.Ref.SetValue('R1');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Lines.Q.SetValue(6);
+        Log.Phase('second');
+        Doc.Lines.New();
+        Doc.Lines.Ref.SetValue('R2');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Doc.OpenEdit();
+        Doc.GoToKey('H1');
+        Doc.Lines.First();
+        Log.Phase('stored');
+        Doc.Lines.Q.SetValue(7);
+        Doc.Lines.Q.SetValue(8);
+        Log.Phase('next');
+        Doc.Lines.Next();
+        Doc.Lines.Q.SetValue(9);
+        Log.Phase('below');
+        Doc.Lines.New();
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Assert.IsTrue(Log.HasRun('host OnOpenPage'), 'OnOpenPage of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetRecord'), 'OnAfterGetRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnOpenPage'), 'OnOpenPage of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetRecord'), 'OnAfterGetRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the part page extension ran');
+        Check(Mode);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExtOnlyModify_Nothing_LineNoStaysZero()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares only OnModifyRecord. After an OnValidate that does not save, OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
+    begin
+        Host_Order_HostExt_PartExtOnlyModify(1);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExtOnlyModify_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares only OnModifyRecord. After CurrPage.SaveRecord(), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartExtOnlyModify(2);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExtOnlyModify_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares only OnModifyRecord. After CurrPage.Update(true), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartExtOnlyModify(3);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartExtOnlyModify_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares only OnModifyRecord. After CurrPage.SaveRecord() and Update(false), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartExtOnlyModify(4);
+    end;
+
+    local procedure Host_Order_HostExt_PartExtOnlyModify(Mode: Integer)
+    var
+        Doc: TestPage "TPE Order 87072";
+    begin
+        Initialize(Mode);
+        Doc.OpenNew();
+        Doc."No.".SetValue('N1');
+        Log.Phase('new');
+        Doc.Lines.Ref.SetValue('R1');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Lines.Q.SetValue(6);
+        Log.Phase('second');
+        Doc.Lines.New();
+        Doc.Lines.Ref.SetValue('R2');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Doc.OpenEdit();
+        Doc.GoToKey('H1');
+        Doc.Lines.First();
+        Log.Phase('stored');
+        Doc.Lines.Q.SetValue(7);
+        Doc.Lines.Q.SetValue(8);
+        Log.Phase('next');
+        Doc.Lines.Next();
+        Doc.Lines.Q.SetValue(9);
+        Log.Phase('below');
+        Doc.Lines.New();
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Assert.IsTrue(Log.HasRun('host OnOpenPage'), 'OnOpenPage of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetRecord'), 'OnAfterGetRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnModifyRecord'), 'OnModifyRecord of the part page extension ran');
+        Check(Mode);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartQuiet_Nothing_LineNoStaysZero()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares no page trigger. After an OnValidate that does not save, OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
+    begin
+        Host_Order_HostExt_PartQuiet(1);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartQuiet_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares no page trigger. After CurrPage.SaveRecord(), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartQuiet(2);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartQuiet_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares no page trigger. After CurrPage.Update(true), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartQuiet(3);
+    end;
+
+    [Test]
+    procedure Host_Order_HostExt_PartQuiet_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares no page trigger. After CurrPage.SaveRecord() and Update(false), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_HostExt_PartQuiet(4);
+    end;
+
+    local procedure Host_Order_HostExt_PartQuiet(Mode: Integer)
+    var
+        Doc: TestPage "TPE Order 87073";
+    begin
+        Initialize(Mode);
+        Doc.OpenNew();
+        Doc."No.".SetValue('N1');
+        Log.Phase('new');
+        Doc.Lines.Ref.SetValue('R1');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Lines.Q.SetValue(6);
+        Log.Phase('second');
+        Doc.Lines.New();
+        Doc.Lines.Ref.SetValue('R2');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Doc.OpenEdit();
+        Doc.GoToKey('H1');
+        Doc.Lines.First();
+        Log.Phase('stored');
+        Doc.Lines.Q.SetValue(7);
+        Doc.Lines.Q.SetValue(8);
+        Log.Phase('next');
+        Doc.Lines.Next();
+        Doc.Lines.Q.SetValue(9);
+        Log.Phase('below');
+        Doc.Lines.New();
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Assert.IsTrue(Log.HasRun('host OnOpenPage'), 'OnOpenPage of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetRecord'), 'OnAfterGetRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the host page extension ran');
+        Check(Mode);
+    end;
+
+    [Test]
+    procedure Host_Order_NoHostExt_PartExtModify_Nothing_LineNoStaysZero()
+    // CLAIM: the host has the triggers and properties of the order page and no page extension, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After an OnValidate that does not save, OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
+    begin
+        Host_Order_NoHostExt_PartExtModify(1);
+    end;
+
+    [Test]
+    procedure Host_Order_NoHostExt_PartExtModify_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page and no page extension, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.SaveRecord(), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_NoHostExt_PartExtModify(2);
+    end;
+
+    [Test]
+    procedure Host_Order_NoHostExt_PartExtModify_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page and no page extension, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.Update(true), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_NoHostExt_PartExtModify(3);
+    end;
+
+    [Test]
+    procedure Host_Order_NoHostExt_PartExtModify_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page and no page extension, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.SaveRecord() and Update(false), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_NoHostExt_PartExtModify(4);
+    end;
+
+    local procedure Host_Order_NoHostExt_PartExtModify(Mode: Integer)
+    var
+        Doc: TestPage "TPE Order 87074";
+    begin
+        Initialize(Mode);
+        Doc.OpenNew();
+        Doc."No.".SetValue('N1');
+        Log.Phase('new');
+        Doc.Lines.Ref.SetValue('R1');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Lines.Q.SetValue(6);
+        Log.Phase('second');
+        Doc.Lines.New();
+        Doc.Lines.Ref.SetValue('R2');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Doc.OpenEdit();
+        Doc.GoToKey('H1');
+        Doc.Lines.First();
+        Log.Phase('stored');
+        Doc.Lines.Q.SetValue(7);
+        Doc.Lines.Q.SetValue(8);
+        Log.Phase('next');
+        Doc.Lines.Next();
+        Doc.Lines.Q.SetValue(9);
+        Log.Phase('below');
+        Doc.Lines.New();
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Assert.IsTrue(Log.HasRun('part OnOpenPage'), 'OnOpenPage of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetRecord'), 'OnAfterGetRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnModifyRecord'), 'OnModifyRecord of the part page extension ran');
+        Check(Mode);
+    end;
+
+    [Test]
+    procedure Host_Order_NoHostExt_PartExt_Nothing_LineNoStaysZero()
+    // CLAIM: the host has the triggers and properties of the order page and no page extension, and the page extension of the part declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After an OnValidate that does not save, OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
+    begin
+        Host_Order_NoHostExt_PartExt(1);
+    end;
+
+    [Test]
+    procedure Host_Order_NoHostExt_PartExt_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page and no page extension, and the page extension of the part declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After CurrPage.SaveRecord(), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_NoHostExt_PartExt(2);
+    end;
+
+    [Test]
+    procedure Host_Order_NoHostExt_PartExt_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page and no page extension, and the page extension of the part declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After CurrPage.Update(true), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_NoHostExt_PartExt(3);
+    end;
+
+    [Test]
+    procedure Host_Order_NoHostExt_PartExt_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page and no page extension, and the page extension of the part declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After CurrPage.SaveRecord() and Update(false), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_NoHostExt_PartExt(4);
+    end;
+
+    local procedure Host_Order_NoHostExt_PartExt(Mode: Integer)
+    var
+        Doc: TestPage "TPE Order 87075";
+    begin
+        Initialize(Mode);
+        Doc.OpenNew();
+        Doc."No.".SetValue('N1');
+        Log.Phase('new');
+        Doc.Lines.Ref.SetValue('R1');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Lines.Q.SetValue(6);
+        Log.Phase('second');
+        Doc.Lines.New();
+        Doc.Lines.Ref.SetValue('R2');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Doc.OpenEdit();
+        Doc.GoToKey('H1');
+        Doc.Lines.First();
+        Log.Phase('stored');
+        Doc.Lines.Q.SetValue(7);
+        Doc.Lines.Q.SetValue(8);
+        Log.Phase('next');
+        Doc.Lines.Next();
+        Doc.Lines.Q.SetValue(9);
+        Log.Phase('below');
+        Doc.Lines.New();
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Assert.IsTrue(Log.HasRun('part OnOpenPage'), 'OnOpenPage of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetRecord'), 'OnAfterGetRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the part page extension ran');
+        Check(Mode);
+    end;
+
+    [Test]
+    procedure Host_Order_TwoHostExts_TwoPartExts_Nothing_LineNoStaysZero()
+    // CLAIM: the host has the triggers and properties of the order page, two page extensions of the host each declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and two page extensions of the part each declare OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After an OnValidate that does not save, OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
+    begin
+        Host_Order_TwoHostExts_TwoPartExts(1);
+    end;
+
+    [Test]
+    procedure Host_Order_TwoHostExts_TwoPartExts_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, two page extensions of the host each declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and two page extensions of the part each declare OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.SaveRecord(), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_TwoHostExts_TwoPartExts(2);
+    end;
+
+    [Test]
+    procedure Host_Order_TwoHostExts_TwoPartExts_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, two page extensions of the host each declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and two page extensions of the part each declare OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.Update(true), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_TwoHostExts_TwoPartExts(3);
+    end;
+
+    [Test]
+    procedure Host_Order_TwoHostExts_TwoPartExts_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers and properties of the order page, two page extensions of the host each declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and two page extensions of the part each declare OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.SaveRecord() and Update(false), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_Order_TwoHostExts_TwoPartExts(4);
+    end;
+
+    local procedure Host_Order_TwoHostExts_TwoPartExts(Mode: Integer)
+    var
+        Doc: TestPage "TPE Order 87076";
+    begin
+        Initialize(Mode);
+        Doc.OpenNew();
+        Doc."No.".SetValue('N1');
+        Log.Phase('new');
+        Doc.Lines.Ref.SetValue('R1');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Lines.Q.SetValue(6);
+        Log.Phase('second');
+        Doc.Lines.New();
+        Doc.Lines.Ref.SetValue('R2');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Doc.OpenEdit();
+        Doc.GoToKey('H1');
+        Doc.Lines.First();
+        Log.Phase('stored');
+        Doc.Lines.Q.SetValue(7);
+        Doc.Lines.Q.SetValue(8);
+        Log.Phase('next');
+        Doc.Lines.Next();
+        Doc.Lines.Q.SetValue(9);
+        Log.Phase('below');
+        Doc.Lines.New();
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Assert.IsTrue(Log.HasRun('host OnOpenPage'), 'OnOpenPage of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetRecord'), 'OnAfterGetRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host2 OnOpenPage'), 'OnOpenPage of the second host page extension ran');
+        Assert.IsTrue(Log.HasRun('host2 OnAfterGetRecord'), 'OnAfterGetRecord of the second host page extension ran');
+        Assert.IsTrue(Log.HasRun('host2 OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the second host page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnOpenPage'), 'OnOpenPage of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetRecord'), 'OnAfterGetRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnModifyRecord'), 'OnModifyRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part2 OnOpenPage'), 'OnOpenPage of the second part page extension ran');
+        Assert.IsTrue(Log.HasRun('part2 OnAfterGetRecord'), 'OnAfterGetRecord of the second part page extension ran');
+        Assert.IsTrue(Log.HasRun('part2 OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the second part page extension ran');
+        Assert.IsTrue(Log.HasRun('part2 OnModifyRecord'), 'OnModifyRecord of the second part page extension ran');
+        Check(Mode);
+    end;
+
+    [Test]
+    procedure Host_OrderNoProps_HostExt_PartExtModify_Nothing_LineNoStaysZero()
+    // CLAIM: the host has the triggers of the order page, without RefreshOnActivate and UpdatePropagation = Both, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After an OnValidate that does not save, OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
+    begin
+        Host_OrderNoProps_HostExt_PartExtModify(1);
+    end;
+
+    [Test]
+    procedure Host_OrderNoProps_HostExt_PartExtModify_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers of the order page, without RefreshOnActivate and UpdatePropagation = Both, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.SaveRecord(), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_OrderNoProps_HostExt_PartExtModify(2);
+    end;
+
+    [Test]
+    procedure Host_OrderNoProps_HostExt_PartExtModify_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers of the order page, without RefreshOnActivate and UpdatePropagation = Both, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.Update(true), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_OrderNoProps_HostExt_PartExtModify(3);
+    end;
+
+    [Test]
+    procedure Host_OrderNoProps_HostExt_PartExtModify_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers of the order page, without RefreshOnActivate and UpdatePropagation = Both, its page extension declares OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, and the page extension of the part declares OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord and OnModifyRecord. After CurrPage.SaveRecord() and Update(false), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_OrderNoProps_HostExt_PartExtModify(4);
+    end;
+
+    local procedure Host_OrderNoProps_HostExt_PartExtModify(Mode: Integer)
+    var
+        Doc: TestPage "TPE Order 87077";
+    begin
+        Initialize(Mode);
+        Doc.OpenNew();
+        Doc."No.".SetValue('N1');
+        Log.Phase('new');
+        Doc.Lines.Ref.SetValue('R1');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Lines.Q.SetValue(6);
+        Log.Phase('second');
+        Doc.Lines.New();
+        Doc.Lines.Ref.SetValue('R2');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Doc.OpenEdit();
+        Doc.GoToKey('H1');
+        Doc.Lines.First();
+        Log.Phase('stored');
+        Doc.Lines.Q.SetValue(7);
+        Doc.Lines.Q.SetValue(8);
+        Log.Phase('next');
+        Doc.Lines.Next();
+        Doc.Lines.Q.SetValue(9);
+        Log.Phase('below');
+        Doc.Lines.New();
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Assert.IsTrue(Log.HasRun('host OnOpenPage'), 'OnOpenPage of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetRecord'), 'OnAfterGetRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnOpenPage'), 'OnOpenPage of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetRecord'), 'OnAfterGetRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnModifyRecord'), 'OnModifyRecord of the part page extension ran');
+        Check(Mode);
+    end;
+
+    [Test]
+    procedure Host_OrderNoProps_HostExt_PartExt_Nothing_LineNoStaysZero()
+    // CLAIM: the host has the triggers of the order page, without RefreshOnActivate and UpdatePropagation = Both, and the page extensions of the host and of the part both declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After an OnValidate that does not save, OnAfterValidate reads the xRec of OnValidate, and on a new line Rec and xRec keep Line No. 0.
+    begin
+        Host_OrderNoProps_HostExt_PartExt(1);
+    end;
+
+    [Test]
+    procedure Host_OrderNoProps_HostExt_PartExt_SaveRecord_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers of the order page, without RefreshOnActivate and UpdatePropagation = Both, and the page extensions of the host and of the part both declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After CurrPage.SaveRecord(), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_OrderNoProps_HostExt_PartExt(2);
+    end;
+
+    [Test]
+    procedure Host_OrderNoProps_HostExt_PartExt_UpdateTrue_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers of the order page, without RefreshOnActivate and UpdatePropagation = Both, and the page extensions of the host and of the part both declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After CurrPage.Update(true), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_OrderNoProps_HostExt_PartExt(3);
+    end;
+
+    [Test]
+    procedure Host_OrderNoProps_HostExt_PartExt_SaveThenUpdateFalse_OnlyRecGetsLineNo()
+    // CLAIM: the host has the triggers of the order page, without RefreshOnActivate and UpdatePropagation = Both, and the page extensions of the host and of the part both declare OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord. After CurrPage.SaveRecord() and Update(false), OnAfterValidate reads the xRec of OnValidate, and on a new line only Rec has the new Line No.
+    begin
+        Host_OrderNoProps_HostExt_PartExt(4);
+    end;
+
+    local procedure Host_OrderNoProps_HostExt_PartExt(Mode: Integer)
+    var
+        Doc: TestPage "TPE Order 87078";
+    begin
+        Initialize(Mode);
+        Doc.OpenNew();
+        Doc."No.".SetValue('N1');
+        Log.Phase('new');
+        Doc.Lines.Ref.SetValue('R1');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Lines.Q.SetValue(6);
+        Log.Phase('second');
+        Doc.Lines.New();
+        Doc.Lines.Ref.SetValue('R2');
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Doc.OpenEdit();
+        Doc.GoToKey('H1');
+        Doc.Lines.First();
+        Log.Phase('stored');
+        Doc.Lines.Q.SetValue(7);
+        Doc.Lines.Q.SetValue(8);
+        Log.Phase('next');
+        Doc.Lines.Next();
+        Doc.Lines.Q.SetValue(9);
+        Log.Phase('below');
+        Doc.Lines.New();
+        Doc.Lines.Q.SetValue(5);
+        Doc.Close();
+        Assert.IsTrue(Log.HasRun('host OnOpenPage'), 'OnOpenPage of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetRecord'), 'OnAfterGetRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('host OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the host page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnOpenPage'), 'OnOpenPage of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetRecord'), 'OnAfterGetRecord of the part page extension ran');
+        Assert.IsTrue(Log.HasRun('part OnAfterGetCurrRecord'), 'OnAfterGetCurrRecord of the part page extension ran');
+        Check(Mode);
+    end;
+}
+
+page 87066 "TPE Lines Three"
+{
+    PageType = ListPart;
+    SourceTable = "TPE Line";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Ref; Rec.Ref) { ApplicationArea = All; }
+                field(Q; Rec.Q)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.X('base', Rec.Q, xRec.Q, xRec."Line No.", Rec."Line No.");
+                        case Log.Mode() of
+                            2:
+                                CurrPage.SaveRecord();
+                            3:
+                                CurrPage.Update(true);
+                            4:
+                                begin
+                                    CurrPage.SaveRecord();
+                                    CurrPage.Update(false);
+                                end;
+                        end;
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPE Log";
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+    end;
+
+    procedure ShowTotals()
+    begin
+        Log.X('totals', Rec.Q, xRec.Q, xRec."Line No.", Rec."Line No.");
+    end;
+}
+
+pageextension 87066 "TPE Lines Three Ext" extends "TPE Lines Three"
+{
+    layout
+    {
+        modify(Q)
+        {
+            trigger OnAfterValidate()
+            begin
+                ShowTotals();
+            end;
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Ran('part OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('part OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('part OnAfterGetCurrRecord');
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+page 87067 "TPE Lines Two Ext"
+{
+    PageType = ListPart;
+    SourceTable = "TPE Line";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Ref; Rec.Ref) { ApplicationArea = All; }
+                field(Q; Rec.Q)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.X('base', Rec.Q, xRec.Q, xRec."Line No.", Rec."Line No.");
+                        case Log.Mode() of
+                            2:
+                                CurrPage.SaveRecord();
+                            3:
+                                CurrPage.Update(true);
+                            4:
+                                begin
+                                    CurrPage.SaveRecord();
+                                    CurrPage.Update(false);
+                                end;
+                        end;
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPE Log";
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+    end;
+
+    procedure ShowTotals()
+    begin
+        Log.X('totals', Rec.Q, xRec.Q, xRec."Line No.", Rec."Line No.");
+    end;
+}
+
+pageextension 87067 "TPE Lines Two Ext Ext" extends "TPE Lines Two Ext"
+{
+    layout
+    {
+        modify(Q)
+        {
+            trigger OnAfterValidate()
+            begin
+                ShowTotals();
+            end;
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Ran('part OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('part OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('part OnAfterGetCurrRecord');
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        Log.Ran('part OnModifyRecord');
+        exit(true);
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+pageextension 87068 "TPE Lines Two Ext Ext2" extends "TPE Lines Two Ext"
+{
+    trigger OnOpenPage()
+    begin
+        Log.Ran('part2 OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('part2 OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('part2 OnAfterGetCurrRecord');
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        Log.Ran('part2 OnModifyRecord');
+        exit(true);
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+page 87069 "TPE Lines Modify"
+{
+    PageType = ListPart;
+    SourceTable = "TPE Line";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Ref; Rec.Ref) { ApplicationArea = All; }
+                field(Q; Rec.Q)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.X('base', Rec.Q, xRec.Q, xRec."Line No.", Rec."Line No.");
+                        case Log.Mode() of
+                            2:
+                                CurrPage.SaveRecord();
+                            3:
+                                CurrPage.Update(true);
+                            4:
+                                begin
+                                    CurrPage.SaveRecord();
+                                    CurrPage.Update(false);
+                                end;
+                        end;
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPE Log";
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+    end;
+
+    procedure ShowTotals()
+    begin
+        Log.X('totals', Rec.Q, xRec.Q, xRec."Line No.", Rec."Line No.");
+    end;
+}
+
+pageextension 87069 "TPE Lines Modify Ext" extends "TPE Lines Modify"
+{
+    layout
+    {
+        modify(Q)
+        {
+            trigger OnAfterValidate()
+            begin
+                ShowTotals();
+            end;
+        }
+    }
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        Log.Ran('part OnModifyRecord');
+        exit(true);
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+page 87070 "TPE Order 87070"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    RefreshOnActivate = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "TPE Lines T")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+                Editable = LinesEditable;
+                Enabled = LinesEditable;
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LinesEditable := true;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        xRec.Init();
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        CurrPage.SaveRecord();
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        exit(true);
+    end;
+
+    var
+        LinesEditable: Boolean;
+}
+
+pageextension 87070 "TPE Order 87070 Ext" extends "TPE Order 87070"
+{
+    trigger OnOpenPage()
+    begin
+        Log.Ran('host OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('host OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('host OnAfterGetCurrRecord');
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+page 87071 "TPE Order 87071"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    RefreshOnActivate = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "TPE Lines Three")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+                Editable = LinesEditable;
+                Enabled = LinesEditable;
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LinesEditable := true;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        xRec.Init();
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        CurrPage.SaveRecord();
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        exit(true);
+    end;
+
+    var
+        LinesEditable: Boolean;
+}
+
+pageextension 87071 "TPE Order 87071 Ext" extends "TPE Order 87071"
+{
+    trigger OnOpenPage()
+    begin
+        Log.Ran('host OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('host OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('host OnAfterGetCurrRecord');
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+page 87072 "TPE Order 87072"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    RefreshOnActivate = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "TPE Lines Modify")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+                Editable = LinesEditable;
+                Enabled = LinesEditable;
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LinesEditable := true;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        xRec.Init();
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        CurrPage.SaveRecord();
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        exit(true);
+    end;
+
+    var
+        LinesEditable: Boolean;
+}
+
+pageextension 87072 "TPE Order 87072 Ext" extends "TPE Order 87072"
+{
+    trigger OnOpenPage()
+    begin
+        Log.Ran('host OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('host OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('host OnAfterGetCurrRecord');
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+page 87073 "TPE Order 87073"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    RefreshOnActivate = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "TPE Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+                Editable = LinesEditable;
+                Enabled = LinesEditable;
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LinesEditable := true;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        xRec.Init();
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        CurrPage.SaveRecord();
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        exit(true);
+    end;
+
+    var
+        LinesEditable: Boolean;
+}
+
+pageextension 87073 "TPE Order 87073 Ext" extends "TPE Order 87073"
+{
+    trigger OnOpenPage()
+    begin
+        Log.Ran('host OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('host OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('host OnAfterGetCurrRecord');
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+page 87074 "TPE Order 87074"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    RefreshOnActivate = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "TPE Lines T")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+                Editable = LinesEditable;
+                Enabled = LinesEditable;
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LinesEditable := true;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        xRec.Init();
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        CurrPage.SaveRecord();
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        exit(true);
+    end;
+
+    var
+        LinesEditable: Boolean;
+}
+
+page 87075 "TPE Order 87075"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    RefreshOnActivate = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "TPE Lines Three")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+                Editable = LinesEditable;
+                Enabled = LinesEditable;
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LinesEditable := true;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        xRec.Init();
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        CurrPage.SaveRecord();
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        exit(true);
+    end;
+
+    var
+        LinesEditable: Boolean;
+}
+
+page 87076 "TPE Order 87076"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    RefreshOnActivate = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "TPE Lines Two Ext")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+                Editable = LinesEditable;
+                Enabled = LinesEditable;
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LinesEditable := true;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        xRec.Init();
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        CurrPage.SaveRecord();
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        exit(true);
+    end;
+
+    var
+        LinesEditable: Boolean;
+}
+
+pageextension 87076 "TPE Order 87076 Ext" extends "TPE Order 87076"
+{
+    trigger OnOpenPage()
+    begin
+        Log.Ran('host OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('host OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('host OnAfterGetCurrRecord');
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+pageextension 87079 "TPE Order 87076 Ext2" extends "TPE Order 87076"
+{
+    trigger OnOpenPage()
+    begin
+        Log.Ran('host2 OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('host2 OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('host2 OnAfterGetCurrRecord');
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+page 87077 "TPE Order 87077"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "TPE Lines T")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+                Editable = LinesEditable;
+                Enabled = LinesEditable;
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LinesEditable := true;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        xRec.Init();
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        CurrPage.SaveRecord();
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        exit(true);
+    end;
+
+    var
+        LinesEditable: Boolean;
+}
+
+pageextension 87077 "TPE Order 87077 Ext" extends "TPE Order 87077"
+{
+    trigger OnOpenPage()
+    begin
+        Log.Ran('host OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('host OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('host OnAfterGetCurrRecord');
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
+}
+
+page 87078 "TPE Order 87078"
+{
+    PageType = Document;
+    SourceTable = "LT Y41 GK Row";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "TPE Lines Three")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Doc No." = field("No.");
+                Editable = LinesEditable;
+                Enabled = LinesEditable;
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LinesEditable := true;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        xRec.Init();
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        CurrPage.SaveRecord();
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        exit(true);
+    end;
+
+    var
+        LinesEditable: Boolean;
+}
+
+pageextension 87078 "TPE Order 87078 Ext" extends "TPE Order 87078"
+{
+    trigger OnOpenPage()
+    begin
+        Log.Ran('host OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Ran('host OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Ran('host OnAfterGetCurrRecord');
+    end;
+
+    var
+        Log: Codeunit "TPE Log";
 }
