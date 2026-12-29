@@ -216,7 +216,6 @@ codeunit 95547 "PGWM Refill Rule Tests"
 
     local procedure StepFlatAgr(Op: Text)
     var
-        PgwmRow: Record "PGWM Row";
         Moved: Boolean;
     begin
         case Op of
@@ -251,7 +250,7 @@ codeunit 95547 "PGWM Refill Rule Tests"
             'a':
                 FlatAgr.Filter.SetFilter("Line No.", '102..104');
             'b':
-                FlatAgr.Filter.SetCurrentKey(PgwmRow.Sort);
+                FlatAgr.Filter.SetCurrentKey(Sort);
             'W', 'V':
                 begin
                     StartWalk(FlatAgr.LineNo.Value());
