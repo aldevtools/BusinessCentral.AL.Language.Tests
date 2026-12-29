@@ -1,13 +1,13 @@
 // Fixtures for OuterFilterMissingLink.al.
 enum 53200 "LT OL Kind" { value(0; " ") { } value(1; X) { } value(2; Y) { } }
 
-table 53200 "LT OL Parent"
+table 53204 "LT OL Parent"
 {
     fields { field(1; No; Code[20]) { } field(2; KI; Integer) { } field(3; KC; Code[10]) { } field(4; Dt; Date) { } field(5; Dc; Decimal) { } }
     keys { key(PK; No) { Clustered = true; } }
 }
 
-table 53201 "LT OL Child"
+table 53205 "LT OL Child"
 {
     fields
     {

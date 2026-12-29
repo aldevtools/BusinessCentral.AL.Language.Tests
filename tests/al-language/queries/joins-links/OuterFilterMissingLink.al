@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-links-joins
 // Scope: in-scope
-// Fixtures used: OuterFilterMissingLinkObjects.al (tables 53200 to 53203, enum 53200),
+// Fixtures used: OuterFilterMissingLinkObjects.al (tables 53202 to 53205, enum 53200),
 //   OuterFilterMissingLink{Type,Skip,Root}Queries.al
 // Probe: values observed on a BC 28.5 service tier with a standalone app.
 // Rules for a DataItemLink when an outer join left a data item without a row:
