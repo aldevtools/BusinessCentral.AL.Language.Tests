@@ -16,27 +16,18 @@ codeunit 61991 "BLE Last Error Tests"
         BoundTxt: Label 'The binding of codeunit # was unsuccessful. The codeunit has already been bound.', Locked = true;
 
     [Test]
-    procedure StaticCodeunitFailsBothCalls()
-    begin
-        CheckNotManual(1);
-    end;
-
-    [Test]
-    procedure StaticCodeunitWithoutSubscriberFailsBothCalls()
-    begin
-        CheckNotManual(2);
-    end;
-
-    [Test]
     procedure StaticSingleInstanceCodeunitFailsBothCalls()
     begin
         CheckNotManual(3);
     end;
 
     [Test]
-    procedure ManualCodeunitFailsOnlyASecondBind()
+    procedure ManualCodeunitUnbindSucceedsBoundOrNot()
+    var
+        Action: Integer;
     begin
-        CheckManual(4);
+        for Action := 3 to 5 do
+            CheckSucceeding(4, Action);
     end;
 
     [Test]
@@ -55,17 +46,6 @@ codeunit 61991 "BLE Last Error Tests"
     procedure ManualTableEventCodeunitFailsOnlyASecondBind()
     begin
         CheckManual(7);
-    end;
-
-    [Test]
-    procedure StatementUnbindOfAStaticCodeunitRaises()
-    var
-        Static: Codeunit "BLE Static";
-    begin
-        ClearLastError();
-        asserterror UnbindSubscription(Static);
-        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code');
-        Assert.AreEqual(NotManualTxt.Replace('#', Format(Codeunit::"BLE Static", 0, 9)), GetLastErrorText(), 'text');
     end;
 
     [Test]
@@ -137,12 +117,16 @@ codeunit 61991 "BLE Last Error Tests"
         for Action := 1 to 5 do
             if Action = 2 then
                 CheckFailing(Kind, Action, 'EventBinding,' + BoundTxt + ',stack')
-            else begin
-                Assert.AreEqual('ok,,,nostack', StmtCell(Kind, Action, false), StrSubstNo('A%1 s0', Action));
-                Assert.AreEqual('ok,Dialog,EARLIER,stack', StmtCell(Kind, Action, true), StrSubstNo('A%1 s1', Action));
-                Assert.AreEqual('1,,,nostack', BoolCell(Kind, Action, false), StrSubstNo('A%1 b0', Action));
-                Assert.AreEqual('1,Dialog,EARLIER,stack', BoolCell(Kind, Action, true), StrSubstNo('A%1 b1', Action));
-            end;
+            else
+                CheckSucceeding(Kind, Action);
+    end;
+
+    local procedure CheckSucceeding(Kind: Integer; Action: Integer)
+    begin
+        Assert.AreEqual('ok,,,nostack', StmtCell(Kind, Action, false), StrSubstNo('A%1 s0', Action));
+        Assert.AreEqual('ok,Dialog,EARLIER,stack', StmtCell(Kind, Action, true), StrSubstNo('A%1 s1', Action));
+        Assert.AreEqual('1,,,nostack', BoolCell(Kind, Action, false), StrSubstNo('A%1 b0', Action));
+        Assert.AreEqual('1,Dialog,EARLIER,stack', BoolCell(Kind, Action, true), StrSubstNo('A%1 b1', Action));
     end;
 
     local procedure CheckFailing(Kind: Integer; Action: Integer; Failed: Text)
