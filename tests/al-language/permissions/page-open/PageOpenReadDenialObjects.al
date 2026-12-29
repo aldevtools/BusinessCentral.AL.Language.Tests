@@ -4,7 +4,7 @@
 // local object: the page triggers that read a table the set cannot read, and the close triggers that record whether the page closed, are the test.
 // Objects for PageOpenReadDenial.al (ids 71412-71419; the ids of different object types do not collide).
 
-table 71412 "LT PO Row"
+table 71412 "PERM PageOpen Row"
 {
     DataClassification = SystemMetadata;
 
@@ -14,13 +14,13 @@ table 71412 "LT PO Row"
         field(2; "Extra Count"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count("LT PO Extra" where("Code" = field("Code")));
+            CalcFormula = count("PERM PageOpen Extra" where("Code" = field("Code")));
         }
     }
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 71413 "LT PO Extra"
+table 71413 "PERM PageOpen Extra"
 {
     DataClassification = SystemMetadata;
 
@@ -31,7 +31,7 @@ table 71413 "LT PO Extra"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-codeunit 71412 "LT PO Log"
+codeunit 71412 "PERM PageOpen Log"
 {
     SingleInstance = true;
 
@@ -50,20 +50,20 @@ codeunit 71412 "LT PO Log"
     end;
 }
 
-codeunit 71413 "LT PO Reader"
+codeunit 71413 "PERM PageOpen Reader"
 {
     procedure ReadExtra(RowCode: Code[20])
     var
-        Extra: Record "LT PO Extra";
+        Extra: Record "PERM PageOpen Extra";
     begin
         if Extra.Get(RowCode) then;
     end;
 }
 
-page 71412 "LT PO List"
+page 71412 "PERM PageOpen List"
 {
     PageType = List;
-    SourceTable = "LT PO Row";
+    SourceTable = "PERM PageOpen Row";
 
     layout
     {
@@ -78,14 +78,17 @@ page 71412 "LT PO List"
 
     trigger OnAfterGetRecord()
     var
-        Extra: Record "LT PO Extra";
+        Extra: Record "PERM PageOpen Extra";
+        Log: Codeunit "PERM PageOpen Log";
     begin
+        Log.Add('get');
         if Extra.Get(Rec."Code") then;
+        Log.Add('got');
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('query close');
         exit(true);
@@ -93,16 +96,16 @@ page 71412 "LT PO List"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('close');
     end;
 }
 
-page 71413 "LT PO Card"
+page 71413 "PERM PageOpen Card"
 {
     PageType = Card;
-    SourceTable = "LT PO Row";
+    SourceTable = "PERM PageOpen Row";
 
     layout
     {
@@ -114,14 +117,17 @@ page 71413 "LT PO Card"
 
     trigger OnAfterGetRecord()
     var
-        Extra: Record "LT PO Extra";
+        Extra: Record "PERM PageOpen Extra";
+        Log: Codeunit "PERM PageOpen Log";
     begin
+        Log.Add('get');
         if Extra.Get(Rec."Code") then;
+        Log.Add('got');
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('query close');
         exit(true);
@@ -129,17 +135,17 @@ page 71413 "LT PO Card"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('close');
     end;
 }
 
-page 71414 "LT PO Caption"
+page 71414 "PERM PageOpen Caption"
 {
     PageType = List;
-    SourceTable = "LT PO Row";
-    Caption = 'LT PO Shown Caption';
+    SourceTable = "PERM PageOpen Row";
+    Caption = 'PERM PageOpen Shown Caption';
 
     layout
     {
@@ -154,14 +160,17 @@ page 71414 "LT PO Caption"
 
     trigger OnAfterGetRecord()
     var
-        Extra: Record "LT PO Extra";
+        Extra: Record "PERM PageOpen Extra";
+        Log: Codeunit "PERM PageOpen Log";
     begin
+        Log.Add('get');
         if Extra.Get(Rec."Code") then;
+        Log.Add('got');
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('query close');
         exit(true);
@@ -169,16 +178,16 @@ page 71414 "LT PO Caption"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('close');
     end;
 }
 
-page 71415 "LT PO Stmt"
+page 71415 "PERM PageOpen Stmt"
 {
     PageType = List;
-    SourceTable = "LT PO Row";
+    SourceTable = "PERM PageOpen Row";
 
     layout
     {
@@ -193,14 +202,17 @@ page 71415 "LT PO Stmt"
 
     trigger OnAfterGetRecord()
     var
-        Extra: Record "LT PO Extra";
+        Extra: Record "PERM PageOpen Extra";
+        Log: Codeunit "PERM PageOpen Log";
     begin
+        Log.Add('get');
         Extra.Get(Rec."Code");
+        Log.Add('got');
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('query close');
         exit(true);
@@ -208,16 +220,16 @@ page 71415 "LT PO Stmt"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('close');
     end;
 }
 
-page 71416 "LT PO Unit"
+page 71416 "PERM PageOpen Unit"
 {
     PageType = List;
-    SourceTable = "LT PO Row";
+    SourceTable = "PERM PageOpen Row";
 
     layout
     {
@@ -232,14 +244,17 @@ page 71416 "LT PO Unit"
 
     trigger OnAfterGetRecord()
     var
-        Reader: Codeunit "LT PO Reader";
+        Reader: Codeunit "PERM PageOpen Reader";
+        Log: Codeunit "PERM PageOpen Log";
     begin
+        Log.Add('get');
         Reader.ReadExtra(Rec."Code");
+        Log.Add('got');
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('query close');
         exit(true);
@@ -247,16 +262,16 @@ page 71416 "LT PO Unit"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('close');
     end;
 }
 
-page 71417 "LT PO Calc"
+page 71417 "PERM PageOpen Calc"
 {
     PageType = List;
-    SourceTable = "LT PO Row";
+    SourceTable = "PERM PageOpen Row";
 
     layout
     {
@@ -270,13 +285,17 @@ page 71417 "LT PO Calc"
     }
 
     trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PERM PageOpen Log";
     begin
+        Log.Add('get');
         Rec.CalcFields("Extra Count");
+        Log.Add('got');
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('query close');
         exit(true);
@@ -284,16 +303,16 @@ page 71417 "LT PO Calc"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('close');
     end;
 }
 
-page 71418 "LT PO FindSet"
+page 71418 "PERM PageOpen FindSet"
 {
     PageType = List;
-    SourceTable = "LT PO Row";
+    SourceTable = "PERM PageOpen Row";
 
     layout
     {
@@ -308,14 +327,17 @@ page 71418 "LT PO FindSet"
 
     trigger OnAfterGetRecord()
     var
-        Extra: Record "LT PO Extra";
+        Extra: Record "PERM PageOpen Extra";
+        Log: Codeunit "PERM PageOpen Log";
     begin
+        Log.Add('get');
         if Extra.FindSet() then;
+        Log.Add('got');
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('query close');
         exit(true);
@@ -323,16 +345,16 @@ page 71418 "LT PO FindSet"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('close');
     end;
 }
 
-page 71419 "LT PO IsEmpty"
+page 71419 "PERM PageOpen IsEmpty"
 {
     PageType = List;
-    SourceTable = "LT PO Row";
+    SourceTable = "PERM PageOpen Row";
 
     layout
     {
@@ -347,14 +369,17 @@ page 71419 "LT PO IsEmpty"
 
     trigger OnAfterGetRecord()
     var
-        Extra: Record "LT PO Extra";
+        Extra: Record "PERM PageOpen Extra";
+        Log: Codeunit "PERM PageOpen Log";
     begin
+        Log.Add('get');
         if Extra.IsEmpty() then;
+        Log.Add('got');
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('query close');
         exit(true);
@@ -362,39 +387,39 @@ page 71419 "LT PO IsEmpty"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
     begin
         Log.Add('close');
     end;
 }
 
-permissionset 71412 "LT PO DENY"
+permissionset 71412 "PERM PO DENY"
 {
     Assignable = true;
     Permissions =
-        tabledata "LT PO Row" = RIMD,
-        page "LT PO List" = X,
-        page "LT PO Card" = X,
-        page "LT PO Caption" = X,
-        page "LT PO Stmt" = X,
-        page "LT PO Unit" = X,
-        page "LT PO Calc" = X,
-        page "LT PO FindSet" = X,
-        page "LT PO IsEmpty" = X;
+        tabledata "PERM PageOpen Row" = RIMD,
+        page "PERM PageOpen List" = X,
+        page "PERM PageOpen Card" = X,
+        page "PERM PageOpen Caption" = X,
+        page "PERM PageOpen Stmt" = X,
+        page "PERM PageOpen Unit" = X,
+        page "PERM PageOpen Calc" = X,
+        page "PERM PageOpen FindSet" = X,
+        page "PERM PageOpen IsEmpty" = X;
 }
 
-permissionset 71413 "LT PO GRANT"
+permissionset 71413 "PERM PO GRANT"
 {
     Assignable = true;
     Permissions =
-        tabledata "LT PO Row" = RIMD,
-        tabledata "LT PO Extra" = R,
-        page "LT PO List" = X,
-        page "LT PO Card" = X,
-        page "LT PO Caption" = X,
-        page "LT PO Stmt" = X,
-        page "LT PO Unit" = X,
-        page "LT PO Calc" = X,
-        page "LT PO FindSet" = X,
-        page "LT PO IsEmpty" = X;
+        tabledata "PERM PageOpen Row" = RIMD,
+        tabledata "PERM PageOpen Extra" = R,
+        page "PERM PageOpen List" = X,
+        page "PERM PageOpen Card" = X,
+        page "PERM PageOpen Caption" = X,
+        page "PERM PageOpen Stmt" = X,
+        page "PERM PageOpen Unit" = X,
+        page "PERM PageOpen Calc" = X,
+        page "PERM PageOpen FindSet" = X,
+        page "PERM PageOpen IsEmpty" = X;
 }

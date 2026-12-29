@@ -4,7 +4,7 @@
 // Probe (al-runner 12432): what a page open raises when OnAfterGetRecord reads a table the assigned sets do not grant Read on.
 // BC versions: 27, 28, 29
 
-codeunit 71414 "LT PO Read Denial"
+codeunit 71414 "PERM PageOpen Read Denial"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12,21 +12,21 @@ codeunit 71414 "LT PO Read Denial"
     var
         Observer: Codeunit "Probe Observer";
         Mock: Codeunit "Permissions Mock";
-        Log: Codeunit "LT PO Log";
+        Log: Codeunit "PERM PageOpen Log";
 
     [Test]
     procedure ListPageRun()
     var
-        Opened: TestPage "LT PO List";
+        Opened: TestPage "PERM PageOpen List";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO List");
+            Page.Run(Page::"PERM PageOpen List");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadList(Opened) then
@@ -39,15 +39,15 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure ListOpenView()
     var
-        Opened: TestPage "LT PO List";
+        Opened: TestPage "PERM PageOpen List";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.OpenView();
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadList(Opened) then
@@ -60,15 +60,15 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure ListOpenEdit()
     var
-        Opened: TestPage "LT PO List";
+        Opened: TestPage "PERM PageOpen List";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.OpenEdit();
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadList(Opened) then
@@ -82,10 +82,10 @@ codeunit 71414 "LT PO Read Denial"
     [HandlerFunctions('ListHandler')]
     procedure ListRunModal()
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
-            Page.RunModal(Page::"LT PO List");
-            Error('LT PO opened');
+            Page.RunModal(Page::"PERM PageOpen List");
+            Error('PERM opened');
         end;
         Finally();
         Observer.Finish();
@@ -94,16 +94,16 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure CardPageRun()
     var
-        Opened: TestPage "LT PO Card";
+        Opened: TestPage "PERM PageOpen Card";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO Card");
+            Page.Run(Page::"PERM PageOpen Card");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadCard(Opened) then
@@ -116,15 +116,15 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure CardOpenView()
     var
-        Opened: TestPage "LT PO Card";
+        Opened: TestPage "PERM PageOpen Card";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.OpenView();
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadCard(Opened) then
@@ -137,15 +137,15 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure CardOpenEdit()
     var
-        Opened: TestPage "LT PO Card";
+        Opened: TestPage "PERM PageOpen Card";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.OpenEdit();
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadCard(Opened) then
@@ -158,16 +158,16 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure CaptionPageRun()
     var
-        Opened: TestPage "LT PO Caption";
+        Opened: TestPage "PERM PageOpen Caption";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO Caption");
+            Page.Run(Page::"PERM PageOpen Caption");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadCaption(Opened) then
@@ -180,16 +180,16 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure ListPageRunTwoRows()
     var
-        Opened: TestPage "LT PO List";
+        Opened: TestPage "PERM PageOpen List";
         Value: Text;
     begin
-        Arrange(2, 'LT PO DENY');
+        Initialize(2, 'PERM PO DENY');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO List");
+            Page.Run(Page::"PERM PageOpen List");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadList(Opened) then
@@ -202,16 +202,16 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure ListPageRunNoRows()
     var
-        Opened: TestPage "LT PO List";
+        Opened: TestPage "PERM PageOpen List";
         Value: Text;
     begin
-        Arrange(0, 'LT PO DENY');
+        Initialize(0, 'PERM PO DENY');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO List");
+            Page.Run(Page::"PERM PageOpen List");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadList(Opened) then
@@ -224,16 +224,16 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure ListPageRunGranted()
     var
-        Opened: TestPage "LT PO List";
+        Opened: TestPage "PERM PageOpen List";
         Value: Text;
     begin
-        Arrange(1, 'LT PO GRANT');
+        Initialize(1, 'PERM PO GRANT');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO List");
+            Page.Run(Page::"PERM PageOpen List");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadList(Opened) then
@@ -246,16 +246,16 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure StatementGetPageRun()
     var
-        Opened: TestPage "LT PO Stmt";
+        Opened: TestPage "PERM PageOpen Stmt";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO Stmt");
+            Page.Run(Page::"PERM PageOpen Stmt");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadStmt(Opened) then
@@ -268,16 +268,16 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure CodeunitGetPageRun()
     var
-        Opened: TestPage "LT PO Unit";
+        Opened: TestPage "PERM PageOpen Unit";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO Unit");
+            Page.Run(Page::"PERM PageOpen Unit");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadUnit(Opened) then
@@ -290,16 +290,16 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure CalcFieldsPageRun()
     var
-        Opened: TestPage "LT PO Calc";
+        Opened: TestPage "PERM PageOpen Calc";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO Calc");
+            Page.Run(Page::"PERM PageOpen Calc");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadCalc(Opened) then
@@ -312,16 +312,16 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure FindSetPageRun()
     var
-        Opened: TestPage "LT PO FindSet";
+        Opened: TestPage "PERM PageOpen FindSet";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO FindSet");
+            Page.Run(Page::"PERM PageOpen FindSet");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadFindSet(Opened) then
@@ -334,16 +334,16 @@ codeunit 71414 "LT PO Read Denial"
     [Test]
     procedure IsEmptyPageRun()
     var
-        Opened: TestPage "LT PO IsEmpty";
+        Opened: TestPage "PERM PageOpen IsEmpty";
         Value: Text;
     begin
-        Arrange(1, 'LT PO DENY');
+        Initialize(1, 'PERM PO DENY');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"LT PO IsEmpty");
+            Page.Run(Page::"PERM PageOpen IsEmpty");
             Value := Opened."Code".Value();
             Opened.Close();
-            Error('LT PO opened [' + Value + ']');
+            Error('PERM opened [' + Value + ']');
         end;
         Finally();
         if not TryReadIsEmpty(Opened) then
@@ -354,16 +354,16 @@ codeunit 71414 "LT PO Read Denial"
     end;
 
     [ModalPageHandler]
-    procedure ListHandler(var Opened: TestPage "LT PO List")
+    procedure ListHandler(var Opened: TestPage "PERM PageOpen List")
     begin
-        Log.Add('handler');
+        Log.Add('handler ' + Opened."Code".Value());
         Opened.OK().Invoke();
     end;
 
-    local procedure Arrange(RowCount: Integer; SetName: Code[20])
+    local procedure Initialize(RowCount: Integer; SetName: Code[20])
     var
-        Row: Record "LT PO Row";
-        Extra: Record "LT PO Extra";
+        Row: Record "PERM PageOpen Row";
+        Extra: Record "PERM PageOpen Extra";
         Index: Integer;
     begin
         Row.DeleteAll();
@@ -395,7 +395,7 @@ codeunit 71414 "LT PO Read Denial"
     end;
 
     [TryFunction]
-    local procedure TryReadList(var Opened: TestPage "LT PO List")
+    local procedure TryReadList(var Opened: TestPage "PERM PageOpen List")
     var
         Value: Text;
     begin
@@ -403,7 +403,7 @@ codeunit 71414 "LT PO Read Denial"
     end;
 
     [TryFunction]
-    local procedure TryReadCard(var Opened: TestPage "LT PO Card")
+    local procedure TryReadCard(var Opened: TestPage "PERM PageOpen Card")
     var
         Value: Text;
     begin
@@ -411,7 +411,7 @@ codeunit 71414 "LT PO Read Denial"
     end;
 
     [TryFunction]
-    local procedure TryReadCaption(var Opened: TestPage "LT PO Caption")
+    local procedure TryReadCaption(var Opened: TestPage "PERM PageOpen Caption")
     var
         Value: Text;
     begin
@@ -419,7 +419,7 @@ codeunit 71414 "LT PO Read Denial"
     end;
 
     [TryFunction]
-    local procedure TryReadStmt(var Opened: TestPage "LT PO Stmt")
+    local procedure TryReadStmt(var Opened: TestPage "PERM PageOpen Stmt")
     var
         Value: Text;
     begin
@@ -427,7 +427,7 @@ codeunit 71414 "LT PO Read Denial"
     end;
 
     [TryFunction]
-    local procedure TryReadUnit(var Opened: TestPage "LT PO Unit")
+    local procedure TryReadUnit(var Opened: TestPage "PERM PageOpen Unit")
     var
         Value: Text;
     begin
@@ -435,7 +435,7 @@ codeunit 71414 "LT PO Read Denial"
     end;
 
     [TryFunction]
-    local procedure TryReadCalc(var Opened: TestPage "LT PO Calc")
+    local procedure TryReadCalc(var Opened: TestPage "PERM PageOpen Calc")
     var
         Value: Text;
     begin
@@ -443,7 +443,7 @@ codeunit 71414 "LT PO Read Denial"
     end;
 
     [TryFunction]
-    local procedure TryReadFindSet(var Opened: TestPage "LT PO FindSet")
+    local procedure TryReadFindSet(var Opened: TestPage "PERM PageOpen FindSet")
     var
         Value: Text;
     begin
@@ -451,7 +451,7 @@ codeunit 71414 "LT PO Read Denial"
     end;
 
     [TryFunction]
-    local procedure TryReadIsEmpty(var Opened: TestPage "LT PO IsEmpty")
+    local procedure TryReadIsEmpty(var Opened: TestPage "PERM PageOpen IsEmpty")
     var
         Value: Text;
     begin
