@@ -2130,8 +2130,9 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: a header field that touches no row leaves the page on the client's row, 20, and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_AGR_H2_S2_NoRefill_NoUpd()
+    procedure G_Fld_Edit_AGR_H2_S2_NoRefill_NoUpd_Shows20Of2Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -2150,7 +2151,14 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('drive log', 'R20;T;E;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'No|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 }
 
@@ -5480,8 +5488,9 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: a header field that touches no row leaves the page on the client's row, 20, and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_BOTH_H2_S2_NoRefill_NoUpd()
+    procedure G_Fld_Edit_BOTH_H2_S2_NoRefill_NoUpd_Shows20Of2Rows()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -5500,7 +5509,14 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;R10;C10;R20;R20;C20;');
+        Observer.Expect('drive log', 'T;E;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'No|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', 'R10;R10;C10;R20;R20;C20;');
+        Observer.Verify();
     end;
 }
 
