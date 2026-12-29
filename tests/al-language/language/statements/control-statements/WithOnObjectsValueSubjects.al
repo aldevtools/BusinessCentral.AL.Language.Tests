@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-control-statements
 // Scope: in-scope
-// Fixtures used: table 86001 and codeunit 86033 in this file, Library Assert
+// Fixtures used: table 86002 and codeunit 86033 in this file, Library Assert
 // Probe: measured on a BC 28.5 service tier with a standalone app; every literal is what that tier produced.
 // Values that depend on the environment are compared with the qualified call instead.
 // Facts: "with X do" on a simple value type, a platform object, a Blob, Media, MediaSet or Text field, and a static
@@ -8,7 +8,7 @@
 // X is evaluated at every such reference, and a setter changes the variable itself.
 // Not accepted by the compiler (AL0140), so not testable here: Code, Char, Option, enum variable, enum type, DateFormula.
 // Not measured: other BC versions; SaaS target; most members of each type; DataTransfer copy run.
-table 86001 "WOBValueRow"
+table 86002 "WOBValueRow"
 {
     fields
     {
@@ -176,7 +176,7 @@ codeunit 86033 "WOBValues"
         RecId := Rw.RecordId();
         with RecId do
             R := Format(TableNo(), 0, 9);
-        Assert.AreEqual('86001', R, 'T16');
+        Assert.AreEqual('86002', R, 'T16');
 
         RR.GetTable(Rw);
         FR := RR.Field(5);
