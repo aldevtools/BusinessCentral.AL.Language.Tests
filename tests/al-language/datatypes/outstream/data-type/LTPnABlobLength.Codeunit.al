@@ -100,8 +100,9 @@ codeunit 70093 "LT PnA Blob Length"
 
     // The stored size of a compressed Blob, by content. Blob.Length before CalcFields gives it.
     // Results: the stored size is 4 bytes plus the length of the content as a raw deflate stream at level 6. BC 27.5, 28.5 and 29.0 on Linux (CI)
-    // gave the size that zlib-ng writes for all 46 contents. BC 27.5 and 28.5 on Windows store the size of classic zlib, which differs for 14 of
-    // them (9 and not 11 for five times the same letter), so those 14 tests run on BC 29 only. For the other 32 both libraries write the same size.
+    // gave the size that zlib-ng writes for all 46 contents. BC 27.5 and 28.5 on Windows stored the size of classic zlib for the
+    // four contents that were measured there. By that library the size differs for 14 of the 46 (9 and not 11 for five times the same letter), so
+    // those 14 tests run on BC 29 only (measured on Windows: SameLetter5, SameLetter1000, Xml600 and Xml3800). For the other 32 both libraries write the same size.
     // Observation: <Length before CalcFields>/<Length after CalcFields>/<HasValue before CalcFields>.
 
     [Test]
@@ -360,7 +361,7 @@ codeunit 70093 "LT PnA Blob Length"
     end;
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Not measured on Windows: by classic zlib, BC 27 and 28 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_RepeatOfFour_IsDeflatePlus4()
     // CLAIM: the stored size of a text in which four characters come back at distance 9 is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
@@ -380,7 +381,7 @@ codeunit 70093 "LT PnA Blob Length"
 #endif
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Not measured on Windows: by classic zlib, BC 27 and 28 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_Sentence23_IsDeflatePlus4()
     // CLAIM: the stored size of the 23 characters of an error text is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
@@ -400,7 +401,7 @@ codeunit 70093 "LT PnA Blob Length"
 #endif
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Not measured on Windows: by classic zlib, BC 27 and 28 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_Sentence23WithZeroByte_IsDeflatePlus4()
     // CLAIM: the stored size of the 23 characters of an error text written with OutStream.Write, which adds a zero byte is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
@@ -471,7 +472,7 @@ codeunit 70093 "LT PnA Blob Length"
     end;
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Measured: BC 27.5 and 28.5 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter5_IsDeflatePlus4()
     // CLAIM: the stored size of 5 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
@@ -576,7 +577,7 @@ codeunit 70093 "LT PnA Blob Length"
     end;
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Measured: BC 27.5 and 28.5 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_SameLetter1000_IsDeflatePlus4()
     // CLAIM: the stored size of 1000 times the same letter is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
@@ -647,7 +648,7 @@ codeunit 70093 "LT PnA Blob Length"
     end;
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Not measured on Windows: by classic zlib, BC 27 and 28 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_Letters400_IsDeflatePlus4()
     // CLAIM: the stored size of 400 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
@@ -667,7 +668,7 @@ codeunit 70093 "LT PnA Blob Length"
 #endif
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Not measured on Windows: by classic zlib, BC 27 and 28 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_Letters1000_IsDeflatePlus4()
     // CLAIM: the stored size of 1000 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
@@ -687,7 +688,7 @@ codeunit 70093 "LT PnA Blob Length"
 #endif
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Not measured on Windows: by classic zlib, BC 27 and 28 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_Letters4000_IsDeflatePlus4()
     // CLAIM: the stored size of 4000 random-looking lower case letters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
@@ -809,7 +810,7 @@ codeunit 70093 "LT PnA Blob Length"
     end;
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Measured: BC 27.5 and 28.5 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_Xml600_IsDeflatePlus4()
     // CLAIM: the stored size of an XML text of about 600 characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
@@ -829,7 +830,7 @@ codeunit 70093 "LT PnA Blob Length"
 #endif
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Measured: BC 27.5 and 28.5 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_Xml3800_IsDeflatePlus4()
     // CLAIM: the stored size of an XML text of about 3800 characters is 4 plus the length of the content as a raw deflate stream (zlib-ng, level 6).
@@ -849,7 +850,7 @@ codeunit 70093 "LT PnA Blob Length"
 #endif
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Not measured on Windows: by classic zlib, BC 27 and 28 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_WayModify_SameSizeAsInsert()
     // CLAIM: the stored size of a row inserted empty and then modified is the one a plain Insert of the same content gives.
@@ -870,7 +871,7 @@ codeunit 70093 "LT PnA Blob Length"
 #endif
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Not measured on Windows: by classic zlib, BC 27 and 28 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_WayTwoWrites_SameSizeAsInsert()
     // CLAIM: the stored size of a content written in two parts to one stream is the one a plain Insert of the same content gives.
@@ -891,7 +892,7 @@ codeunit 70093 "LT PnA Blob Length"
 #endif
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Not measured on Windows: by classic zlib, BC 27 and 28 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_WayAssignedFromTemporary_SameSizeAsInsert()
     // CLAIM: the stored size of a Blob field assigned from a temporary record is the one a plain Insert of the same content gives.
@@ -910,7 +911,7 @@ codeunit 70093 "LT PnA Blob Length"
 #endif
 
 #if BC29PLUS
-    // BC 27 and 28 on Windows store another size for this content than on Linux.
+    // Not measured on Windows: by classic zlib, BC 27 and 28 on Windows store another size for this content than on Linux.
     [Test]
     procedure Blob_LengthBeforeCalcFields_WayRewrittenShorter_SameSizeAsInsert()
     // CLAIM: the stored size of a longer content that a Modify replaced is the one a plain Insert of the same content gives.
