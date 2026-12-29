@@ -6,7 +6,6 @@
 // Record_FindSet_OtherRowsOnly_RaisesRecordChanged and Record_FindSet_CommitOnly_RaisesRecordChanged
 // commit both groups before the scan. Standalone measurements on native BC 27.5.54899.59741, 28.5.54976.59729 and 29.0.54011.55816 returned
 // "Sorry, we just updated this page. Reopen it, and try again." in both cells.
-// The five Base-prefixed cases also require Base Application at runtime and repeat the same histories.
 // Test isolation removes the committed fixture rows.
 // Not measured: Callback counts in the ten boundary tests. Other callback bodies, a used Modify result, RecordRef writes, and other transaction histories.
 // local object: The four-field clustered key lets the scan select a source group while the copied row keeps its slot.
@@ -320,63 +319,6 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
         SaveSlot(Source, '1', 101);
     end;
 
-    // Standalone builds with only System symbols define SYSTEM_ONLY. The corpus runs all five Base cases.
-#if not SYSTEM_ONLY
-    [Test]
-    procedure BaseRecord_FindSet_CurrentWrites_Saves()
-    // CLAIM: With Base Application loaded, all five assigned copies save and invoke both hooks.
-    begin
-        Initialize();
-        RequireBaseApplication();
-        CheckCopiesRowsWrittenInThisTransaction();
-    end;
-
-    [Test]
-    procedure BaseRecord_FindSet_SecondTargetBatch_Saves()
-    // CLAIM: With Base Application loaded, all five assigned copies save and invoke both hooks.
-    begin
-        Initialize();
-        RequireBaseApplication();
-        CheckCopiesAnotherTargetBatchAfterFirstSave();
-    end;
-
-    [Test]
-    procedure BaseRecord_FindSet_SharedPrefixThirdBatch_Saves()
-    // CLAIM: With Base Application loaded, all five assigned copies save and invoke both hooks.
-    begin
-        Initialize();
-        RequireBaseApplication();
-        CheckCopiesWithinSameHeaderKindAfterThirdBatch();
-    end;
-
-    [Test]
-    procedure BaseRecord_FindSet_TwoHeaderPairs_Saves()
-    // CLAIM: With Base Application loaded, all five assigned copies save and invoke both hooks.
-    begin
-        Initialize();
-        RequireBaseApplication();
-        CheckCopiesTwoHeaderPairsInOneTransaction();
-    end;
-
-    [Test]
-    procedure BaseRecord_FindSet_AfterTwoPairs_Saves()
-    // CLAIM: With Base Application loaded, all five assigned copies save and invoke both hooks.
-    begin
-        Initialize();
-        RequireBaseApplication();
-        CheckCopiesAfterTwoCompletedHeaderPairs();
-    end;
-
-    local procedure RequireBaseApplication()
-    var
-        Info: ModuleInfo;
-    begin
-        NavApp.GetModuleInfo('437dbf0e-84ff-417a-965d-ed2bb9650972', Info);
-        if Info.Name <> 'Base Application' then
-            Error('This fixture requires Base Application.');
-    end;
-
-#endif
     local procedure CheckCopiesRowsWrittenInThisTransaction()
     var
         Observer: Codeunit "REC Batch Copy Hook Observer";
