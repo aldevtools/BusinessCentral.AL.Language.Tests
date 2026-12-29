@@ -442,7 +442,7 @@ An object the change touches is one whose code changed. An object in a changed f
 
 A subscriber runs when its publisher raises the event. So a test codeunit that uses the publisher also uses the subscriber, and the selection follows that path too:
 
-- An automatic subscriber (the default `EventSubscriberInstance`) to an object of the test apps selects the test codeunits that use that publisher object, directly or through other objects. For example, a subscriber to the `OnAfterModifyEvent` of a table the same change adds selects the tests that use that table.
+- An automatic subscriber (the default `EventSubscriberInstance`) to an object of the test apps selects the test codeunits that use that publisher object, directly or through other objects. For example, a subscriber to the `OnAfterModifyEvent` of a table the same change adds selects the tests that use that table. The second argument of the attribute is only a number: `ObjectType::Codeunit, Report::"X"` means the codeunit with the id of report X. The selection then takes the tests that use report X and the tests that use that codeunit. When the test apps hold no codeunit with that id, the subscriber can run in any test.
 - A manual subscriber (`EventSubscriberInstance = Manual`) runs only after `BindSubscription` on an instance of its codeunit. It selects the test codeunits that use the subscriber codeunit, whatever its publisher. A manual subscriber that is also `SingleInstance = true` stays bound into later test codeunits, so it is treated like an automatic one.
 - A subscriber that the change does not touch still counts when the change touches an object it uses: the test codeunits that use its publisher run.
 
