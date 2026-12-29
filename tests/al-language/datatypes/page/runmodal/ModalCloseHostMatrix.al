@@ -14,7 +14,8 @@
 //   Error with text / empty after an allowing trigger, SR / ER the same after a refusing trigger.
 // Not measured: the built-in Cancel of a page that is not in lookup mode (BC finds no such action).
 
-codeunit 95398 "LT MXS Modal Matrix"
+// One test codeunit: the log codeunit is SingleInstance.
+codeunit 95398 "LT MXS Close Matrix"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -198,46 +199,38 @@ codeunit 95398 "LT MXS Modal Matrix"
     [ModalPageHandler] procedure H10(var P: TestPage "LT MXS H10") begin P.OK().Invoke(); T.Mark('hret'); end;
     [ModalPageHandler] procedure H11(var P: TestPage "LT MXS H11") begin P.OK().Invoke(); T.Mark('hret'); end;
     [ModalPageHandler] procedure H12(var P: TestPage "LT MXS H12") begin P.OK().Invoke(); T.Mark('hret'); end;
-}
-
-codeunit 95399 "LT MXS Close Matrix"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
 
     var
-        Assert: Codeunit Assert;
-        T: Codeunit "LT MXS Log";
-        PlainTok: Label 'trace=open|R.t|R.s|O.t|H.t|R.c|O.c|H.c|ret| msg= [back err= code= w=1] err=RETURNED code=Dialog', Locked = true;
-        RefusedTok: Label 'trace=open|R.t|R.s|ret| msg= [back err=The page cannot be closed at this time. code=FormCloseNotAllowed w=1] err=RETURNED code=Dialog', Locked = true;
-        TriggerTextTok: Label 'trace=open|R.t|ret| msg=[TRIGERR] [back err=TRIGERR code=Dialog w=1] err=RETURNED code=Dialog', Locked = true;
-        TriggerEmptyTok: Label 'trace=open|R.t|ret| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog', Locked = true;
-        SubTextTok: Label 'trace=open|R.t|R.s|ret| msg=[SUBERR] [back err=SUBERR code=Dialog w=1] err=RETURNED code=Dialog', Locked = true;
-        SubEmptyTok: Label 'trace=open|R.t|R.s|ret| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog', Locked = true;
+        CPlainTok: Label 'trace=open|R.t|R.s|O.t|H.t|R.c|O.c|H.c|ret| msg= [back err= code= w=1] err=RETURNED code=Dialog', Locked = true;
+        CRefusedTok: Label 'trace=open|R.t|R.s|ret| msg= [back err=The page cannot be closed at this time. code=FormCloseNotAllowed w=1] err=RETURNED code=Dialog', Locked = true;
+        CTriggerTextTok: Label 'trace=open|R.t|ret| msg=[TRIGERR] [back err=TRIGERR code=Dialog w=1] err=RETURNED code=Dialog', Locked = true;
+        CTriggerEmptyTok: Label 'trace=open|R.t|ret| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog', Locked = true;
+        CSubTextTok: Label 'trace=open|R.t|R.s|ret| msg=[SUBERR] [back err=SUBERR code=Dialog w=1] err=RETURNED code=Dialog', Locked = true;
+        CSubEmptyTok: Label 'trace=open|R.t|R.s|ret| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog', Locked = true;
         NoCreateTok: Label 'trace= msg= [] err=The view mode ''Create'' is not supported by the page ID ''%1''. code=NotSupportedPageViewMode', Locked = true;
-        RaiseUnhandledTok: Label 'trace=open|R.t|R.s| msg= [] err=Unhandled UI: Message SUBERR code=MissingUIHandler w=0', Locked = true;
-        RaiseShownTok: Label 'trace=open|R.t|R.s|ret| msg=[SUBERR];[END]; [back err=SUBERR code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
-        RaiseEmptyTok: Label 'trace=open|R.t|R.s|ret| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
-        RaiseEmptyHandlerTok: Label 'trace=open|R.t|R.s|ret| msg=[END]; [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        CRaiseUnhandledTok: Label 'trace=open|R.t|R.s| msg= [] err=Unhandled UI: Message SUBERR code=MissingUIHandler w=0', Locked = true;
+        CRaiseShownTok: Label 'trace=open|R.t|R.s|ret| msg=[SUBERR];[END]; [back err=SUBERR code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        CRaiseEmptyTok: Label 'trace=open|R.t|R.s|ret| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        CRaiseEmptyHandlerTok: Label 'trace=open|R.t|R.s|ret| msg=[END]; [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
 
     // TestPage.Close() after OpenEdit (E), OpenView (V) and OpenNew (N).
-    [Test] procedure Close_P() begin Close('P', 1, 12, PlainTok); end;
-    [Test] procedure Close_R() begin Close('R', 1, 12, RefusedTok); end;
-    [Test] procedure Close_V() begin Close('V', 1, 12, RefusedTok); end;
-    [Test] [HandlerFunctions('MH')] procedure Close_TS() begin Close('TS', 1, 12, TriggerTextTok); end;
-    [Test] procedure Close_TE() begin Close('TE', 1, 12, TriggerEmptyTok); end;
-    [Test] [HandlerFunctions('MH')] procedure Close_FactBox_SA() begin Close('SA', 11, 12, SubTextTok); end;
-    [Test] procedure Close_FactBox_EA() begin Close('EA', 11, 12, SubEmptyTok); end;
-    [Test] [HandlerFunctions('MH')] procedure Close_FactBox_SR() begin Close('SR', 11, 12, SubTextTok); end;
-    [Test] procedure Close_FactBox_ER() begin Close('ER', 11, 12, SubEmptyTok); end;
+    [Test] procedure Close_P() begin Close('P', 1, 12, CPlainTok); end;
+    [Test] procedure Close_R() begin Close('R', 1, 12, CRefusedTok); end;
+    [Test] procedure Close_V() begin Close('V', 1, 12, CRefusedTok); end;
+    [Test] [HandlerFunctions('MH')] procedure Close_TS() begin Close('TS', 1, 12, CTriggerTextTok); end;
+    [Test] procedure Close_TE() begin Close('TE', 1, 12, CTriggerEmptyTok); end;
+    [Test] [HandlerFunctions('MH')] procedure Close_FactBox_SA() begin Close('SA', 11, 12, CSubTextTok); end;
+    [Test] procedure Close_FactBox_EA() begin Close('EA', 11, 12, CSubEmptyTok); end;
+    [Test] [HandlerFunctions('MH')] procedure Close_FactBox_SR() begin Close('SR', 11, 12, CSubTextTok); end;
+    [Test] procedure Close_FactBox_ER() begin Close('ER', 11, 12, CSubEmptyTok); end;
 
     // The subscriber writes and raises, per host: without and with a MessageHandler. OpenNew on hosts 1 to 8.
-    [Test] procedure Raise_SA() begin RaiseClose('SA', false, RaiseUnhandledTok); end;
-    [Test] procedure Raise_EA() begin RaiseClose('EA', false, RaiseEmptyTok); end;
-    [Test] procedure Raise_ER() begin RaiseClose('ER', false, RaiseEmptyTok); end;
-    [Test] [HandlerFunctions('MH')] procedure Raise_SA_Handler() begin RaiseClose('SA', true, RaiseShownTok); end;
-    [Test] [HandlerFunctions('MH')] procedure Raise_EA_Handler() begin RaiseClose('EA', true, RaiseEmptyHandlerTok); end;
-    [Test] [HandlerFunctions('MH')] procedure Raise_ER_Handler() begin RaiseClose('ER', true, RaiseEmptyHandlerTok); end;
+    [Test] procedure Close_Raise_SA() begin RaiseClose('SA', false, CRaiseUnhandledTok); end;
+    [Test] procedure Close_Raise_EA() begin RaiseClose('EA', false, CRaiseEmptyTok); end;
+    [Test] procedure Close_Raise_ER() begin RaiseClose('ER', false, CRaiseEmptyTok); end;
+    [Test] [HandlerFunctions('MH')] procedure Close_Raise_SA_Handler() begin RaiseClose('SA', true, CRaiseShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure Close_Raise_EA_Handler() begin RaiseClose('EA', true, CRaiseEmptyHandlerTok); end;
+    [Test] [HandlerFunctions('MH')] procedure Close_Raise_ER_Handler() begin RaiseClose('ER', true, CRaiseEmptyHandlerTok); end;
 
     local procedure Close(Kind: Text; First: Integer; Last: Integer; Expected: Text)
     var
@@ -253,7 +246,7 @@ codeunit 95399 "LT MXS Close Matrix"
                 if (Mode = 'N') and (N = 10) then
                     Wanted := StrSubstNo(NoCreateTok, Format(Page::"LT MXS H10", 0, 9));
                 T.Arm(Kind, false);
-                asserterror Run(N, Mode);
+                asserterror RunClose(N, Mode);
                 Assert.AreEqual(Wanted, T.State(), StrSubstNo('host H%1 mode %2', N, Mode));
             end;
     end;
@@ -267,14 +260,14 @@ codeunit 95399 "LT MXS Close Matrix"
             foreach Mode in 'E,V,N'.Split(',') do
                 if (Mode <> 'N') or (N <= 8) then begin
                     T.Arm(Kind, true);
-                    asserterror Run(N, Mode);
+                    asserterror RunClose(N, Mode);
                     if Handler then
                         Message('END');
                     Assert.AreEqual(Expected, T.StateAndRows(), StrSubstNo('host H%1 mode %2', N, Mode));
                 end;
     end;
 
-    local procedure Run(N: Integer; Mode: Text)
+    local procedure RunClose(N: Integer; Mode: Text)
     var
         P1: TestPage "LT MXS H1";
         P2: TestPage "LT MXS H2";
@@ -415,19 +408,9 @@ codeunit 95399 "LT MXS Close Matrix"
         T.Back();
     end;
 
-    [MessageHandler] procedure MH(Message: Text[1024]) begin T.Msg(Message); end;
-}
-
-// Each test leaves its page open. The next test stores what the close left, and the last test reads all of them, so the
-// tests run in the order written here.
-codeunit 95458 "LT MXS Left Open Matrix"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
+    // Each test below leaves its page open. The next test stores what the close left, and Left_Result reads all of them,
+    // so these tests run in the order written here.
     var
-        Assert: Codeunit Assert;
-        T: Codeunit "LT MXS Log";
         LeftTok: Label 'trace=R.t|R.s| msg= [] err= code= w=1', Locked = true;
         LeftShownTok: Label 'trace=R.t|R.s| msg=[END];[SUBERR]; [] err= code= w=1', Locked = true;
         LeftEmptyHandlerTok: Label 'trace=R.t|R.s| msg=[END]; [] err= code= w=1', Locked = true;
@@ -522,6 +505,4 @@ codeunit 95458 "LT MXS Left Open Matrix"
             Assert.AreEqual(Expected, T.LeftState(Name), Name);
         end;
     end;
-
-    [MessageHandler] procedure MH(Message: Text[1024]) begin T.Msg(Message); end;
 }
