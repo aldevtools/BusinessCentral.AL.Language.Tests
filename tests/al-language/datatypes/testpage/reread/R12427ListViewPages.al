@@ -1,5 +1,26 @@
-// Fixtures of R12427ListViewTests.al: lists without a card, one per trigger shape. The log is "RN Log".
-table 86420 "RV Line"
+// Fixtures of R12427ListViewTests.al: lists without a card, one per trigger shape.
+codeunit 87240 "RV Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Line: Text)
+    begin
+        if Entries <> '' then
+            Entries += ' ';
+        Entries += Line;
+    end;
+
+    procedure Take() R: Text
+    begin
+        R := '[' + Entries + ']';
+        Entries := '';
+    end;
+}
+
+table 87243 "RV Line"
 {
     DataClassification = SystemMetadata;
 
@@ -15,7 +36,7 @@ table 86420 "RV Line"
     }
 }
 
-table 86421 "RV FLine"
+table 87244 "RV FLine"
 {
     DataClassification = SystemMetadata;
 
@@ -37,7 +58,7 @@ table 86421 "RV FLine"
 }
 
 // OnAfterGetRecord on the page.
-page 86420 "RV Agr Lines"
+page 87240 "RV Agr Lines"
 {
     PageType = List;
     SourceTable = "RV Line";
@@ -57,7 +78,7 @@ page 86420 "RV Agr Lines"
     }
 
     var
-        Log: Codeunit "RN Log";
+        Log: Codeunit "RV Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -66,7 +87,7 @@ page 86420 "RV Agr Lines"
 }
 
 // The only row trigger is in the page extension.
-page 86421 "RV Ext Lines"
+page 87241 "RV Ext Lines"
 {
     PageType = List;
     SourceTable = "RV Line";
@@ -86,10 +107,10 @@ page 86421 "RV Ext Lines"
     }
 }
 
-pageextension 86420 "RV Ext Lines Ext" extends "RV Ext Lines"
+pageextension 87240 "RV Ext Lines Ext" extends "RV Ext Lines"
 {
     var
-        Log: Codeunit "RN Log";
+        Log: Codeunit "RV Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -98,7 +119,7 @@ pageextension 86420 "RV Ext Lines Ext" extends "RV Ext Lines"
 }
 
 // The only code at the open is a subscriber of the platform event OnOpenPageEvent.
-page 86422 "RV Sub Lines"
+page 87242 "RV Sub Lines"
 {
     PageType = List;
     SourceTable = "RV Line";
@@ -122,19 +143,19 @@ page 86422 "RV Sub Lines"
     end;
 }
 
-codeunit 86420 "RV Sub"
+codeunit 87241 "RV Sub"
 {
     [EventSubscriber(ObjectType::Page, Page::"RV Sub Lines", 'OnOpenPageEvent', '', false, false)]
     local procedure OnOpenPage(var Rec: Record "RV Line")
     var
-        Log: Codeunit "RN Log";
+        Log: Codeunit "RV Log";
     begin
         Log.Add('sub open');
     end;
 }
 
 // A control with an expression as its source.
-page 86423 "RV Expr Lines"
+page 87245 "RV Expr Lines"
 {
     PageType = List;
     SourceTable = "RV Line";
@@ -154,7 +175,7 @@ page 86423 "RV Expr Lines"
     }
 }
 
-page 86424 "RV Plain Lines"
+page 87257 "RV Plain Lines"
 {
     PageType = List;
     SourceTable = "RV Line";
@@ -175,7 +196,7 @@ page 86424 "RV Plain Lines"
 }
 
 // A FlowField and no trigger.
-page 86425 "RV Plain FLines"
+page 87258 "RV Plain FLines"
 {
     PageType = List;
     SourceTable = "RV FLine";
@@ -196,7 +217,7 @@ page 86425 "RV Plain FLines"
 }
 
 // A FlowField and all row triggers.
-page 86426 "RV FLines"
+page 87259 "RV FLines"
 {
     PageType = List;
     SourceTable = "RV FLine";
@@ -216,7 +237,7 @@ page 86426 "RV FLines"
     }
 
     var
-        Log: Codeunit "RN Log";
+        Log: Codeunit "RV Log";
 
     trigger OnOpenPage()
     begin
@@ -245,7 +266,7 @@ page 86426 "RV FLines"
 }
 
 // All row triggers, and a page variable that counts the opens.
-page 86427 "RV Lines"
+page 87269 "RV Lines"
 {
     PageType = List;
     SourceTable = "RV Line";
@@ -271,7 +292,7 @@ page 86427 "RV Lines"
     }
 
     var
-        Log: Codeunit "RN Log";
+        Log: Codeunit "RV Log";
         OpenCount: Integer;
 
     trigger OnOpenPage()
@@ -303,7 +324,7 @@ page 86427 "RV Lines"
 
 #if BC29PLUS
 // As "RV Lines", with the user-name FlowField that exists since BC 29.
-page 86428 "RV User Lines"
+page 87270 "RV User Lines"
 {
     PageType = List;
     SourceTable = "RV Line";
@@ -330,7 +351,7 @@ page 86428 "RV User Lines"
     }
 
     var
-        Log: Codeunit "RN Log";
+        Log: Codeunit "RV Log";
         OpenCount: Integer;
 
     trigger OnOpenPage()

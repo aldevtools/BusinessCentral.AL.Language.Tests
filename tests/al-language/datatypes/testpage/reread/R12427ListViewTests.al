@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-data-type
 // Scope: in-scope
-// Fixtures used: Assert (60021); own objects in R12427ListViewPages.al, the log "RN Log" in R12427CloseEdgePages.al
+// Fixtures used: Assert (60021); own objects in R12427ListViewPages.al
 // Probe: al-runner issues 12427 and 12428: the built-in View action on a list without a card that was opened for edit.
 //   Shapes: the row trigger on the page, in a page extension, or none; a subscriber at the open; an expression control; a
 //   FlowField with and without triggers; a filter on the key or on another field; a write before View, also one that takes
@@ -13,14 +13,14 @@
 //   page and is not read).
 // BC versions: 27, 28, 29
 
-codeunit 86421 "RV List View Tests"
+codeunit 87244 "RV List View Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "RN Log";
+        Log: Codeunit "RV Log";
 
     local procedure Init()
     var
@@ -42,11 +42,6 @@ codeunit 86421 "RV List View Tests"
         FLine.Description := 'b';
         FLine.Insert();
         Log.Take();
-    end;
-
-    local procedure Taken(): Text
-    begin
-        exit('[' + Log.Take() + ']');
     end;
 
     local procedure ChangeStored(No: Integer)
@@ -88,19 +83,19 @@ codeunit 86421 "RV List View Tests"
         Init();
         P.OpenEdit();
         P.First();
-        R := 'open=' + Taken();
+        R := 'open=' + Log.Take();
         if Write then
             ChangeStored(10000);
-        R += ' write=' + Taken();
+        R += ' write=' + Log.Take();
         P.View().Invoke();
-        R += ' view=' + Taken() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
+        R += ' view=' + Log.Take() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
         R += ' viewEnabled=' + Format(P.View().Enabled()) + ' editEnabled=' + Format(P.Edit().Enabled());
-        R += ' after=' + Taken();
+        R += ' after=' + Log.Take();
         P.First();
         N := 1;
         while P.Next() do
             N += 1;
-        R += ' n=' + Format(N) + ' walk=' + Taken();
+        R += ' n=' + Format(N) + ' walk=' + Log.Take();
         exit(R);
     end;
 
@@ -113,19 +108,19 @@ codeunit 86421 "RV List View Tests"
         Init();
         P.OpenEdit();
         P.First();
-        R := 'open=' + Taken();
+        R := 'open=' + Log.Take();
         if Write then
             ChangeStored(10000);
-        R += ' write=' + Taken();
+        R += ' write=' + Log.Take();
         P.View().Invoke();
-        R += ' view=' + Taken() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
+        R += ' view=' + Log.Take() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
         R += ' viewEnabled=' + Format(P.View().Enabled()) + ' editEnabled=' + Format(P.Edit().Enabled());
-        R += ' after=' + Taken();
+        R += ' after=' + Log.Take();
         P.First();
         N := 1;
         while P.Next() do
             N += 1;
-        R += ' n=' + Format(N) + ' walk=' + Taken();
+        R += ' n=' + Format(N) + ' walk=' + Log.Take();
         exit(R);
     end;
 
@@ -138,19 +133,19 @@ codeunit 86421 "RV List View Tests"
         Init();
         P.OpenEdit();
         P.First();
-        R := 'open=' + Taken();
+        R := 'open=' + Log.Take();
         if Write then
             ChangeStored(10000);
-        R += ' write=' + Taken();
+        R += ' write=' + Log.Take();
         P.View().Invoke();
-        R += ' view=' + Taken() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
+        R += ' view=' + Log.Take() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
         R += ' viewEnabled=' + Format(P.View().Enabled()) + ' editEnabled=' + Format(P.Edit().Enabled());
-        R += ' after=' + Taken();
+        R += ' after=' + Log.Take();
         P.First();
         N := 1;
         while P.Next() do
             N += 1;
-        R += ' n=' + Format(N) + ' walk=' + Taken();
+        R += ' n=' + Format(N) + ' walk=' + Log.Take();
         exit(R);
     end;
 
@@ -164,21 +159,21 @@ codeunit 86421 "RV List View Tests"
         Init();
         P.OpenEdit();
         P.First();
-        R := 'open=' + Taken();
+        R := 'open=' + Log.Take();
         if Write then
             ChangeStored(10000);
-        R += ' write=' + Taken();
+        R += ' write=' + Log.Take();
         P.View().Invoke();
-        R += ' view=' + Taken();
+        R += ' view=' + Log.Take();
         Shown := P.Shown.Value;
         R += ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + Shown;
         R += ' viewEnabled=' + Format(P.View().Enabled()) + ' editEnabled=' + Format(P.Edit().Enabled());
-        R += ' after=' + Taken();
+        R += ' after=' + Log.Take();
         P.First();
         N := 1;
         while P.Next() do
             N += 1;
-        R += ' n=' + Format(N) + ' walk=' + Taken();
+        R += ' n=' + Format(N) + ' walk=' + Log.Take();
         exit(R);
     end;
 
@@ -191,19 +186,19 @@ codeunit 86421 "RV List View Tests"
         Init();
         P.OpenEdit();
         P.First();
-        R := 'open=' + Taken();
+        R := 'open=' + Log.Take();
         if Write then
             ChangeStored(10000);
-        R += ' write=' + Taken();
+        R += ' write=' + Log.Take();
         P.View().Invoke();
-        R += ' view=' + Taken() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
+        R += ' view=' + Log.Take() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
         R += ' viewEnabled=' + Format(P.View().Enabled()) + ' editEnabled=' + Format(P.Edit().Enabled());
-        R += ' after=' + Taken();
+        R += ' after=' + Log.Take();
         P.First();
         N := 1;
         while P.Next() do
             N += 1;
-        R += ' n=' + Format(N) + ' walk=' + Taken();
+        R += ' n=' + Format(N) + ' walk=' + Log.Take();
         exit(R);
     end;
 
@@ -216,19 +211,19 @@ codeunit 86421 "RV List View Tests"
         Init();
         P.OpenEdit();
         P.First();
-        R := 'open=' + Taken();
+        R := 'open=' + Log.Take();
         if Write then
             ChangeFlow();
-        R += ' write=' + Taken();
+        R += ' write=' + Log.Take();
         P.View().Invoke();
-        R += ' view=' + Taken() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Lines.Value;
+        R += ' view=' + Log.Take() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Lines.Value;
         R += ' viewEnabled=' + Format(P.View().Enabled()) + ' editEnabled=' + Format(P.Edit().Enabled());
-        R += ' after=' + Taken();
+        R += ' after=' + Log.Take();
         P.First();
         N := 1;
         while P.Next() do
             N += 1;
-        R += ' n=' + Format(N) + ' walk=' + Taken();
+        R += ' n=' + Format(N) + ' walk=' + Log.Take();
         exit(R);
     end;
 
@@ -241,19 +236,19 @@ codeunit 86421 "RV List View Tests"
         Init();
         P.OpenEdit();
         P.First();
-        R := 'open=' + Taken();
+        R := 'open=' + Log.Take();
         if Write then
             ChangeFlow();
-        R += ' write=' + Taken();
+        R += ' write=' + Log.Take();
         P.View().Invoke();
-        R += ' view=' + Taken() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Lines.Value;
+        R += ' view=' + Log.Take() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Lines.Value;
         R += ' viewEnabled=' + Format(P.View().Enabled()) + ' editEnabled=' + Format(P.Edit().Enabled());
-        R += ' after=' + Taken();
+        R += ' after=' + Log.Take();
         P.First();
         N := 1;
         while P.Next() do
             N += 1;
-        R += ' n=' + Format(N) + ' walk=' + Taken();
+        R += ' n=' + Format(N) + ' walk=' + Log.Take();
         exit(R);
     end;
 
@@ -271,26 +266,26 @@ codeunit 86421 "RV List View Tests"
         else
             P.Filter.SetFilter("Line No.", '20000..');
         P.First();
-        R := 'open=' + Taken();
+        R := 'open=' + Log.Take();
         case How of
             1:
                 ChangeSameDescription();
             2:
                 ChangeStored(20000);
         end;
-        R += ' write=' + Taken();
+        R += ' write=' + Log.Take();
         P.View().Invoke();
-        R += ' view=' + Taken() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
+        R += ' view=' + Log.Take() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
         R += ' opens=' + P.Opens.Value;
         R += ' viewEnabled=' + Format(P.View().Enabled()) + ' editEnabled=' + Format(P.Edit().Enabled());
-        R += ' after=' + Taken();
+        R += ' after=' + Log.Take();
         N := 0;
         if P.First() then begin
             N := 1;
             while P.Next() do
                 N += 1;
         end;
-        R += ' n=' + Format(N) + ' walk=' + Taken();
+        R += ' n=' + Format(N) + ' walk=' + Log.Take();
         exit(R);
     end;
 
@@ -304,20 +299,20 @@ codeunit 86421 "RV List View Tests"
         Init();
         P.OpenEdit();
         P.First();
-        R := 'open=' + Taken();
+        R := 'open=' + Log.Take();
         if Write then
             ChangeStored(10000);
-        R += ' write=' + Taken();
+        R += ' write=' + Log.Take();
         P.View().Invoke();
-        R += ' view=' + Taken() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
+        R += ' view=' + Log.Take() + ' editable=' + Format(P.Editable()) + ' no=' + P."Line No.".Value + ' d=' + P.Description.Value;
         R += ' opens=' + P.Opens.Value;
         R += ' viewEnabled=' + Format(P.View().Enabled()) + ' editEnabled=' + Format(P.Edit().Enabled());
-        R += ' after=' + Taken();
+        R += ' after=' + Log.Take();
         P.First();
         N := 1;
         while P.Next() do
             N += 1;
-        R += ' n=' + Format(N) + ' walk=' + Taken();
+        R += ' n=' + Format(N) + ' walk=' + Log.Take();
         exit(R);
     end;
 #endif
