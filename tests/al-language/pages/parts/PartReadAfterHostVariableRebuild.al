@@ -22,7 +22,8 @@
 //   part nothing fills, a fill in OnOpenPage, empty OnAfterGetRecord and OnAfterGetCurrRecord and caption, about, data caption, no insert and no delete on the card, one row. There too BC runs the part's OnAfterGetRecord on the new row before
 //   SetValue returns: with two Update(false) on both routes; with the page variable also with no Update, after a host action
 //   and at a second change. Those three were not measured with OpenEdit.
-// A kept row the part only modifies, with no CurrPage.Update, is read again too (one row read before the change; a row written without a change, or not read before it, was not measured).
+// A kept row the part only modifies, with no CurrPage.Update, is read again too (one row read before the change; a row not read
+//   before it was not measured).
 // A row read again and modified unchanged, three Update(false), 0, 2 and 60 rows and changing counts, the control set twice and
 //   an action before the change are asserted by the tests below.
 // al-runner issue 12354.
