@@ -33,15 +33,19 @@ codeunit 87963 "RD Dialog Save Tests"
     end;
 
     local procedure RunReportAfterRaise()
+    var
+        Params: Text;
     begin
         Commit();
-        asserterror Report.RunRequestPage(Report::"RD Rep");
+        asserterror Params := Report.RunRequestPage(Report::"RD Rep");
     end;
 
     local procedure RunReportAfterOk()
+    var
+        Params: Text;
     begin
         Commit();
-        Report.RunRequestPage(Report::"RD Rep");
+        Params := Report.RunRequestPage(Report::"RD Rep");
     end;
 
     // StrMenu in table OnModify
