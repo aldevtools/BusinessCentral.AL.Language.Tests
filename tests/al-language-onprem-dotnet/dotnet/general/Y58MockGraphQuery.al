@@ -18,6 +18,7 @@
 //   MockGraph_AddDirectorySubscribedSku_* tests): Windows containers BC 27.5 and 29.2, not the CI runs listed above.
 // Groups and Roles: a new UserInfo holds null in both (not empty collections) until AddUserGroup / AddUserRole or an assignment;
 //   the texts of a new GroupInfo and RoleInfo are null.
+//   AddUserGroup with a GroupInfo never passed to AddGroup puts it into the user's Groups, not into the groups of the mock.
 // Expected values of the Groups, Roles, GroupInfo and RoleInfo facts (the tests from MockGraph_UserInfo_New_GroupsAndRolesAreNull on):
 //   Windows containers BC 27.5 and 29.2, not the CI runs listed above.
 // BC versions: 27, 28, 29
@@ -27,6 +28,7 @@ dotnet
     {
         type("Microsoft.Dynamics.Nav.AzureADGraphClient.MockGraphQuery"; LtY58MockGraphQuery) { }
         type("Microsoft.Dynamics.Nav.AzureADGraphClient.GraphQuery"; LtY58GraphQuery) { }
+        type("Microsoft.Dynamics.Nav.AzureADGraphClient.GroupInfoPage"; LtY58GroupInfoPage) { }
     }
     assembly("Microsoft.Dynamics.Nav.LicensingService.Model")
     {
@@ -1051,6 +1053,60 @@ codeunit 61455 "LT Y58 MockGraphQuery"
         Observer.Expect('is system', 'No');
         Observer.Expect('template id after assignment', 'No/tmpl-1');
         Observer.Expect('is system after assignment', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_AddUserGroup_GroupNotAdded_OnUserButNotInGroupList()
+    // CLAIM: AddUserGroup with a GroupInfo never passed to AddGroup puts that instance into the user's Groups but not into the mock's groups: GetGroupPage lists only the group added with AddGroup (control), GetGroupInfo and FindFirstGroupInfoForDisplayName answer null for the other, while IsGroupMember and GetGroupMembers find the user (MockGraph_Groups adds the group with AddGroup first; MockGraph_AddUserGroup_NullGroups_CreatesListAndLeavesRolesNull reads the user's Groups only).
+    var
+        Observer: Codeunit "Probe Observer";
+        UserInfo: DotNet LtY58UserInfo;
+        Added: DotNet LtY58GroupInfo;
+        NotAdded: DotNet LtY58GroupInfo;
+        Item: DotNet LtY58GroupInfo;
+        Member: DotNet LtY58UserInfo;
+        GroupPage: DotNet LtY58GroupInfoPage;
+        List: DotNet LtY58List;
+        Line: Text;
+    begin
+        NewMock();
+        NewUser(UserInfo, 'u1', 'Group', 'User', 'group@contoso.com');
+        Mock.AddUser(UserInfo);
+        NewGroup(Added, 'grp-h', 'Team H');
+        Mock.AddGroup(Added);
+        NewGroup(NotAdded, 'grp-x', 'Team X');
+        Mock.AddUserGroup(UserInfo, NotAdded);
+        List := UserInfo.Groups();
+        Observer.Observe('user group count', Format(List.Count()));
+        // the groups of the mock
+        GroupPage := Graph.GetGroupPage(500);
+        repeat
+            foreach Item in GroupPage.CurrentPage() do
+                Line += Format(Item.ObjectId()) + '/' + Format(Item.DisplayName()) + ';';
+        until not GroupPage.GetNextPage();
+        Observer.Observe('mock group list', Line);
+        Observer.Observe('by id, added', Format(Graph.GetGroupInfo('grp-h').DisplayName()));
+        Observer.Observe('by id, not added', Format(IsNull(Graph.GetGroupInfo('grp-x'))));
+        Observer.Observe('by display name, added', Format(Graph.FindFirstGroupInfoForDisplayName('Team H').ObjectId()));
+        Observer.Observe('by display name, not added', Format(IsNull(Graph.FindFirstGroupInfoForDisplayName('Team X'))));
+        Observer.Observe('is member', Format(Graph.IsGroupMember('u1', 'grp-x')));
+        Line := '';
+        foreach Member in Graph.GetGroupMembers('Team X') do
+            Line += Format(Member.ObjectId()) + ';';
+        Observer.Observe('members by display name', Line);
+        // the user holds the instance itself: a later change shows through Groups
+        NotAdded.DisplayName := 'Team X renamed';
+        ObserveGroups(Observer, 'user groups after rename', UserInfo);
+        Observer.Expect('user group count', '1');
+        Observer.Expect('mock group list', 'grp-h/Team H;');
+        Observer.Expect('by id, added', 'Team H');
+        Observer.Expect('by id, not added', 'Yes');
+        Observer.Expect('by display name, added', 'grp-h');
+        Observer.Expect('by display name, not added', 'Yes');
+        Observer.Expect('is member', 'Yes');
+        Observer.Expect('members by display name', 'u1;');
+        Observer.Expect('user groups after rename', 'grp-x/Team X renamed;');
         Observer.Verify();
     end;
 }
