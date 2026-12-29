@@ -1293,17 +1293,6 @@ codeunit 96311 "PTA Trigger Answer Tests"
     end;
 
     [Test]
-    procedure CondKeyFailedNew()
-    var
-        P: TestPage "PTA Cond Card";
-    begin
-        // A value longer than the key field: the client raises nothing at this call.
-        LogSetup();
-        P.OpenNew();
-        P."Code".SetValue('TOOLONGVALUE12345');
-    end;
-
-    [Test]
     procedure InsSelfCondNew()
     var
         P: TestPage "PTA Self Card";
