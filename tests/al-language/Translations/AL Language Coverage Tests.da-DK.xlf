@@ -417,6 +417,21 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg Lang Card - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 1395659791 - Field 4200184881 - Property 2879900210" translate="yes"><source>No.</source><target state="translated">Nummer</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Field 3698291261 - Property 2879900210" translate="yes"><source>Opt</source><target state="translated">Valg</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Field 3698291261 - Property 62802879" translate="yes"><source>Own One,Own Two</source><target state="translated">Egen Et,Egen To</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Field 2226753181 - Property 2879900210" translate="yes"><source>En</source><target state="translated">Liste</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Field 2515640215 - Property 2879900210" translate="yes"><source>ModOpt</source><target state="translated">AendretValg</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Field 2515640215 - Property 62802879" translate="yes"><source>Mod One,Mod Two</source><target state="translated">Basis Et,Basis To</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Change 2515640215 - Property 62802879" translate="yes"><source>Changed One,Changed Two</source><target state="translated">Skiftet Et,Skiftet To</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Field 1646502544 - Property 2879900210" translate="yes"><source>Orig Cap</source><target state="translated">Basis Titel</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Field 1646502544 - Property 62802879" translate="yes"><source>Cap One,Cap Two</source><target state="translated">Titel Et,Titel To</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Change 1646502544 - Property 2879900210" translate="yes"><source>Changed Cap</source><target state="translated">Skiftet Titel</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Field 607029486 - Property 2879900210" translate="yes"><source>ExtOpt</source><target state="translated">Udvidet</target></trans-unit>
+        <trans-unit id="Table 1395659791 - Field 607029486 - Property 62802879" translate="yes"><source>Ext One,Ext Two</source><target state="translated">Udv Et,Udv To</target></trans-unit>
+        <trans-unit id="Enum 3009412646 - EnumValue 3750225965 - Property 2879900210" translate="yes"><source>Enum Red</source><target state="translated">Enum Roed</target></trans-unit>
+        <trans-unit id="Enum 3009412646 - EnumValue 2899644277 - Property 2879900210" translate="yes"><source>Enum Green</source><target state="translated">Enum Groen</target></trans-unit>
+        <trans-unit id="Enum 3009412646 - EnumValue 3487568930 - Property 2879900210" translate="yes"><source>Enum Blue</source><target state="translated">Enum Blaa</target></trans-unit>
       </group>
     </body>
   </file>

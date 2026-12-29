@@ -7,7 +7,51 @@
 //   file); for a field of the table, one added or modified by an extension, and the same on a table of another app.
 //   A TAB in the text is written as \t. In the event of a Modify from code xRec has the values of Rec, so the two texts are equal.
 // Predicted, not measured yet: the values below follow from the merged tests of the fields.
+// "FMT Row" tests: an enum field with an enum extension value, and a field whose Caption only an extension modifies (it keeps the
+//   translation of its OptionCaption), in the same record. Measured on 28.5 in an app without an en-US translation file.
 // BC versions: 27+
+
+enum 87774 "FMT Color"
+{
+    Extensible = true;
+
+    value(0; Red) { Caption = 'Enum Red'; }
+    value(1; Green) { Caption = 'Enum Green'; }
+}
+
+enumextension 87775 "FMT Color Ext" extends "FMT Color"
+{
+    value(87775; Blue) { Caption = 'Enum Blue'; }
+}
+
+table 87774 "FMT Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { Caption = 'No.'; }
+        field(2; Opt; Option) { OptionMembers = Aa,Bb; OptionCaption = 'Own One,Own Two'; }
+        field(3; En; Enum "FMT Color") { }
+        field(4; ModOpt; Option) { OptionMembers = Cc,Dd; OptionCaption = 'Mod One,Mod Two'; }
+        field(5; ModCap; Option) { OptionMembers = Ee,Ff; OptionCaption = 'Cap One,Cap Two'; Caption = 'Orig Cap'; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+tableextension 87775 "FMT Row Ext" extends "FMT Row"
+{
+    fields
+    {
+        field(87775; ExtOpt; Option) { OptionMembers = Gg,Hh; OptionCaption = 'Ext One,Ext Two'; DataClassification = SystemMetadata; }
+        modify(ModOpt) { OptionCaption = 'Changed One,Changed Two'; }
+        modify(ModCap) { Caption = 'Changed Cap'; }
+    }
+}
 
 codeunit 87196 "LT OC Format Record"
 {
@@ -607,6 +651,58 @@ codeunit 87196 "LT OC Format Record"
         Observer.Expect('variant', '1\tt\ten P Posted\tClosed\ten Mo B\tPosted\tPosted\ten MdMod Posted\ten XP Posted');
         Observer.Expect('differs', 'yes');
         Observer.Verify();
+    end;
+
+    local procedure ObserveFmtRow(Language: Integer; Ordinal: Integer; EnumOrdinal: Integer; Expected: Text)
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "FMT Row";
+        Actual: Text;
+        Original: Integer;
+    begin
+        Rec."No." := 'K1';
+        Rec.Opt := Ordinal;
+        Rec.En := Enum::"FMT Color".FromInteger(EnumOrdinal);
+        Rec.ModOpt := Ordinal;
+        Rec.ModCap := Ordinal;
+        Rec.ExtOpt := Ordinal;
+        Original := GlobalLanguage();
+        GlobalLanguage(Language);
+        Actual := Format(Rec);
+        GlobalLanguage(Original);
+        Observer.Observe('record', Actual);
+        Observer.Expect('record', Expected);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FormatRecord_EnumAndCaptionModifiedField_FirstMember_Danish()
+    begin
+        ObserveFmtRow(1030, 0, 0, 'K1\tEgen Et\tEnum Roed\tSkiftet Et\tTitel Et\tUdv Et');
+    end;
+
+    [Test]
+    procedure FormatRecord_EnumAndCaptionModifiedField_SecondMember_Danish()
+    begin
+        ObserveFmtRow(1030, 1, 87775, 'K1\tEgen To\tEnum Blaa\tSkiftet To\tTitel To\tUdv To');
+    end;
+
+    [Test]
+    procedure FormatRecord_EnumAndCaptionModifiedField_FirstMember_English()
+    begin
+        ObserveFmtRow(1033, 0, 0, 'K1\tOwn One\tEnum Red\tChanged One\tCap One\tExt One');
+    end;
+
+    [Test]
+    procedure FormatRecord_EnumAndCaptionModifiedField_SecondMember_English()
+    begin
+        ObserveFmtRow(1033, 1, 87775, 'K1\tOwn Two\tEnum Blue\tChanged Two\tCap Two\tExt Two');
+    end;
+
+    [Test]
+    procedure FormatRecord_EnumAndCaptionModifiedField_SecondMember_French()
+    begin
+        ObserveFmtRow(1036, 1, 1, 'K1\tOwn Two\tEnum Green\tChanged Two\tCap Two\tExt Two');
     end;
 }
 
