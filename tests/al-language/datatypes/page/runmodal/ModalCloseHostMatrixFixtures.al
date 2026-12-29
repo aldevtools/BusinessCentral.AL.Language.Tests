@@ -232,7 +232,7 @@ page 95399 "LT MXS H1"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95400 "LT MXS H2"
+page 94395 "LT MXS H2"
 {
     PageType = Card;
     SourceTable = "LT MXS Row";
@@ -241,7 +241,7 @@ page 95400 "LT MXS H2"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95401 "LT MXS H3"
+page 94396 "LT MXS H3"
 {
     PageType = List;
     SourceTable = "LT MXS Row";
@@ -250,7 +250,7 @@ page 95401 "LT MXS H3"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95402 "LT MXS H4"
+page 94397 "LT MXS H4"
 {
     PageType = List;
     SourceTable = "LT MXS Row";
@@ -259,7 +259,7 @@ page 95402 "LT MXS H4"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95403 "LT MXS H5"
+page 94398 "LT MXS H5"
 {
     PageType = Document;
     SourceTable = "LT MXS Row";
@@ -268,7 +268,7 @@ page 95403 "LT MXS H5"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95404 "LT MXS H6"
+page 94399 "LT MXS H6"
 {
     PageType = Document;
     SourceTable = "LT MXS Row";
@@ -277,7 +277,7 @@ page 95404 "LT MXS H6"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95405 "LT MXS H7"
+page 94400 "LT MXS H7"
 {
     PageType = ListPlus;
     SourceTable = "LT MXS Row";
@@ -286,7 +286,7 @@ page 95405 "LT MXS H7"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95406 "LT MXS H8"
+page 94401 "LT MXS H8"
 {
     PageType = ListPlus;
     SourceTable = "LT MXS Row";
@@ -295,7 +295,7 @@ page 95406 "LT MXS H8"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95407 "LT MXS H9"
+page 94402 "LT MXS H9"
 {
     PageType = Worksheet;
     SourceTable = "LT MXS Row";
@@ -304,7 +304,7 @@ page 95407 "LT MXS H9"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95408 "LT MXS H10"
+page 94403 "LT MXS H10"
 {
     PageType = Worksheet;
     SourceTable = "LT MXS Row";
@@ -313,7 +313,7 @@ page 95408 "LT MXS H10"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95409 "LT MXS H11"
+page 94404 "LT MXS H11"
 {
     PageType = Card;
     SourceTable = "LT MXS Row";
@@ -326,7 +326,7 @@ page 95409 "LT MXS H11"
     trigger OnClosePage() var T: Codeunit "LT MXS Log"; begin T.Mark('H.c'); end;
 }
 
-page 95410 "LT MXS H12"
+page 94405 "LT MXS H12"
 {
     PageType = Card;
     SourceTable = "LT MXS Row";
