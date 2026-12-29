@@ -12,7 +12,12 @@
 // BC versions: 27, 28, 29
 // Kinds: P plain, R trigger refuses, V subscriber refuses, TS / TE trigger Error with text / empty, SA / EA subscriber
 //   Error with text / empty after an allowing trigger, SR / ER the same after a refusing trigger.
-// Not measured: the built-in Cancel of a page that is not in lookup mode (BC finds no such action).
+// Twenty hosts (measured on 28.5): page type, part kind and area change nothing. A test-page OK().Invoke() that raises
+//   with text fails without a MessageHandler and leaves the page not open; with one, OK returns and the page stays open,
+//   as it does for Error(''). A lookup close (Page variable in lookup mode, Page.RunModal(0, Rec), TestField.Lookup) that
+//   raises with no MessageHandler is not asked again and reads LookupOK while the record stays unchanged.
+// Not measured: the built-in Cancel of a page that is not in lookup mode (BC finds no such action). The hosts and lookup
+//   cells on 27.5 and 29.0. TestField.Lookup and Page.RunModal(0, Rec) on a lookup page that is not a List.
 
 // One test codeunit: the log codeunit is SingleInstance.
 codeunit 95398 "LT MXS Close Matrix"
