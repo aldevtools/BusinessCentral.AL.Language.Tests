@@ -21,10 +21,10 @@ enumextension 69150 "LT RqBlank More" extends "LT RqBlank Ext"
     value(69150; Third) { Caption = 'Third'; }
 }
 
-// local object: the blank member is not the first one and the enum is not extensible
+// local object: the blank member is not the first one
 enum 69151 "LT RqBlank Mid"
 {
-    Extensible = false;
+    Extensible = true;
 
     value(0; First) { Caption = 'First'; }
     value(1; " ") { Caption = ' '; }
@@ -166,7 +166,7 @@ codeunit 69150 "LT RqBlank Tests"
         Clear(Observer);
         Mode := 'changed';
         Parameters := Report.RunRequestPage(Report::"LT RqBlank Report");
-        Observer.Observe('returned', Format(Parameters <> ''));
+        Observer.Observe('returned', Parameters);
         Observer.Finish();
     end;
 
@@ -178,7 +178,7 @@ codeunit 69150 "LT RqBlank Tests"
     begin
         Clear(Observer);
         Parameters := Report.RunRequestPage(Report::"LT RqBlank Dataset Report");
-        Observer.Observe('returned', Format(Parameters <> ''));
+        Observer.Observe('returned', Parameters);
         Observer.Finish();
     end;
 
@@ -218,7 +218,10 @@ codeunit 69150 "LT RqBlank Tests"
             Note('Plain', TrySet(Page, 'Plain', Spaces));
             Note('Checked', TrySetBoxed(Page, Boxed));
         end else begin
-            Note('Plain', TrySet(Page, 'Plain', Spaces));
+            if Mode = 'changed' then
+                Note('Plain', TrySetLiteral(Page))
+            else
+                Note('Plain', TrySet(Page, 'Plain', Spaces));
             Note('Checked', TrySet(Page, 'Checked', Spaces));
             Note('Mid', TrySet(Page, 'Mid', Spaces));
             Note('Local', TrySet(Page, 'Local', Spaces));
@@ -232,7 +235,10 @@ codeunit 69150 "LT RqBlank Tests"
     begin
         Page.Plain.SetValue('First');
         Observer.Observe('before', '[' + Page.Plain.Value() + ']');
-        Page.Plain.SetValue(' ');
+        if TrySetDataset(Page) then
+            Observer.Observe('Plain', 'ok')
+        else
+            Observer.ObserveError('Plain');
         Observer.Observe('after', '[' + Page.Plain.Value() + ']');
         Page.OK().Invoke();
     end;
@@ -256,6 +262,18 @@ codeunit 69150 "LT RqBlank Tests"
             'Local':
                 Page.Local.SetValue(Input);
         end;
+    end;
+
+    [TryFunction]
+    local procedure TrySetLiteral(var Page: TestRequestPage "LT RqBlank Report")
+    begin
+        Page.Plain.SetValue(' ');
+    end;
+
+    [TryFunction]
+    local procedure TrySetDataset(var Page: TestRequestPage "LT RqBlank Dataset Report")
+    begin
+        Page.Plain.SetValue(' ');
     end;
 
     [TryFunction]
