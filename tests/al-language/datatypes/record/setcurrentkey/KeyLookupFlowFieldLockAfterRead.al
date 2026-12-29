@@ -265,4 +265,162 @@ codeunit 52266 "RIF Lock After Read Tests"
         Line."Item No." := 'ITEM';
         Line.Insert();
     end;
+
+    // The current row's lookup source is written after the read. Without a call the step answers as before the write
+    // was made for the walk; a lock call, a non-default ReadIsolation or SelectLatestVersion makes it answer from the database.
+    // Q: 0 none, 1 LockTable, 2 UpdLock, 3 RepeatableRead, 4 Default, 5 ReadCommitted, 6 SelectLatestVersion.
+    // Step: 1 Next, 2 Find('='), 3 Find('>'), 4 Find('=<'). Documents by date: B, C, A, D.
+    [Test]
+    procedure LockAfterRead_SourceChanged_AfterFindFirst()
+    var
+        Q: Integer;
+    begin
+        for Q := 0 to 6 do begin
+            Assert.AreEqual('1B1:06', ChangedCell(1, Q, 1), StrSubstNo('Next, call %1', Q));
+            Assert.AreEqual('1B1:06', ChangedCell(1, Q, 3), StrSubstNo('Find(>), call %1', Q));
+            if Q in [0, 4] then begin
+                Assert.AreEqual('1B1:06', ChangedCell(1, Q, 2), StrSubstNo('Find(=), call %1', Q));
+                Assert.AreEqual('1B1:06', ChangedCell(1, Q, 4), StrSubstNo('Find(=<), call %1', Q));
+            end else begin
+                Assert.AreEqual('0B1:05', ChangedCell(1, Q, 2), StrSubstNo('Find(=), call %1', Q));
+                Assert.AreEqual('0B1:05', ChangedCell(1, Q, 4), StrSubstNo('Find(=<), call %1', Q));
+            end;
+        end;
+    end;
+
+    [Test]
+    procedure LockAfterRead_SourceChanged_AfterFindLast()
+    var
+        Q: Integer;
+    begin
+        for Q := 0 to 6 do
+            if Q in [0, 4] then begin
+                Assert.AreEqual('0D1:12', ChangedCell(3, Q, 1), StrSubstNo('Next, call %1', Q));
+                Assert.AreEqual('1D1:13', ChangedCell(3, Q, 2), StrSubstNo('Find(=), call %1', Q));
+                Assert.AreEqual('0D1:12', ChangedCell(3, Q, 3), StrSubstNo('Find(>), call %1', Q));
+                Assert.AreEqual('1D1:13', ChangedCell(3, Q, 4), StrSubstNo('Find(=<), call %1', Q));
+            end else begin
+                Assert.AreEqual('1D1:13', ChangedCell(3, Q, 1), StrSubstNo('Next, call %1', Q));
+                Assert.AreEqual('0D1:12', ChangedCell(3, Q, 2), StrSubstNo('Find(=), call %1', Q));
+                Assert.AreEqual('1D1:13', ChangedCell(3, Q, 3), StrSubstNo('Find(>), call %1', Q));
+                Assert.AreEqual('1A1:10', ChangedCell(3, Q, 4), StrSubstNo('Find(=<), call %1', Q));
+            end;
+    end;
+
+    [Test]
+    procedure LockAfterRead_SourceChanged_AfterGet()
+    var
+        Q: Integer;
+    begin
+        for Q := 0 to 6 do begin
+            Assert.AreEqual('1B1:06', ChangedCell(4, Q, 1), StrSubstNo('Next, call %1', Q));
+            Assert.AreEqual('0B1:05', ChangedCell(4, Q, 2), StrSubstNo('Find(=), call %1', Q));
+            Assert.AreEqual('1B1:06', ChangedCell(4, Q, 3), StrSubstNo('Find(>), call %1', Q));
+            Assert.AreEqual('0B1:05', ChangedCell(4, Q, 4), StrSubstNo('Find(=<), call %1', Q));
+        end;
+    end;
+
+    [Test]
+    procedure LockAfterRead_RecordRefFindSet()
+    var
+        Q: Integer;
+    begin
+        for Q := 0 to 5 do begin
+            Assert.AreEqual('1C:07', RefCell(Q, 1), StrSubstNo('Next, call %1', Q));
+            Assert.AreEqual('1B:05', RefCell(Q, 2), StrSubstNo('Find(=), call %1', Q));
+            Assert.AreEqual('1C:07', RefCell(Q, 3), StrSubstNo('Find(>), call %1', Q));
+        end;
+    end;
+
+    local procedure SeedFour()
+    var
+        Line: Record "RIF Line";
+    begin
+        Commit();
+        Seed();
+        Line.Get('A', 20000);
+        Line.Delete();
+        InsertDocument('D', 20260112D, 'C7', 40, 'q', 4.5, true, CreateDateTime(20260104D, 100000T));
+        Commit();
+    end;
+
+    // Read: 1 FindFirst, 3 FindLast, 4 Get.
+    local procedure ChangedCell(Read: Integer; Q: Integer; Step: Integer): Text
+    var
+        Header: Record "RIF Header";
+        Line: Record "RIF Line";
+        Ret: Text;
+    begin
+        SeedFour();
+        Line.SetCurrentKey("Document Date");
+        case Read of
+            1:
+                Line.FindFirst();
+            3:
+                Line.FindLast();
+            4:
+                Line.Get('B', 10000);
+        end;
+        Header.Get(Line."Document No.");
+        Header."Document Date" := Header."Document Date" + 1;
+        Header.Modify();
+        case Q of
+            1:
+                Line.LockTable();
+            2:
+                Line.ReadIsolation := IsolationLevel::UpdLock;
+            3:
+                Line.ReadIsolation := IsolationLevel::RepeatableRead;
+            4:
+                Line.ReadIsolation := IsolationLevel::Default;
+            5:
+                Line.ReadIsolation := IsolationLevel::ReadCommitted;
+            6:
+                SelectLatestVersion();
+        end;
+        case Step of
+            1:
+                Ret := Format(Line.Next());
+            2:
+                Ret := Format(Line.Find('='), 0, 2);
+            3:
+                Ret := Format(Line.Find('>'), 0, 2);
+            4:
+                Ret := Format(Line.Find('=<'), 0, 2);
+        end;
+        exit(Ret + Line."Document No." + Format(Line."Line No." div 10000) + ':' + Format(Line."Document Date", 0, '<Day,2>'));
+    end;
+
+    local procedure RefCell(Q: Integer; Step: Integer): Text
+    var
+        Line: Record "RIF Line";
+        Ref: RecordRef;
+        Ret: Text;
+    begin
+        SeedFour();
+        Line.SetCurrentKey("Document Date");
+        Ref.GetTable(Line);
+        Ref.FindSet();
+        case Q of
+            1:
+                Ref.LockTable();
+            2:
+                Ref.ReadIsolation := IsolationLevel::UpdLock;
+            3:
+                Ref.ReadIsolation := IsolationLevel::RepeatableRead;
+            4:
+                Ref.ReadIsolation := IsolationLevel::Default;
+            5:
+                Ref.ReadIsolation := IsolationLevel::ReadCommitted;
+        end;
+        case Step of
+            1:
+                Ret := Format(Ref.Next());
+            2:
+                Ret := Format(Ref.Find('='), 0, 2);
+            3:
+                Ret := Format(Ref.Find('>'), 0, 2);
+        end;
+        exit(Ret + Format(Ref.Field(Line.FieldNo("Document No.")).Value) + ':' + Format(Ref.Field(Line.FieldNo("Document Date")).Value, 0, '<Day,2>'));
+    end;
 }
