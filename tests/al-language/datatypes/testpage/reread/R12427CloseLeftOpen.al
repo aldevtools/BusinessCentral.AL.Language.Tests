@@ -9,7 +9,7 @@
 // Not measured: how long BC keeps a page of a local variable alive beyond the next write.
 // BC versions: 27, 28, 29
 
-codeunit 94349 "RN Left Open Tests"
+codeunit 86489 "RN Left Open Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -5,7 +5,7 @@
 //   or event subscribers log, and a helper that answers or raises. No tests here.
 // BC versions: 27, 28, 29
 
-table 94342 "RC Row"
+table 86482 "RC Row"
 {
     fields
     {
@@ -16,7 +16,7 @@ table 94342 "RC Row"
     keys { key(PK; "No.") { } }
 }
 
-codeunit 94344 "RC State"
+codeunit 86484 "RC State"
 {
     SingleInstance = true;
 
@@ -59,7 +59,7 @@ codeunit 94344 "RC State"
     end;
 }
 
-codeunit 94345 "RC Change"
+codeunit 86485 "RC Change"
 {
     procedure Delete(No: Code[10])
     var
@@ -99,7 +99,7 @@ codeunit 94345 "RC Change"
     end;
 }
 
-page 94352 "RC Card"
+page 86492 "RC Card"
 {
     PageType = Card;
     SourceTable = "RC Row";
@@ -165,7 +165,7 @@ page 94352 "RC Card"
     end;
 }
 
-page 94353 "RC Ext Card"
+page 86493 "RC Ext Card"
 {
     PageType = Card;
     SourceTable = "RC Row";
@@ -180,7 +180,7 @@ page 94353 "RC Ext Card"
     }
 }
 
-pageextension 94341 "RC Ext Card Ext" extends "RC Ext Card"
+pageextension 86481 "RC Ext Card Ext" extends "RC Ext Card"
 {
     var
         State: Codeunit "RC State";
@@ -196,7 +196,7 @@ pageextension 94341 "RC Ext Card Ext" extends "RC Ext Card"
     end;
 }
 
-page 94354 "RC Sub Card"
+page 86494 "RC Sub Card"
 {
     PageType = Card;
     SourceTable = "RC Row";
@@ -211,7 +211,7 @@ page 94354 "RC Sub Card"
     }
 }
 
-codeunit 94346 "RC Subscriber"
+codeunit 86486 "RC Subscriber"
 {
     [EventSubscriber(ObjectType::Page, Page::"RC Sub Card", 'OnQueryClosePageEvent', '', false, false)]
     local procedure OnQuery(var Rec: Record "RC Row"; var AllowClose: Boolean)
@@ -230,7 +230,7 @@ codeunit 94346 "RC Subscriber"
     end;
 }
 
-page 94355 "RC Writer"
+page 86495 "RC Writer"
 {
     PageType = Card;
     SourceTable = "RC Row";
@@ -308,7 +308,7 @@ page 94355 "RC Writer"
         Change: Codeunit "RC Change";
 }
 
-page 94356 "RC Dialog"
+page 86496 "RC Dialog"
 {
     PageType = Card;
 
@@ -342,7 +342,7 @@ page 94356 "RC Dialog"
         Dummy: Text;
 }
 
-page 94357 "RC Temp Card"
+page 86497 "RC Temp Card"
 {
     PageType = Card;
     SourceTable = "RC Row";
@@ -408,7 +408,7 @@ page 94357 "RC Temp Card"
     end;
 }
 
-page 94358 "RC List"
+page 86498 "RC List"
 {
     PageType = List;
     SourceTable = "RC Row";

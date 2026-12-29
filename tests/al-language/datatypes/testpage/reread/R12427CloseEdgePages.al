@@ -5,7 +5,7 @@
 //   (R12427CloseEdgeTests.al, R12427CloseGoneTests.al, R12427CloseLeftOpen.al). No tests here.
 // BC versions: 27, 28, 29
 
-table 94340 "RN Row"
+table 86480 "RN Row"
 {
     fields
     {
@@ -31,7 +31,7 @@ table 94340 "RN Row"
     end;
 }
 
-table 94341 "RN Line"
+table 86481 "RN Line"
 {
     fields
     {
@@ -42,7 +42,7 @@ table 94341 "RN Line"
     keys { key(PK; Owner, "Line No.") { } }
 }
 
-codeunit 94340 "RN Log"
+codeunit 86480 "RN Log"
 {
     SingleInstance = true;
 
@@ -61,7 +61,7 @@ codeunit 94340 "RN Log"
     end;
 }
 
-codeunit 94341 "RN Change"
+codeunit 86481 "RN Change"
 {
     procedure Txt(No: Code[10]; NewTxt: Text)
     var
@@ -83,7 +83,7 @@ codeunit 94341 "RN Change"
     end;
 }
 
-page 94340 "RN Card"
+page 86480 "RN Card"
 {
     PageType = Card;
     SourceTable = "RN Row";
@@ -133,7 +133,7 @@ page 94340 "RN Card"
     end;
 }
 
-page 94341 "RN Filtered"
+page 86481 "RN Filtered"
 {
     PageType = Card;
     SourceTable = "RN Row";
@@ -173,7 +173,7 @@ page 94341 "RN Filtered"
     end;
 }
 
-page 94342 "RN Jump"
+page 86482 "RN Jump"
 {
     PageType = Card;
     SourceTable = "RN Row";
@@ -213,7 +213,7 @@ page 94342 "RN Jump"
     end;
 }
 
-page 94343 "RN Modify Card"
+page 86483 "RN Modify Card"
 {
     PageType = Card;
     SourceTable = "RN Row";
@@ -247,7 +247,7 @@ page 94343 "RN Modify Card"
     end;
 }
 
-page 94344 "RN ListPlus"
+page 86484 "RN ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "RN Row";
@@ -275,7 +275,7 @@ page 94344 "RN ListPlus"
     end;
 }
 
-page 94345 "RN Worksheet"
+page 86485 "RN Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "RN Row";
@@ -306,7 +306,7 @@ page 94345 "RN Worksheet"
     end;
 }
 
-page 94346 "RN Lines"
+page 86486 "RN Lines"
 {
     PageType = ListPart;
     SourceTable = "RN Line";
@@ -336,7 +336,7 @@ page 94346 "RN Lines"
     end;
 }
 
-page 94347 "RN Doc"
+page 86487 "RN Doc"
 {
     PageType = Document;
     SourceTable = "RN Row";
@@ -369,7 +369,7 @@ page 94347 "RN Doc"
     end;
 }
 
-page 94348 "RN Extended"
+page 86488 "RN Extended"
 {
     PageType = Card;
     SourceTable = "RN Row";
@@ -384,7 +384,7 @@ page 94348 "RN Extended"
     }
 }
 
-pageextension 94340 "RN Extended Ext" extends "RN Extended"
+pageextension 86480 "RN Extended Ext" extends "RN Extended"
 {
     var
         Log: Codeunit "RN Log";
@@ -400,7 +400,7 @@ pageextension 94340 "RN Extended Ext" extends "RN Extended"
     end;
 }
 
-page 94349 "RN Dialog"
+page 86489 "RN Dialog"
 {
     PageType = StandardDialog;
 
@@ -425,7 +425,7 @@ page 94349 "RN Dialog"
         Pick: Text;
 }
 
-page 94350 "RN Writer"
+page 86490 "RN Writer"
 {
     PageType = Card;
     SourceTable = "RN Line";

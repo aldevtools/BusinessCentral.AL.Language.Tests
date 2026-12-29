@@ -11,7 +11,7 @@
 // Not measured: View() on a Worksheet, which raises a NullReferenceException on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 94342 "RN Tests"
+codeunit 86482 "RN Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -20,7 +20,7 @@
 //   by something else than the page's own action; a ListPart or a Document page that closes this way.
 // BC versions: 27, 28, 29
 
-codeunit 94347 "RC Close Tests"
+codeunit 86487 "RC Close Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

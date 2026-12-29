@@ -1,5 +1,5 @@
 // A list whose row another page's action or a mode switch reads again, with its close triggers in the log.
-page 94351 "RN List"
+page 86491 "RN List"
 {
     PageType = List;
     SourceTable = "RN Row";

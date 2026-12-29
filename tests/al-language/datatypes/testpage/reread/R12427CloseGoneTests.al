@@ -9,7 +9,7 @@
 // Not measured: a list whose last row is gone; Next and First after a list moved.
 // BC versions: 27, 28, 29
 
-codeunit 94343 "RN Gone Tests"
+codeunit 86483 "RN Gone Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
