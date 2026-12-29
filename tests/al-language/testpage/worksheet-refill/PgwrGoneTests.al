@@ -1737,7 +1737,7 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: the header field replaces every held row; the page shows 101 and lists the 1 new rows.
+    // CLAIM: the header field replaces every held row; the page shows 101 and lists the 1 new row.
     [Test]
     procedure G_Fld_Edit_AGR_H2_S2_All1_First_UpdF_Shows101Of1Rows()
     var
@@ -1963,7 +1963,7 @@ codeunit 94492 "PGWR Gone AGR Tests"
     end;
 
     [Test]
-    procedure G_Fld_Edit_AGR_H2_S2_SameKeys_First_UpdF()
+    procedure G_Fld_Edit_AGR_H2_S2_Kept_First_UpdF()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -1987,7 +1987,7 @@ codeunit 94492 "PGWR Gone AGR Tests"
     end;
 
     [Test]
-    procedure G_Fld_Edit_AGR_H3_S2_SameKeys_First_UpdF()
+    procedure G_Fld_Edit_AGR_H3_S2_Kept_First_UpdF()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -2012,7 +2012,7 @@ codeunit 94492 "PGWR Gone AGR Tests"
     end;
 
     [Test]
-    procedure G_Fld_Edit_AGR_H2_S1_SameKeys_First_UpdF()
+    procedure G_Fld_Edit_AGR_H2_S1_Kept_First_UpdF()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -4969,7 +4969,7 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: the header field replaces every held row; the page shows 101 and lists the 1 new rows.
+    // CLAIM: the header field replaces every held row; the page shows 101 and lists the 1 new row.
     [Test]
     procedure G_Fld_Edit_BOTH_H2_S2_All1_First_UpdF_Shows101Of1Rows()
     var
@@ -5195,7 +5195,7 @@ codeunit 94494 "PGWR Gone BOTH Tests"
     end;
 
     [Test]
-    procedure G_Fld_Edit_BOTH_H2_S2_SameKeys_First_UpdF()
+    procedure G_Fld_Edit_BOTH_H2_S2_Kept_First_UpdF()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -5219,7 +5219,7 @@ codeunit 94494 "PGWR Gone BOTH Tests"
     end;
 
     [Test]
-    procedure G_Fld_Edit_BOTH_H3_S2_SameKeys_First_UpdF()
+    procedure G_Fld_Edit_BOTH_H3_S2_Kept_First_UpdF()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -5244,7 +5244,7 @@ codeunit 94494 "PGWR Gone BOTH Tests"
     end;
 
     [Test]
-    procedure G_Fld_Edit_BOTH_H2_S1_SameKeys_First_UpdF()
+    procedure G_Fld_Edit_BOTH_H2_S1_Kept_First_UpdF()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
