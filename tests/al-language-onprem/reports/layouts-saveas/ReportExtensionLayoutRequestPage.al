@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-extension-object
 // Scope: in-scope
-// Fixtures used: codeunits "XLP Log" and "XLP Runner" (app "AL Language Coverage Tests"); reports 98366-98369 and extensions 98366-98370 below; layout files in ./xlpr.
+// Fixtures used: codeunits 98366-98368, reports 98366-98369 and extensions 98366-98370 below; layout files in ./xlpr.
 // Probe: measured with standalone apps on a local BC 28.5; other BC versions are checked by the corpus CI matrix.
 // Facts: the request page routes of a report that has report extensions: a layout from an extension, and extensions without a layout
 // property of which only the first adds to the request page. In the OnPrem app because the request page file names come from
@@ -10,19 +10,64 @@
 // local object: the report and report extension definitions are under test.
 // Not measured: SaveAsXml in the request page of RunRequestPage; OK on the request page of a report without a layout.
 
+codeunit 98367 "XLP RP Log"
+{
+    SingleInstance = true;
+
+    var
+        Items: Text;
+        ReportNo: Integer;
+
+    procedure A(Item: Text)
+    begin
+        if Items <> '' then
+            Items += ',';
+        Items += Item;
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Items;
+        Items := '';
+        exit(Result);
+    end;
+
+    procedure SetReport(Id: Integer)
+    begin
+        ReportNo := Id;
+    end;
+
+    procedure GetReport(): Integer
+    begin
+        exit(ReportNo);
+    end;
+}
+
+codeunit 98368 "XLP RP Runner"
+{
+    trigger OnRun()
+    var
+        L: Codeunit "XLP RP Log";
+    begin
+        Report.Run(L.GetReport());
+    end;
+}
+
 report 98366 "XLP RPxR"
 {
     dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = filter(1 .. 2)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log";
+    var L: Codeunit "XLP RP Log";
 }
 reportextension 98366 "XLP x RPxR" extends "XLP RPxR"
 {
     RDLCLayout = './reports/layouts-saveas/xlpr/x60.rdlc';
     dataset { add(Row) { column(XCol; Number * 10) { } } modify(Row) { trigger OnAfterAfterGetRecord() begin M.A('XRow'); end; } }
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP RP Log";
 }
 
 report 98367 "XLP RPSWxRW"
@@ -32,7 +77,7 @@ report 98367 "XLP RPSWxRW"
     rendering { layout(Wd) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpr/b65.docx'; } }
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log";
+    var L: Codeunit "XLP RP Log";
 }
 reportextension 98367 "XLP x RPSWxRW" extends "XLP RPSWxRW"
 {
@@ -40,20 +85,20 @@ reportextension 98367 "XLP x RPSWxRW" extends "XLP RPSWxRW"
     WordLayout = './reports/layouts-saveas/xlpr/x65.docx';
     dataset { add(Row) { column(XCol; Number * 10) { } } modify(Row) { trigger OnAfterAfterGetRecord() begin M.A('XRow'); end; } }
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP RP Log";
 }
 
 report 98368 "XLP RPNxW"
 {
     dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = filter(1 .. 2)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
     trigger OnPreReport() begin L.A('Pre'); end;
-    var L: Codeunit "XLP Log";
+    var L: Codeunit "XLP RP Log";
 }
 reportextension 98368 "XLP x RPNxW" extends "XLP RPNxW"
 {
     WordLayout = './reports/layouts-saveas/xlpr/xc.docx';
     trigger OnPreReport() begin M.A('XPre'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP RP Log";
 }
 
 report 98369 "XLP RPTwo"
@@ -64,7 +109,7 @@ report 98369 "XLP RPTwo"
     requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
     trigger OnPreReport() begin L.A('Pre' + Format(Opt, 0, 9)); end;
     trigger OnPostReport() begin L.A('Post'); end;
-    var L: Codeunit "XLP Log"; Opt: Integer;
+    var L: Codeunit "XLP RP Log"; Opt: Integer;
 }
 reportextension 98369 "XLP x RPTwo" extends "XLP RPTwo"
 {
@@ -72,14 +117,14 @@ reportextension 98369 "XLP x RPTwo" extends "XLP RPTwo"
     requestpage { layout { addlast(Content) { field(XOpt; XOpt) { ApplicationArea = All; } } } }
     trigger OnPreReport() begin M.A('XPre' + Format(XOpt, 0, 9)); end;
     trigger OnPostReport() begin M.A('XPost'); end;
-    var M: Codeunit "XLP Log"; XOpt: Integer;
+    var M: Codeunit "XLP RP Log"; XOpt: Integer;
 }
 reportextension 98370 "XLP y RPTwo" extends "XLP RPTwo"
 {
     dataset { modify(Row) { trigger OnAfterAfterGetRecord() begin M.A('YRow'); end; } }
     trigger OnPreReport() begin M.A('YPre'); end;
     trigger OnPostReport() begin M.A('YPost'); end;
-    var M: Codeunit "XLP Log";
+    var M: Codeunit "XLP RP Log";
 }
 
 codeunit 98366 "XLP Request Page Tests"
@@ -89,7 +134,7 @@ codeunit 98366 "XLP Request Page Tests"
 
     var
         Assert: Codeunit Assert;
-        L: Codeunit "XLP Log";
+        L: Codeunit "XLP RP Log";
         Mode: Integer;
         DataFile: Text;
 
@@ -129,7 +174,7 @@ codeunit 98366 "XLP Request Page Tests"
         if L.Take() <> '' then;
         Commit();
         ClearLastError();
-        if Codeunit.Run(Codeunit::"XLP Runner") then
+        if Codeunit.Run(Codeunit::"XLP RP Runner") then
             Result := Format(Mode) + ':ok'
         else
             Result := Format(Mode) + ':' + GetLastErrorCode();
