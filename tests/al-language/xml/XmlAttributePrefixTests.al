@@ -15,7 +15,9 @@
 //     has the prefix "p0".
 // In the expected texts CR is removed, a line feed is "~", and each attribute is listed as
 // Name,NamespacePrefix,LocalName,NamespaceUri,Value| .
-// Not measured: the XML namespace as the attribute namespace; "xml:" prefixed attributes; a prefix of an ancestor that an
+//   - InnerXml numbers differently (X26 to X37): "d", the depth of the element in the text, "p", the made-up prefixes of
+//     that element. A prefix the receiver or an ancestor of it declares is used and declared again at every depth.
+// Not measured: Format of the element; the XML namespace as the attribute namespace;"xml:" prefixed attributes; a prefix of an ancestor that an
 //   element closer to the attribute binds again; XmlDocument.ReadFrom with PreserveWhitespace; XmlWriteOptions.
 
 table 99864 "XAP Blob"
@@ -715,5 +717,222 @@ codeunit 99870 "XAP Prefix Tests"
         A('p', W(P));
         Expect('X25 two siblings',
             ' {p}<p xmlns="urn:env">~  <e p2:k="v" xmlns:p2="urn:b" xmlns="urn:a" />~  <f p2:k="v" xmlns:p2="urn:c" xmlns="urn:a" />~</p>');
+    end;
+
+    // InnerXml makes its own prefix: "d", the depth of the element in the text, "p", the made-up prefixes of that element.
+    [Test]
+    procedure X26_InnerDefaultNsChild()
+    var
+        P: XmlElement;
+        E: XmlElement;
+    begin
+        R := '';
+        P := XmlElement.Create('p');
+        E := XmlElement.Create('e', 'urn:a');
+        E.SetAttribute('k', 'urn:b', 'v');
+        P.Add(E);
+        A('inner', P.InnerXml());
+        Expect('X26 default namespace child', ' {inner}<e d1p1:k="v" xmlns:d1p1="urn:b" xmlns="urn:a" />');
+    end;
+
+    [Test]
+    procedure X27_InnerPlainChild()
+    var
+        P: XmlElement;
+        E: XmlElement;
+    begin
+        R := '';
+        P := XmlElement.Create('p');
+        E := XmlElement.Create('e');
+        E.SetAttribute('k', 'urn:b', 'v');
+        P.Add(E);
+        A('inner', P.InnerXml());
+        Expect('X27 plain child', ' {inner}<e d1p1:k="v" xmlns:d1p1="urn:b" />');
+    end;
+
+    [Test]
+    procedure X28_InnerNested()
+    var
+        P: XmlElement;
+        M: XmlElement;
+        E: XmlElement;
+    begin
+        R := '';
+        P := XmlElement.Create('p');
+        M := XmlElement.Create('m');
+        E := XmlElement.Create('e', 'urn:a');
+        E.SetAttribute('k', 'urn:b', 'v');
+        M.Add(E);
+        P.Add(M);
+        A('inner', P.InnerXml());
+        Expect('X28 nested', ' {inner}<m><e d2p1:k="v" xmlns:d2p1="urn:b" xmlns="urn:a" /></m>');
+    end;
+
+    [Test]
+    procedure X29_InnerCreateAdd()
+    var
+        P: XmlElement;
+        E: XmlElement;
+    begin
+        R := '';
+        P := XmlElement.Create('p', 'urn:a');
+        E := XmlElement.Create('e', 'urn:a');
+        E.Add(XmlAttribute.Create('k', 'urn:b', 'v'));
+        P.Add(E);
+        A('inner', P.InnerXml());
+        Expect('X29 Create and Add', ' {inner}<e d1p1:k="v" xmlns:d1p1="urn:b" xmlns="urn:a" />');
+    end;
+
+    [Test]
+    procedure X30_InnerPrefixedChild()
+    var
+        Doc: XmlDocument;
+        P: XmlElement;
+        N: XmlNode;
+    begin
+        R := '';
+        XmlDocument.ReadFrom('<p><a:e xmlns:a="urn:a" /></p>', Doc);
+        Doc.GetRoot(P);
+        P.GetChildElements().Get(1, N);
+        N.AsXmlElement().SetAttribute('k', 'urn:b', 'v');
+        A('inner', P.InnerXml());
+        Expect('X30 prefixed child', ' {inner}<a:e xmlns:a="urn:a" d1p1:k="v" xmlns:d1p1="urn:b" />');
+    end;
+
+    [Test]
+    procedure X31_InnerChildReuses()
+    var
+        P: XmlElement;
+        E: XmlElement;
+        C: XmlElement;
+    begin
+        R := '';
+        P := XmlElement.Create('p');
+        E := XmlElement.Create('e', 'urn:a');
+        E.SetAttribute('k', 'urn:b', 'v');
+        C := XmlElement.Create('c', 'urn:a');
+        C.SetAttribute('j', 'urn:b', 'w');
+        E.Add(C);
+        P.Add(E);
+        A('inner', P.InnerXml());
+        Expect('X31 child reuses', ' {inner}<e d1p1:k="v" xmlns:d1p1="urn:b" xmlns="urn:a"><c d1p1:j="w" /></e>');
+    end;
+
+    [Test]
+    procedure X32_InnerThreeNamespaces()
+    var
+        P: XmlElement;
+        E: XmlElement;
+    begin
+        R := '';
+        P := XmlElement.Create('p');
+        E := XmlElement.Create('e', 'urn:a');
+        E.SetAttribute('i', 'urn:b', '1');
+        E.SetAttribute('j', 'urn:c', '2');
+        E.SetAttribute('o', 'urn:a', '3');
+        P.Add(E);
+        A('inner', P.InnerXml());
+        Expect('X32 three namespaces',
+            ' {inner}<e d1p1:i="1" d1p2:j="2" d1p3:o="3" xmlns:d1p3="urn:a" xmlns:d1p2="urn:c" xmlns:d1p1="urn:b" xmlns="urn:a" />');
+    end;
+
+    [Test]
+    procedure X33_InnerParentAndChildDiffer()
+    var
+        P: XmlElement;
+        E: XmlElement;
+        C: XmlElement;
+    begin
+        R := '';
+        P := XmlElement.Create('p');
+        E := XmlElement.Create('e');
+        E.SetAttribute('k', 'urn:b', 'v');
+        C := XmlElement.Create('c');
+        C.SetAttribute('j', 'urn:c', 'w');
+        E.Add(C);
+        P.Add(E);
+        A('inner', P.InnerXml());
+        Expect('X33 parent and child differ',
+            ' {inner}<e d1p1:k="v" xmlns:d1p1="urn:b"><c d2p1:j="w" xmlns:d2p1="urn:c" /></e>');
+    end;
+
+    [Test]
+    procedure X34_InnerReceiverDeclares()
+    var
+        Doc: XmlDocument;
+        P: XmlElement;
+        E: XmlElement;
+    begin
+        R := '';
+        XmlDocument.ReadFrom('<p xmlns:q="urn:b" />', Doc);
+        Doc.GetRoot(P);
+        E := XmlElement.Create('e', 'urn:a');
+        E.SetAttribute('k', 'urn:b', 'v');
+        P.Add(E);
+        A('inner', P.InnerXml());
+        Expect('X34 receiver declares', ' {inner}<e q:k="v" xmlns:q="urn:b" xmlns="urn:a" />');
+    end;
+
+    [Test]
+    procedure X35_InnerDeclaredAboveReceiver()
+    var
+        Doc: XmlDocument;
+        P: XmlElement;
+        M: XmlElement;
+        E: XmlElement;
+    begin
+        R := '';
+        XmlDocument.ReadFrom('<p xmlns:q="urn:b" />', Doc);
+        Doc.GetRoot(P);
+        M := XmlElement.Create('m');
+        E := XmlElement.Create('e');
+        E.SetAttribute('k', 'urn:b', 'v');
+        E.SetAttribute('j', 'urn:c', 'w');
+        M.Add(E);
+        P.Add(M);
+        A('inner', M.InnerXml());
+        Expect('X35 declared above the receiver',
+            ' {inner}<e q:k="v" d1p1:j="w" xmlns:d1p1="urn:c" xmlns:q="urn:b" />');
+    end;
+
+    [Test]
+    procedure X36_InnerDepthThree()
+    var
+        P: XmlElement;
+        M: XmlElement;
+        N: XmlElement;
+        E: XmlElement;
+    begin
+        R := '';
+        P := XmlElement.Create('p');
+        M := XmlElement.Create('m');
+        N := XmlElement.Create('n');
+        E := XmlElement.Create('e');
+        E.SetAttribute('k', 'urn:b', 'v');
+        N.Add(E);
+        M.Add(N);
+        P.Add(M);
+        A('inner', P.InnerXml());
+        Expect('X36 depth three', ' {inner}<m><n><e d3p1:k="v" xmlns:d3p1="urn:b" /></n></m>');
+    end;
+
+    [Test]
+    procedure X37_InnerNestedReceiverDeclares()
+    var
+        Doc: XmlDocument;
+        P: XmlElement;
+        M: XmlElement;
+        E: XmlElement;
+    begin
+        R := '';
+        XmlDocument.ReadFrom('<p xmlns:q="urn:b" />', Doc);
+        Doc.GetRoot(P);
+        M := XmlElement.Create('m');
+        E := XmlElement.Create('e');
+        E.SetAttribute('k', 'urn:b', 'v');
+        M.Add(E);
+        P.Add(M);
+        A('inner', P.InnerXml());
+        Expect('X37 nested, receiver declares', ' {inner}<m><e q:k="v" xmlns:q="urn:b" /></m>');
     end;
 }
