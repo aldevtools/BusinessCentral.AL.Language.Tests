@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExportedData>
+  <TenantWebServiceCollection>
+    <TenantWebService>
+      <ObjectType>CodeUnit</ObjectType>
+      <ServiceName>LtWsxBeforeUnknown</ServiceName>
+      <ObjectID>65010</ObjectID>
+      <Published>true</Published>
+    </TenantWebService>
+    <TenantWebService>
+      <ObjectType>CodeUnit</ObjectType>
+      <ServiceName>LtWsxVUnknown</ServiceName>
+      <ObjectID>65010</ObjectID>
+      <Published>true</Published>
+      <Extra>1</Extra>
+    </TenantWebService>
+    <TenantWebService>
+      <ObjectType>CodeUnit</ObjectType>
+      <ServiceName>LtWsxAfterUnknown</ServiceName>
+      <ObjectID>65010</ObjectID>
+      <Published>true</Published>
+    </TenantWebService>
+  </TenantWebServiceCollection>
+</ExportedData>
