@@ -753,4 +753,466 @@ codeunit 95398 "LT MXS Close Matrix"
         end;
         T.Mark('A=' + Format(A, 0, 9));
     end;
+
+    // A lookup: the handler catches around OK().Invoke() and returns. %1 is the Id GetRecord gives after a close that
+    // did not happen.
+    var
+        LookupOkTok: Label 'trace=R.t|R.s|O.t|H.t|R.c|O.c|H.c|h:OKRET/Dialog|A=LookupOK id=2| msg= [back err= code= w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        PgRefusedTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|A=None id=%1| msg= [back err=The page cannot be closed at this time. code=FormCloseNotAllowed w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        PgTriggerTextTok: Label 'trace=R.t|h:Unhandled UI: Message TRIGERR/TestWrapped:MissingUIHandler|A=LookupOK id=%1| msg= [back err= code= w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        PgTriggerEmptyTok: Label 'trace=R.t|h:OKRET/Dialog|R.t|A=None id=%1| msg= [back err= code=Dialog w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        PgSubTextTok: Label 'trace=R.t|R.s|h:Unhandled UI: Message SUBERR/TestWrapped:MissingUIHandler|A=LookupOK id=%1| msg= [back err= code= w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        PgSubEmptyTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|A=None id=%1| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        PgTriggerTextShownTok: Label 'trace=R.t|h:OKRET/Dialog|R.t|A=None id=%1| msg=[TRIGERR];[TRIGERR];[END]; [back err=TRIGERR code=Dialog w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        PgTriggerEmptyShownTok: Label 'trace=R.t|h:OKRET/Dialog|R.t|A=None id=%1| msg=[END]; [back err= code=Dialog w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        PgSubTextShownTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|A=None id=%1| msg=[SUBERR];[SUBERR];[END]; [back err=SUBERR code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        PgSubEmptyShownTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|A=None id=%1| msg=[END]; [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        RunRefusedTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|A=None id=1| msg= [back err=The page cannot be closed at this time. code=FormCloseNotAllowed w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        RunTriggerTextTok: Label 'trace=R.t|h:Unhandled UI: Message TRIGERR/TestWrapped:MissingUIHandler|A=LookupOK id=1| msg= [back err= code= w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        RunTriggerEmptyTok: Label 'trace=R.t|h:OKRET/Dialog|R.t|A=None id=1| msg= [back err= code=Dialog w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        RunSubTextTok: Label 'trace=R.t|R.s|h:Unhandled UI: Message SUBERR/TestWrapped:MissingUIHandler|A=LookupOK id=1| msg= [back err= code= w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        RunSubEmptyTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|A=None id=1| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        RunTriggerTextShownTok: Label 'trace=R.t|h:OKRET/Dialog|R.t|A=None id=1| msg=[TRIGERR];[TRIGERR];[END]; [back err=TRIGERR code=Dialog w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        RunTriggerEmptyShownTok: Label 'trace=R.t|h:OKRET/Dialog|R.t|A=None id=1| msg=[END]; [back err= code=Dialog w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        RunSubTextShownTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|A=None id=1| msg=[SUBERR];[SUBERR];[END]; [back err=SUBERR code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        RunSubEmptyShownTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|A=None id=1| msg=[END]; [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        FieldPlainTok: Label 'trace=R.t|R.s|O.t|H.t|R.c|O.c|H.c|h:OKRET/Dialog|ran| msg= [back err= code= w=0] err=RETURNED code=Dialog w=0 field=2', Locked = true;
+        FieldRefusedTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|ran| msg= [back err=The page cannot be closed at this time. code=FormCloseNotAllowed w=1] err=RETURNED code=Dialog w=0 field=0', Locked = true;
+        FieldTriggerTextTok: Label 'trace=R.t|h:Unhandled UI: Message TRIGERR/TestWrapped:MissingUIHandler|ran| msg= [back err= code= w=0] err=RETURNED code=Dialog w=0 field=0', Locked = true;
+        FieldTriggerEmptyTok: Label 'trace=R.t|h:OKRET/Dialog|R.t|ran| msg= [back err= code=Dialog w=0] err=RETURNED code=Dialog w=0 field=0', Locked = true;
+        FieldSubTextTok: Label 'trace=R.t|R.s|h:Unhandled UI: Message SUBERR/TestWrapped:MissingUIHandler|ran| msg= [back err= code= w=0] err=RETURNED code=Dialog w=0 field=0', Locked = true;
+        FieldSubEmptyTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|ran| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0 field=0', Locked = true;
+        FieldTriggerTextShownTok: Label 'trace=R.t|h:OKRET/Dialog|R.t|ran| msg=[TRIGERR];[TRIGERR];[END]; [back err=TRIGERR code=Dialog w=0] err=RETURNED code=Dialog w=0 field=0', Locked = true;
+        FieldTriggerEmptyShownTok: Label 'trace=R.t|h:OKRET/Dialog|R.t|ran| msg=[END]; [back err= code=Dialog w=0] err=RETURNED code=Dialog w=0 field=0', Locked = true;
+        FieldSubTextShownTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|ran| msg=[SUBERR];[SUBERR];[END]; [back err=SUBERR code=Dialog w=1] err=RETURNED code=Dialog w=0 field=0', Locked = true;
+        FieldSubEmptyShownTok: Label 'trace=R.t|R.s|h:OKRET/Dialog|R.t|R.s|ran| msg=[END]; [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0 field=0', Locked = true;
+
+    // A Page variable in lookup mode: the twenty hosts.
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10')] procedure PageLookup_P() begin PageLookup('P', false, LookupOkTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10')] procedure PageLookup_R() begin PageLookup('R', false, PgRefusedTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10')] procedure PageLookup_V() begin PageLookup('V', false, PgRefusedTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10')] procedure PageLookup_TS() begin PageLookup('TS', false, PgTriggerTextTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10')] procedure PageLookup_TE() begin PageLookup('TE', false, PgTriggerEmptyTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10')] procedure PageLookup_SA() begin PageLookup('SA', false, PgSubTextTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10')] procedure PageLookup_EA() begin PageLookup('EA', false, PgSubEmptyTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10')] procedure PageLookup_SR() begin PageLookup('SR', false, PgSubTextTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10')] procedure PageLookup_ER() begin PageLookup('ER', false, PgSubEmptyTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10,MH')] procedure PageLookup_TS_MH() begin PageLookup('TS', true, PgTriggerTextShownTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10,MH')] procedure PageLookup_TE_MH() begin PageLookup('TE', true, PgTriggerEmptyShownTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10,MH')] procedure PageLookup_SA_MH() begin PageLookup('SA', true, PgSubTextShownTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10,MH')] procedure PageLookup_EA_MH() begin PageLookup('EA', true, PgSubEmptyShownTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10,MH')] procedure PageLookup_SR_MH() begin PageLookup('SR', true, PgSubTextShownTok); end;
+    [Test] [HandlerFunctions('GH1,GH2,GH3,GH4,GH5,GH6,GH7,GH8,GH9,GH10,GH11,GH12,GF3,GF4,GF5,GF6,GF7,GF8,GF9,GF10,MH')] procedure PageLookup_ER_MH() begin PageLookup('ER', true, PgSubEmptyShownTok); end;
+
+    // Page.RunModal(0, Rec) on the four List lookup pages.
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Run0_P() begin Run0('P', false, LookupOkTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Run0_R() begin Run0('R', false, RunRefusedTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Run0_V() begin Run0('V', false, RunRefusedTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Run0_TS() begin Run0('TS', false, RunTriggerTextTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Run0_TE() begin Run0('TE', false, RunTriggerEmptyTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Run0_SA() begin Run0('SA', false, RunSubTextTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Run0_EA() begin Run0('EA', false, RunSubEmptyTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Run0_SR() begin Run0('SR', false, RunSubTextTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Run0_ER() begin Run0('ER', false, RunSubEmptyTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Run0_TS_MH() begin Run0('TS', true, RunTriggerTextShownTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Run0_TE_MH() begin Run0('TE', true, RunTriggerEmptyShownTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Run0_SA_MH() begin Run0('SA', true, RunSubTextShownTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Run0_EA_MH() begin Run0('EA', true, RunSubEmptyShownTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Run0_SR_MH() begin Run0('SR', true, RunSubTextShownTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Run0_ER_MH() begin Run0('ER', true, RunSubEmptyShownTok); end;
+
+    // TestField.Lookup() on a field whose TableRelation opens the same four pages.
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Field_P() begin FieldLookup('P', false, FieldPlainTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Field_R() begin FieldLookup('R', false, FieldRefusedTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Field_V() begin FieldLookup('V', false, FieldRefusedTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Field_TS() begin FieldLookup('TS', false, FieldTriggerTextTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Field_TE() begin FieldLookup('TE', false, FieldTriggerEmptyTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Field_SA() begin FieldLookup('SA', false, FieldSubTextTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Field_EA() begin FieldLookup('EA', false, FieldSubEmptyTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Field_SR() begin FieldLookup('SR', false, FieldSubTextTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4')] procedure Field_ER() begin FieldLookup('ER', false, FieldSubEmptyTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Field_TS_MH() begin FieldLookup('TS', true, FieldTriggerTextShownTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Field_TE_MH() begin FieldLookup('TE', true, FieldTriggerEmptyShownTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Field_SA_MH() begin FieldLookup('SA', true, FieldSubTextShownTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Field_EA_MH() begin FieldLookup('EA', true, FieldSubEmptyShownTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Field_SR_MH() begin FieldLookup('SR', true, FieldSubTextShownTok); end;
+    [Test] [HandlerFunctions('GK1,GK2,GK3,GK4,MH')] procedure Field_ER_MH() begin FieldLookup('ER', true, FieldSubEmptyShownTok); end;
+
+    // One rule per test, on one host, with a TestPage of the test itself.
+    [Test]
+    procedure TestOkRaiseNoHandlerFailsAndPageIsNotOpen()
+    begin
+        OneTestOk('TS', false, OkTriggerTextTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('MH')]
+    procedure TestOkRaiseWithHandlerReturnsAndPageStaysOpen()
+    begin
+        OneTestOk('TS', true, OkTriggerTextShownTok);
+    end;
+
+    [Test]
+    procedure TestOkEmptyErrorReturnsAndPageStaysOpen()
+    begin
+        OneTestOk('TE', false, OkTriggerEmptyTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('GK1')]
+    procedure FieldLookupRaiseNoHandlerIsNotAskedAgain()
+    begin
+        FieldCell(1, 'TS', false, FieldTriggerTextTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('GK1,MH')]
+    procedure FieldLookupRaiseWithHandlerIsAskedAgain()
+    begin
+        FieldCell(1, 'TS', true, FieldTriggerTextShownTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('GK1')]
+    procedure RunModal0RaiseNoHandlerReturnsLookupOK()
+    begin
+        Run0Cell(1, 'TS', false, RunTriggerTextTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('GK1,MH')]
+    procedure RunModal0RaiseWithHandlerIsAskedAgain()
+    begin
+        Run0Cell(1, 'TS', true, RunTriggerTextShownTok);
+    end;
+
+    local procedure OneTestOk(Kind: Text; MH: Boolean; Expected: Text)
+    var
+        P: TestPage "LT MXS H1";
+        S: Text;
+    begin
+        ArmRows(Kind);
+        asserterror begin
+            P.OpenEdit();
+            T.Mark('open');
+            P.OK().Invoke();
+            T.Mark('done');
+            T.Back();
+        end;
+        if MH then
+            Message('END');
+        S := T.StateAndRows();
+        // Still open? A Close, with the parts allowing.
+        T.Probe();
+        asserterror begin
+            P.Close();
+            T.Mark('closed');
+            Error('PROBED');
+        end;
+        Assert.AreEqual(Expected, S + ' then ' + T.ProbeState(), 'H1');
+    end;
+
+    local procedure PageLookup(Kind: Text; MH: Boolean; Expected: Text)
+    var
+        N: Integer;
+    begin
+        for N := 1 to 20 do begin
+            ArmRows(Kind);
+            asserterror begin
+                RunLookupMode(N);
+                T.Back();
+            end;
+            if MH then
+                Message('END');
+            Assert.AreEqual(StrSubstNo(Expected, LookupId(N)), T.StateAndRows(), PageName(N));
+        end;
+    end;
+
+    // The Id GetRecord gives after a close that did not happen: List hosts 1, Worksheet hosts 0, the others 2.
+    local procedure LookupId(N: Integer): Integer
+    begin
+        if N in [5 .. 8] then
+            exit(1);
+        if N in [17 .. 20] then
+            exit(0);
+        exit(2);
+    end;
+
+    local procedure Run0(Kind: Text; MH: Boolean; Expected: Text)
+    var
+        N: Integer;
+    begin
+        for N := 1 to 4 do
+            Run0Cell(N, Kind, MH, Expected);
+    end;
+
+    local procedure Run0Cell(N: Integer; Kind: Text; MH: Boolean; Expected: Text)
+    begin
+        ArmRows(Kind);
+        asserterror begin
+            RunZero(N);
+            T.Back();
+        end;
+        if MH then
+            Message('END');
+        Assert.AreEqual(Expected, T.StateAndRows(), StrSubstNo('lookup page K%1', N));
+    end;
+
+    local procedure FieldLookup(Kind: Text; MH: Boolean; Expected: Text)
+    var
+        N: Integer;
+    begin
+        for N := 1 to 4 do
+            FieldCell(N, Kind, MH, Expected);
+    end;
+
+    local procedure FieldCell(N: Integer; Kind: Text; MH: Boolean; Expected: Text)
+    var
+        Ask: TestPage "LT MXS Ask";
+        S: Text;
+        Value: Text;
+    begin
+        ArmRows(Kind);
+        Ask.OpenEdit();
+        asserterror begin
+            case N of
+                1: Ask.R1.Lookup();
+                2: Ask.R2.Lookup();
+                3: Ask.R3.Lookup();
+                4: Ask.R4.Lookup();
+            end;
+            T.Mark('ran');
+            T.Back();
+        end;
+        if MH then
+            Message('END');
+        S := T.StateAndRows();
+        case N of
+            1: Value := Ask.R1.Value();
+            2: Value := Ask.R2.Value();
+            3: Value := Ask.R3.Value();
+            4: Value := Ask.R4.Value();
+        end;
+        Ask.Close();
+        Assert.AreEqual(Expected, S + ' field=' + Value, StrSubstNo('lookup page K%1', N));
+    end;
+
+    local procedure RunZero(N: Integer)
+    var
+        L1: Record "LT MXS L1";
+        L2: Record "LT MXS L2";
+        L3: Record "LT MXS L3";
+        L4: Record "LT MXS L4";
+        A: Action;
+        Id: Integer;
+    begin
+        case N of
+            1:
+                begin
+                    L1.Get(1);
+                    A := Page.RunModal(0, L1);
+                    Id := L1.Id;
+                end;
+            2:
+                begin
+                    L2.Get(1);
+                    A := Page.RunModal(0, L2);
+                    Id := L2.Id;
+                end;
+            3:
+                begin
+                    L3.Get(1);
+                    A := Page.RunModal(0, L3);
+                    Id := L3.Id;
+                end;
+            4:
+                begin
+                    L4.Get(1);
+                    A := Page.RunModal(0, L4);
+                    Id := L4.Id;
+                end;
+        end;
+        T.Mark(StrSubstNo('A=%1 id=%2', Format(A, 0, 9), Id));
+    end;
+
+    local procedure RunLookupMode(N: Integer)
+    var
+        M1: Page "LT MXS H1";
+        M2: Page "LT MXS H2";
+        M3: Page "LT MXS H11";
+        M4: Page "LT MXS H12";
+        M5: Page "LT MXS H3";
+        M6: Page "LT MXS H4";
+        M7: Page "LT MXS F3";
+        M8: Page "LT MXS F4";
+        M9: Page "LT MXS H5";
+        M10: Page "LT MXS H6";
+        M11: Page "LT MXS F5";
+        M12: Page "LT MXS F6";
+        M13: Page "LT MXS H7";
+        M14: Page "LT MXS H8";
+        M15: Page "LT MXS F7";
+        M16: Page "LT MXS F8";
+        M17: Page "LT MXS H9";
+        M18: Page "LT MXS H10";
+        M19: Page "LT MXS F9";
+        M20: Page "LT MXS F10";
+        R: Record "LT MXS Row";
+        A: Action;
+    begin
+        case N of
+            1:
+                begin
+                    M1.LookupMode(true);
+                    A := M1.RunModal();
+                    M1.GetRecord(R);
+                end;
+            2:
+                begin
+                    M2.LookupMode(true);
+                    A := M2.RunModal();
+                    M2.GetRecord(R);
+                end;
+            3:
+                begin
+                    M3.LookupMode(true);
+                    A := M3.RunModal();
+                    M3.GetRecord(R);
+                end;
+            4:
+                begin
+                    M4.LookupMode(true);
+                    A := M4.RunModal();
+                    M4.GetRecord(R);
+                end;
+            5:
+                begin
+                    M5.LookupMode(true);
+                    A := M5.RunModal();
+                    M5.GetRecord(R);
+                end;
+            6:
+                begin
+                    M6.LookupMode(true);
+                    A := M6.RunModal();
+                    M6.GetRecord(R);
+                end;
+            7:
+                begin
+                    M7.LookupMode(true);
+                    A := M7.RunModal();
+                    M7.GetRecord(R);
+                end;
+            8:
+                begin
+                    M8.LookupMode(true);
+                    A := M8.RunModal();
+                    M8.GetRecord(R);
+                end;
+            9:
+                begin
+                    M9.LookupMode(true);
+                    A := M9.RunModal();
+                    M9.GetRecord(R);
+                end;
+            10:
+                begin
+                    M10.LookupMode(true);
+                    A := M10.RunModal();
+                    M10.GetRecord(R);
+                end;
+            11:
+                begin
+                    M11.LookupMode(true);
+                    A := M11.RunModal();
+                    M11.GetRecord(R);
+                end;
+            12:
+                begin
+                    M12.LookupMode(true);
+                    A := M12.RunModal();
+                    M12.GetRecord(R);
+                end;
+            13:
+                begin
+                    M13.LookupMode(true);
+                    A := M13.RunModal();
+                    M13.GetRecord(R);
+                end;
+            14:
+                begin
+                    M14.LookupMode(true);
+                    A := M14.RunModal();
+                    M14.GetRecord(R);
+                end;
+            15:
+                begin
+                    M15.LookupMode(true);
+                    A := M15.RunModal();
+                    M15.GetRecord(R);
+                end;
+            16:
+                begin
+                    M16.LookupMode(true);
+                    A := M16.RunModal();
+                    M16.GetRecord(R);
+                end;
+            17:
+                begin
+                    M17.LookupMode(true);
+                    A := M17.RunModal();
+                    M17.GetRecord(R);
+                end;
+            18:
+                begin
+                    M18.LookupMode(true);
+                    A := M18.RunModal();
+                    M18.GetRecord(R);
+                end;
+            19:
+                begin
+                    M19.LookupMode(true);
+                    A := M19.RunModal();
+                    M19.GetRecord(R);
+                end;
+            20:
+                begin
+                    M20.LookupMode(true);
+                    A := M20.RunModal();
+                    M20.GetRecord(R);
+                end;
+        end;
+        T.Mark(StrSubstNo('A=%1 id=%2', Format(A, 0, 9), R.Id));
+    end;
+
+    local procedure Note()
+    begin
+        T.Mark(StrSubstNo('h:%1/%2', GetLastErrorText(), GetLastErrorCode()));
+        ClearLastError();
+    end;
+
+    [ModalPageHandler] procedure GH1(var P: TestPage "LT MXS H1") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH2(var P: TestPage "LT MXS H2") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH3(var P: TestPage "LT MXS H3") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH4(var P: TestPage "LT MXS H4") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH5(var P: TestPage "LT MXS H5") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH6(var P: TestPage "LT MXS H6") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH7(var P: TestPage "LT MXS H7") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH8(var P: TestPage "LT MXS H8") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH9(var P: TestPage "LT MXS H9") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH10(var P: TestPage "LT MXS H10") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH11(var P: TestPage "LT MXS H11") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GH12(var P: TestPage "LT MXS H12") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GF3(var P: TestPage "LT MXS F3") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GF4(var P: TestPage "LT MXS F4") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GF5(var P: TestPage "LT MXS F5") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GF6(var P: TestPage "LT MXS F6") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GF7(var P: TestPage "LT MXS F7") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GF8(var P: TestPage "LT MXS F8") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GF9(var P: TestPage "LT MXS F9") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GF10(var P: TestPage "LT MXS F10") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GK1(var P: TestPage "LT MXS K1") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GK2(var P: TestPage "LT MXS K2") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GK3(var P: TestPage "LT MXS K3") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
+    [ModalPageHandler] procedure GK4(var P: TestPage "LT MXS K4") begin P.Last(); asserterror begin P.OK().Invoke(); Error('OKRET'); end; Note(); end;
 }
