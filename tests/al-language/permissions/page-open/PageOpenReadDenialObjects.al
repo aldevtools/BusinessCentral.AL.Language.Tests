@@ -2,9 +2,9 @@
 // Scope: in-scope
 // Fixtures used: none (own objects).
 // local object: the page triggers that read a table the set cannot read, and the close triggers that record whether the page closed, are the test.
-// Objects for PageOpenReadDenial.al (ids 71412-71419; the ids of different object types do not collide).
+// Objects for PageOpenReadDenial.al (ids 89126-89137; the ids of different object types do not collide).
 
-table 71412 "PERM PageOpen Row"
+table 89126 "PERM PageOpen Row"
 {
     DataClassification = SystemMetadata;
 
@@ -20,7 +20,7 @@ table 71412 "PERM PageOpen Row"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 71413 "PERM PageOpen Extra"
+table 89127 "PERM PageOpen Extra"
 {
     DataClassification = SystemMetadata;
 
@@ -31,7 +31,7 @@ table 71413 "PERM PageOpen Extra"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-codeunit 71412 "PERM PageOpen Log"
+codeunit 89126 "PERM PageOpen Log"
 {
     SingleInstance = true;
 
@@ -50,7 +50,7 @@ codeunit 71412 "PERM PageOpen Log"
     end;
 }
 
-codeunit 71413 "PERM PageOpen Reader"
+codeunit 89127 "PERM PageOpen Reader"
 {
     procedure ReadExtra(RowCode: Code[20])
     var
@@ -60,7 +60,7 @@ codeunit 71413 "PERM PageOpen Reader"
     end;
 }
 
-page 71412 "PERM PageOpen List"
+page 89126 "PERM PageOpen List"
 {
     PageType = List;
     SourceTable = "PERM PageOpen Row";
@@ -102,7 +102,7 @@ page 71412 "PERM PageOpen List"
     end;
 }
 
-page 71413 "PERM PageOpen Card"
+page 89127 "PERM PageOpen Card"
 {
     PageType = Card;
     SourceTable = "PERM PageOpen Row";
@@ -141,7 +141,7 @@ page 71413 "PERM PageOpen Card"
     end;
 }
 
-page 71414 "PERM PageOpen Caption"
+page 89128 "PERM PageOpen Caption"
 {
     PageType = List;
     SourceTable = "PERM PageOpen Row";
@@ -184,7 +184,7 @@ page 71414 "PERM PageOpen Caption"
     end;
 }
 
-page 71415 "PERM PageOpen Stmt"
+page 89129 "PERM PageOpen Stmt"
 {
     PageType = List;
     SourceTable = "PERM PageOpen Row";
@@ -226,7 +226,7 @@ page 71415 "PERM PageOpen Stmt"
     end;
 }
 
-page 71416 "PERM PageOpen Unit"
+page 89130 "PERM PageOpen Unit"
 {
     PageType = List;
     SourceTable = "PERM PageOpen Row";
@@ -268,7 +268,7 @@ page 71416 "PERM PageOpen Unit"
     end;
 }
 
-page 71417 "PERM PageOpen Calc"
+page 89131 "PERM PageOpen Calc"
 {
     PageType = List;
     SourceTable = "PERM PageOpen Row";
@@ -309,7 +309,7 @@ page 71417 "PERM PageOpen Calc"
     end;
 }
 
-page 71418 "PERM PageOpen FindSet"
+page 89132 "PERM PageOpen FindSet"
 {
     PageType = List;
     SourceTable = "PERM PageOpen Row";
@@ -351,7 +351,7 @@ page 71418 "PERM PageOpen FindSet"
     end;
 }
 
-page 71419 "PERM PageOpen IsEmpty"
+page 89133 "PERM PageOpen IsEmpty"
 {
     PageType = List;
     SourceTable = "PERM PageOpen Row";
@@ -393,7 +393,118 @@ page 71419 "PERM PageOpen IsEmpty"
     end;
 }
 
-permissionset 71412 "PERM PO DENY"
+page 89134 "PERM PageOpen Plain"
+{
+    PageType = List;
+    SourceTable = "PERM PageOpen Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Extra: Record "PERM PageOpen Extra";
+    begin
+        if Extra.Get(Rec."Code") then;
+    end;
+}
+
+page 89135 "PERM PageOpen PlainCard"
+{
+    PageType = Card;
+    SourceTable = "PERM PageOpen Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Extra: Record "PERM PageOpen Extra";
+    begin
+        if Extra.Get(Rec."Code") then;
+    end;
+}
+
+page 89136 "PERM PageOpen Logged"
+{
+    PageType = List;
+    SourceTable = "PERM PageOpen Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Extra: Record "PERM PageOpen Extra";
+        Log: Codeunit "PERM PageOpen Log";
+    begin
+        Log.Add('get');
+        if Extra.Get(Rec."Code") then;
+        Log.Add('got');
+    end;
+}
+
+page 89137 "PERM PageOpen Closers"
+{
+    PageType = List;
+    SourceTable = "PERM PageOpen Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Extra: Record "PERM PageOpen Extra";
+    begin
+        if Extra.Get(Rec."Code") then;
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        Log: Codeunit "PERM PageOpen Log";
+    begin
+        Log.Add('query close');
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    var
+        Log: Codeunit "PERM PageOpen Log";
+    begin
+        Log.Add('close');
+    end;
+}
+
+permissionset 89126 "PERM PO DENY"
 {
     Assignable = true;
     Permissions =
@@ -405,10 +516,14 @@ permissionset 71412 "PERM PO DENY"
         page "PERM PageOpen Unit" = X,
         page "PERM PageOpen Calc" = X,
         page "PERM PageOpen FindSet" = X,
-        page "PERM PageOpen IsEmpty" = X;
+        page "PERM PageOpen IsEmpty" = X,
+        page "PERM PageOpen Plain" = X,
+        page "PERM PageOpen PlainCard" = X,
+        page "PERM PageOpen Logged" = X,
+        page "PERM PageOpen Closers" = X;
 }
 
-permissionset 71413 "PERM PO GRANT"
+permissionset 89127 "PERM PO GRANT"
 {
     Assignable = true;
     Permissions =
@@ -421,5 +536,28 @@ permissionset 71413 "PERM PO GRANT"
         page "PERM PageOpen Unit" = X,
         page "PERM PageOpen Calc" = X,
         page "PERM PageOpen FindSet" = X,
-        page "PERM PageOpen IsEmpty" = X;
+        page "PERM PageOpen IsEmpty" = X,
+        page "PERM PageOpen Plain" = X,
+        page "PERM PageOpen PlainCard" = X,
+        page "PERM PageOpen Logged" = X,
+        page "PERM PageOpen Closers" = X;
+}
+
+permissionset 89128 "PERM PO READ"
+{
+    Assignable = true;
+    Permissions =
+        tabledata "PERM PageOpen Row" = R,
+        page "PERM PageOpen List" = X,
+        page "PERM PageOpen Card" = X,
+        page "PERM PageOpen Caption" = X,
+        page "PERM PageOpen Stmt" = X,
+        page "PERM PageOpen Unit" = X,
+        page "PERM PageOpen Calc" = X,
+        page "PERM PageOpen FindSet" = X,
+        page "PERM PageOpen IsEmpty" = X,
+        page "PERM PageOpen Plain" = X,
+        page "PERM PageOpen PlainCard" = X,
+        page "PERM PageOpen Logged" = X,
+        page "PERM PageOpen Closers" = X;
 }

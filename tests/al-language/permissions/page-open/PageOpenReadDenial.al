@@ -1,10 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-on-database-objects
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); PageOpenReadDenialObjects.al (71412-71419); Permissions Mock (131006) from the dependency.
+// Fixtures used: Probe Observer (69160); PageOpenReadDenialObjects.al (89126-89137); Permissions Mock (131006) from the dependency.
 // Probe (al-runner 12432): what a page open raises when OnAfterGetRecord reads a table the assigned sets do not grant Read on.
 // BC versions: 27, 28, 29
 
-codeunit 71414 "PERM PageOpen Read Denial"
+codeunit 89128 "PERM PageOpen Read Denial"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -353,8 +353,234 @@ codeunit 71414 "PERM PageOpen Read Denial"
         Observer.Finish();
     end;
 
+    [Test]
+    procedure PlainVarRun()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        if not TryReadPlain(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainStaticRun()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.Trap();
+            Page.Run(Page::"PERM PageOpen Plain");
+            Error('PERM opened');
+        end;
+        Finally();
+        if not TryReadPlain(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainVarRunFullSet()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO DENY');
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        if not TryReadPlain(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainVarRunThenRead()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+        Opening: Page "PERM PageOpen Plain";
+        Value: Text;
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+            Value := Opened."Code".Value();
+            Error('PERM opened [' + Value + ']');
+        end;
+        Finally();
+        if not TryReadPlain(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpenView()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+        Value: Text;
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.OpenView();
+            Value := Opened."Code".Value();
+            Opened.Close();
+            Error('PERM opened [' + Value + ']');
+        end;
+        Finally();
+        if not TryReadPlain(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpenEdit()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+        Value: Text;
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.OpenEdit();
+            Value := Opened."Code".Value();
+            Opened.Close();
+            Error('PERM opened [' + Value + ']');
+        end;
+        Finally();
+        if not TryReadPlain(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure PlainVarRunModal()
+    var
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opening.RunModal();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainCardVarRun()
+    var
+        Opened: TestPage "PERM PageOpen PlainCard";
+        Opening: Page "PERM PageOpen PlainCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        if not TryReadPlainCard(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainCardOpenView()
+    var
+        Opened: TestPage "PERM PageOpen PlainCard";
+        Value: Text;
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.OpenView();
+            Value := Opened."Code".Value();
+            Opened.Close();
+            Error('PERM opened [' + Value + ']');
+        end;
+        Finally();
+        if not TryReadPlainCard(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LoggedVarRun()
+    var
+        Opened: TestPage "PERM PageOpen Logged";
+        Opening: Page "PERM PageOpen Logged";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        if not TryReadLogged(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ClosersVarRun()
+    var
+        Opened: TestPage "PERM PageOpen Closers";
+        Opening: Page "PERM PageOpen Closers";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        if not TryReadClosers(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
     [ModalPageHandler]
     procedure ListHandler(var Opened: TestPage "PERM PageOpen List")
+    begin
+        Log.Add('handler ' + Opened."Code".Value());
+        Opened.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandler(var Opened: TestPage "PERM PageOpen Plain")
     begin
         Log.Add('handler ' + Opened."Code".Value());
         Opened.OK().Invoke();
@@ -452,6 +678,38 @@ codeunit 71414 "PERM PageOpen Read Denial"
 
     [TryFunction]
     local procedure TryReadIsEmpty(var Opened: TestPage "PERM PageOpen IsEmpty")
+    var
+        Value: Text;
+    begin
+        Value := Opened."Code".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPlain(var Opened: TestPage "PERM PageOpen Plain")
+    var
+        Value: Text;
+    begin
+        Value := Opened."Code".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPlainCard(var Opened: TestPage "PERM PageOpen PlainCard")
+    var
+        Value: Text;
+    begin
+        Value := Opened."Code".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLogged(var Opened: TestPage "PERM PageOpen Logged")
+    var
+        Value: Text;
+    begin
+        Value := Opened."Code".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadClosers(var Opened: TestPage "PERM PageOpen Closers")
     var
         Value: Text;
     begin
