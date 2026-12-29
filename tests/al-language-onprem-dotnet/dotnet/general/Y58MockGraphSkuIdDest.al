@@ -6,7 +6,8 @@
 //   element, exit and a named return do not; MaxStrLen of that variable or element then answers 2048. A collection element
 //   has the collection's element type (a Code collection upper-cases and holds Code) whatever the source.
 //   '<S> len=38' stands for {ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF}.
-// Cells are named c<number>; the case arm with the same number in Run names what the cell does.
+// Each test is one claim about one destination and lists its cells by number; the case arm with that number in Run names
+//   what the cell does. A failure message names the cell: number and description.
 // Not measured: global variables and var parameters; a later use of an over-long variable; AL Guid into Text[10] (AL0777,
 //   does not compile).
 // Expected values: local BC 28.5 container; the corpus CI run is the evidence for all versions.
@@ -78,9 +79,9 @@ codeunit 61434 "LT Y58 Sku Id Destinations"
         exit('c=' + Format(Value.IsCode()) + ' t=' + Format(Value.IsText()) + ' g=' + Format(Value.IsGuid()) + ' ' + Show(Format(Value)));
     end;
 
-    local procedure One(N: Integer)
+    // Runs cell N from a clean state and records its result and the expected one under '<number> <description>'.
+    local procedure Cell(var Observer: Codeunit "Probe Observer"; N: Integer; ExpectedResult: Text)
     var
-        Observer: Codeunit "Probe Observer";
         Name: Text;
         R: Text;
     begin
@@ -96,53 +97,14 @@ codeunit 61434 "LT Y58 Sku Id Destinations"
         ClearLastError();
         if not Run(N, Name, R) then
             R := 'ERR ' + GetLastErrorCode() + ' : ' + GetLastErrorText().Replace(Lit, 'S');
-        Observer.Observe(Format(N), R);
-        Observer.Expect(Format(N), Expected(N));
-        Observer.Verify();
+        Observer.Observe(Format(N) + ' ' + Name, R);
+        Observer.Expect(Format(N) + ' ' + Name, ExpectedResult);
     end;
 
     local procedure TooLong(Max: Integer): Text
     begin
         exit('ERR StringLengthExceeded : The length of the string is 38, but it must be less than or equal to ' +
             Format(Max) + ' characters. Value: S');
-    end;
-
-    local procedure Expected(N: Integer): Text
-    begin
-        case N of
-            101, 104, 107, 201, 204, 207, 301, 304, 307:
-                exit('c=Yes t=No g=No <S> len=38');
-            102, 103, 105, 106, 108, 109, 202, 203, 205, 206, 208, 209, 302, 303, 305, 306, 308, 309:
-                exit('c=No t=Yes g=No <S> len=38');
-            401, 404, 407, 411, 417, 901, 904, 907:
-                exit('c=Yes t=No g=No <ABC> len=3');
-            402, 403, 405, 406, 408, 409, 413, 902, 903, 803, 804:
-                exit('c=No t=Yes g=No <abc> len=3');
-            801, 802:
-                exit('c=No t=No g=Yes <S> len=38');
-            501 .. 507, 631 .. 634:
-                exit('<S> len=38 max=2048');
-            511 .. 517, 635 .. 637:
-                exit('c=Yes t=No g=No <S> len=38 max=2048');
-            524, 534:
-                exit('<S> len=38 max=38');
-            525, 535:
-                exit('<S> len=38 max=39');
-            526, 536:
-                exit('<S> len=38 max=100');
-            527, 537:
-                exit('<S> len=38 max=250');
-            521, 531, 582, 601, 605, 611, 615, 621, 625, 642:
-                exit(TooLong(10));
-            522, 532:
-                exit(TooLong(36));
-            523, 533:
-                exit(TooLong(37));
-            583:
-                exit('ERR StringLengthExceeded : The length of the string is 36, but it must be less than or equal to 10 characters. Value: abcdefab-cdef-4abc-8def-abcdefabcdef');
-            else
-                exit('<S> len=38');
-        end;
     end;
 
     [TryFunction]
@@ -376,138 +338,424 @@ codeunit 61434 "LT Y58 Sku Id Destinations"
     local procedure NC100() Result: Code[100] begin Result := Sku.SkuId; end;
     local procedure NC250() Result: Code[250] begin Result := Sku.SkuId; end;
 
-    [Test] procedure c501() begin One(501) end;
-    [Test] procedure c502() begin One(502) end;
-    [Test] procedure c503() begin One(503) end;
-    [Test] procedure c504() begin One(504) end;
-    [Test] procedure c505() begin One(505) end;
-    [Test] procedure c506() begin One(506) end;
-    [Test] procedure c507() begin One(507) end;
-    [Test] procedure c511() begin One(511) end;
-    [Test] procedure c512() begin One(512) end;
-    [Test] procedure c513() begin One(513) end;
-    [Test] procedure c514() begin One(514) end;
-    [Test] procedure c515() begin One(515) end;
-    [Test] procedure c516() begin One(516) end;
-    [Test] procedure c517() begin One(517) end;
-    [Test] procedure c521() begin One(521) end;
-    [Test] procedure c522() begin One(522) end;
-    [Test] procedure c523() begin One(523) end;
-    [Test] procedure c524() begin One(524) end;
-    [Test] procedure c525() begin One(525) end;
-    [Test] procedure c526() begin One(526) end;
-    [Test] procedure c527() begin One(527) end;
-    [Test] procedure c531() begin One(531) end;
-    [Test] procedure c532() begin One(532) end;
-    [Test] procedure c533() begin One(533) end;
-    [Test] procedure c534() begin One(534) end;
-    [Test] procedure c535() begin One(535) end;
-    [Test] procedure c536() begin One(536) end;
-    [Test] procedure c537() begin One(537) end;
-    [Test] procedure c541() begin One(541) end;
-    [Test] procedure c542() begin One(542) end;
-    [Test] procedure c543() begin One(543) end;
-    [Test] procedure c544() begin One(544) end;
-    [Test] procedure c545() begin One(545) end;
-    [Test] procedure c546() begin One(546) end;
-    [Test] procedure c547() begin One(547) end;
-    [Test] procedure c551() begin One(551) end;
-    [Test] procedure c552() begin One(552) end;
-    [Test] procedure c553() begin One(553) end;
-    [Test] procedure c554() begin One(554) end;
-    [Test] procedure c555() begin One(555) end;
-    [Test] procedure c556() begin One(556) end;
-    [Test] procedure c557() begin One(557) end;
-    [Test] procedure c561() begin One(561) end;
-    [Test] procedure c562() begin One(562) end;
-    [Test] procedure c563() begin One(563) end;
-    [Test] procedure c564() begin One(564) end;
-    [Test] procedure c565() begin One(565) end;
-    [Test] procedure c566() begin One(566) end;
-    [Test] procedure c567() begin One(567) end;
-    [Test] procedure c571() begin One(571) end;
-    [Test] procedure c572() begin One(572) end;
-    [Test] procedure c573() begin One(573) end;
-    [Test] procedure c574() begin One(574) end;
-    [Test] procedure c575() begin One(575) end;
-    [Test] procedure c576() begin One(576) end;
-    [Test] procedure c577() begin One(577) end;
-    [Test] procedure c582() begin One(582) end;
-    [Test] procedure c583() begin One(583) end;
-    [Test] procedure c601() begin One(601) end;
-    [Test] procedure c602() begin One(602) end;
-    [Test] procedure c603() begin One(603) end;
-    [Test] procedure c604() begin One(604) end;
-    [Test] procedure c605() begin One(605) end;
-    [Test] procedure c606() begin One(606) end;
-    [Test] procedure c607() begin One(607) end;
-    [Test] procedure c611() begin One(611) end;
-    [Test] procedure c612() begin One(612) end;
-    [Test] procedure c613() begin One(613) end;
-    [Test] procedure c614() begin One(614) end;
-    [Test] procedure c615() begin One(615) end;
-    [Test] procedure c616() begin One(616) end;
-    [Test] procedure c617() begin One(617) end;
-    [Test] procedure c621() begin One(621) end;
-    [Test] procedure c623() begin One(623) end;
-    [Test] procedure c625() begin One(625) end;
-    [Test] procedure c627() begin One(627) end;
-    [Test] procedure c631() begin One(631) end;
-    [Test] procedure c632() begin One(632) end;
-    [Test] procedure c633() begin One(633) end;
-    [Test] procedure c634() begin One(634) end;
-    [Test] procedure c635() begin One(635) end;
-    [Test] procedure c636() begin One(636) end;
-    [Test] procedure c637() begin One(637) end;
-    [Test] procedure c638() begin One(638) end;
-    [Test] procedure c641() begin One(641) end;
-    [Test] procedure c642() begin One(642) end;
-    [Test] procedure c101() begin One(101) end;
-    [Test] procedure c102() begin One(102) end;
-    [Test] procedure c103() begin One(103) end;
-    [Test] procedure c104() begin One(104) end;
-    [Test] procedure c105() begin One(105) end;
-    [Test] procedure c106() begin One(106) end;
-    [Test] procedure c107() begin One(107) end;
-    [Test] procedure c108() begin One(108) end;
-    [Test] procedure c109() begin One(109) end;
-    [Test] procedure c201() begin One(201) end;
-    [Test] procedure c202() begin One(202) end;
-    [Test] procedure c203() begin One(203) end;
-    [Test] procedure c204() begin One(204) end;
-    [Test] procedure c205() begin One(205) end;
-    [Test] procedure c206() begin One(206) end;
-    [Test] procedure c207() begin One(207) end;
-    [Test] procedure c208() begin One(208) end;
-    [Test] procedure c209() begin One(209) end;
-    [Test] procedure c301() begin One(301) end;
-    [Test] procedure c302() begin One(302) end;
-    [Test] procedure c303() begin One(303) end;
-    [Test] procedure c304() begin One(304) end;
-    [Test] procedure c305() begin One(305) end;
-    [Test] procedure c306() begin One(306) end;
-    [Test] procedure c307() begin One(307) end;
-    [Test] procedure c308() begin One(308) end;
-    [Test] procedure c309() begin One(309) end;
-    [Test] procedure c401() begin One(401) end;
-    [Test] procedure c402() begin One(402) end;
-    [Test] procedure c403() begin One(403) end;
-    [Test] procedure c404() begin One(404) end;
-    [Test] procedure c405() begin One(405) end;
-    [Test] procedure c406() begin One(406) end;
-    [Test] procedure c407() begin One(407) end;
-    [Test] procedure c408() begin One(408) end;
-    [Test] procedure c409() begin One(409) end;
-    [Test] procedure c411() begin One(411) end;
-    [Test] procedure c413() begin One(413) end;
-    [Test] procedure c417() begin One(417) end;
-    [Test] procedure c901() begin One(901) end;
-    [Test] procedure c902() begin One(902) end;
-    [Test] procedure c903() begin One(903) end;
-    [Test] procedure c904() begin One(904) end;
-    [Test] procedure c907() begin One(907) end;
-    [Test] procedure c801() begin One(801) end;
-    [Test] procedure c802() begin One(802) end;
-    [Test] procedure c803() begin One(803) end;
-    [Test] procedure c804() begin One(804) end;
+    // local variables
+
+    [Test]
+    procedure SkuId_IntoLocalText_LengthNotCheckedMaxStrLen2048()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[10], [36], [37], [38], [39], [100], [250]
+        Cell(Observer, 501, '<S> len=38 max=2048');
+        Cell(Observer, 502, '<S> len=38 max=2048');
+        Cell(Observer, 503, '<S> len=38 max=2048');
+        Cell(Observer, 504, '<S> len=38 max=2048');
+        Cell(Observer, 505, '<S> len=38 max=2048');
+        Cell(Observer, 506, '<S> len=38 max=2048');
+        Cell(Observer, 507, '<S> len=38 max=2048');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoLocalCode_LengthNotCheckedMaxStrLen2048()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Code[10], [36], [37], [38], [39], [100], [250]; the variable holds a Code value
+        Cell(Observer, 511, 'c=Yes t=No g=No <S> len=38 max=2048');
+        Cell(Observer, 512, 'c=Yes t=No g=No <S> len=38 max=2048');
+        Cell(Observer, 513, 'c=Yes t=No g=No <S> len=38 max=2048');
+        Cell(Observer, 514, 'c=Yes t=No g=No <S> len=38 max=2048');
+        Cell(Observer, 515, 'c=Yes t=No g=No <S> len=38 max=2048');
+        Cell(Observer, 516, 'c=Yes t=No g=No <S> len=38 max=2048');
+        Cell(Observer, 517, 'c=Yes t=No g=No <S> len=38 max=2048');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OtherGuidText_IntoLocalText10_TooLongRaises()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // the contrast to SkuId: Format(Guid) and .NET Guid.ToString() are checked
+        Cell(Observer, 582, TooLong(10));
+        Cell(Observer, 583, 'ERR StringLengthExceeded : The length of the string is 36, but it must be less than or equal to 10 characters. Value: abcdefab-cdef-4abc-8def-abcdefabcdef');
+        Observer.Verify();
+    end;
+
+    // value parameters
+
+    [Test]
+    procedure SkuId_IntoValueParameter_TooLongRaises()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[10], [36], [37], then Code[10], [36], [37]
+        Cell(Observer, 521, TooLong(10));
+        Cell(Observer, 522, TooLong(36));
+        Cell(Observer, 523, TooLong(37));
+        Cell(Observer, 531, TooLong(10));
+        Cell(Observer, 532, TooLong(36));
+        Cell(Observer, 533, TooLong(37));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoValueParameter_LongEnoughKeepsDeclaredMaxStrLen()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[38], [39], [100], [250], then the same lengths of Code
+        Cell(Observer, 524, '<S> len=38 max=38');
+        Cell(Observer, 525, '<S> len=38 max=39');
+        Cell(Observer, 526, '<S> len=38 max=100');
+        Cell(Observer, 527, '<S> len=38 max=250');
+        Cell(Observer, 534, '<S> len=38 max=38');
+        Cell(Observer, 535, '<S> len=38 max=39');
+        Cell(Observer, 536, '<S> len=38 max=100');
+        Cell(Observer, 537, '<S> len=38 max=250');
+        Observer.Verify();
+    end;
+
+    // return values
+
+    [Test]
+    procedure SkuId_IntoExit_LengthNotChecked()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[10], [36], [37], [38], [39], [100], [250], then the same lengths of Code
+        Cell(Observer, 541, '<S> len=38');
+        Cell(Observer, 542, '<S> len=38');
+        Cell(Observer, 543, '<S> len=38');
+        Cell(Observer, 544, '<S> len=38');
+        Cell(Observer, 545, '<S> len=38');
+        Cell(Observer, 546, '<S> len=38');
+        Cell(Observer, 547, '<S> len=38');
+        Cell(Observer, 551, '<S> len=38');
+        Cell(Observer, 552, '<S> len=38');
+        Cell(Observer, 553, '<S> len=38');
+        Cell(Observer, 554, '<S> len=38');
+        Cell(Observer, 555, '<S> len=38');
+        Cell(Observer, 556, '<S> len=38');
+        Cell(Observer, 557, '<S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoNamedReturn_LengthNotChecked()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[10], [36], [37], [38], [39], [100], [250], then the same lengths of Code
+        Cell(Observer, 561, '<S> len=38');
+        Cell(Observer, 562, '<S> len=38');
+        Cell(Observer, 563, '<S> len=38');
+        Cell(Observer, 564, '<S> len=38');
+        Cell(Observer, 565, '<S> len=38');
+        Cell(Observer, 566, '<S> len=38');
+        Cell(Observer, 567, '<S> len=38');
+        Cell(Observer, 571, '<S> len=38');
+        Cell(Observer, 572, '<S> len=38');
+        Cell(Observer, 573, '<S> len=38');
+        Cell(Observer, 574, '<S> len=38');
+        Cell(Observer, 575, '<S> len=38');
+        Cell(Observer, 576, '<S> len=38');
+        Cell(Observer, 577, '<S> len=38');
+        Observer.Verify();
+    end;
+
+    // table fields
+
+    [Test]
+    procedure SkuId_IntoTableField_TooLongRaises()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[10], Code[10]
+        Cell(Observer, 601, TooLong(10));
+        Cell(Observer, 605, TooLong(10));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoTableField_LongEnoughIsHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[38], [50], [250], Code[38], [50]
+        Cell(Observer, 602, '<S> len=38');
+        Cell(Observer, 603, '<S> len=38');
+        Cell(Observer, 604, '<S> len=38');
+        Cell(Observer, 606, '<S> len=38');
+        Cell(Observer, 607, '<S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoTemporaryTableField_TooLongRaises()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[10], Code[10]
+        Cell(Observer, 611, TooLong(10));
+        Cell(Observer, 615, TooLong(10));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoTemporaryTableField_LongEnoughIsHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[38], [50], [250], Code[38], [50]; read back after Insert and Get
+        Cell(Observer, 612, '<S> len=38');
+        Cell(Observer, 613, '<S> len=38');
+        Cell(Observer, 614, '<S> len=38');
+        Cell(Observer, 616, '<S> len=38');
+        Cell(Observer, 617, '<S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoValidate_TooLongRaises()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[10], Code[10]
+        Cell(Observer, 621, TooLong(10));
+        Cell(Observer, 625, TooLong(10));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoValidate_LongEnoughIsHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[50], Code[50]
+        Cell(Observer, 623, '<S> len=38');
+        Cell(Observer, 627, '<S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoFieldRefValue_TooLongRaises()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Code[10]
+        Cell(Observer, 642, TooLong(10));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoFieldRefValue_LongEnoughIsHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[50]
+        Cell(Observer, 641, '<S> len=38');
+        Observer.Verify();
+    end;
+
+    // array elements
+
+    [Test]
+    procedure SkuId_IntoTextArrayElement_LengthNotCheckedMaxStrLen2048()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[10], [38], [50], [250]; 638 is an array of unsized Text, MaxStrLen not read
+        Cell(Observer, 631, '<S> len=38 max=2048');
+        Cell(Observer, 632, '<S> len=38 max=2048');
+        Cell(Observer, 633, '<S> len=38 max=2048');
+        Cell(Observer, 634, '<S> len=38 max=2048');
+        Cell(Observer, 638, '<S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoCodeArrayElement_LengthNotCheckedMaxStrLen2048()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Code[10], [38], [50]; the element holds a Code value
+        Cell(Observer, 635, 'c=Yes t=No g=No <S> len=38 max=2048');
+        Cell(Observer, 636, 'c=Yes t=No g=No <S> len=38 max=2048');
+        Cell(Observer, 637, 'c=Yes t=No g=No <S> len=38 max=2048');
+        Observer.Verify();
+    end;
+
+    // collection elements, per source: List element, Dictionary key, Dictionary value
+
+    [Test]
+    procedure SkuId_IntoCodeCollection_HoldsCodeValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 101, 'c=Yes t=No g=No <S> len=38');
+        Cell(Observer, 104, 'c=Yes t=No g=No <S> len=38');
+        Cell(Observer, 107, 'c=Yes t=No g=No <S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SkuId_IntoTextCollection_HoldsTextValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[50] and Text elements
+        Cell(Observer, 102, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 103, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 105, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 106, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 108, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 109, 'c=No t=Yes g=No <S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AlGuid_IntoCodeCollection_HoldsCodeValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 201, 'c=Yes t=No g=No <S> len=38');
+        Cell(Observer, 204, 'c=Yes t=No g=No <S> len=38');
+        Cell(Observer, 207, 'c=Yes t=No g=No <S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AlGuid_IntoTextCollection_HoldsTextValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[50] and Text elements
+        Cell(Observer, 202, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 203, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 205, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 206, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 208, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 209, 'c=No t=Yes g=No <S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NetGuid_IntoCodeCollection_HoldsCodeValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 301, 'c=Yes t=No g=No <S> len=38');
+        Cell(Observer, 304, 'c=Yes t=No g=No <S> len=38');
+        Cell(Observer, 307, 'c=Yes t=No g=No <S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NetGuid_IntoTextCollection_HoldsTextValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[50] and Text elements
+        Cell(Observer, 302, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 303, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 305, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 306, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 308, 'c=No t=Yes g=No <S> len=38');
+        Cell(Observer, 309, 'c=No t=Yes g=No <S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NetString_IntoCodeCollection_HoldsUpperCaseCode()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 401, 'c=Yes t=No g=No <ABC> len=3');
+        Cell(Observer, 404, 'c=Yes t=No g=No <ABC> len=3');
+        Cell(Observer, 407, 'c=Yes t=No g=No <ABC> len=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NetString_IntoTextCollection_KeepsText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Text[50] and Text elements
+        Cell(Observer, 402, 'c=No t=Yes g=No <abc> len=3');
+        Cell(Observer, 403, 'c=No t=Yes g=No <abc> len=3');
+        Cell(Observer, 405, 'c=No t=Yes g=No <abc> len=3');
+        Cell(Observer, 406, 'c=No t=Yes g=No <abc> len=3');
+        Cell(Observer, 408, 'c=No t=Yes g=No <abc> len=3');
+        Cell(Observer, 409, 'c=No t=Yes g=No <abc> len=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NetObject_IntoCodeCollection_HoldsUpperCaseCode()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // List element and Dictionary value
+        Cell(Observer, 411, 'c=Yes t=No g=No <ABC> len=3');
+        Cell(Observer, 417, 'c=Yes t=No g=No <ABC> len=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NetObject_IntoTextList_KeepsText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 413, 'c=No t=Yes g=No <abc> len=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AlText_IntoCodeCollection_HoldsUpperCaseCode()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 901, 'c=Yes t=No g=No <ABC> len=3');
+        Cell(Observer, 904, 'c=Yes t=No g=No <ABC> len=3');
+        Cell(Observer, 907, 'c=Yes t=No g=No <ABC> len=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AlText_IntoTextCollection_KeepsText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // List of [Text[50]] and List of [Text]
+        Cell(Observer, 902, 'c=No t=Yes g=No <abc> len=3');
+        Cell(Observer, 903, 'c=No t=Yes g=No <abc> len=3');
+        Observer.Verify();
+    end;
+
+    // direct into a Variant
+
+    [Test]
+    procedure GuidSource_IntoVariant_IsGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // SkuId and a .NET Guid
+        Cell(Observer, 801, 'c=No t=No g=Yes <S> len=38');
+        Cell(Observer, 802, 'c=No t=No g=Yes <S> len=38');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NetStringSource_IntoVariant_IsText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // a .NET string and a .NET object holding a string
+        Cell(Observer, 803, 'c=No t=Yes g=No <abc> len=3');
+        Cell(Observer, 804, 'c=No t=Yes g=No <abc> len=3');
+        Observer.Verify();
+    end;
 }
