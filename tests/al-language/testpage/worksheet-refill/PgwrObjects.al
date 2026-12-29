@@ -48,6 +48,7 @@ codeunit 94486 "PGWR Log"
         FindMode: Integer;
         UpdateMode: Integer;
         NoRefill: Boolean;
+        Touch: Boolean;
 
     // Find: 0 no Find, 1 FindFirst, 2 FindLast, 3 Get(102). Update: 0 no call, 1 CurrPage.Update(false), 2 CurrPage.Update(true).
     procedure Setup(RowsAtOpen: Integer; NewFind: Integer; NewUpdate: Integer)
@@ -58,6 +59,7 @@ codeunit 94486 "PGWR Log"
         FindMode := NewFind;
         UpdateMode := NewUpdate;
         NoRefill := false;
+        Touch := false;
     end;
 
     procedure SetNoRefill()
@@ -68,6 +70,16 @@ codeunit 94486 "PGWR Log"
     procedure Skips(): Boolean
     begin
         exit(NoRefill);
+    end;
+
+    procedure SetTouch()
+    begin
+        Touch := true;
+    end;
+
+    procedure Touches(): Boolean
+    begin
+        exit(Touch);
     end;
 
     procedure AddKey(NewKey: Integer)
@@ -186,10 +198,17 @@ page 94481 "PGWR Row Trigger"
             exit;
         end;
         Rec.Reset();
-        Rec.DeleteAll();
-        foreach NewKey in Log.Keys() do begin
-            Rec."Key" := NewKey;
-            Rec.Insert();
+        if Log.Touches() then begin
+            if Rec.FindSet() then
+                repeat
+                    Rec.Modify();
+                until Rec.Next() = 0;
+        end else begin
+            Rec.DeleteAll();
+            foreach NewKey in Log.Keys() do begin
+                Rec."Key" := NewKey;
+                Rec.Insert();
+            end;
         end;
         case Log.Find() of
             1:
@@ -391,10 +410,17 @@ page 94483 "PGWR Both Triggers"
             exit;
         end;
         Rec.Reset();
-        Rec.DeleteAll();
-        foreach NewKey in Log.Keys() do begin
-            Rec."Key" := NewKey;
-            Rec.Insert();
+        if Log.Touches() then begin
+            if Rec.FindSet() then
+                repeat
+                    Rec.Modify();
+                until Rec.Next() = 0;
+        end else begin
+            Rec.DeleteAll();
+            foreach NewKey in Log.Keys() do begin
+                Rec."Key" := NewKey;
+                Rec.Insert();
+            end;
         end;
         case Log.Find() of
             1:

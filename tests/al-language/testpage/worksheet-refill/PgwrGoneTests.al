@@ -16,7 +16,8 @@
 // Names: E_ = empty at the open, G_ = the page held rows. Fld / Act = the header field or the action refills. View / Edit = OpenView /
 //   OpenEdit. Page: AGR = only OnAfterGetRecord, AGCR = only OnAfterGetCurrRecord, BOTH, NONE, BARE = both and no OnOpenPage.
 //   N<n> = n rows after. H<h>_S<s> = h rows held, the client on row s; then All<n> = n new keys, ShownGone / OneOtherGone /
-//   OthersGone = the shown row, one other row, or every other row is gone, Kept = no row changes; NoRefill = the trigger runs and touches nothing. NoFind / First / Last / Get102 =
+//   OthersGone = the shown row, one other row, or every other row is gone, Kept = no row changes; NoRefill = the trigger runs and touches nothing, Touched = it modifies
+//   each row and FindFirst. NoFind / First / Last / Get102 =
 //   the Find the refill ends with. NoUpd / UpdF / UpdT = no CurrPage.Update, Update(false), Update(true).
 // Not measured: OpenNew, a table with another key or a filter, a part or a modal page, a page with OnFindRecord or OnNextRecord,
 //   more than 45 rows, a page that held rows and ends with none, a second refill.
@@ -2027,6 +2028,29 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Log.Setup(2, 1, 2);
         Log.AddKey(10);
         Log.AddKey(20);
+        Ws.OpenEdit();
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_AGR_H2_S2_Touched_First_UpdF()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 1);
+        Log.SetTouch();
         Ws.OpenEdit();
         Ws.Next();
         Observer.Observe('open log', Log.Take());
@@ -5354,6 +5378,29 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Log.Setup(2, 1, 2);
         Log.AddKey(10);
         Log.AddKey(20);
+        Ws.OpenEdit();
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_BOTH_H2_S2_Touched_First_UpdF()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 1);
+        Log.SetTouch();
         Ws.OpenEdit();
         Ws.Next();
         Observer.Observe('open log', Log.Take());
