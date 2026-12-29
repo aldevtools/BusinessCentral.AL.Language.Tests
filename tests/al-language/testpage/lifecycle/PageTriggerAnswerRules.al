@@ -116,6 +116,23 @@ codeunit 86018 "PTA Rule State"
         T += What + ' ';
     end;
 
+    procedure ResetTrace()
+    begin
+        T := '';
+    end;
+
+    // For PageTriggerAnswerValidate.al: logs the OnValidate that body 'AT' names, raises when body 'VAL' says so, and
+    // returns true when that OnValidate has to write another field.
+    procedure Validated(At: Text): Boolean
+    begin
+        if Body('AT') <> At then
+            exit(false);
+        Log('V' + At);
+        if Body('VAL') = 'error' then
+            Error('boom');
+        exit(Body('VAL') = 'other');
+    end;
+
     procedure LogVar(var B: Boolean)
     begin
         Log(Format(B));
