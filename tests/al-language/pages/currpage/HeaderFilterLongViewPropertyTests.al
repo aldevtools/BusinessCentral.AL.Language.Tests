@@ -6,14 +6,15 @@
 // Cells: the test name is Page_Rows_Call_Outcome. Page: RecNew (OnNewRecord, OnAfterGetRecord), Both (those and OnAfterGetCurrRecord). Rows: the rows
 //   K001, K002, ... of the view that the header control sets. Every test opens with OpenEdit on a view without rows.
 // Observed: 'set' and 'action' give the triggers since the previous step, 'read' the answer of the property and the triggers it ran, 'open' and
-//   'shown' the row that the page shows (No./Batch) and the triggers, 'close' the triggers of Close(). No control value is read before the call.
+//   'shown' the row that the page shows (No./Batch) and the triggers, 'close' the triggers of Close().
+//   No control value is read between the SetValue and the call.
 // Log: O = OnOpenPage, W = OnNewRecord, R<n> = OnAfterGetRecord of row n (R1-20 = rows 1 to 20 in that order), C<n> = OnAfterGetCurrRecord, V / v =
 //   start / end of the control's OnValidate, A<n>/<batch> and a<n>/<batch> = start / end of the action with the No. and Batch of Rec. _ = blank No.
 // Results (BC 27.5, 28.5 and 29.0 gave the same values):
 //   - Every property read directly after the SetValue is true, runs no trigger and does not move the page, on the new line (39 rows) and on the
 //     first row (40, 41 and 55 rows).
 //   - ThenNoRow: the second SetValue, to a view without rows, runs OnNewRecord twice (on Both each time with OnAfterGetCurrRecord), as at the open.
-//     The steps after it (read 2, shown, close) are predicted, not measured yet.
+//     The second read is false (the OnValidate cleared the page variable) and runs no trigger; the page then shows the new line of batch 2.
 // Measured elsewhere: the same calls with 0, 1 and 3 rows in the view (HeaderFilterPropertyTests.al).
 // Not measured: Caption, OpenView, a start from a row, other page types.
 // BC versions: 27.5, 28.5, 29.0

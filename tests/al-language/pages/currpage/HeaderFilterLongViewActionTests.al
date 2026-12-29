@@ -6,7 +6,8 @@
 // Cells: the test name is Page_Rows_Call_Outcome. Page: RecNew (OnNewRecord, OnAfterGetRecord), Both (those and OnAfterGetCurrRecord). Rows: the rows
 //   K001, K002, ... of the view that the header control sets. Every test opens with OpenEdit on a view without rows.
 // Observed: 'set' and 'action' give the triggers since the previous step, 'read' the answer of the property and the triggers it ran, 'open' and
-//   'shown' the row that the page shows (No./Batch) and the triggers, 'close' the triggers of Close(). No control value is read before the call.
+//   'shown' the row that the page shows (No./Batch) and the triggers, 'close' the triggers of Close().
+//   No control value is read between the SetValue and the call.
 // Log: O = OnOpenPage, W = OnNewRecord, R<n> = OnAfterGetRecord of row n (R1-20 = rows 1 to 20 in that order), C<n> = OnAfterGetCurrRecord, V / v =
 //   start / end of the control's OnValidate, A<n>/<batch> and a<n>/<batch> = start / end of the action with the No. and Batch of Rec. _ = blank No.
 // Results (BC 27.5, 28.5 and 29.0 gave the same values):
