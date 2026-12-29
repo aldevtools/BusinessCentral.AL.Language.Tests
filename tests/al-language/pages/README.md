@@ -32,7 +32,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `lifecycle/`: opening, closing and page variables, and the TestPage lifecycle matrix per page shape (3 AL files).
 - `../objects/page/properties/provider/`, `../objects/page/properties/subpagelink/`, `../objects/page/properties/runpagelink/`: SubPageLink and RunPageLink filter values (2 AL files).
 - `../datatypes/option/data-type/`: page links that name a member in quotes (1 AL file).
-- `list-key-navigation/`: moving through a list page on a key (3 AL files).
+- `list-key-navigation/`: moving through a list page on a key (2 AL files).
 - `list-order/`: row order of list pages (7 AL files).
 - `../datatypes/testfilter/setfilter/`: refilling a list on its key and order (1 AL file).
 - `long-list-open/`: opening and moving in long lists (12 AL files).

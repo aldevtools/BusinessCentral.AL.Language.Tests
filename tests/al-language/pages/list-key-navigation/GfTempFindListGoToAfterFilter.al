@@ -11,7 +11,7 @@
 // Observed: after the open, after SetFilter and after each GoToRecord, the log (F:<row Rec stood on><which>=<answer>@<row
 //   after> for OnFindRecord, R:<row> for OnAfterGetRecord), the result, the row shown and the variable column OnAfterGetRecord
 //   sets, as shown for that row.
-// Result: on the pages with OnFindRecord, SetFilter asks OnFindRecord('-') and stands on the first match; with OnAfterGetRecord
+// Result: on the pages that log OnFindRecord (68973, 68976), SetFilter asks OnFindRecord('-') and stands on the first match; with OnAfterGetRecord
 //   it reads the matches forward, and the GoToRecord calls then run neither OnFindRecord nor OnAfterGetRecord.
 // Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension,
 //   a filter that leaves no row or a number of rows other than 1, 2 or 5 of ten, SetCurrentKey and Ascending.
