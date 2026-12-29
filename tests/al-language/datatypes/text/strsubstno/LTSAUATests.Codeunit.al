@@ -9,7 +9,7 @@
 //   Covers the shapes of al-sema lower/call.rs "StrSubstNo, Message or Error %n of a Decimal field with this DecimalPlaces or AutoFormat".
 // Why the default setup places: with amount places 1:3 a blank currency code gave 2 decimals on the Windows BC 29.0 container and 1:3 in
 //   the CI run of the same commit: Base Application keeps the setup it read first in the session, so the text depended on test order.
-//   A code that is no currency reads the setup each time (autoformat/PWAutoFormatTypes.al CurrencyCode_UnknownCurrency).
+//   A code that is no currency reads the setup each time (datatypes/system/format/PWAutoFormatTypes.al CurrencyCode_UnknownCurrency).
 // Facts (27.5, 28.5, 29.0): StrSubstNo, Message and Error give the text of Format(Rec.Field); AutoFormatType 1 and 4 take the amount places,
 //   2 and 5 the unit-amount places, of the currency the expression names (a constant code too), else of the setup; the field's DecimalPlaces
 //   loses to AutoFormatType 2; a Decimal variable copy, and a currency code changed after the value was set, lose the currency places;
@@ -82,7 +82,7 @@ codeunit 88951 "LT SA UA Tests"
             Currency.Delete();
     end;
 
-    // The BC 27.5 test runner commits what a test leaves (autoformat/PWAutoFormatTypes.al RestoreSetup), so every test puts the setup back.
+    // The BC 27.5 test runner commits what a test leaves (datatypes/system/format/PWAutoFormatTypes.al RestoreSetup), so every test puts the setup back.
     local procedure RestoreSetup()
     var
         GLSetup: Record "General Ledger Setup";

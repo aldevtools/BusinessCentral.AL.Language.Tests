@@ -6,10 +6,10 @@
 //   Areas: a document written with OutStream.Write(Text) for each type, stream encoding and use of the answer, with a control without the zero byte;
 //   a zero byte written before, between, inside and after the tokens; a single value and a zero byte; a Blob field assigned from another record.
 //   The result line is 'ret=<the answer> json=<WriteTo of what was read> eos=<EOS after it>', 'ret=No', or 'error <text>/<code>'.
-// Result (77 of the tests measured on 27.5, 28.5 and 29.0, the same on all three): a zero byte between two tokens and after the document is
+// Result (measured on 27.5, 28.5 and 29.0, the same on all three): a zero byte between two tokens and after the document is
 //   skipped; it ends a number; inside true or a number it makes the document invalid. OutStream.Write(Text, Length) on a UTF-8 stream does not
 //   cut the text: 11 characters with Length 7 give 12 bytes. On a stream with the default encoding it does (TestProbeStreamContracts.al, write_text_len3).
-//   Still predicted: what ReadFrom answers in the two OutStreamWriteLength tests, and the 8 bytes on the MS-DOS stream.
+//   What ReadFrom answers after such a write, and the 8 bytes on the MS-DOS stream, are in the OutStreamWriteLength tests.
 // Already pinned elsewhere: a zero byte inside a string (JsonReadFromControlChars.al); text after the document (JsonReadFromStreamTokens.al);
 //   UTF-16 bytes, where every second byte is 0 (aldevtools/BusinessCentral.AL.Language.Tests#2680).
 // Not measured: OutStream.Write(Text, Length) on a Windows or UTF-16 stream, ReadFrom(Text) with a zero character (a Text cannot hold it, JsonReadFromControlChars.al), ReadFromYaml, XmlDocument.ReadFrom.

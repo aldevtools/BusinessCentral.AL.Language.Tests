@@ -1,0 +1,38 @@
+{
+  "id": "2b8f6a30-91d4-4c75-b3e8-6a05d7f1c924",
+  "name": "AL Language XApp Xliff DeDe",
+  "publisher": "Xliff Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Cross-app fixture: a label, a table and a report with only a de-DE translation file, for the sibling-culture probe.",
+  "description": "Ships only a de-DE translation file for the objects in XsFixture.al. Read by tests/al-language/localization/app-xliff/XliffSiblingCulture.al. No app depends on it except the main test app.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 65182,
+      "to": 65185
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

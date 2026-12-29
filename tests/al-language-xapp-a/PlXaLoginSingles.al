@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 // Scope: in-scope
-// Probe (al-runner issue 8115, cell s09; tests: tests/al-language/events/platform-triggers/PlLoginSingleTests.al): a dependency app's
+// Probe (al-runner issue 8115, cell s09; tests: tests/al-language/language/operators/arithmetic/PlLoginSingleTests.al): a dependency app's
 //   (XApp A, not the app under test, not Microsoft) subscriber of "System Initialization".OnAfterLogin sets the globals of a SingleInstance
 //   codeunit of its own app (an Integer, a List, a Text). Does it run in the test session, and which state does the test see?
 //   Added beside tests/al-language-xapp-a/G1sXaInstall.al (corpus pull request 1405), which this file does not change.
