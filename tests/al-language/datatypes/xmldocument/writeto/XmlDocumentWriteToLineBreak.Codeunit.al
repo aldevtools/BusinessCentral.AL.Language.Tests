@@ -350,6 +350,131 @@ codeunit 79995 "LT Xml WriteTo Line Break"
         Assert.AreEqual('W=@||<a />;K=@|<a />;', TwoForms(Doc), 'LF');
     end;
 
+    // A version, encoding or standalone value with U+0001 is written as it is (shown as {1}).
+
+    [Test]
+    procedure DisallowedValue_Set_Version()
+    var
+        Spaced: XmlDocument;
+        LineFeed: XmlDocument;
+    begin
+        XmlDocument.ReadFrom(Source('@ <a/>'), Spaced);
+        XmlDocument.ReadFrom(Source('@^<a/>'), LineFeed);
+        Spaced.SetDeclaration(XmlDeclaration.Create('1.0' + Char(1), 'utf-8', ''));
+        LineFeed.SetDeclaration(XmlDeclaration.Create('1.0' + Char(1), 'utf-8', ''));
+        Assert.AreEqual('<?xml version="1.0{1}" encoding="utf-8" standalone=""?>| <a />', Marked(Spaced, false), 'indented');
+        Assert.AreEqual('<?xml version="1.0{1}" encoding="utf-8" standalone=""?>|<a />', Marked(LineFeed, true), 'unindented');
+    end;
+
+    [Test]
+    procedure DisallowedValue_Set_Encoding()
+    var
+        Spaced: XmlDocument;
+        LineFeed: XmlDocument;
+    begin
+        XmlDocument.ReadFrom(Source('@ <a/>'), Spaced);
+        XmlDocument.ReadFrom(Source('@^<a/>'), LineFeed);
+        Spaced.SetDeclaration(XmlDeclaration.Create('1.0', 'utf-8' + Char(1), ''));
+        LineFeed.SetDeclaration(XmlDeclaration.Create('1.0', 'utf-8' + Char(1), ''));
+        Assert.AreEqual('<?xml version="1.0" encoding="utf-8{1}" standalone=""?>| <a />', Marked(Spaced, false), 'indented');
+        Assert.AreEqual('<?xml version="1.0" encoding="utf-8{1}" standalone=""?>|<a />', Marked(LineFeed, true), 'unindented');
+    end;
+
+    [Test]
+    procedure DisallowedValue_Set_Standalone()
+    var
+        Spaced: XmlDocument;
+        LineFeed: XmlDocument;
+    begin
+        XmlDocument.ReadFrom(Source('@ <a/>'), Spaced);
+        XmlDocument.ReadFrom(Source('@^<a/>'), LineFeed);
+        Spaced.SetDeclaration(XmlDeclaration.Create('1.0', 'utf-8', Char(1)));
+        LineFeed.SetDeclaration(XmlDeclaration.Create('1.0', 'utf-8', Char(1)));
+        Assert.AreEqual('<?xml version="1.0" encoding="utf-8" standalone="{1}"?>| <a />', Marked(Spaced, false), 'indented');
+        Assert.AreEqual('<?xml version="1.0" encoding="utf-8" standalone="{1}"?>|<a />', Marked(LineFeed, true), 'unindented');
+    end;
+
+    [Test]
+    procedure DisallowedValue_Changed_Version()
+    var
+        Spaced: XmlDocument;
+        LineFeed: XmlDocument;
+        Declaration: XmlDeclaration;
+    begin
+        XmlDocument.ReadFrom(Source('@ <a/>'), Spaced);
+        XmlDocument.ReadFrom(Source('@^<a/>'), LineFeed);
+        Spaced.GetDeclaration(Declaration);
+        Declaration.Version('1.0' + Char(1));
+        LineFeed.GetDeclaration(Declaration);
+        Declaration.Version('1.0' + Char(1));
+        Assert.AreEqual('<?xml version="1.0{1}" encoding="utf-8"?>| <a />', Marked(Spaced, false), 'indented');
+        Assert.AreEqual('<?xml version="1.0{1}" encoding="utf-8"?>|<a />', Marked(LineFeed, true), 'unindented');
+    end;
+
+    [Test]
+    procedure DisallowedValue_Changed_Encoding()
+    var
+        Spaced: XmlDocument;
+        LineFeed: XmlDocument;
+        Declaration: XmlDeclaration;
+    begin
+        XmlDocument.ReadFrom(Source('@ <a/>'), Spaced);
+        XmlDocument.ReadFrom(Source('@^<a/>'), LineFeed);
+        Spaced.GetDeclaration(Declaration);
+        Declaration.Encoding('utf-8' + Char(1));
+        LineFeed.GetDeclaration(Declaration);
+        Declaration.Encoding('utf-8' + Char(1));
+        Assert.AreEqual('<?xml version="1.0" encoding="utf-8{1}"?>| <a />', Marked(Spaced, false), 'indented');
+        Assert.AreEqual('<?xml version="1.0" encoding="utf-8{1}"?>|<a />', Marked(LineFeed, true), 'unindented');
+    end;
+
+    [Test]
+    procedure DisallowedValue_Changed_Standalone()
+    var
+        Spaced: XmlDocument;
+        LineFeed: XmlDocument;
+        Declaration: XmlDeclaration;
+    begin
+        XmlDocument.ReadFrom(Source('@ <a/>'), Spaced);
+        XmlDocument.ReadFrom(Source('@^<a/>'), LineFeed);
+        Spaced.GetDeclaration(Declaration);
+        Declaration.Standalone(Char(1));
+        LineFeed.GetDeclaration(Declaration);
+        Declaration.Standalone(Char(1));
+        Assert.AreEqual('<?xml version="1.0" encoding="utf-8" standalone="{1}"?>| <a />', Marked(Spaced, false), 'indented');
+        Assert.AreEqual('<?xml version="1.0" encoding="utf-8" standalone="{1}"?>|<a />', Marked(LineFeed, true), 'unindented');
+    end;
+
+    [Test]
+    procedure DisallowedValue_OutStream_Standalone()
+    var
+        Doc: XmlDocument;
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        XmlDocument.ReadFrom(Source('@ <a/>'), Doc);
+        Doc.SetDeclaration(XmlDeclaration.Create('1.0', 'utf-8', Char(1)));
+        TempBlob.CreateOutStream(OutS);
+        Doc.WriteTo(OutS);
+        Assert.AreEqual(
+            '<?xml version="1.0" encoding="utf-8" standalone="{1}"?>| <a />',
+            Bytes(TempBlob).Replace(Char(1), '{1}'), 'stream');
+    end;
+
+    // WriteTo without options, or with PreserveWhitespace(true); U+0001 shown as {1}.
+    local procedure Marked(Doc: XmlDocument; KeepWhitespace: Boolean): Text
+    var
+        Options: XmlWriteOptions;
+        Written: Text;
+    begin
+        if KeepWhitespace then begin
+            Options.PreserveWhitespace(true);
+            Doc.WriteTo(Options, Written);
+        end else
+            Doc.WriteTo(Written);
+        exit(Show(Written).Replace(Char(1), '{1}'));
+    end;
+
     local procedure SetFirstText(var Doc: XmlDocument; NewValue: Text)
     var
         Nodes: XmlNodeList;
