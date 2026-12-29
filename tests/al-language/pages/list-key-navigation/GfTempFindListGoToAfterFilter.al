@@ -552,6 +552,22 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         P.Close();
     end;
 
+    local procedure OpenCellRec(Total: Integer; StandNo: Integer)
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        Initialize(1, Total);
+        Setup.SetTotal(Total);
+        Setup.StandOn(StandNo);
+        P.OpenView();
+        Observer.Observe('open-shown', P."Order No.".Value());
+        Observer.Observe('open-log', Trace.Take());
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first-shown', P."Order No.".Value());
+        Observer.Observe('first-log', Trace.Take());
+        P.Close();
+    end;
+
     local procedure Initialize(FirstMatch: Integer; LastMatch: Integer)
     begin
         Observer.Discard();
@@ -1329,193 +1345,417 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_1Rows_RecOnRow1()
-    // CLAIM: observe: open with Rec left on row 1 of 1
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 1 reads from that row and then the rows above it
     begin
         OpenCellFind(1, 1);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O101');
+        Observer.Expect('open-log', 'F:O101=>=Yes@O101;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_1Rows_RecOnRow1()
-    // CLAIM: observe: open with Rec left on row 1 of 1
+    // CLAIM: a temporary list opened with Rec left on row 1 of 1 reads from that row and then the rows above it
     begin
         OpenCellPlain(1, 1);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O101');
+        Observer.Expect('open-log', 'R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_2Rows_RecOnRow1()
-    // CLAIM: observe: open with Rec left on row 1 of 2
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 2 reads from that row and then the rows above it
     begin
         OpenCellFind(2, 1);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O101');
+        Observer.Expect('open-log', 'F:O101=>=Yes@O101;R:O101;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_2Rows_RecOnRow1()
-    // CLAIM: observe: open with Rec left on row 1 of 2
+    // CLAIM: a temporary list opened with Rec left on row 1 of 2 reads from that row and then the rows above it
     begin
         OpenCellPlain(2, 1);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O101');
+        Observer.Expect('open-log', 'R:O101;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_2Rows_RecOnRow2()
-    // CLAIM: observe: open with Rec left on row 2 of 2
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 2 of 2 reads from that row and then the rows above it
     begin
         OpenCellFind(2, 2);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O102');
+        Observer.Expect('open-log', 'F:O102=>=Yes@O102;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_2Rows_RecOnRow2()
-    // CLAIM: observe: open with Rec left on row 2 of 2
+    // CLAIM: a temporary list opened with Rec left on row 2 of 2 reads from that row and then the rows above it
     begin
         OpenCellPlain(2, 2);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O102');
+        Observer.Expect('open-log', 'R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_10Rows_RecOnRow1()
-    // CLAIM: observe: open with Rec left on row 1 of 10
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 10 reads from that row and then the rows above it
     begin
         OpenCellFind(10, 1);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O101');
+        Observer.Expect('open-log', 'F:O101=>=Yes@O101;R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_10Rows_RecOnRow1()
-    // CLAIM: observe: open with Rec left on row 1 of 10
+    // CLAIM: a temporary list opened with Rec left on row 1 of 10 reads from that row and then the rows above it
     begin
         OpenCellPlain(10, 1);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O101');
+        Observer.Expect('open-log', 'R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_10Rows_RecOnRow2()
-    // CLAIM: observe: open with Rec left on row 2 of 10
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 2 of 10 reads from that row and then the rows above it
     begin
         OpenCellFind(10, 2);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O102');
+        Observer.Expect('open-log', 'F:O102=>=Yes@O102;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_10Rows_RecOnRow2()
-    // CLAIM: observe: open with Rec left on row 2 of 10
+    // CLAIM: a temporary list opened with Rec left on row 2 of 10 reads from that row and then the rows above it
     begin
         OpenCellPlain(10, 2);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O102');
+        Observer.Expect('open-log', 'R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_10Rows_RecOnRow5()
-    // CLAIM: observe: open with Rec left on row 5 of 10
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 5 of 10 reads from that row and then the rows above it
     begin
         OpenCellFind(10, 5);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O105');
+        Observer.Expect('open-log', 'F:O105=>=Yes@O105;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_10Rows_RecOnRow5()
-    // CLAIM: observe: open with Rec left on row 5 of 10
+    // CLAIM: a temporary list opened with Rec left on row 5 of 10 reads from that row and then the rows above it
     begin
         OpenCellPlain(10, 5);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O105');
+        Observer.Expect('open-log', 'R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_10Rows_RecOnRow9()
-    // CLAIM: observe: open with Rec left on row 9 of 10
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 9 of 10 reads from that row and then the rows above it
     begin
         OpenCellFind(10, 9);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O109');
+        Observer.Expect('open-log', 'F:O109=>=Yes@O109;R:O109;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_10Rows_RecOnRow9()
-    // CLAIM: observe: open with Rec left on row 9 of 10
+    // CLAIM: a temporary list opened with Rec left on row 9 of 10 reads from that row and then the rows above it
     begin
         OpenCellPlain(10, 9);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O109');
+        Observer.Expect('open-log', 'R:O109;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_10Rows_RecOnRow10()
-    // CLAIM: observe: open with Rec left on row 10 of 10
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 10 of 10 reads from that row and then the rows above it
     begin
         OpenCellFind(10, 10);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_10Rows_RecOnRow10()
-    // CLAIM: observe: open with Rec left on row 10 of 10
+    // CLAIM: a temporary list opened with Rec left on row 10 of 10 reads from that row and then the rows above it
     begin
         OpenCellPlain(10, 10);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_30Rows_RecOnRow1()
-    // CLAIM: observe: open with Rec left on row 1 of 30
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 30 reads from that row and then the rows above it
     begin
         OpenCellFind(30, 1);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O101');
+        Observer.Expect('open-log', 'F:O101=>=Yes@O101;R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_30Rows_RecOnRow1()
-    // CLAIM: observe: open with Rec left on row 1 of 30
+    // CLAIM: a temporary list opened with Rec left on row 1 of 30 reads from that row and then the rows above it
     begin
         OpenCellPlain(30, 1);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O101');
+        Observer.Expect('open-log', 'R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_30Rows_RecOnRow15()
-    // CLAIM: observe: open with Rec left on row 15 of 30
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 15 of 30 reads from that row and then the rows above it
     begin
         OpenCellFind(30, 15);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O115');
+        Observer.Expect('open-log', 'F:O115=>=Yes@O115;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_30Rows_RecOnRow15()
-    // CLAIM: observe: open with Rec left on row 15 of 30
+    // CLAIM: a temporary list opened with Rec left on row 15 of 30 reads from that row and then the rows above it
     begin
         OpenCellPlain(30, 15);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O115');
+        Observer.Expect('open-log', 'R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_30Rows_RecOnRow25()
-    // CLAIM: observe: open with Rec left on row 25 of 30
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 25 of 30 reads from that row and then the rows above it
     begin
         OpenCellFind(30, 25);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O125');
+        Observer.Expect('open-log', 'F:O125=>=Yes@O125;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', 'R:O125;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_30Rows_RecOnRow25()
-    // CLAIM: observe: open with Rec left on row 25 of 30
+    // CLAIM: a temporary list opened with Rec left on row 25 of 30 reads from that row and then the rows above it
     begin
         OpenCellPlain(30, 25);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O125');
+        Observer.Expect('open-log', 'R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', 'R:O125;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure FindOpen_30Rows_RecOnRow30()
-    // CLAIM: observe: open with Rec left on row 30 of 30
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 30 of 30 reads from that row and then the rows above it
     begin
         OpenCellFind(30, 30);
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O130');
+        Observer.Expect('open-log', 'F:O130=>=Yes@O130;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', 'R:O130;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainOpen_30Rows_RecOnRow30()
-    // CLAIM: observe: open with Rec left on row 30 of 30
+    // CLAIM: a temporary list opened with Rec left on row 30 of 30 reads from that row and then the rows above it
     begin
         OpenCellPlain(30, 30);
+        Observer.Expect('open-shown', 'O130');
+        Observer.Expect('open-log', 'R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first-shown', 'O101');
+        Observer.Expect('first-log', 'R:O130;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FindOpen_30Rows_RecOnRow5()
+    // CLAIM: observe: open with Rec left on row 5 of 30
+    begin
+        OpenCellFind(30, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_30Rows_RecOnRow11()
+    // CLAIM: observe: open with Rec left on row 11 of 30
+    begin
+        OpenCellFind(30, 11);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_30Rows_RecOnRow5()
+    // CLAIM: observe: open with Rec left on row 5 of 30
+    begin
+        OpenCellPlain(30, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_30Rows_RecOnRow11()
+    // CLAIM: observe: open with Rec left on row 11 of 30
+    begin
+        OpenCellPlain(30, 11);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecOpen_1Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 1
+    begin
+        OpenCellRec(1, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecOpen_2Rows_RecOnRow2()
+    // CLAIM: observe: open with Rec left on row 2 of 2
+    begin
+        OpenCellRec(2, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecOpen_10Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 10
+    begin
+        OpenCellRec(10, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecOpen_10Rows_RecOnRow5()
+    // CLAIM: observe: open with Rec left on row 5 of 10
+    begin
+        OpenCellRec(10, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecOpen_10Rows_RecOnRow10()
+    // CLAIM: observe: open with Rec left on row 10 of 10
+    begin
+        OpenCellRec(10, 10);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecOpen_30Rows_RecOnRow1()
+    // CLAIM: observe: open with Rec left on row 1 of 30
+    begin
+        OpenCellRec(30, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecOpen_30Rows_RecOnRow5()
+    // CLAIM: observe: open with Rec left on row 5 of 30
+    begin
+        OpenCellRec(30, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecOpen_30Rows_RecOnRow25()
+    // CLAIM: observe: open with Rec left on row 25 of 30
+    begin
+        OpenCellRec(30, 25);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecOpen_30Rows_RecOnRow30()
+    // CLAIM: observe: open with Rec left on row 30 of 30
+    begin
+        OpenCellRec(30, 30);
         Observer.Finish();
     end;
 }
