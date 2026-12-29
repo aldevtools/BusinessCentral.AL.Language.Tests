@@ -4,7 +4,7 @@
 // "RXI W..": order of the extending apps when an app that does not extend the report stands between them.
 // "RXI A Log": the trigger trace of the "RXI A .." extensions. A log of its own: one SingleInstance codeunit
 // per test codeunit ("RXI Log" belongs to "RXI Tests").
-codeunit 66816 "RXI A Log"
+codeunit 66830 "RXI A Log"
 {
     SingleInstance = true;
 
