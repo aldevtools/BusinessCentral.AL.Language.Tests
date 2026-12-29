@@ -306,7 +306,10 @@ codeunit 89702 "PGC ShowMandSib Tests"
         P.Previous();
         ObserveState(P, 'previous');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'YN.YNYNY.YNN.YNYNYN.YNN');
+        Observer.Expect('next', 'NY.NYNYN.NYN.NYNYNN.NYN');
+        Observer.Expect('previous', 'YN.YNYNY.YNN.YNYNYN.YNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -322,7 +325,9 @@ codeunit 89702 "PGC ShowMandSib Tests"
         P.Next();
         ObserveState(P, 'next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'YN.YNYNY.YNN.YNYNYN.YNN');
+        Observer.Expect('next', 'NY.NYNYN.NYN.NYNYNN.NYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -340,7 +345,10 @@ codeunit 89702 "PGC ShowMandSib Tests"
         P.FlagCtl.SetValue(true);
         ObserveState(P, 'true');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('new', 'YN.YNYNY.YNN.YNYNYN.YNN');
+        Observer.Expect('false', 'NY.NYNYN.NYN.NYNYNN.NYN');
+        Observer.Expect('true', 'YN.YNYNY.YNN.YNYNYN.YNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -353,7 +361,8 @@ codeunit 89702 "PGC ShowMandSib Tests"
         P.OpenEdit();
         ObserveState(P, 'empty');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('empty', 'YN.YNYNY.YNN.YNYNYN.YNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -370,7 +379,9 @@ codeunit 89702 "PGC ShowMandSib Tests"
         P.FlagCtl.SetValue(true);
         ObserveState(P, 'true');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('false', 'NY.NYNYN.NYN.NYNYNN.NYN');
+        Observer.Expect('true', 'YN.YNYNY.YNN.YNYNYN.YNN');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
