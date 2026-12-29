@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onqueryclosepage-page-trigger
 // Scope: in-scope
-// Fixtures used: Assert (60021); own objects in R12427ClosePages.al
+// Fixtures used: Assert (60021); own objects in R12427ClosePages.al and R12427ClosePartsPages.al
 // Probe: al-runner issues 12427 and 12428. A Card reads its row again after another page's action or View(), and the row
 //   is deleted, outside the page's view or filter, or OnFindRecord answers another row. Which close triggers run, in which
 //   order and with which CloseAction, what happens when OnQueryClosePage answers false or raises or OnClosePage raises,
@@ -15,9 +15,12 @@
 //   values are empty, SetValue raises TestRowNotFound, and Close asks again. An error in OnQueryClosePage closes the page
 //   without OnClosePage; after another page's action the text is shown as a message, after View() nothing is raised.
 //   An error in OnClosePage is raised wrapped after another page's action, and not raised after View().
+//   With parts the platform walks the parts from the layout's end (FactBoxes first, a part hidden by an expression
+//   included), then the page. The tests after List_JumpOnEquals_View cover this, their log is Q<tag>:CloseAction and
+//   Z<tag> (see R12427ClosePartsPages.al for the tags and the objects).
 // Measured on BC 28.5. CI runs 27.5 and 29.0 as well.
 // Not measured: an OnQueryClosePage that answers false for a temporary source or a modal page; a temporary row removed
-//   by something else than the page's own action; a ListPart or a Document page that closes this way.
+//   by something else than the page's own action; a ListPart closed this way on its own.
 // BC versions: 27, 28, 29
 
 codeunit 86487 "RC Close Tests"
@@ -30,6 +33,9 @@ codeunit 86487 "RC Close Tests"
         State: Codeunit "RC State";
         Change: Codeunit "RC Change";
         Refusing: Boolean;
+        PState: Codeunit "RCP State";
+        More: Codeunit "RCP More State";
+        InHandler: Text;
 
     local procedure Init(Query: Text; Close: Text)
     var
@@ -635,5 +641,682 @@ codeunit 86487 "RC Close Tests"
         end;
         T += ' r=' + Res();
         Check('e=ok {F(=) GY CY F(=) GY CY} r=ok:Y,yold [Dialog] {}', T);
+    end;
+
+    // Pages with parts, hidden parts, subscribers and a page without OnFindRecord (objects in R12427ClosePartsPages.al).
+    // Path: del/out = another page's action deletes row X or takes it out of the view, viewdel/viewout = the row is
+    // changed first and then View().Invoke() on the page, ...only = no other row in the view.
+
+    local procedure PartsInit(Path: Text; Faults: Text)
+    var
+        Row: Record "RCP Row";
+        Line: Record "RCP Line";
+    begin
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Row."No." := 'X';
+        Row.Kind := 'A';
+        Row.Insert();
+        if not Path.Contains('noline') then begin
+            Line."No." := 'X';
+            Line."Line No." := 1;
+            Line.Insert();
+        end;
+        if not Path.Contains('only') then begin
+            Row."No." := 'Y';
+            Row.Insert();
+            Line."No." := 'Y';
+            Line.Insert();
+        end;
+        Commit();
+        PState.Setup(Faults);
+        More.Setup(Faults);
+    end;
+
+    local procedure PartsBefore(Path: Text)
+    var
+        Row: Record "RCP Row";
+    begin
+        if Path.StartsWith('viewdel') then begin
+            Row.Get('X');
+            Row.Delete();
+        end;
+        if Path.StartsWith('viewout') then begin
+            Row.Get('X');
+            Row.Kind := 'B';
+            Row.Modify();
+        end;
+        Commit();
+        PState.Take();
+        ClearLastError();
+    end;
+
+    local procedure PartsWrite(Path: Text; var W: TestPage "RCP Writer")
+    begin
+        if Path.StartsWith('del') then
+            W.Del.Invoke();
+        if Path.StartsWith('out') then
+            W.Out.Invoke();
+    end;
+
+    // The error text, its code unless the text is exactly "ok", and the log since the step before.
+    local procedure PartsRes(): Text
+    var
+        T: Text;
+    begin
+        T := GetLastErrorText();
+        if T <> 'ok' then
+            T := T + ' [' + GetLastErrorCode() + ']';
+        exit(T + ' {' + PState.Take() + '}');
+    end;
+
+    // The same, but no code for any text that starts with "ok".
+    local procedure MoreRes(): Text
+    var
+        T: Text;
+    begin
+        T := GetLastErrorText();
+        if not T.StartsWith('ok') then
+            T := T + ' [' + GetLastErrorCode() + ']';
+        exit(T + ' {' + PState.Take() + '}');
+    end;
+
+    local procedure Host(Path: Text; Faults: Text) T: Text
+    var
+        P: TestPage "RCP Host";
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        PartsInit(Path, Faults);
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            if Path.StartsWith('view') then
+                P.View().Invoke()
+            else
+                PartsWrite(Path, W);
+            Error('ok');
+        end;
+        T := 'e=' + PartsRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r=' + PartsRes();
+        asserterror begin
+            P.Own.Invoke();
+            Error('ok');
+        end;
+        T += ' a=' + PartsRes();
+        PState.ClearFaults();
+        asserterror begin
+            P.Close();
+            Error('ok');
+        end;
+        T += ' c=' + PartsRes();
+    end;
+
+    // Without CloseStep the page stays open: the test asserts nothing about its later close.
+    local procedure Doc(Path: Text; Faults: Text; CloseStep: Boolean) T: Text
+    var
+        P: TestPage "RCP Doc";
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        PartsInit(Path, Faults);
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            if Path.StartsWith('view') then
+                P.View().Invoke()
+            else
+                PartsWrite(Path, W);
+            Error('ok');
+        end;
+        T := 'e=' + PartsRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r=' + PartsRes();
+        PState.ClearFaults();
+        if CloseStep then begin
+            asserterror begin
+                P.Close();
+                Error('ok');
+            end;
+            T += ' c=' + PartsRes();
+        end;
+    end;
+
+    local procedure HiddenLast(Path: Text) T: Text
+    var
+        P: TestPage "RCP Hidden Last";
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        PartsInit(Path, '');
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            PartsWrite(Path, W);
+            Error('ok');
+        end;
+        T := 'e=' + PartsRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r=' + PartsRes();
+        asserterror begin
+            P.Close();
+            Error('ok');
+        end;
+        T += ' c=' + PartsRes();
+    end;
+
+    local procedure HiddenFirst(Path: Text) T: Text
+    var
+        P: TestPage "RCP Hidden First";
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        PartsInit(Path, '');
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            PartsWrite(Path, W);
+            Error('ok');
+        end;
+        T := 'e=' + PartsRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r=' + PartsRes();
+        asserterror begin
+            P.Close();
+            Error('ok');
+        end;
+        T += ' c=' + PartsRes();
+    end;
+
+    local procedure SubCard(Path: Text; Faults: Text) T: Text
+    var
+        P: TestPage "RCP Sub Card";
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        PartsInit(Path, Faults);
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            P.View().Invoke();
+            Error('ok');
+        end;
+        T := 'e=' + PartsRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r=' + PartsRes();
+        PState.ClearFaults();
+        asserterror begin
+            P.Close();
+            Error('ok');
+        end;
+        T += ' c=' + PartsRes();
+    end;
+
+    local procedure NoFind(Path: Text; Faults: Text) T: Text
+    var
+        P: TestPage "RCP No Find";
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        PartsInit(Path, Faults);
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            if Path.StartsWith('view') then
+                P.View().Invoke()
+            else
+                PartsWrite(Path, W);
+            Error('ok');
+        end;
+        T := 'e=' + PartsRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r=' + PartsRes();
+        asserterror begin
+            P.Own.Invoke();
+            Error('ok');
+        end;
+        T += ' a=' + PartsRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r2=' + PartsRes();
+        PState.ClearFaults();
+        asserterror begin
+            P.Close();
+            Error('ok');
+        end;
+        T += ' c=' + PartsRes();
+    end;
+
+    // No Close step: a refused page stays open.
+    local procedure NoFindOnly(Path: Text; Faults: Text; ReadFirst: Boolean) T: Text
+    var
+        P: TestPage "RCP No Find";
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        PartsInit(Path, Faults);
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            if Path.StartsWith('view') then
+                P.View().Invoke()
+            else
+                PartsWrite(Path, W);
+            Error('ok:%1', GetLastErrorText());
+        end;
+        T := 'e=' + MoreRes();
+        if ReadFirst then begin
+            asserterror begin
+                V := P."No.".Value();
+                Error('ok:%1', V);
+            end;
+            T += ' r=' + MoreRes();
+        end;
+        asserterror begin
+            P.Own.Invoke();
+            Error('ok');
+        end;
+        T += ' a=' + MoreRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r2=' + MoreRes();
+        PState.ClearFaults();
+    end;
+
+    // r and r2 read the page's "No." and the part's "No.".
+    local procedure Both(Path: Text; Faults: Text) T: Text
+    var
+        P: TestPage "RCP Both Host";
+        W: TestPage "RCP Writer";
+        Line: Record "RCP Line";
+        V: Text;
+        I: Integer;
+    begin
+        PartsInit(Path, Faults);
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            if Path.StartsWith('view') then
+                P.View().Invoke()
+            else
+                PartsWrite(Path, W);
+            Line.SetRange("No.", 'W');
+            Error('ok:%1|n=%2', GetLastErrorText(), Line.Count());
+        end;
+        T := 'e=' + MoreRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r=' + MoreRes();
+        asserterror begin
+            V := P.P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ',' + MoreRes();
+        asserterror begin
+            P.Own.Invoke();
+            Error('ok');
+        end;
+        T += ' a=' + MoreRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r2=' + MoreRes();
+        asserterror begin
+            V := P.P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ',' + MoreRes();
+        PState.ClearFaults();
+        More.Setup('');
+        for I := 1 to 2 do begin
+            asserterror begin
+                P.Close();
+                Error('ok');
+            end;
+            T += ' c=' + MoreRes();
+        end;
+    end;
+
+    local procedure Quiet(Path: Text) T: Text
+    var
+        P: TestPage "RCP Quiet Host";
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        PartsInit(Path, '');
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            P.View().Invoke();
+            Error('ok:%1', GetLastErrorText());
+        end;
+        T := 'e=' + MoreRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r=' + MoreRes();
+    end;
+
+    local procedure QuietHidden(Path: Text) T: Text
+    var
+        P: TestPage "RCP Quiet Hidden";
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        PartsInit(Path, '');
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            P.View().Invoke();
+            Error('ok:%1', GetLastErrorText());
+        end;
+        T := 'e=' + MoreRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r=' + MoreRes();
+    end;
+
+    local procedure QuietNever(Path: Text) T: Text
+    var
+        P: TestPage "RCP Quiet Never";
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        PartsInit(Path, '');
+        P.OpenEdit();
+        P.First();
+        W.OpenEdit();
+        PartsBefore(Path);
+        asserterror begin
+            P.View().Invoke();
+            Error('ok:%1', GetLastErrorText());
+        end;
+        T := 'e=' + MoreRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        T += ' r=' + MoreRes();
+    end;
+
+    [PageHandler]
+    procedure HostHandler(var P: TestPage "RCP Host")
+    var
+        W: TestPage "RCP Writer";
+        V: Text;
+    begin
+        W.OpenEdit();
+        PState.Take();
+        asserterror begin
+            W.Del.Invoke();
+            Error('ok');
+        end;
+        InHandler := 'e=' + PartsRes();
+        asserterror begin
+            V := P."No.".Value();
+            Error('ok:%1', V);
+        end;
+        InHandler += ' r=' + PartsRes();
+        PState.ClearFaults();
+    end;
+
+    [MessageHandler]
+    procedure PartsMessage(M: Text[1024])
+    begin
+        PState.Add('M(' + M + ')');
+    end;
+
+    [Test]
+    procedure Doc_Del_Yes()
+    begin
+        Check('e=ok {Qc:None Qb:None Qa:None Qas:X Qh:OK Zc Zb Za Zas Zh} r=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', Doc('del', '', true));
+    end;
+
+    [Test]
+    procedure HLast_Del_Yes()
+    begin
+        Check('e=ok {Qb:None Qa:None Qas:X Qh:OK Zb Za Zas Zh} r=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', HiddenLast('del'));
+    end;
+
+    [Test]
+    procedure HFirst_Del_Yes()
+    begin
+        Check('e=ok {Qa:None Qas:X Qb:None Qh:OK Za Zas Zb Zh} r=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', HiddenFirst('del'));
+    end;
+
+    [Test]
+    procedure Doc_ViewOut_Yes()
+    begin
+        Check('e=Server page is not open. [NSFormNotOpened] {Qc:None Qb:None Qa:None Qas:X Qh:OK Zc Zb Za Zas Zh} r=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', Doc('viewout', '', true));
+    end;
+
+    [Test]
+    procedure Doc_Del_BQErr()
+    begin
+        Check('e=Unhandled UI: Message Qb raised [MissingUIHandler] {Qc:None Qb:None} r=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', Doc('del', 'Qb=err;', true));
+    end;
+
+    [Test]
+    procedure Doc_Del_AZErr()
+    begin
+        Check('e=One or more errors occurred while closing the page.\\Za raised [TestWrapped] {Qc:None Qb:None Qa:None Qas:X Qh:OK Zc Zb Za Zh} r=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', Doc('del', 'Za=err;', true));
+    end;
+
+    [Test]
+    procedure Both_Del_TwoZErr()
+    begin
+        Check('e=One or more errors occurred while closing the page.\\Zp raised [TestWrapped] {Qp:None Qps:X:true Qh:OK Qbs:X:true Zp Zh} r=The TestPage is not open. [TestPageNotOpened] {},The TestPage is not open. [TestPageNotOpened] {} a=The TestPage is not open. [TestPageNotOpened] {} r2=The TestPage is not open. [TestPageNotOpened] {},The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', Both('del', 'Zp=err;Zh=err;'));
+    end;
+
+    [Test]
+    procedure Host_Del_PartZErr()
+    begin
+        Check('e=One or more errors occurred while closing the page.\\Za raised [TestWrapped] {Qa:None Qas:X Qh:OK Za Zh Zhs} r=The TestPage is not open. [TestPageNotOpened] {} a=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', Host('del', 'Za=err;'));
+    end;
+
+    [Test]
+    procedure Host_ViewOut_PartZErr()
+    begin
+        Check('e=Server page is not open. [NSFormNotOpened] {Qa:None Qas:X Qh:OK Za Zh Zhs} r=The TestPage is not open. [TestPageNotOpened] {} a=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', Host('viewout', 'Za=err;'));
+    end;
+
+    [Test]
+    procedure Sub_ViewOut_CloseErr()
+    begin
+        Check('e=ok {Qs:X Zs} r=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', SubCard('viewout', 'Zs=err;'));
+    end;
+
+    [Test]
+    procedure Both_Del_PartNo()
+    begin
+        Check('e=ok:|n=0 {Qp:None Qps:X:true} r=ok: {},ok: {} a=ok {ownX} r2=ok:Y {},ok:Y {} c=ok {Qp:None Qps:Y:true Qh:OK Qbs:Y:true Zp Zh} c=The TestPage is not open. [TestPageNotOpened] {}', Both('del', 'Qp=no;'));
+    end;
+
+    [Test]
+    procedure Both_Del_PartNo_SubForce()
+    begin
+        Check('e=ok:|n=0 {Qp:None Qps:X:true} r=ok: {},ok: {} a=ok {ownX} r2=ok:Y {},ok:Y {} c=ok {Qp:None Qps:Y:true Qh:OK Qbs:Y:true Zp Zh} c=The TestPage is not open. [TestPageNotOpened] {}', Both('del', 'Qp=no;Qps=force;'));
+    end;
+
+    [Test]
+    procedure Both_Del_PageNo_SubForce()
+    begin
+        Check('e=ok:|n=0 {Qp:None Qps:X:true Qh:OK Qbs:X:true} r=ok: {},ok: {} a=ok {ownX} r2=ok:Y {},ok:Y {} c=ok {Qp:None Qps:Y:true Qh:OK Qbs:Y:true Zp Zh} c=The TestPage is not open. [TestPageNotOpened] {}', Both('del', 'Qh=no;Qbs=force;'));
+    end;
+
+    [Test]
+    [HandlerFunctions('PartsMessage')]
+    procedure Host_Del_PartQErr_Msg()
+    begin
+        Check('e=ok {Qa:None M(Qa raised)} r=ok: [Dialog] {} a=ok {GX own GY GY CY} c=ok {Qa:None Qas:Y Qh:OK Za Zas Zh Zhs}', Host('del', 'Qa=err;'));
+    end;
+
+    [Test]
+    [HandlerFunctions('PartsMessage')]
+    procedure Host_ViewDel_PartQErr_Msg()
+    begin
+        Check('e=ok {Qa:None M(Qa raised)} r=ok: [Dialog] {} a=ok {GX own GY GY CY} c=ok {Qa:None Qas:Y Qh:OK Za Zas Zh Zhs}', Host('viewdel', 'Qa=err;'));
+    end;
+
+    [Test]
+    procedure Host_Del_PartQEmpty()
+    begin
+        Check('e=ok {Qa:None} r=ok: [Dialog] {} a=ok {GX own GY GY CY} c=ok {Qa:None Qas:Y Qh:OK Za Zas Zh Zhs}', Host('del', 'Qa=empty;'));
+    end;
+
+    [Test]
+    procedure Host_Del_PartZEmpty()
+    begin
+        Check('e=One or more errors occurred while closing the page.\\Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown. [TestWrapped] {Qa:None Qas:X Qh:OK Za Zh Zhs} r=The TestPage is not open. [TestPageNotOpened] {} a=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', Host('del', 'Za=empty;'));
+    end;
+
+    [Test]
+    procedure Both_Del_PartConfirm_NoHandler()
+    begin
+        Check('e=Unhandled UI: Confirm close? [TestWrapped] {Qp:None} r=The TestPage is not open. [TestPageNotOpened] {},The TestPage is not open. [TestPageNotOpened] {} a=The TestPage is not open. [TestPageNotOpened] {} r2=The TestPage is not open. [TestPageNotOpened] {},The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', Both('del', 'Qp=confirm;'));
+    end;
+
+    [Test]
+    procedure Both_ViewOut_PageQWrite()
+    begin
+        Check('e=ok:Unhandled UI: Message Qh wrote|n=1 {Qp:None Qps:X:true} r=The TestPage is not open. [TestPageNotOpened] {},The TestPage is not open. [TestPageNotOpened] {} a=The TestPage is not open. [TestPageNotOpened] {} r2=The TestPage is not open. [TestPageNotOpened] {},The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {} c=The TestPage is not open. [TestPageNotOpened] {}', Both('viewout', 'Qh=wrerr;'));
+    end;
+
+    [Test]
+    procedure Quiet_ViewOut()
+    begin
+        Check('e=Server page is not open. [NSFormNotOpened] {} r=The TestPage is not open. [TestPageNotOpened] {}', Quiet('viewout'));
+    end;
+
+    [Test]
+    procedure Quiet_ViewOut_NoLine()
+    begin
+        Check('e=ok: {} r=The TestPage is not open. [TestPageNotOpened] {}', Quiet('viewout noline'));
+    end;
+
+    [Test]
+    procedure QuietNever_ViewOut()
+    begin
+        Check('e=ok: {} r=The TestPage is not open. [TestPageNotOpened] {}', QuietNever('viewout'));
+    end;
+
+    [Test]
+    procedure QuietHidden_ViewOut()
+    begin
+        Check('e=Server page is not open. [NSFormNotOpened] {} r=The TestPage is not open. [TestPageNotOpened] {}', QuietHidden('viewout'));
+    end;
+
+    [Test]
+    procedure Both_OutOnly_PageNo()
+    begin
+        Check('e=ok:|n=0 {Qp:None Qps:X:true Qh:OK Qbs::true} r=ok: {},ok: {} a=ok {own} r2=ok: {},ok: {} c=ok {Qp:None Qps::true Qh:OK Qbs::true Zp Zh} c=The TestPage is not open. [TestPageNotOpened] {}', Both('outonly', 'Qh=no;'));
+    end;
+
+    [Test]
+    procedure Both_ViewDelOnly_PageNo()
+    begin
+        Check('e=ok:|n=0 {Qp:None Qps:X:true Qh:OK Qbs::true} r=ok: {},ok: {} a=ok {own} r2=ok: {},ok: {} c=ok {Qp:None Qps::true Qh:OK Qbs::true Zp Zh} c=The TestPage is not open. [TestPageNotOpened] {}', Both('viewdelonly', 'Qh=no;'));
+    end;
+
+    [Test]
+    procedure Both_DelOnly_PartNo()
+    begin
+        Check('e=ok:|n=0 {Qp:None Qps:X:true} r=ok: {},ok: {} a=ok {ownX} r2=ok: {},ok: {} c=ok {Qp:None Qps::true Qh:OK Qbs::true Zp Zh} c=The TestPage is not open. [TestPageNotOpened] {}', Both('delonly', 'Qp=no;'));
+    end;
+
+    [Test]
+    procedure NoFind_ViewDel_No()
+    begin
+        Check('e=ok {Qh:OK} r=ok: [Dialog] {} a=ok {GX ownX GY GY CY} r2=ok:Y [Dialog] {} c=ok {Qh:OK Zh}', NoFind('viewdel', 'Qh=no;'));
+    end;
+
+    [Test]
+    procedure NoFind_OutOnly_No()
+    begin
+        Check('e=ok {Qh:OK} r=ok: [Dialog] {} a=ok {own C} r2=ok: [Dialog] {} c=ok {Qh:OK Zh}', NoFind('outonly', 'Qh=no;'));
+    end;
+
+    [Test]
+    [HandlerFunctions('HostHandler')]
+    procedure Handler_Del_PartNo()
+    var
+        T: Text;
+    begin
+        PartsInit('del', 'Qa=no;');
+        asserterror begin
+            Page.Run(Page::"RCP Host");
+            Error('ok');
+        end;
+        T := InHandler + ' end=' + PartsRes();
+        Check('e=ok {Qa:None Qas:X} r=ok: [Dialog] {} end=ok {Qa:None Qas: Qh:OK Za Zas Zh Zhs}', T);
+    end;
+
+    // The tests below end with their page still open.
+
+    [Test]
+    procedure Doc_Del_BNo()
+    begin
+        Check('e=ok {Qc:None Qb:None} r=ok: [Dialog] {}', Doc('del', 'Qb=no;', false));
+    end;
+
+    [Test]
+    procedure NoFind_ViewDelOnly_No()
+    begin
+        Check('e=ok: {Qh:OK} a=ok {own} r2=ok: {}', NoFindOnly('viewdelonly', 'Qh=no;', false));
+    end;
+
+    [Test]
+    procedure NoFind_ViewOutOnly_No()
+    begin
+        Check('e=ok: {Qh:OK} a=ok {own} r2=ok: {}', NoFindOnly('viewoutonly', 'Qh=no;', false));
     end;
 }
