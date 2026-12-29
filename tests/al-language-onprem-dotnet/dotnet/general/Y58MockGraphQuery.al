@@ -16,6 +16,11 @@
 //   (LicenseUnitsInfo); the subscribed SKU enumerator walks in add order and can be reset; a second SKU with a SkuId the mock holds raises.
 // Expected values of the SkuInfo facts (the MockGraph_SkuInfo_*, MockGraph_SubscribedSkus_Enumerator_* and
 //   MockGraph_AddDirectorySubscribedSku_* tests): Windows containers BC 27.5 and 29.2, not the CI runs listed above.
+// Groups and Roles: a new UserInfo holds null in both (not empty collections) until AddUserGroup / AddUserRole or an assignment;
+//   the texts of a new GroupInfo and RoleInfo are null.
+//   AddUserGroup with a GroupInfo never passed to AddGroup puts it into the user's Groups, not into the groups of the mock.
+// Expected values of the Groups, Roles, GroupInfo and RoleInfo facts (the tests from MockGraph_UserInfo_New_GroupsAndRolesAreNull on):
+//   Windows containers BC 27.5 and 29.2, not the CI runs listed above.
 // BC versions: 27, 28, 29
 dotnet
 {
@@ -23,6 +28,7 @@ dotnet
     {
         type("Microsoft.Dynamics.Nav.AzureADGraphClient.MockGraphQuery"; LtY58MockGraphQuery) { }
         type("Microsoft.Dynamics.Nav.AzureADGraphClient.GraphQuery"; LtY58GraphQuery) { }
+        type("Microsoft.Dynamics.Nav.AzureADGraphClient.GroupInfoPage"; LtY58GroupInfoPage) { }
     }
     assembly("Microsoft.Dynamics.Nav.LicensingService.Model")
     {
@@ -37,6 +43,8 @@ dotnet
     assembly("mscorlib")
     {
         type("System.Collections.Generic.IEnumerable`1"; LtY58Enumerable) { }
+        type("System.Collections.Generic.List`1"; LtY58List) { }
+        type("System.Object"; LtY58Object) { }
     }
 }
 
@@ -725,6 +733,380 @@ codeunit 61455 "LT Y58 MockGraphQuery"
         Observer.Expect('second empty id', 'DotNetInvoke:Argument/Yes');
         Observer.Expect('other id', 'added');
         Observer.Expect('held', 'FIRST;EMPTY-ID;OTHER-ID;');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryEnumerateGroups(UserInfo: DotNet LtY58UserInfo; var Result: Text)
+    var
+        Item: DotNet LtY58GroupInfo;
+    begin
+        Result := '';
+        foreach Item in UserInfo.Groups() do
+            Result += Format(Item.ObjectId()) + '/' + Format(Item.DisplayName()) + ';';
+    end;
+
+    [TryFunction]
+    local procedure TryEnumerateRoles(UserInfo: DotNet LtY58UserInfo; var Result: Text)
+    var
+        Item: DotNet LtY58RoleInfo;
+    begin
+        Result := '';
+        foreach Item in UserInfo.Roles() do
+            Result += Format(Item.RoleTemplateId()) + '/' + Format(Item.DisplayName()) + ';';
+    end;
+
+    local procedure ObserveGroups(var Observer: Codeunit "Probe Observer"; Name: Text; UserInfo: DotNet LtY58UserInfo)
+    var
+        Result: Text;
+    begin
+        if TryEnumerateGroups(UserInfo, Result) then
+            Observer.Observe(Name, Result)
+        else
+            Observer.Observe(Name, GetLastErrorCode());
+    end;
+
+    local procedure ObserveRoles(var Observer: Codeunit "Probe Observer"; Name: Text; UserInfo: DotNet LtY58UserInfo)
+    var
+        Result: Text;
+    begin
+        if TryEnumerateRoles(UserInfo, Result) then
+            Observer.Observe(Name, Result)
+        else
+            Observer.Observe(Name, GetLastErrorCode());
+    end;
+
+    local procedure NewGroup(var Group: DotNet LtY58GroupInfo; ObjectId: Text; DisplayName: Text)
+    begin
+        Group := Group.GroupInfo();
+        Group.ObjectId := ObjectId;
+        Group.DisplayName := DisplayName;
+    end;
+
+    local procedure NewRole(var Role: DotNet LtY58RoleInfo; TemplateId: Text; DisplayName: Text)
+    begin
+        Role := Role.RoleInfo();
+        Role.RoleTemplateId := TemplateId;
+        Role.DisplayName := DisplayName;
+    end;
+
+    [Test]
+    procedure MockGraph_UserInfo_New_GroupsAndRolesAreNull()
+    // CLAIM: Groups and Roles of a new UserInfo are null, not empty collections, and a foreach over either raises DotNetVariableNotCreated; AssignedPlans of the same object is not null (control).
+    var
+        Observer: Codeunit "Probe Observer";
+        UserInfo: DotNet LtY58UserInfo;
+        Item: DotNet LtY58ServicePlanInfo;
+        N: Integer;
+    begin
+        UserInfo := UserInfo.UserInfo();
+        Observer.Observe('groups is null', Format(IsNull(UserInfo.Groups())));
+        Observer.Observe('roles is null', Format(IsNull(UserInfo.Roles())));
+        ObserveGroups(Observer, 'foreach groups', UserInfo);
+        ObserveRoles(Observer, 'foreach roles', UserInfo);
+        // control: another collection of the same object exists and is empty
+        Observer.Observe('assigned plans is null', Format(IsNull(UserInfo.AssignedPlans())));
+        foreach Item in UserInfo.AssignedPlans() do
+            N += 1;
+        Observer.Observe('assigned plans', Format(N));
+        Observer.Expect('groups is null', 'Yes');
+        Observer.Expect('roles is null', 'Yes');
+        Observer.Expect('foreach groups', 'DotNetVariableNotCreated');
+        Observer.Expect('foreach roles', 'DotNetVariableNotCreated');
+        Observer.Expect('assigned plans is null', 'No');
+        Observer.Expect('assigned plans', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_UserInfo_ReadFromMock_GroupsAndRolesStayNull()
+    // CLAIM: AddUser and CurrentUserUserObject leave Groups and Roles null: a UserInfo read back by object id, by principal name or as current user has both null (MockGraph_AddUser_ReadBack reads no collection).
+    var
+        Observer: Codeunit "Probe Observer";
+        Added: DotNet LtY58UserInfo;
+        Current: DotNet LtY58UserInfo;
+        Read: DotNet LtY58UserInfo;
+    begin
+        NewMock();
+        NewUser(Added, 'n1', 'Null', 'User', 'null@contoso.com');
+        Mock.AddUser(Added);
+        Read := Graph.GetUserByObjectId('n1');
+        Observer.Observe('by object id', Format(Read.ObjectId) + '/' + Format(IsNull(Read.Groups())) + '/' + Format(IsNull(Read.Roles())));
+        Read := Graph.GetUser('null@contoso.com');
+        Observer.Observe('by principal', Format(Read.ObjectId) + '/' + Format(IsNull(Read.Groups())) + '/' + Format(IsNull(Read.Roles())));
+        NewUser(Current, 'n2', 'Cur', 'Rent', 'current@contoso.com');
+        Mock.CurrentUserUserObject := Current;
+        Read := Graph.GetCurrentUser();
+        Observer.Observe('current user', Format(Read.ObjectId) + '/' + Format(IsNull(Read.Groups())) + '/' + Format(IsNull(Read.Roles())));
+        Observer.Expect('by object id', 'n1/Yes/Yes');
+        Observer.Expect('by principal', 'n1/Yes/Yes');
+        Observer.Expect('current user', 'n2/Yes/Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_AddUserGroup_NullGroups_CreatesListAndLeavesRolesNull()
+    // CLAIM: the first AddUserGroup turns the null Groups of a UserInfo into a List<GroupInfo>, later calls append in order, and Roles stays null; the GroupInfo does not need an AddGroup before (MockGraph_Groups calls AddGroup first and reads one group with foreach only).
+    var
+        Observer: Codeunit "Probe Observer";
+        UserInfo: DotNet LtY58UserInfo;
+        Group: DotNet LtY58GroupInfo;
+        List: DotNet LtY58List;
+        Obj: DotNet LtY58Object;
+    begin
+        NewMock();
+        NewUser(UserInfo, 'g1', 'Group', 'User', 'group@contoso.com');
+        Mock.AddUser(UserInfo);
+        Observer.Observe('before', Format(IsNull(UserInfo.Groups())));
+        NewGroup(Group, 'grp-a', 'Team A');
+        Mock.AddUserGroup(UserInfo, Group);
+        Observer.Observe('after first', Format(IsNull(UserInfo.Groups())));
+        Obj := UserInfo.Groups();
+        Observer.Observe('type', Format(Obj.GetType().ToString()));
+        NewGroup(Group, 'grp-b', 'Team B');
+        Mock.AddUserGroup(UserInfo, Group);
+        List := UserInfo.Groups();
+        Observer.Observe('count', Format(List.Count()));
+        ObserveGroups(Observer, 'groups', UserInfo);
+        Observer.Observe('roles is null', Format(IsNull(UserInfo.Roles())));
+        Observer.Expect('before', 'Yes');
+        Observer.Expect('after first', 'No');
+        Observer.Expect('type', 'System.Collections.Generic.List`1[Microsoft.Dynamics.Nav.LicensingService.Model.GroupInfo]');
+        Observer.Expect('count', '2');
+        Observer.Expect('groups', 'grp-a/Team A;grp-b/Team B;');
+        Observer.Expect('roles is null', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_AddUserRole_NullRoles_CreatesListAndLeavesGroupsNull()
+    // CLAIM: the first AddUserRole turns the null Roles of a UserInfo into a List<RoleInfo>, later calls append in order, and Groups stays null (MockGraph_Roles reads one role with foreach only).
+    var
+        Observer: Codeunit "Probe Observer";
+        UserInfo: DotNet LtY58UserInfo;
+        Role: DotNet LtY58RoleInfo;
+        List: DotNet LtY58List;
+        Obj: DotNet LtY58Object;
+    begin
+        NewMock();
+        NewUser(UserInfo, 'r1', 'Role', 'User', 'role@contoso.com');
+        Mock.AddUser(UserInfo);
+        Observer.Observe('before', Format(IsNull(UserInfo.Roles())));
+        NewRole(Role, 'tmpl-1', 'Role One');
+        Mock.AddUserRole(UserInfo, Role);
+        Observer.Observe('after first', Format(IsNull(UserInfo.Roles())));
+        Obj := UserInfo.Roles();
+        Observer.Observe('type', Format(Obj.GetType().ToString()));
+        NewRole(Role, 'tmpl-2', 'Role Two');
+        Mock.AddUserRole(UserInfo, Role);
+        List := UserInfo.Roles();
+        Observer.Observe('count', Format(List.Count()));
+        ObserveRoles(Observer, 'roles', UserInfo);
+        Observer.Observe('groups is null', Format(IsNull(UserInfo.Groups())));
+        Observer.Expect('before', 'Yes');
+        Observer.Expect('after first', 'No');
+        Observer.Expect('type', 'System.Collections.Generic.List`1[Microsoft.Dynamics.Nav.LicensingService.Model.RoleInfo]');
+        Observer.Expect('count', '2');
+        Observer.Expect('roles', 'tmpl-1/Role One;tmpl-2/Role Two;');
+        Observer.Expect('groups is null', 'Yes');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryAddUserGroup(UserInfo: DotNet LtY58UserInfo; Group: DotNet LtY58GroupInfo)
+    begin
+        Mock.AddUserGroup(UserInfo, Group);
+    end;
+
+    [TryFunction]
+    local procedure TryAddUserRole(UserInfo: DotNet LtY58UserInfo; Role: DotNet LtY58RoleInfo)
+    begin
+        Mock.AddUserRole(UserInfo, Role);
+    end;
+
+    [Test]
+    procedure MockGraph_AddUserGroup_UserNotInMock_RaisesAndGroupsStayNull()
+    // CLAIM: AddUserGroup raises "User does not exist." for a UserInfo the mock does not hold and leaves its Groups null; the same call succeeds after AddUser (control).
+    var
+        Observer: Codeunit "Probe Observer";
+        UserInfo: DotNet LtY58UserInfo;
+        Group: DotNet LtY58GroupInfo;
+    begin
+        NewMock();
+        NewUser(UserInfo, 'x1', 'Not', 'Added', 'x1@contoso.com');
+        NewGroup(Group, 'grp-a', 'Team A');
+        if TryAddUserGroup(UserInfo, Group) then
+            Observer.Observe('add', 'added')
+        else
+            Observer.Observe('add', GetLastErrorCode() + '/' + Format(GetLastErrorText().EndsWith('User does not exist.')));
+        Observer.Observe('groups is null', Format(IsNull(UserInfo.Groups())));
+        Mock.AddUser(UserInfo);
+        Observer.Observe('add after AddUser', Format(TryAddUserGroup(UserInfo, Group)));
+        Observer.Expect('add', 'DotNetInvoke:Argument/Yes');
+        Observer.Expect('groups is null', 'Yes');
+        Observer.Expect('add after AddUser', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_AddUserRole_UserNotInMock_RaisesAndRolesStayNull()
+    // CLAIM: AddUserRole raises "User does not exist." for a UserInfo the mock does not hold and leaves its Roles null; the same call succeeds after AddUser (control).
+    var
+        Observer: Codeunit "Probe Observer";
+        UserInfo: DotNet LtY58UserInfo;
+        Role: DotNet LtY58RoleInfo;
+    begin
+        NewMock();
+        NewUser(UserInfo, 'x2', 'Not', 'Added', 'x2@contoso.com');
+        NewRole(Role, 'tmpl-1', 'Role One');
+        if TryAddUserRole(UserInfo, Role) then
+            Observer.Observe('add', 'added')
+        else
+            Observer.Observe('add', GetLastErrorCode() + '/' + Format(GetLastErrorText().EndsWith('User does not exist.')));
+        Observer.Observe('roles is null', Format(IsNull(UserInfo.Roles())));
+        Mock.AddUser(UserInfo);
+        Observer.Observe('add after AddUser', Format(TryAddUserRole(UserInfo, Role)));
+        Observer.Expect('add', 'DotNetInvoke:Argument/Yes');
+        Observer.Expect('roles is null', 'Yes');
+        Observer.Expect('add after AddUser', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_UserInfo_GroupsAndRoles_AssignedFromOtherUser_ShareTheList()
+    // CLAIM: Groups and Roles of another UserInfo can be assigned to a new UserInfo; an item then added through a List variable read from the source shows on the target.
+    var
+        Observer: Codeunit "Probe Observer";
+        Source: DotNet LtY58UserInfo;
+        Target: DotNet LtY58UserInfo;
+        Group: DotNet LtY58GroupInfo;
+        Role: DotNet LtY58RoleInfo;
+        List: DotNet LtY58List;
+    begin
+        NewMock();
+        NewUser(Source, 's1', 'Source', 'User', 'source@contoso.com');
+        Mock.AddUser(Source);
+        NewGroup(Group, 'grp-a', 'Team A');
+        Mock.AddUserGroup(Source, Group);
+        NewRole(Role, 'tmpl-1', 'Role One');
+        Mock.AddUserRole(Source, Role);
+        NewUser(Target, 't1', 'Target', 'User', 'target@contoso.com');
+        Target.Groups := Source.Groups();
+        Target.Roles := Source.Roles();
+        ObserveGroups(Observer, 'target groups', Target);
+        ObserveRoles(Observer, 'target roles', Target);
+        List := Source.Groups();
+        NewGroup(Group, 'grp-b', 'Team B');
+        List.Add(Group);
+        List := Source.Roles();
+        NewRole(Role, 'tmpl-2', 'Role Two');
+        List.Add(Role);
+        ObserveGroups(Observer, 'target groups after add', Target);
+        ObserveRoles(Observer, 'target roles after add', Target);
+        ObserveGroups(Observer, 'source groups after add', Source);
+        Observer.Expect('target groups', 'grp-a/Team A;');
+        Observer.Expect('target roles', 'tmpl-1/Role One;');
+        Observer.Expect('target groups after add', 'grp-a/Team A;grp-b/Team B;');
+        Observer.Expect('target roles after add', 'tmpl-1/Role One;tmpl-2/Role Two;');
+        Observer.Expect('source groups after add', 'grp-a/Team A;grp-b/Team B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_GroupInfo_New_TextsAreNull()
+    // CLAIM: DisplayName and ObjectId of a new GroupInfo are null, not empty texts; a DisplayName assigned as empty text is not null (control).
+    var
+        Observer: Codeunit "Probe Observer";
+        Group: DotNet LtY58GroupInfo;
+    begin
+        Group := Group.GroupInfo();
+        Observer.Observe('display name is null', Format(IsNull(Group.DisplayName())));
+        Observer.Observe('object id is null', Format(IsNull(Group.ObjectId())));
+        Group.DisplayName := '';
+        Observer.Observe('empty display name is null', Format(IsNull(Group.DisplayName())));
+        Group.DisplayName := 'Team A';
+        Observer.Observe('display name upper', Format(Group.DisplayName().ToUpper()));
+        Observer.Expect('display name is null', 'Yes');
+        Observer.Expect('object id is null', 'Yes');
+        Observer.Expect('empty display name is null', 'No');
+        Observer.Expect('display name upper', 'TEAM A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_RoleInfo_New_TextsAreNullAndNotSystem()
+    // CLAIM: RoleTemplateId, DisplayName, Description and ObjectId of a new RoleInfo are null and IsSystem is false; after assignment RoleTemplateId holds the text and IsSystem is true (control).
+    var
+        Observer: Codeunit "Probe Observer";
+        Role: DotNet LtY58RoleInfo;
+        BoolVar: Variant;
+    begin
+        Role := Role.RoleInfo();
+        Observer.Observe('null texts', Format(IsNull(Role.RoleTemplateId())) + '/' + Format(IsNull(Role.DisplayName())) + '/' + Format(IsNull(Role.Description())) + '/' + Format(IsNull(Role.ObjectId())));
+        Observer.Observe('is system', Format(Role.IsSystem()));
+        Role.RoleTemplateId := 'tmpl-1';
+        BoolVar := true;
+        Role.IsSystem := BoolVar;
+        Observer.Observe('template id after assignment', Format(IsNull(Role.RoleTemplateId())) + '/' + Format(Role.RoleTemplateId()));
+        Observer.Observe('is system after assignment', Format(Role.IsSystem()));
+        Observer.Expect('null texts', 'Yes/Yes/Yes/Yes');
+        Observer.Expect('is system', 'No');
+        Observer.Expect('template id after assignment', 'No/tmpl-1');
+        Observer.Expect('is system after assignment', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_AddUserGroup_GroupNotAdded_OnUserButNotInGroupList()
+    // CLAIM: AddUserGroup with a GroupInfo never passed to AddGroup puts that instance into the user's Groups but not into the mock's groups: GetGroupPage lists only the group added with AddGroup (control), GetGroupInfo and FindFirstGroupInfoForDisplayName answer null for the other, while IsGroupMember and GetGroupMembers find the user (MockGraph_Groups adds the group with AddGroup first; MockGraph_AddUserGroup_NullGroups_CreatesListAndLeavesRolesNull reads the user's Groups only).
+    var
+        Observer: Codeunit "Probe Observer";
+        UserInfo: DotNet LtY58UserInfo;
+        Added: DotNet LtY58GroupInfo;
+        NotAdded: DotNet LtY58GroupInfo;
+        Item: DotNet LtY58GroupInfo;
+        Member: DotNet LtY58UserInfo;
+        GroupPage: DotNet LtY58GroupInfoPage;
+        List: DotNet LtY58List;
+        Line: Text;
+    begin
+        NewMock();
+        NewUser(UserInfo, 'u1', 'Group', 'User', 'group@contoso.com');
+        Mock.AddUser(UserInfo);
+        NewGroup(Added, 'grp-h', 'Team H');
+        Mock.AddGroup(Added);
+        NewGroup(NotAdded, 'grp-x', 'Team X');
+        Mock.AddUserGroup(UserInfo, NotAdded);
+        List := UserInfo.Groups();
+        Observer.Observe('user group count', Format(List.Count()));
+        // the groups of the mock
+        GroupPage := Graph.GetGroupPage(500);
+        repeat
+            foreach Item in GroupPage.CurrentPage() do
+                Line += Format(Item.ObjectId()) + '/' + Format(Item.DisplayName()) + ';';
+        until not GroupPage.GetNextPage();
+        Observer.Observe('mock group list', Line);
+        Observer.Observe('by id, added', Format(Graph.GetGroupInfo('grp-h').DisplayName()));
+        Observer.Observe('by id, not added', Format(IsNull(Graph.GetGroupInfo('grp-x'))));
+        Observer.Observe('by display name, added', Format(Graph.FindFirstGroupInfoForDisplayName('Team H').ObjectId()));
+        Observer.Observe('by display name, not added', Format(IsNull(Graph.FindFirstGroupInfoForDisplayName('Team X'))));
+        Observer.Observe('is member', Format(Graph.IsGroupMember('u1', 'grp-x')));
+        Line := '';
+        foreach Member in Graph.GetGroupMembers('Team X') do
+            Line += Format(Member.ObjectId()) + ';';
+        Observer.Observe('members by display name', Line);
+        // the user holds the instance itself: a later change shows through Groups
+        NotAdded.DisplayName := 'Team X renamed';
+        ObserveGroups(Observer, 'user groups after rename', UserInfo);
+        Observer.Expect('user group count', '1');
+        Observer.Expect('mock group list', 'grp-h/Team H;');
+        Observer.Expect('by id, added', 'Team H');
+        Observer.Expect('by id, not added', 'Yes');
+        Observer.Expect('by display name, added', 'grp-h');
+        Observer.Expect('by display name, not added', 'Yes');
+        Observer.Expect('is member', 'Yes');
+        Observer.Expect('members by display name', 'u1;');
+        Observer.Expect('user groups after rename', 'grp-x/Team X renamed;');
         Observer.Verify();
     end;
 }
