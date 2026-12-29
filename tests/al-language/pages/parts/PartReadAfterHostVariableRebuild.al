@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, Probe Observer (69160)
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -23,6 +23,8 @@
 //   SetValue returns: with two Update(false) on both routes; with the page variable also with no Update, after a host action
 //   and at a second change. Those three were not measured with OpenEdit.
 // A kept row the part only modifies, with no CurrPage.Update, is read again too (one row read before the change; a row written without a change, or not read before it, was not measured).
+// Observe round: a row read again and modified unchanged, three Update(false), 0, 2 and 60 rows and changing counts, the control
+//   set twice and an action before the change.
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -38,6 +40,7 @@ codeunit 68601 "PAG VR Log"
         Saves: Boolean;
         Keeps: Boolean;
         Modifies: Boolean;
+        Rewrites: Boolean;
 
     // The rows of the first build, the rows of a later one, the CurrPage.Update calls of a build, and whether a later build
     // leaves the rows as they are.
@@ -50,6 +53,18 @@ codeunit 68601 "PAG VR Log"
         Saves := NewSaves;
         Keeps := NewKeeps;
         Modifies := false;
+        Rewrites := false;
+    end;
+
+    // A build that keeps the rows reads the row it stands on again and modifies it unchanged.
+    procedure RewriteKeptRows()
+    begin
+        Rewrites := true;
+    end;
+
+    procedure RewritesRows(): Boolean
+    begin
+        exit(Rewrites);
     end;
 
     // A build that keeps the rows modifies the row it stands on.
@@ -184,6 +199,11 @@ page 68600 "PAG VR Plain Part"
                 Rec.Modify();
                 Log.Add('m');
             end;
+        if Log.KeepsRows() and Log.RewritesRows() then
+            if Rec.Find() then begin
+                Rec.Modify();
+                Log.Add('u');
+            end;
         for i := 1 to Log.AskCount() do
             CurrPage.Update(Log.AskSaves());
         Log.Add('b');
@@ -269,6 +289,22 @@ page 68602 "PAG VR Open Card"
                 end;
             }
             part(Lines; "PAG VR Plain Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Nothing)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('A');
+                end;
+            }
         }
     }
 
@@ -526,6 +562,7 @@ codeunit 68602 "PAG VR Tests"
     var
         Log: Codeunit "PAG VR Log";
         Assert: Codeunit Assert;
+        Observer: Codeunit "Probe Observer";
         Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
@@ -710,6 +747,159 @@ codeunit 68602 "PAG VR Tests"
         Log.ModifyKeptRows();
         OpenCard(true, false);
         Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;m;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the kept row read again and modified unchanged (observe round).
+    [Test]
+    procedure OpenCard_RowRewrittenNoUpdate()
+    begin
+        Initialize(1, 1, 0, false, true);
+        Log.RewriteKeptRows();
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: three Update(false) (observe round).
+    [Test]
+    procedure OpenCard_ThreeAsks()
+    begin
+        Initialize(1, 1, 3, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: two rows rebuilt as two (observe round).
+    [Test]
+    procedure OpenCard_TwoRows()
+    begin
+        Initialize(2, 2, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: sixty rows rebuilt as sixty (observe round).
+    [Test]
+    procedure OpenCard_SixtyRows()
+    begin
+        Initialize(60, 60, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: one row becomes two (observe round).
+    [Test]
+    procedure OpenCard_OneRowBecomesTwo()
+    begin
+        Initialize(1, 2, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: three rows become one (observe round).
+    [Test]
+    procedure OpenCard_ThreeRowsBecomeOne()
+    begin
+        Initialize(3, 1, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: sixty rows become two (observe round).
+    [Test]
+    procedure OpenCard_SixtyRowsBecomeTwo()
+    begin
+        Initialize(60, 2, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: no row becomes one (observe round).
+    [Test]
+    procedure OpenCard_NoRowBecomesOne()
+    begin
+        Initialize(0, 1, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: the control set twice (observe round).
+    [Test]
+    procedure OpenCard_SetTwice()
+    begin
+        Initialize(1, 1, 1, false, false);
+        Clear(Observer);
+        RepeatedSet(false, true);
+        ObserveTrace();
+    end;
+
+    // CLAIM: an action before the change (observe round).
+    [Test]
+    procedure OpenCard_ActionBeforeSet()
+    begin
+        Initialize(1, 1, 1, false, false);
+        Clear(Observer);
+        RepeatedSet(true, false);
+        ObserveTrace();
+    end;
+
+    local procedure ObserveTrace()
+    var
+        i: Integer;
+    begin
+        for i := 0 to (StrLen(Trace) - 1) div 1200 do
+            Observer.Observe('trace' + Format(i), CopyStr(Trace, i * 1200 + 1, 1200));
+        Observer.Finish();
+    end;
+
+    local procedure RepeatedSet(ActionBefore: Boolean; Twice: Boolean)
+    var
+        Card: TestPage "PAG VR Open Card";
+    begin
+        if not TryOpenOpen(Card) then
+            Note('openError', 'ERROR ' + GetLastErrorText());
+        Note('open', Log.Take());
+        ReadOpen('before', Card, 0);
+        Note('beforeLog', Log.Take());
+        if ActionBefore then begin
+            if not TryNothing(Card) then
+                Note('actionError', 'ERROR ' + GetLastErrorText());
+            Note('action', Log.Take());
+        end;
+        if not TrySetOpen(Card) then
+            Note('setError', 'ERROR ' + GetLastErrorText());
+        Note('set', Log.Take());
+        ReadOpen('first', Card, 0);
+        Note('firstLog', Log.Take());
+        if Twice then begin
+            if not TrySetAgain(Card) then
+                Note('set2Error', 'ERROR ' + GetLastErrorText());
+            Note('set2', Log.Take());
+            ReadOpen('second', Card, 0);
+            Note('secondLog', Log.Take());
+        end;
+        if not TryCloseOpen(Card) then
+            Note('closeError', 'ERROR ' + GetLastErrorText());
+        Note('close', Log.Take());
+    end;
+
+    [TryFunction]
+    local procedure TryNothing(var Card: TestPage "PAG VR Open Card")
+    begin
+        Card.Nothing.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TrySetAgain(var Card: TestPage "PAG VR Open Card")
+    begin
+        Card.Factor.SetValue(3);
     end;
 
     local procedure Note(Name: Text; Value: Text)
