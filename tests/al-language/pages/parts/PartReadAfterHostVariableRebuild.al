@@ -19,7 +19,7 @@
 //   with several rows, and kept rows, Update(true), several rows or no read before the change on the other two Cards.
 // The Full cells measure the reported page's shape as one bundle: a card opened by a page variable (SetTableView, SetRecord,
 //   Trap, Run; the variable goes out of scope after the open) or by OpenEdit, the linked part with a page extension that adds a field and modifies one, a second
-//   part nothing fills, a fill in OnOpenPage, empty OnAfterGetRecord and OnAfterGetCurrRecord on the card, one row. There too BC runs the part's OnAfterGetRecord on the new row before
+//   part nothing fills, a fill in OnOpenPage, empty OnAfterGetRecord and OnAfterGetCurrRecord and caption, about, data caption, no insert and no delete on the card, one row. There too BC runs the part's OnAfterGetRecord on the new row before
 //   SetValue returns: with two Update(false) on both routes; with the page variable also with no Update, after a host action
 //   and at a second change. Those three were not measured with OpenEdit.
 // A kept row the part only modifies, with no CurrPage.Update, is read again too (one row read before the change; a row written without a change, or not read before it, was not measured).
@@ -490,6 +490,14 @@ pageextension 68605 "PAG VR Ext Part Ext" extends "PAG VR Ext Part"
 page 68606 "PAG VR Full Card"
 {
     PageType = Card;
+    // The reported page's other page properties.
+    Extensible = true;
+    Caption = 'PAG VR Full Card';
+    AboutTitle = 'About';
+    AboutText = 'About';
+    DataCaptionExpression = Rec."No.";
+    InsertAllowed = false;
+    DeleteAllowed = false;
     SourceTable = "PAG VR Head";
 
     layout
