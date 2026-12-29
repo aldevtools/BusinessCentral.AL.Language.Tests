@@ -27,7 +27,7 @@ dotnet
     }
 }
 
-codeunit 61457 "LT Y58 Sku Id Cells"
+codeunit 61430 "LT Y58 Sku Id Cells"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -237,7 +237,7 @@ codeunit 61457 "LT Y58 Sku Id Cells"
     end;
 }
 
-codeunit 61458 "LT Y58 Sku Id Text Cells"
+codeunit 61431 "LT Y58 Sku Id Text Cells"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -434,7 +434,7 @@ codeunit 61458 "LT Y58 Sku Id Text Cells"
     end;
 }
 
-codeunit 61459 "LT Y58 Sku Guid And Units"
+codeunit 61432 "LT Y58 Sku Guid And Units"
 {
     Subtype = Test;
     TestPermissions = Disabled;
