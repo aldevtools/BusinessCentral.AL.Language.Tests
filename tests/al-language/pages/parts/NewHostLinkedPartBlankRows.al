@@ -23,14 +23,15 @@
 //   OpenNew and Close insert no host. The first call on a part in the content area does (Value, First, Visible): OnInsertRecord of the page,
 //   then OnInsert of the table, with a blank key. That holds on ListPlus, List, Card and Document, for an editable part, and on
 //   ListPlus also for a read-only one and with another host stored. A call on a part in the FactBox area, or on a field of the host, inserts none.
-//   The five LPFactBoxSuite cells were added after that measurement, with the values of LPFactBoxRO.
+//   The five LPFactBoxSuite cells have the values of LPFactBoxRO.
 // Observed: open = the triggers of OpenNew and the stored hosts; call = the answer, the part row shown after First(), the triggers and the stored
 //   hosts; close = the triggers of Close, the stored hosts and the part rows.
 // Log: H.I / H.M = OnInsert / OnModify of the host table; N / I = OnNewRecord / OnInsertRecord of the host page (all hosts but LPFactBox,
 //   LPFactBoxRO and LPFactBoxSuite); O / R / C = its OnOpenPage / OnAfterGetRecord / OnAfterGetCurrRecord (LPFactBoxTrace only);
 //   p.O / p.R / p.C = OnOpenPage / OnAfterGetRecord / OnAfterGetCurrRecord of the part page (LPFactBoxTrace only).
 // Not measured: a typed value, New(), more than one part, a stored host with the blank key, a CardPart, a part page that inserts rows, Editable() of
-//   the part, a NavigatePage or StandardDialog host, a read-only content part on another page type than ListPlus.
+//   the part, a NavigatePage or StandardDialog host, a read-only content part on another page type than ListPlus,
+//   Visible() of the part of LPFactBoxSuite.
 // BC versions: 27.5, 28.5, 29.0
 
 table 84550 "NHP Host"
@@ -1526,7 +1527,7 @@ codeunit 84565 "NHP Tests"
 
     [Test]
     procedure NewHost_WorksheetFactBoxRO_BlankRows_OpenNew_Raises()
-    // CLAIM: OpenNew on a Worksheet with a linked FactBox part, read-only, while rows with the blank link value are stored: it raises, no trigger runs and no host is stored.
+    // CLAIM: OpenNew on a Worksheet with a linked FactBox part, read-only, while rows with the blank link value are stored: it raises, no new-record or insert trigger runs (the others are not logged) and no host is stored.
     var
         P: TestPage "NHP WorksheetFactBoxRO";
     begin

@@ -199,7 +199,7 @@ def decisions():
     # the earlier head
     api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**{n: 'success' for n in BC}, 'BC 29.0 / test': 'failure'}})
     check('one required BC check red: run', not decide(api)[0])
-    for state in ('cancelled', 'skipped', 'in_progress', None):
+    for state in ('cancelled', 'in_progress', None):
         api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**{n: 'success' for n in BC}, 'BC OnPrem 28.5 / test': state}})
         check('one required BC check %s: run' % state, not decide(api)[0])
     api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {n: 'success' for n in BC[:-1]}})
@@ -229,8 +229,14 @@ def decisions():
              'BC GetUrl Bounds 29.0 / base_plan': 'skipped'}
     api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **extra, **inner}})
     check('all legs green, the slim jobs of a leg skipped: skip', decide(api)[0], decide(api)[1])
+    nothing = {'BC OnPrem 28.5 / test': 'skipped', 'BC Install Session 29.0 / test': 'skipped', 'BC WebService ${{ matrix.bc_version }}': 'skipped'}
+    api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **nothing}})
+    check('legs without a shard and the web-service job skipped: skip', decide(api)[0], decide(api)[1])
+    for name in ('BC HttpsUrls 28.5 / shard 1 of 1 / test', 'BC Install Session ${{ matrix.bc_version }}'):
+        api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **extra, name: 'skipped'}})
+        check('a skipped shard or a leg that never started, %s: run' % name, not decide(api)[0])
     for name in extra:
-        for state in ('failure', 'cancelled', 'skipped', None):
+        for state in ('failure', 'cancelled', None):
             api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **extra, name: state}})
             check('a not required leg job %s is %s: run' % (name, state), not decide(api)[0])
     api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **extra, 'BC 29.0 / slim_check': 'failure'}})
@@ -339,7 +345,7 @@ def workflow():
     check('ci.yml: the base plan reads the emptied plan',
           re.search(r"SHARDS: \$\{\{ steps\.skip\.outputs\.shards \|\| steps\.shards\.outputs\.shards \}\}", ci) is not None)
     check('ci.yml: the web-service job does not start BC when the tests are skipped',
-          'needs.prepare.outputs.skip_tests' in ci and re.search(r'skip_tests: \$\{\{ steps\.skip\.outputs\.skip \}\}', ci) is not None)
+          'SKIP_TESTS: ${{ steps.skip.outputs.skip }}' in ci and re.search(r'skip_tests: \$\{\{ steps\.skip\.outputs\.skip \}\}', ci) is not None)
     check('ci.yml: the planned shards are read in three places only: the job output, the step skip and the step base',
           ci.count('steps.shards.outputs.shards') == 3, ci.count('steps.shards.outputs.shards'))
 

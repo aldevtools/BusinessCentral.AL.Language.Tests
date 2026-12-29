@@ -37,7 +37,7 @@
 //   const or filter link. A part with lines runs OnAfterGetRecord and OnAfterGetCurrRecord, and no OnNewRecord.
 //   Static subscribers run right after the trigger they subscribe to, as often as it runs, and also when the page has no such trigger.
 //   The View and the Edit action of a list page without a row open no page: New() on the trapped page raises "The TestPage is not open."
-//   Predicted from these cells, not measured yet: the Key2 tests (a second New() and key).
+//   Key2: the second New() stores the first new host; both steps run the same triggers as the first time.
 // Not measured: a host with more than one part, a part with a SourceTableView, a temporary source table, a CardPart, a manually
 //   bound subscriber, a subscriber in another app, a page extension from another app, RunModal on another type than Document, a NavigatePage or StandardDialog host.
 // BC versions: 27.5, 28.5, 29.0
@@ -1063,7 +1063,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_OpenNewNew_NewRunsNoPartTrigger()
-    // CLAIM: a Card with a linked part, opened with OpenNew, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Card with a linked part, opened with OpenNew, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1082,7 +1082,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Card with a linked part, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Card with a linked part, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE Card";
     begin
@@ -1102,7 +1102,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_EditEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Card with a linked part, opened with OpenEdit, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Card with a linked part, opened with OpenEdit, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1121,7 +1121,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Card with a linked part, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Card with a linked part, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1140,7 +1140,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Card with a linked part, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Card with a linked part, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1159,7 +1159,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_ViewRow_NewRunsNoPartTrigger()
-    // CLAIM: a Card with a linked part, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Card with a linked part, opened with OpenView, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1178,7 +1178,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_RunEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Card with a linked part, opened by Page.Run, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Card with a linked part, opened by Page.Run, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1198,7 +1198,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_RunRow_NewRunsNoPartTrigger()
-    // CLAIM: a Card with a linked part, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Card with a linked part, opened by Page.Run, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Card";
     begin
@@ -1237,7 +1237,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_ViewActRow_NewRunsNoPartTrigger()
-    // CLAIM: a Card with a linked part, opened by the View action of a list, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Card with a linked part, opened by the View action of a list, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         Choice: TestPage "HNE Card Choice";
         P: TestPage "HNE Card";
@@ -1278,7 +1278,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_EditActRow_NewRunsNoPartTrigger()
-    // CLAIM: a Card with a linked part, opened by the Edit action of a list, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Card with a linked part, opened by the Edit action of a list, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         Choice: TestPage "HNE Card Choice";
         P: TestPage "HNE Card";
@@ -1316,7 +1316,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_OpenNewNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened with OpenNew, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened with OpenNew, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1335,7 +1335,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document with a linked part, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE Document";
     begin
@@ -1355,7 +1355,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_EditEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1374,7 +1374,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1393,7 +1393,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1412,7 +1412,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_ViewRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1431,7 +1431,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_RunEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1451,7 +1451,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_RunRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -1490,7 +1490,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_ViewActRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         Choice: TestPage "HNE Document Choice";
         P: TestPage "HNE Document";
@@ -1531,7 +1531,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_EditActRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened by the Edit action of a list, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened by the Edit action of a list, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         Choice: TestPage "HNE Document Choice";
         P: TestPage "HNE Document";
@@ -1569,7 +1569,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_ListPlus_OpenNewNew_NewRunsNoPartTrigger()
-    // CLAIM: a ListPlus with a linked part, opened with OpenNew, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a ListPlus with a linked part, opened with OpenNew, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1588,7 +1588,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_ListPlus_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a ListPlus with a linked part, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a ListPlus with a linked part, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1608,7 +1608,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_ListPlus_EditEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a ListPlus with a linked part, opened with OpenEdit, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a ListPlus with a linked part, opened with OpenEdit, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1627,7 +1627,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_ListPlus_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a ListPlus with a linked part, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a ListPlus with a linked part, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1646,7 +1646,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_ListPlus_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a ListPlus with a linked part, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a ListPlus with a linked part, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1665,7 +1665,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_ListPlus_ViewRow_NewRunsNoPartTrigger()
-    // CLAIM: a ListPlus with a linked part, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a ListPlus with a linked part, opened with OpenView, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1684,7 +1684,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_ListPlus_RunEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a ListPlus with a linked part, opened by Page.Run, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a ListPlus with a linked part, opened by Page.Run, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1704,7 +1704,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_ListPlus_RunRow_NewRunsNoPartTrigger()
-    // CLAIM: a ListPlus with a linked part, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a ListPlus with a linked part, opened by Page.Run, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE ListPlus";
     begin
@@ -1740,7 +1740,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_List_OpenNewNew_NewRunsNoPartTrigger()
-    // CLAIM: a List with a linked part, opened with OpenNew, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a List with a linked part, opened with OpenNew, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1759,7 +1759,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_List_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a List with a linked part, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a List with a linked part, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE List";
     begin
@@ -1779,7 +1779,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_List_EditEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a List with a linked part, opened with OpenEdit, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a List with a linked part, opened with OpenEdit, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1798,7 +1798,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_List_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a List with a linked part, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a List with a linked part, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1817,7 +1817,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_List_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a List with a linked part, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a List with a linked part, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1836,7 +1836,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_List_ViewRow_NewRunsNoPartTrigger()
-    // CLAIM: a List with a linked part, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a List with a linked part, opened with OpenView, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1855,7 +1855,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_List_RunEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a List with a linked part, opened by Page.Run, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a List with a linked part, opened by Page.Run, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1875,7 +1875,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_List_RunRow_NewRunsNoPartTrigger()
-    // CLAIM: a List with a linked part, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a List with a linked part, opened by Page.Run, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE List";
     begin
@@ -1895,7 +1895,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Worksheet_EditEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Worksheet with a linked part, opened with OpenEdit, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Worksheet with a linked part, opened with OpenEdit, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1914,7 +1914,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Worksheet_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Worksheet with a linked part, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Worksheet with a linked part, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1933,7 +1933,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Worksheet_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Worksheet with a linked part, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Worksheet with a linked part, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1952,7 +1952,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Worksheet_ViewRow_NewRunsNoPartTrigger()
-    // CLAIM: a Worksheet with a linked part, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Worksheet with a linked part, opened with OpenView, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1971,7 +1971,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Worksheet_RunEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Worksheet with a linked part, opened by Page.Run, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Worksheet with a linked part, opened by Page.Run, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -1991,7 +1991,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Worksheet_RunRow_NewRunsNoPartTrigger()
-    // CLAIM: a Worksheet with a linked part, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Worksheet with a linked part, opened by Page.Run, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Worksheet";
     begin
@@ -2011,7 +2011,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocConst_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a const link, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document whose part has a const link, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocConst";
     begin
@@ -2031,7 +2031,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocConst_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a const link, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part has a const link, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocConst";
     begin
@@ -2050,7 +2050,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocConst_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a const link, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part has a const link, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocConst";
     begin
@@ -2069,7 +2069,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocFilter_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a filter link, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document whose part has a filter link, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocFilter";
     begin
@@ -2089,7 +2089,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocFilter_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a filter link, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part has a filter link, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFilter";
     begin
@@ -2108,7 +2108,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocFilter_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a filter link, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part has a filter link, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFilter";
     begin
@@ -2127,7 +2127,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocNoLink_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has no link, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document whose part has no link, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocNoLink";
     begin
@@ -2147,7 +2147,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocNoLink_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has no link, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part has no link, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocNoLink";
     begin
@@ -2166,7 +2166,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocNoLink_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has no link, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part has no link, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocNoLink";
     begin
@@ -2185,7 +2185,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocFactBox_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord twice each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocFactBox";
     begin
@@ -2205,7 +2205,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocFactBox_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFactBox";
     begin
@@ -2224,7 +2224,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocFactBox_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part is in the FactBoxes, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFactBox";
     begin
@@ -2243,7 +2243,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocFindRec_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocFindRec";
     begin
@@ -2263,7 +2263,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocFindRec_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFindRec";
     begin
@@ -2282,7 +2282,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocFindRec_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has OnFindRecord, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocFindRec";
     begin
@@ -2301,7 +2301,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartExt_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocPartExt";
     begin
@@ -2321,7 +2321,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartExt_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartExt";
     begin
@@ -2340,7 +2340,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartExt_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has OnAfterGetCurrRecord in a page extension only, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartExt";
     begin
@@ -2359,7 +2359,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartSub_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocPartSub";
     begin
@@ -2379,7 +2379,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartSub_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSub";
     begin
@@ -2398,7 +2398,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartSub_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSub";
     begin
@@ -2417,7 +2417,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartSub_ViewRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has subscribers beside its triggers, opened with OpenView, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSub";
     begin
@@ -2436,7 +2436,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartSub_RunRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has subscribers beside its triggers, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has subscribers beside its triggers, opened by Page.Run, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSub";
     begin
@@ -2456,7 +2456,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartSubOnly_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord subscriber 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocPartSubOnly";
     begin
@@ -2476,7 +2476,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartSubOnly_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord subscriber 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSubOnly";
     begin
@@ -2495,7 +2495,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartSubOnly_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord subscriber once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSubOnly";
     begin
@@ -2514,7 +2514,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartSubOnly_ViewRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened with OpenView, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord subscriber once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSubOnly";
     begin
@@ -2533,7 +2533,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocPartSubOnly_RunRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part page has a subscriber to OnAfterGetCurrRecord and no such trigger, opened by Page.Run, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord subscriber 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocPartSubOnly";
     begin
@@ -2553,7 +2553,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocTabSub_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocTabSub";
     begin
@@ -2573,7 +2573,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocTabSub_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocTabSub";
     begin
@@ -2592,7 +2592,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocTabSub_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocTabSub";
     begin
@@ -2611,7 +2611,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocTabSub_ViewRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part has a source table with subscribers, opened with OpenView, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocTabSub";
     begin
@@ -2630,7 +2630,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocTabSub_RunRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose part has a source table with subscribers, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose part has a source table with subscribers, opened by Page.Run, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocTabSub";
     begin
@@ -2650,7 +2650,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocHostSub_TypedNew_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose own page events have subscribers, opened with OpenNew, a key typed, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
+    // CLAIM: a Document whose own page events have subscribers, opened with OpenNew, a key typed, then New(), no host stored: the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part, and stores the host typed before it.
     var
         P: TestPage "HNE DocHostSub";
     begin
@@ -2670,7 +2670,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocHostSub_EditRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose own page events have subscribers, opened with OpenEdit, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose own page events have subscribers, opened with OpenEdit, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocHostSub";
     begin
@@ -2689,7 +2689,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocHostSub_ViewEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose own page events have subscribers, opened with OpenView, then New(), no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose own page events have subscribers, opened with OpenView, then New(), no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocHostSub";
     begin
@@ -2708,7 +2708,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocHostSub_ViewRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose own page events have subscribers, opened with OpenView, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose own page events have subscribers, opened with OpenView, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocHostSub";
     begin
@@ -2727,7 +2727,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_DocHostSub_RunRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document whose own page events have subscribers, opened by Page.Run, then New(), a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document whose own page events have subscribers, opened by Page.Run, then New(), a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE DocHostSub";
     begin
@@ -2748,7 +2748,7 @@ codeunit 85299 "HNE Tests"
     [Test]
     [HandlerFunctions('DocumentHandler')]
     procedure HostNew_Document_ModalEmpty_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened by Page.RunModal, New() in the handler, no host stored: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened by Page.RunModal, New() in the handler, no host stored: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     begin
         Initialize(false, 0);
         Page.RunModal(Page::"HNE Document");
@@ -2762,7 +2762,7 @@ codeunit 85299 "HNE Tests"
     [Test]
     [HandlerFunctions('DocumentHandler')]
     procedure HostNew_Document_ModalRow_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened by Page.RunModal, New() in the handler, a stored host without lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened by Page.RunModal, New() in the handler, a stored host without lines: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     begin
         Initialize(true, 0);
         Page.RunModal(Page::"HNE Document");
@@ -2775,7 +2775,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_EditLines_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host with two lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host with two lines: the open runs the part's OnAfterGetRecord 4 times and OnAfterGetCurrRecord once; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -2794,7 +2794,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_ViewLines_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host with two lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host with two lines: the open runs the part's OnAfterGetRecord 4 times and OnAfterGetCurrRecord once; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -2813,7 +2813,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_RunLines_NewRunsNoPartTrigger()
-    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), a stored host with two lines: New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
+    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), a stored host with two lines: the open runs the part's OnAfterGetRecord 4 times and OnAfterGetCurrRecord once; New() runs OnNewRecord and OnAfterGetCurrRecord of the host and no trigger of the part.
     var
         P: TestPage "HNE Document";
     begin
@@ -2833,7 +2833,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_OpenNewNew_Key_KeyRunsPart6Times()
-    // CLAIM: a Document with a linked part, opened with OpenNew, then New(), no host stored, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
+    // CLAIM: a Document with a linked part, opened with OpenNew, then New(), no host stored, a key typed after New(): the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
     var
         P: TestPage "HNE Document";
     begin
@@ -2855,7 +2855,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_TypedNew_Key_KeyRunsPart6Times()
-    // CLAIM: a Document with a linked part, opened with OpenNew, a key typed, then New(), no host stored, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
+    // CLAIM: a Document with a linked part, opened with OpenNew, a key typed, then New(), no host stored, a key typed after New(): the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
     var
         P: TestPage "HNE Document";
     begin
@@ -2878,7 +2878,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_EditRow_Key_KeyRunsPart6Times()
-    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
+    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines, a key typed after New(): the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
     var
         P: TestPage "HNE Document";
     begin
@@ -2900,7 +2900,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_ViewEmpty_Key_KeyRunsPart2Times()
-    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each.
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored, a key typed after New(): the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each.
     var
         P: TestPage "HNE Document";
     begin
@@ -2922,7 +2922,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_ViewActRow_Key_KeyRunsPart2Times()
-    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each.
+    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines, a key typed after New(): the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each.
     var
         Choice: TestPage "HNE Document Choice";
         P: TestPage "HNE Document";
@@ -2947,7 +2947,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_RunEmpty_Key_KeyRunsPart6Times()
-    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), no host stored, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
+    // CLAIM: a Document with a linked part, opened by Page.Run, then New(), no host stored, a key typed after New(): the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
     var
         P: TestPage "HNE Document";
     begin
@@ -2970,7 +2970,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_TypedNew_Key_KeyRunsPart6Times()
-    // CLAIM: a Card with a linked part, opened with OpenNew, a key typed, then New(), no host stored, a key typed after New(): New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
+    // CLAIM: a Card with a linked part, opened with OpenNew, a key typed, then New(), no host stored, a key typed after New(): the open and the typed key run the part's OnNewRecord and OnAfterGetCurrRecord 6 times each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each.
     var
         P: TestPage "HNE Card";
     begin
@@ -2993,7 +2993,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_EditRow_Key2_KeyRunsPart6Times()
-    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines, a key typed after New(), then New() and a key again: New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each, both times.
+    // CLAIM: a Document with a linked part, opened with OpenEdit, then New(), a stored host without lines, a key typed after New(), then New() and a key again: the open runs the part's OnNewRecord and OnAfterGetCurrRecord 3 times each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 6 times each, both times.
     var
         P: TestPage "HNE Document";
     begin
@@ -3021,7 +3021,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_ViewRow_Key2_KeyRunsPart2Times()
-    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host without lines, a key typed after New(), then New() and a key again: New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), a stored host without lines, a key typed after New(), then New() and a key again: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
     var
         P: TestPage "HNE Document";
     begin
@@ -3049,7 +3049,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_ViewEmpty_Key2_KeyRunsPart2Times()
-    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored, a key typed after New(), then New() and a key again: New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
+    // CLAIM: a Document with a linked part, opened with OpenView, then New(), no host stored, a key typed after New(), then New() and a key again: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
     var
         P: TestPage "HNE Document";
     begin
@@ -3077,7 +3077,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Document_ViewActRow_Key2_KeyRunsPart2Times()
-    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines, a key typed after New(), then New() and a key again: New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
+    // CLAIM: a Document with a linked part, opened by the View action of a list, then New(), a stored host without lines, a key typed after New(), then New() and a key again: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
     var
         Choice: TestPage "HNE Document Choice";
         P: TestPage "HNE Document";
@@ -3108,7 +3108,7 @@ codeunit 85299 "HNE Tests"
 
     [Test]
     procedure HostNew_Card_ViewActRow_Key2_KeyRunsPart2Times()
-    // CLAIM: a Card with a linked part, opened by the View action of a list, then New(), a stored host without lines, a key typed after New(), then New() and a key again: New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
+    // CLAIM: a Card with a linked part, opened by the View action of a list, then New(), a stored host without lines, a key typed after New(), then New() and a key again: the open runs the part's OnNewRecord and OnAfterGetCurrRecord once each; New() runs no trigger of the part; the typed key runs OnNewRecord and OnAfterGetCurrRecord of the part 2 times each, both times.
     var
         Choice: TestPage "HNE Card Choice";
         P: TestPage "HNE Card";
