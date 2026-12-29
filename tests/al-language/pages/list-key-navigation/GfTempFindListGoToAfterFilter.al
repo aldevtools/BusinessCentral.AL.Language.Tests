@@ -45,12 +45,36 @@ codeunit 68972 "LT GF Setup"
         FirstMatch: Integer;
         LastMatch: Integer;
         OnFirst: Boolean;
+        Total: Integer;
+        StandNo: Integer;
 
     procedure Setup(NewFirstMatch: Integer; NewLastMatch: Integer)
     begin
         FirstMatch := NewFirstMatch;
         LastMatch := NewLastMatch;
         OnFirst := false;
+        Total := 10;
+        StandNo := 0;
+    end;
+
+    procedure SetTotal(NewTotal: Integer)
+    begin
+        Total := NewTotal;
+    end;
+
+    procedure Rows(): Integer
+    begin
+        exit(Total);
+    end;
+
+    procedure StandOn(No: Integer)
+    begin
+        StandNo := No;
+    end;
+
+    procedure StandsOn(): Integer
+    begin
+        exit(StandNo);
     end;
 
     procedure Matches(No: Integer): Boolean
@@ -96,7 +120,7 @@ page 68977 "LT GF Rec Find List"
     begin
         Rec.Reset();
         Rec.DeleteAll(false);
-        for No := 1 to 10 do begin
+        for No := 1 to Setup.Rows() do begin
             Rec.Init();
             Rec."Order No." := 'O' + Format(100 + No);
             Rec."Line No." := 10000;
@@ -108,6 +132,8 @@ page 68977 "LT GF Rec Find List"
         end;
         if Setup.StandsOnFirst() then
             Rec.FindFirst();
+        if Setup.StandsOn() <> 0 then
+            Rec.Get('O' + Format(100 + Setup.StandsOn()), 10000);
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
@@ -462,6 +488,31 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         else
             Observer.ObserveError('filter');
         Observer.Observe('filter-log', Trace.Take());
+    end;
+
+    local procedure SetCartFilterRec(var P: TestPage "LT GF Rec Find List")
+    begin
+        if TrySetCartFilterRec(P) then
+            Observer.Observe('second-shown', P."Order No.".Value())
+        else
+            Observer.ObserveError('second');
+        Observer.Observe('second-log', Trace.Take());
+    end;
+
+    [TryFunction]
+    local procedure TrySetCartFilterRec(var P: TestPage "LT GF Rec Find List")
+    begin
+        P.Filter.SetFilter("Item No.", 'CART');
+    end;
+
+    local procedure PlainCell(Total: Integer; FirstMatch: Integer; LastMatch: Integer; StandNo: Integer; var P: TestPage "LT GF Rec Find List")
+    begin
+        Initialize(FirstMatch, LastMatch);
+        Setup.SetTotal(Total);
+        Setup.StandOn(StandNo);
+        P.OpenView();
+        Trace.Take();
+        SetBikeFilterRec(P);
     end;
 
     local procedure Initialize(FirstMatch: Integer; LastMatch: Integer)
@@ -966,5 +1017,182 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         Observer.Expect('O107-shown', 'O107|O107');
         Observer.Expect('O107-log', '');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure PlainFind_NoRow_SetFilterShowsNoRow()
+    // CLAIM: observe: a filter that leaves no row
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(10, 11, 12, 0, P);
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_LastThreeRows_SetFilterThenGoToRecord()
+    // CLAIM: observe: three rows left
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(10, 8, 10, 0, P);
+        GoToRec(P, 'O109');
+        GoToRec(P, 'O108');
+        GoToRec(P, 'O110');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_NineteenRows_SetFilterThenGoToRecord()
+    // CLAIM: observe: nineteen of thirty rows left
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(30, 12, 30, 0, P);
+        GoToRec(P, 'O121');
+        GoToRec(P, 'O130');
+        GoToRec(P, 'O112');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_TwentyRows_SetFilterThenGoToRecord()
+    // CLAIM: observe: twenty of thirty rows left
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(30, 11, 30, 0, P);
+        GoToRec(P, 'O121');
+        GoToRec(P, 'O130');
+        GoToRec(P, 'O111');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_SixtyRows_SetFilterThenGoToRecord()
+    // CLAIM: observe: sixty of seventy rows left
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(70, 11, 70, 0, P);
+        GoToRec(P, 'O141');
+        GoToRec(P, 'O170');
+        GoToRec(P, 'O111');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_SixtyOfSixtyRows_SetFilterThenGoToRecord()
+    // CLAIM: observe: every one of sixty rows matches
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(60, 1, 60, 0, P);
+        GoToRec(P, 'O131');
+        GoToRec(P, 'O160');
+        GoToRec(P, 'O101');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_TwoOfTwoRows_SetFilterThenGoToRecord()
+    // CLAIM: observe: both of two rows match
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(2, 1, 2, 0, P);
+        GoToRec(P, 'O101');
+        GoToRec(P, 'O102');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_RecOnFirstRowOfAll_LastTwoRows()
+    // CLAIM: observe: Rec left on the first row, outside the filter
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(10, 9, 10, 1, P);
+        GoToRec(P, 'O109');
+        GoToRec(P, 'O110');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_RecInsideView_LastThreeRows()
+    // CLAIM: observe: Rec left on the middle row of the filtered view
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(10, 8, 10, 9, P);
+        GoToRec(P, 'O108');
+        GoToRec(P, 'O110');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_RecOnFirstOfView_LastTwoRows()
+    // CLAIM: observe: Rec left on the first row of the filtered view
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(10, 9, 10, 9, P);
+        GoToRec(P, 'O110');
+        GoToRec(P, 'O109');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_RecAfterView_MiddleTwoRows()
+    // CLAIM: observe: Rec left on the last row, after the filtered view
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(10, 5, 6, 0, P);
+        GoToRec(P, 'O106');
+        GoToRec(P, 'O105');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_SecondSetFilter_ReadsTheNewView()
+    // CLAIM: observe: a second SetFilter on the same field
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        PlainCell(10, 9, 10, 0, P);
+        SetCartFilterRec(P);
+        GoToRec(P, 'O108');
+        GoToRec(P, 'O101');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_GoToRecordBeforeTheFilter()
+    // CLAIM: observe: GoToRecord, then SetFilter
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        Initialize(9, 10);
+        P.OpenView();
+        Trace.Take();
+        GoToRec(P, 'O102');
+        SetBikeFilterRec(P);
+        GoToRec(P, 'O110');
+        GoToRec(P, 'O109');
+        P.Close();
+        Observer.Finish();
     end;
 }
