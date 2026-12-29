@@ -1001,6 +1001,136 @@ codeunit 70032 "WB7 Rename Cascade Tests"
         ExtAfter('own');
     end;
 
+    // Blob_*: the Blob fields of Rec and xRec of a related row. Without CalcFields both are a record read from the
+    // database: Length is the stored size (15 for 'installed'), a stream reads empty. A write to one does not show in the
+    // other and none is stored. Observed with a standalone app, 12 tests, content hash ac7bae8e002c, BC 28.5.
+    local procedure RunBlobCascade(Mode: Integer; InKey: Boolean; RecSeen: Text; XRecSeen: Text)
+    var
+        P: Record "WB7 Blob Parent";
+        C: Record "WB7 Blob Child";
+        K: Record "WB7 Blob Child Key";
+        L: Record "WB7 Log";
+        O: OutStream;
+        I: InStream;
+        T: Text;
+    begin
+        Initialize();
+        P.ChangeCompany(LogMgt.OtherCompany());
+        C.ChangeCompany(LogMgt.OtherCompany());
+        K.ChangeCompany(LogMgt.OtherCompany());
+        P.DeleteAll();
+        C.DeleteAll();
+        K.DeleteAll();
+        L.DeleteAll();
+        P.Code := 'A';
+        P.Insert();
+        if InKey then begin
+            K.Parent := 'A';
+            K.Id := 1;
+            K.Mode := Mode;
+            K.Content.CreateOutStream(O);
+            O.WriteText('installed');
+            K.Insert();
+        end else begin
+            C.Id := 1;
+            C.Parent := 'A';
+            C.Mode := Mode;
+            C.Content.CreateOutStream(O);
+            O.WriteText('installed');
+            C.Insert();
+        end;
+        Commit();
+        P.Get('A');
+        P.Rename('B');
+        L.FindSet();
+        Assert.AreEqual(RecSeen, L.T, 'Rec');
+        L.Next();
+        Assert.AreEqual(XRecSeen, L.T, 'xRec');
+        if InKey then begin
+            K.Get('B', 1);
+            K.CalcFields(Content);
+            K.Content.CreateInStream(I);
+        end else begin
+            C.Get(1);
+            C.CalcFields(Content);
+            C.Content.CreateInStream(I);
+        end;
+        I.ReadText(T);
+        Assert.AreEqual('installed', T, 'stored content');
+    end;
+
+    [Test]
+    procedure Blob_Modify_Read()
+    begin
+        RunBlobCascade(0, false, 'rec hv=true len=15 t=', 'xrec hv=true len=15 t=');
+    end;
+
+    [Test]
+    procedure Blob_Modify_CalcFields_Read()
+    begin
+        RunBlobCascade(5, false, 'rec hv=true len=9 t=installed', 'xrec hv=true len=9 t=installed');
+    end;
+
+    [Test]
+    procedure Blob_Modify_WriteXRec()
+    begin
+        RunBlobCascade(1, false, 'rec hv=true len=15 t=', 'xrec hv=true len=2 t=xx');
+    end;
+
+    [Test]
+    procedure Blob_Modify_CalcFields_WriteXRec()
+    begin
+        RunBlobCascade(2, false, 'rec hv=true len=9 t=installed', 'xrec hv=true len=9 t=xxstalled');
+    end;
+
+    [Test]
+    procedure Blob_Modify_WriteRec()
+    begin
+        RunBlobCascade(3, false, 'rec hv=true len=2 t=xx', 'xrec hv=true len=15 t=');
+    end;
+
+    [Test]
+    procedure Blob_Modify_CalcFields_WriteRec()
+    begin
+        RunBlobCascade(4, false, 'rec hv=true len=9 t=xxstalled', 'xrec hv=true len=9 t=installed');
+    end;
+
+    [Test]
+    procedure Blob_Rename_Read()
+    begin
+        RunBlobCascade(0, true, 'rec hv=true len=15 t=', 'xrec hv=true len=15 t=');
+    end;
+
+    [Test]
+    procedure Blob_Rename_CalcFields_Read()
+    begin
+        RunBlobCascade(5, true, 'rec hv=true len=9 t=installed', 'xrec hv=false len=0 t=');
+    end;
+
+    [Test]
+    procedure Blob_Rename_WriteXRec()
+    begin
+        RunBlobCascade(1, true, 'rec hv=true len=15 t=', 'xrec hv=true len=2 t=xx');
+    end;
+
+    [Test]
+    procedure Blob_Rename_CalcFields_WriteXRec()
+    begin
+        RunBlobCascade(2, true, 'rec hv=true len=9 t=installed', 'xrec hv=true len=2 t=xx');
+    end;
+
+    [Test]
+    procedure Blob_Rename_WriteRec()
+    begin
+        RunBlobCascade(3, true, 'rec hv=true len=2 t=xx', 'xrec hv=true len=15 t=');
+    end;
+
+    [Test]
+    procedure Blob_Rename_CalcFields_WriteRec()
+    begin
+        RunBlobCascade(4, true, 'rec hv=true len=9 t=xxstalled', 'xrec hv=false len=0 t=');
+    end;
+
     [Test]
     procedure Zz_DeleteTheOtherCompany()
     var
