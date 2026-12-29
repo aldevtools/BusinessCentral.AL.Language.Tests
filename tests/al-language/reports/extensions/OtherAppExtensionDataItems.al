@@ -395,7 +395,7 @@ codeunit 66825 "RXI Tests"
     [RequestPageHandler]
     procedure PageSaveXml(var RequestPage: TestRequestPage "RXI I5")
     begin
-        RequestPage.SaveAsXml(TemporaryPath() + 'rxi-params.xml', TemporaryPath() + 'rxi-data.xml');
+        RequestPage.SaveAsXml('rxi-params.xml', 'rxi-data.xml');
     end;
 
     local procedure Insert(No: Integer; HeadNo: Integer)
