@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-on-database-objects
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); PageOpenReadDenialObjects.al (89126-89138); Permissions Mock (131006) from the dependency.
+// Fixtures used: Probe Observer (69160); PageOpenReadDenialObjects.al (89126-89140); Permissions Mock (131006) from the dependency.
 // Probe (al-runner 12432): what a page open raises when OnAfterGetRecord reads a table the assigned sets do not grant Read on.
 // BC versions: 27, 28, 29
 
@@ -853,6 +853,19 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen Exact";
     begin
         InitializeExact('PERM PO EXACT2');
+        asserterror RunExact(Opened);
+        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Mock.Stop();
+        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ExactSetWithFlowFieldTable()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT3');
         asserterror RunExact(Opened);
         Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
         Mock.Stop();
