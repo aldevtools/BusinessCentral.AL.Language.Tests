@@ -407,6 +407,118 @@ codeunit 66825 "RXI Tests"
         Doc.Insert();
     end;
 
+    // DataItemLinkReference of an added data item that names an ancestor: the parent, a higher one or the root.
+    [Test]
+    procedure B1_LinkNoForeignItem()
+    begin
+        Docs();
+        Assert.AreEqual('T: X:Root{ R=1 Mid{ M=11 Par{ P=111 bfP{ xbfP=1111 } bfM{ xbfM=111 } bfR{ xbfR=11 } bbP{ xbbP=1111 } bbM{ xbbM=111 } bbR{ xbbR=11 } Anchor{ An=1 } baP{ xbaP=1111 } baM{ xbaM=111 } baR{ xbaR=11 } blP{ xblP=1111 } blM{ xblM=111 } blR{ xblR=11 } Own{ xOwn=1111 nO{ xnO=11111 } nP{ xnP=1111 } nM{ xnM=111 } nR{ xnR=11 } } } } } Root{ R=2 Mid{ M=21 Par{ P=211 bfP{ xbfP=2111 } bfM{ xbfM=211 } bfR{ xbfR=21 } bbP{ xbbP=2111 } bbM{ xbbM=211 } bbR{ xbbR=21 } Anchor{ An=1 } baP{ xbaP=2111 } baM{ xbaM=211 } baR{ xbaR=21 } blP{ xblP=2111 } blM{ xblM=211 } blR{ xblR=21 } Own{ xOwn=2111 nO{ xnO=21111 } nP{ xnP=2111 } nM{ xnM=211 } nR{ xnR=21 } } } } } ', Save(Report::"RXI B1"), 'added items that link to an ancestor');
+    end;
+
+    [Test]
+    procedure B2_LinkWithForeignItem()
+    begin
+        Docs();
+        Assert.AreEqual('T: X:Root{ R=1 Mid{ M=11 Par{ P=111 bfP{ xbfP=1111 } bfM{ xbfM=111 } bfR{ xbfR=11 } bbP{ xbbP=1111 } bbM{ xbbM=111 } bbR{ xbbR=11 } Anchor{ An=1 } baP{ xbaP=1111 } baM{ xbaM=111 } baR{ xbaR=11 } blP{ xblP=1111 } blM{ xblM=111 } blR{ xblR=11 } Own{ xOwn=1111 nO{ xnO=11111 } nP{ xnP=1111 } nM{ xnM=111 } nR{ xnR=11 } } } } F0{ xF0=1 xF0c=10 } } Root{ R=2 Mid{ M=21 Par{ P=211 bfP{ xbfP=2111 } bfM{ xbfM=211 } bfR{ xbfR=21 } bbP{ xbbP=2111 } bbM{ xbbM=211 } bbR{ xbbR=21 } Anchor{ An=1 } baP{ xbaP=2111 } baM{ xbaM=211 } baR{ xbaR=21 } blP{ xblP=2111 } blM{ xblM=211 } blR{ xblR=21 } Own{ xOwn=2111 nO{ xnO=21111 } nP{ xnP=2111 } nM{ xnM=211 } nR{ xnR=21 } } } } F0{ xF0=1 xF0c=10 } } ', Save(Report::"RXI B2"), 'the same beside a data item of another app''s extension');
+    end;
+
+    // Two extensions of one app: the second uses the data item that the first adds; the first has the lower object id.
+    // With a higher id the second does not compile (AL0699, tests/must-not-compile/cases).
+    [Test]
+    procedure C1_ModifyOwnerLower()
+    begin
+        Assert.AreEqual('T:preO preC c1 o1 d1 c2 o2 d2  X:Head{ H=1 Line{ L=1 } Itm{ N=1 C=10 } Itm{ N=2 C=20 } } ', Save(Report::"RXI C1"), 'modify and add column');
+    end;
+
+    [Test]
+    procedure C3_AddAfterOwnerLower()
+    begin
+        Assert.AreEqual('T:preO preC o1 o2 n  X:Head{ H=1 Line{ L=1 } Itm{ N=1 } Itm{ N=2 } Nx{ NX=1 } } ', Save(Report::"RXI C3"), 'addafter');
+    end;
+
+    [Test]
+    procedure C5_LinkOwnerLower()
+    begin
+        Docs();
+        Assert.AreEqual('T:preO preC o1 s11 o2 s21  X:Head{ H=1 Line{ L=1 } Itm{ N=1 Sub{ S=11 } } Itm{ N=2 Sub{ S=21 } } } ', Save(Report::"RXI C5"), 'nested item with DataItemLink');
+    end;
+
+    // Order of the extending apps when an app that does not extend the report stands between two of them. Letters: a = XApp D,
+    // b = XApp R, c = XApp C or XApp Q, d = the app that depends on the others.
+    [Test]
+    procedure D1_AboveXY_XFirst()
+    begin
+        Assert.AreEqual('T:a b d  X:Head{ H=1 a=1 b=1 d=1 } ', Save(Report::"RXI W1"), 'd reaches a and b through two other apps');
+    end;
+
+    [Test]
+    procedure D2_AboveXY_YFirst()
+    begin
+        Assert.AreEqual('T:b a d  X:Head{ H=1 b=1 a=1 d=1 } ', Save(Report::"RXI W2"), 'the app ids of the two apps between are the other way round');
+    end;
+
+    [Test]
+    procedure D3_AboveNoX_YBeforeA()
+    begin
+        Assert.AreEqual('T:b a d  X:Head{ H=1 b=1 a=1 d=1 } ', Save(Report::"RXI W3"), 'd depends on a directly, the app above b has the lower id');
+    end;
+
+    [Test]
+    procedure D4_AboveNoX_YAfterA()
+    begin
+        Assert.AreEqual('T:a b d  X:Head{ H=1 a=1 b=1 d=1 } ', Save(Report::"RXI W4"), 'd depends on a directly, the app above b has the higher id');
+    end;
+
+    [Test]
+    procedure D5_AboveXY_TopHighId()
+    begin
+        Assert.AreEqual('T:a b d  X:Head{ H=1 a=1 b=1 d=1 } ', Save(Report::"RXI W5"), 'd has the highest app id');
+    end;
+
+    [Test]
+    procedure D6_TwoLeavesOnly()
+    begin
+        Assert.AreEqual('T:b a  X:Head{ H=1 b=1 a=1 } ', Save(Report::"RXI W6"), 'no dependent app extends the report');
+    end;
+
+    [Test]
+    procedure D9_DirectC_And_B1_M85()
+    begin
+        Assert.AreEqual('T:c b  X:Head{ H=1 c=1 b=1 } ', Save(Report::"RXI W9"), 'the app below one of the two does not count');
+    end;
+
+    [Test]
+    procedure D13_TopHighId_UnrelatedBetween_B_C()
+    begin
+        Assert.AreEqual('T:b c d  X:Head{ H=1 b=1 c=1 d=1 } ', Save(Report::"RXI W13"), 'an extending app that d does not depend on');
+    end;
+
+    local procedure Docs()
+    var
+        Doc: Record "RXI Doc";
+    begin
+        Doc.DeleteAll();
+        Ins(1, 0);
+        Ins(2, 0);
+        Ins(11, 1);
+        Ins(21, 2);
+        Ins(111, 11);
+        Ins(211, 21);
+        Ins(1111, 111);
+        Ins(2111, 211);
+        Ins(11111, 1111);
+        Ins(21111, 2111);
+    end;
+
+    local procedure Ins(No: Integer; HeadNo: Integer)
+    var
+        Doc: Record "RXI Doc";
+    begin
+        Doc.No := No;
+        Doc.HeadNo := HeadNo;
+        Doc.Insert();
+    end;
+
     // The trace of the triggers and the dataset of one SaveAs.
     local procedure Save(ReportId: Integer) Result: Text
     var

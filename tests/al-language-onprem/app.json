@@ -31,6 +31,24 @@
       "publisher": "AL Language",
       "version": "1.0.0.0"
     },
+        {
+            "id": "0df0fadc-d339-4b0f-a1d5-51dc51f10900",
+            "name": "AL Language XApp C",
+            "publisher": "Bravo Probe Publisher",
+            "version": "1.0.0.0"
+        },
+        {
+            "id": "e92be076-de11-44ed-895e-17031341df29",
+            "name": "AL Language XApp D",
+            "publisher": "Mike Probe Publisher",
+            "version": "1.0.0.0"
+        },
+        {
+            "id": "b3df6315-d3ae-434a-9c44-1d8e8bfb488f",
+            "name": "AL Language XApp Q",
+            "publisher": "Quebec Probe Publisher",
+            "version": "1.0.0.0"
+        },
     {
       "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
       "name": "System Application",
