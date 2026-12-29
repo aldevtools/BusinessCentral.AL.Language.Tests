@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/query/queryinstance-topnumberofrows-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 87770 to 87773, queries 87770 to 87780, codeunit 87770
+// Fixtures used: Assert; own tables 87772, 87773, 87776 and 87777, queries 87770 to 87780, codeunit 87781
 // local object: a FlowField column of a data item with a DataItemTableFilter, its filters, the row limit and the join type are what is under test
 // Probe (al-runner issue 6924): BC computes the FlowField per row and then applies the filter on the column. QueryTableFilterFlowField.al holds
 //   one-value SetRange on a chain of data items; here: two-value SetRange, SetFilter, a blank SetFilter, TopNumberOfRows, the join type above.
