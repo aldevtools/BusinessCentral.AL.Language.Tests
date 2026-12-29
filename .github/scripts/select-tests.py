@@ -720,6 +720,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
     base_texts = git.read(base, [f for f in relevant if f.endswith('.al')])
     seeds = []  # (description, keys, head object indices, needs_coverage, follow_events)
     why = {}  # every test codeunit declared in a changed file runs, changed or not
+    before = []  # the base version of every changed or removed object
     for f in relevant:
         if f.endswith('.al'):
             here = by_path.get(f, []) if f in texts else []
@@ -735,6 +736,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                 base_sig, head_sig = {sig(o) for o in base_objs}, {sig(objs[n]) for n in here}
             changed_here = [n for n in here if sig(objs[n]) not in base_sig]
             changed_base = [o for o in base_objs if sig(o) not in head_sig]
+            before += changed_base
             for o in [objs[n] for n in changed_here] + changed_base:
                 if app_of(f, ci_apps) in dependency_only and (o.kind not in DEPENDENCY_NEW_KINDS or o.subtype not in (None, 'normal')
                                                               or o.subscriber):
@@ -773,6 +775,12 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                 reasons.append(('unnamed-file', 'no AL object names the changed file %s' % f))
             seeds.append(('changed: %s (named in %s)' % (f, ', '.join(sorted({objs[n].path for n in users})) or 'nothing'),
                           set(), users, f in all_files, True))
+    # A subscriber that names its publisher through another kind word (other_kind_names) had the old id of the named object.
+    by_other_word = {x for o in objs + before for x in other_kind_names(o)}
+    for o in before:
+        if (o.kind, o.name) in by_other_word and not any(objs[n].id == o.id for n in graph.by_kind.get((o.kind, o.name), ())):
+            reasons.append(('subscriber', '%s has another id than before (or is gone), and an event subscriber takes its publisher '
+                            'from that id' % o.label()))
     if reasons:
         return full(result, *reasons)
 
@@ -901,6 +909,11 @@ def given(git, head, text, ci_text=None):
         result['apps'][app] = entry
     result['unwired_jobs'] = [j['job'] for j in ci if not j['key']]
     return result
+
+
+def other_kind_names(o):
+    """[(kind, name)] of the objects that a subscription of `o` names with the kind word of another kind than its ObjectType."""
+    return [(WORD_KINDS.get(w), s[1]) for s, w in zip(o.subscriptions, o.words) if w and WORD_KINDS.get(w) != PUBLISHER_KINDS.get(s[0])]
 
 
 class Graph:

@@ -202,6 +202,10 @@ def subscribers():
     r = make({'tests/main/Subs.al': subscriber(50020, 'Codeunit, Report::"Customer - List"', 'OnX')}, twin)
     check('full run: another kind word, and the named object is not in the test apps', r['mode'] == 'full'
           and any('subscribes to report "customer - list" event onx, which is not an object' in x for x in r['reasons']), r['reasons'])
+    held = dict(twin, **{'tests/main/Subs.al': subscriber(50020, other, 'OnX')})
+    r = make({'tests/main/Rep.al': BASE_FILES['tests/main/Rep.al'].replace('report 50004', 'report 50024')}, held)
+    check('full run: the object that such a subscriber names gets another id, so its publisher before the change is another one',
+          r['mode'] == 'full' and any('has another id than before' in x for x in r['reasons']), r['reasons'])
     clash = dict(twin)
     clash['tests/main/.alpackages/Base Application.app'] = fake_app(['Probe Report'], 'Reports')
     r = make({'tests/main/Subs.al': subscriber(50020, other, 'OnX')}, clash)
