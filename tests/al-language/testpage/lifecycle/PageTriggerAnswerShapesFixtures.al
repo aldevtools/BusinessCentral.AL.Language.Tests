@@ -2,7 +2,7 @@
 // each. Every page trigger logs its name ('I', 'M'; the extension 'XI', 'XM'), the table triggers log 'Ti' and 'Tm', and
 // OnClosePage of a page with its own window logs 'Cl'.
 
-table 95545 "PTV Row"
+table 89814 "PTV Row"
 {
     fields
     {
@@ -100,7 +100,7 @@ table 95548 "PTV Head"
 }
 
 // The log of what ran, and who answers No: the page or the extension, in OnInsertRecord ('I') or OnModifyRecord ('M').
-codeunit 95545 "PTV State"
+codeunit 89814 "PTV State"
 {
     SingleInstance = true;
 
@@ -137,7 +137,7 @@ codeunit 95545 "PTV State"
     end;
 }
 
-page 95545 "PTV Document"
+page 89814 "PTV Document"
 {
     PageType = Document;
     SourceTable = "PTV Row";
@@ -400,7 +400,7 @@ page 95550 "PTV List Plus Delayed"
         S: Codeunit "PTV State";
 }
 
-page 95551 "PTV Dialog"
+page 89815 "PTV Dialog"
 {
     PageType = StandardDialog;
     SourceTable = "PTV Row";
@@ -439,7 +439,7 @@ page 95551 "PTV Dialog"
         S: Codeunit "PTV State";
 }
 
-page 95552 "PTV Dialog Delayed"
+page 89816 "PTV Dialog Delayed"
 {
     PageType = StandardDialog;
     SourceTable = "PTV Row";
@@ -479,7 +479,7 @@ page 95552 "PTV Dialog Delayed"
         S: Codeunit "PTV State";
 }
 
-page 95553 "PTV Split Lines"
+page 89817 "PTV Split Lines"
 {
     PageType = ListPart;
     SourceTable = "PTV Line";
@@ -514,7 +514,7 @@ page 95553 "PTV Split Lines"
         S: Codeunit "PTV State";
 }
 
-page 95554 "PTV Split Lines Delayed"
+page 89818 "PTV Split Lines Delayed"
 {
     PageType = ListPart;
     SourceTable = "PTV Line";
@@ -550,7 +550,7 @@ page 95554 "PTV Split Lines Delayed"
         S: Codeunit "PTV State";
 }
 
-page 95555 "PTV Split Host"
+page 89819 "PTV Split Host"
 {
     PageType = Document;
     SourceTable = "PTV Head";
@@ -578,7 +578,7 @@ page 95555 "PTV Split Host"
     end;
 }
 
-page 95556 "PTV Split Host Delayed"
+page 89820 "PTV Split Host Delayed"
 {
     PageType = Document;
     SourceTable = "PTV Head";
@@ -606,7 +606,7 @@ page 95556 "PTV Split Host Delayed"
     end;
 }
 
-page 95557 "PTV Plain Part"
+page 89821 "PTV Plain Part"
 {
     PageType = ListPart;
     SourceTable = "PTV Row";
@@ -640,7 +640,7 @@ page 95557 "PTV Plain Part"
         S: Codeunit "PTV State";
 }
 
-page 95558 "PTV Plain Host"
+page 89822 "PTV Plain Host"
 {
     PageType = Document;
     SourceTable = "PTV Head";
@@ -665,7 +665,7 @@ page 95558 "PTV Plain Host"
     end;
 }
 
-page 95559 "PTV Code Document"
+page 89823 "PTV Code Document"
 {
     PageType = Document;
     SourceTable = "PTV Code Row";

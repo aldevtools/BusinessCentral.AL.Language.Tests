@@ -10,7 +10,7 @@
 // Fixtures used: Assert (60021), and the objects declared below.
 // The same OpenNew on a page with a page extension is in PageTriggerAnswerShapes.al, StandardDialogOpenNewDoesNotInsert.
 
-codeunit 95550 "PTV Open State"
+codeunit 89819 "PTV Open State"
 {
     SingleInstance = true;
 
@@ -46,7 +46,7 @@ table 95549 "PTV Open Row"
     }
 }
 
-page 95560 "PTV Open Dialog"
+page 89824 "PTV Open Dialog"
 {
     PageType = StandardDialog;
     SourceTable = "PTV Open Row";
@@ -81,7 +81,7 @@ page 95560 "PTV Open Dialog"
         S: Codeunit "PTV Open State";
 }
 
-page 95561 "PTV Open Dialog No Insert"
+page 89825 "PTV Open Dialog No Insert"
 {
     PageType = StandardDialog;
     SourceTable = "PTV Open Row";
@@ -117,7 +117,7 @@ page 95561 "PTV Open Dialog No Insert"
         S: Codeunit "PTV Open State";
 }
 
-codeunit 95548 "PTV Open Step"
+codeunit 89817 "PTV Open Step"
 {
     var
         Dlg: TestPage "PTV Open Dialog";
@@ -169,7 +169,7 @@ codeunit 95548 "PTV Open Step"
     end;
 }
 
-codeunit 95549 "PTV OpenNew Tests"
+codeunit 89818 "PTV OpenNew Tests"
 {
     Subtype = Test;
 

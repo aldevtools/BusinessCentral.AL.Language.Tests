@@ -24,7 +24,7 @@
 // inside a part (does not compile).
 // Fixtures used: Assert (60021), and the objects in PageTriggerAnswerShapesFixtures.al.
 
-codeunit 95546 "PTV Step"
+codeunit 89815 "PTV Step"
 {
     var
         Doc: TestPage "PTV Document";
@@ -386,7 +386,7 @@ codeunit 95546 "PTV Step"
     end;
 }
 
-codeunit 95547 "PTV Shape Tests"
+codeunit 89816 "PTV Shape Tests"
 {
     Subtype = Test;
 
