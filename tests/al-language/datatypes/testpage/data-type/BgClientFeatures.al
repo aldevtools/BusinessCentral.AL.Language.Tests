@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); local page 68000 (host of System Application's page 1990 "Checklist Banner"); Microsoft's page 9022 "Business Manager Role Center", page 1310 "O365 Activities" (Base Application), codeunit 1907 Camera and page 1908 Camera (System Application); self-contained codeunits 81351 and 81352
+// Fixtures used: Probe Observer (69160); local page 68098 (host of System Application's page 1990 "Checklist Banner"); Microsoft's page 9022 "Business Manager Role Center", page 1310 "O365 Activities" (Base Application), codeunit 1907 Camera and page 1908 Camera (System Application); self-contained codeunits 81351 and 81352
 // Probe: pages and modules that ask the client for a device feature (RunOnClient DotNet: UserTours.IsAvailable in page 1310 OnInit, CameraProvider.IsAvailable in the Camera module) in a test session.
 // The test client answers like Microsoft's web client for a session without these features. Before MsDyn365Bc.On.Linux PR #130 the Linux test runner answered such calls with a null handle,
 // and opening the Business Manager Role Center ended with a NullReferenceException.
@@ -80,7 +80,7 @@ codeunit 81351 "LT BG Role Center Open"
 }
 
 // local object: the test checks that a page holding System Application's "Checklist Banner" part (page 1990) opens.
-page 68000 "PAG ClientFeat Banner Host"
+page 68098 "PAG ClientFeat Banner Host"
 {
     PageType = Card;
     ApplicationArea = All;
