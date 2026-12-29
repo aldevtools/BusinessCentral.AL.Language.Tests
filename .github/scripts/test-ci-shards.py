@@ -282,6 +282,14 @@ table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fie
           and ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]")
           + ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.leg.bc_version][matrix.set.app])") == callers,
           'uses/shards lines')
+    # The required check of a leg: `test` is skipped only when the leg has no shard, and only by its own `if` (a skipped caller
+    # job reports a name without the version, and the required check never arrives).
+    leg_text = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text()
+    check('real bc-leg.yml: the job test runs whenever a shard is planned',
+          leg_text.count("  test:\n    needs: [slim_check, list_slim_results, shard]\n    if: ${{ always() && inputs.shards != '[]' }}\n") == 1)
+    for job in ('test', 'test-onprem', 'test-onprem-dotnet'):
+        body = ci_text.split('\n  %s:\n' % job)[1].split('\n    uses:')[0]
+        check('real ci.yml: the required leg %s is not skipped as a whole when it has no shard' % job, 'outputs.shards' not in body, body)
     # GitHub copies the called workflows into every calling job and refuses the whole run at a size limit ("Maximum object
     # size exceeded", no job starts). Measured: 19 callers run (run 51539195841), 26 do not (run 51584119262).
     check('real ci.yml: at most 19 jobs call bc-leg.yml (a new test app with other settings is a matrix row, see test-geturl)',
@@ -396,6 +404,14 @@ table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fie
             check('measure-units: a unit apart is left out of the packing and the entry is kept',
                   sorted(u for g in got['units']['tests/main']['27'] for u in g) == ['datatypes/page', 'record']
                   and got['units_apart'] == {'tests/main': ['events']}, got)
+            # a run in unit shards: each container held chapters, not one id span, so it is timed per chapter set
+            used = {'units': {'tests/main': {'27': [['record'], ['datatypes/page', 'events']]}}}
+            cost = cs.wall_costs(p, cs.run_containers(used, 'tests/main', '27', set()))
+            check('measure: a run in unit shards is timed per unit shard', cost == {50010: 40, 50020: 1, 50030: 20, 50040: 10, 50050: 1}, cost)
+            cost = cs.wall_costs(p, cs.run_containers(dict(used, company={'tests/main': {'27': [0]}}), 'tests/main', '27', {50020, 50040}))
+            check('measure: company codeunits of a run in unit shards are timed in their own container',
+                  cost == {50010: 1, 50030: 30, 50050: 1, 50020: 10, 50040: 1}, cost)
+            check('measure: a major the run did not shard has one timeline', cs.run_containers({}, 'tests/main', '27', set()) is None)
         finally:
             os.chdir(cwd)
             cs._company_objects.cache_clear()

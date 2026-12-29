@@ -12,6 +12,10 @@
 //   null; a second AddUser with the same object id is accepted and the lookup by object id returns the first; the current user is
 //   kept apart from the user list. Same on all three versions.
 // Expected values: corpus CI (Linux containers) BC 27.5, 28.5 and 29.0, batch runs 41332956805, 41336116625, 41336138376.
+// SkuInfo: SkuId is a Guid, a new object has empty texts, 0 consumed units, an empty ServicePlans list and no PrepaidUnits
+//   (LicenseUnitsInfo); the subscribed SKU enumerator walks in add order and can be reset; a second SKU with a SkuId the mock holds raises.
+// Expected values of the SkuInfo facts (the MockGraph_SkuInfo_*, MockGraph_SubscribedSkus_Enumerator_* and
+//   MockGraph_AddDirectorySubscribedSku_* tests): Windows containers BC 27.5 and 29.2, not the CI runs listed above.
 // BC versions: 27, 28, 29
 dotnet
 {
@@ -28,6 +32,11 @@ dotnet
         type("Microsoft.Dynamics.Nav.LicensingService.Model.ServicePlanInfo"; LtY58ServicePlanInfo) { }
         type("Microsoft.Dynamics.Nav.LicensingService.Model.SkuInfo"; LtY58SkuInfo) { }
         type("Microsoft.Dynamics.Nav.LicensingService.Model.TenantInfo"; LtY58TenantInfo) { }
+        type("Microsoft.Dynamics.Nav.LicensingService.Model.LicenseUnitsInfo"; LtY58LicenseUnits) { }
+    }
+    assembly("mscorlib")
+    {
+        type("System.Collections.Generic.IEnumerable`1"; LtY58Enumerable) { }
     }
 }
 
@@ -436,6 +445,286 @@ codeunit 61455 "LT Y58 MockGraphQuery"
         Observer.Expect('environment group after set', 'Env Group Object ID');
         Observer.Expect('environment group through graph', 'Env Group Object ID');
         Observer.Expect('tenant detail is null', 'No');
+        Observer.Verify();
+    end;
+
+    local procedure NewSkuPlan(var PlanInfo: DotNet LtY58ServicePlanInfo; Name: Text)
+    begin
+        PlanInfo := PlanInfo.ServicePlanInfo();
+        PlanInfo.ServicePlanName := Name;
+    end;
+
+    [TryFunction]
+    local procedure TryReadEnabledUnits(Sku: DotNet LtY58SkuInfo; var Result: Integer)
+    begin
+        Result := Sku.PrepaidUnits().Enabled();
+    end;
+
+    local procedure DescribeSku(Sku: DotNet LtY58SkuInfo) Line: Text
+    var
+        PlanItem: DotNet LtY58ServicePlanInfo;
+        PlanWalk: DotNet LtQxEnumerator;
+        SkuId: Text;
+    begin
+        SkuId := Sku.SkuId();
+        Line := SkuId + '/' + Format(Sku.SkuPartNumber()) + '/' + Format(Sku.CapabilityStatus()) + '/' + Format(Sku.ObjectId()) + '/' + Format(Sku.ConsumedUnits());
+        if not IsNull(Sku.PrepaidUnits()) then
+            Line += '/' + Format(Sku.PrepaidUnits().Enabled()) + '/' + Format(Sku.PrepaidUnits().Suspended()) + '/' + Format(Sku.PrepaidUnits().Warning());
+        PlanWalk := Sku.ServicePlans().GetEnumerator();
+        while PlanWalk.MoveNext() do begin
+            PlanItem := PlanWalk.Current();
+            Line += '/plan:' + Format(PlanItem.ServicePlanName());
+        end;
+    end;
+
+    [Test]
+    procedure MockGraph_SkuInfo_New_HasEmptyValuesAndNoPrepaidUnits()
+    // CLAIM: a new SkuInfo holds an empty Guid in SkuId, empty texts, 0 consumed units, an empty ServicePlans list and no PrepaidUnits object (defaults of a new object; as control, ConsumedUnits assigned later in this test reads back).
+    var
+        Observer: Codeunit "Probe Observer";
+        Sku: DotNet LtY58SkuInfo;
+        PlanWalk: DotNet LtQxEnumerator;
+        IdValue: Variant;
+        IdText: Text;
+        Units: Integer;
+    begin
+        Sku := Sku.SkuInfo();
+        IdValue := Sku.SkuId;
+        IdText := Sku.SkuId;
+        Observer.Observe('sku id is guid', Format(IdValue.IsGuid()));
+        Observer.Observe('sku id as text', IdText);
+        Observer.Observe('texts', '<' + Format(Sku.SkuPartNumber) + '|' + Format(Sku.CapabilityStatus) + '|' + Format(Sku.ObjectId) + '>');
+        Observer.Observe('consumed units', Format(Sku.ConsumedUnits));
+        Observer.Observe('prepaid units is null', Format(IsNull(Sku.PrepaidUnits())));
+        if TryReadEnabledUnits(Sku, Units) then
+            Observer.Observe('read of prepaid units', Format(Units))
+        else
+            Observer.Observe('read of prepaid units', GetLastErrorCode());
+        Observer.Observe('service plans is null', Format(IsNull(Sku.ServicePlans())));
+        PlanWalk := Sku.ServicePlans().GetEnumerator();
+        Observer.Observe('service plans has a first item', Format(PlanWalk.MoveNext()));
+        // control: the same object answers a value once one is assigned
+        Sku.ConsumedUnits := 6;
+        Observer.Observe('consumed units after assignment', Format(Sku.ConsumedUnits));
+        Observer.Expect('sku id is guid', 'Yes');
+        Observer.Expect('sku id as text', '{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('texts', '<||>');
+        Observer.Expect('consumed units', '0');
+        Observer.Expect('prepaid units is null', 'Yes');
+        Observer.Expect('read of prepaid units', 'DotNetVariableNotCreated');
+        Observer.Expect('service plans is null', 'No');
+        Observer.Expect('service plans has a first item', 'No');
+        Observer.Expect('consumed units after assignment', '6');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_SkuInfo_SkuId_AssignedGuid_ReadsBackAsGuid()
+    // CLAIM: SkuInfo.SkuId takes a Guid, directly or through a Variant, and reads back as a Guid (braced, upper case as text).
+    var
+        Observer: Codeunit "Probe Observer";
+        Sku: DotNet LtY58SkuInfo;
+        IdVariant: Variant;
+        Expected: Guid;
+        Actual: Guid;
+        IdText: Text;
+    begin
+        Sku := Sku.SkuInfo();
+        Evaluate(Expected, '{22222222-0000-0000-0000-00000000000a}');
+        IdVariant := Expected;
+        Sku.SkuId := IdVariant;
+        IdText := Sku.SkuId;
+        Actual := Sku.SkuId();
+        Observer.Observe('from variant as text', IdText);
+        Observer.Observe('from variant as guid', Format(Actual = Expected));
+        IdVariant := Sku.SkuId;
+        Observer.Observe('read into variant is guid', Format(IdVariant.IsGuid()));
+        Evaluate(Expected, '{33333333-0000-0000-0000-00000000000b}');
+        Sku.SkuId := Expected;
+        Observer.Observe('direct assignment', Format(Sku.SkuId));
+        Observer.Expect('from variant as text', '{22222222-0000-0000-0000-00000000000A}');
+        Observer.Expect('from variant as guid', 'Yes');
+        Observer.Expect('read into variant is guid', 'Yes');
+        Observer.Expect('direct assignment', '{33333333-0000-0000-0000-00000000000B}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_SkuInfo_ScalarProperties_ReadBackLastAssignment()
+    // CLAIM: SkuPartNumber, CapabilityStatus, ObjectId and ConsumedUnits of a SkuInfo read back the value assigned last.
+    var
+        Observer: Codeunit "Probe Observer";
+        Sku: DotNet LtY58SkuInfo;
+        Value: Variant;
+    begin
+        Sku := Sku.SkuInfo();
+        Sku.SkuPartNumber := 'SKU-PART';
+        Sku.CapabilityStatus := 'Enabled';
+        Sku.ObjectId := 'sku-object-1';
+        Sku.ConsumedUnits := 7;
+        Observer.Observe('first', Format(Sku.SkuPartNumber()) + '/' + Format(Sku.CapabilityStatus()) + '/' + Format(Sku.ObjectId()) + '/' + Format(Sku.ConsumedUnits()));
+        Value := 'SKU-VARIANT';
+        Sku.SkuPartNumber := Value;
+        Value := 9;
+        Sku.ConsumedUnits := Value;
+        Sku.CapabilityStatus := 'Suspended';
+        Sku.ObjectId := '';
+        Observer.Observe('second', Format(Sku.SkuPartNumber) + '/' + Format(Sku.CapabilityStatus) + '/' + Format(Sku.ObjectId) + '/' + Format(Sku.ConsumedUnits));
+        Observer.Expect('first', 'SKU-PART/Enabled/sku-object-1/7');
+        Observer.Expect('second', 'SKU-VARIANT/Suspended//9');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_SkuInfo_PrepaidUnits_HoldsTheAssignedInstance()
+    // CLAIM: SkuInfo.PrepaidUnits holds the LicenseUnitsInfo instance it was given: Enabled, Suspended and Warning read through it, and a change on either side shows on the other.
+    var
+        Observer: Codeunit "Probe Observer";
+        Sku: DotNet LtY58SkuInfo;
+        Units: DotNet LtY58LicenseUnits;
+        ReadUnits: DotNet LtY58LicenseUnits;
+    begin
+        Sku := Sku.SkuInfo();
+        Units := Units.LicenseUnitsInfo();
+        Observer.Observe('new units', Format(Units.Enabled) + '/' + Format(Units.Suspended) + '/' + Format(Units.Warning));
+        Units.Enabled := 25;
+        Units.Suspended := 3;
+        Units.Warning := 2;
+        Sku.PrepaidUnits := Units;
+        Observer.Observe('is null', Format(IsNull(Sku.PrepaidUnits())));
+        Observer.Observe('through sku', Format(Sku.PrepaidUnits().Enabled()) + '/' + Format(Sku.PrepaidUnits().Suspended()) + '/' + Format(Sku.PrepaidUnits().Warning()));
+        Units.Enabled := 30;
+        Observer.Observe('after change of the assigned object', Format(Sku.PrepaidUnits.Enabled));
+        ReadUnits := Sku.PrepaidUnits();
+        ReadUnits.Warning := 11;
+        Observer.Observe('after change of the read object', Format(Units.Warning) + '/' + Format(Sku.PrepaidUnits().Warning()));
+        Observer.Expect('new units', '0/0/0');
+        Observer.Expect('is null', 'No');
+        Observer.Expect('through sku', '25/3/2');
+        Observer.Expect('after change of the assigned object', '30');
+        Observer.Expect('after change of the read object', '11/11');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MockGraph_SubscribedSkus_Enumerator_WalksInAddOrderAndResets()
+    // CLAIM: the enumerator of GraphQuery.GetDirectorySubscribedSkus returns the SkuInfo instances in the order they were added, and walks the same items again after Reset. MockGraph_SubscribedSkus already pins that an empty mock yields no SKU and reads one added SKU with foreach; new here are two SKUs read through IEnumerable.GetEnumerator, MoveNext, Current and Reset.
+    var
+        Observer: Codeunit "Probe Observer";
+        First: DotNet LtY58SkuInfo;
+        Second: DotNet LtY58SkuInfo;
+        Item: DotNet LtY58SkuInfo;
+        Units: DotNet LtY58LicenseUnits;
+        PlanInfo: DotNet LtY58ServicePlanInfo;
+        Skus: DotNet LtY58Enumerable;
+        Walk: DotNet LtQxEnumerator;
+        SkuId: Guid;
+        Line: Text;
+        Pass: Integer;
+    begin
+        NewMock();
+        Skus := Graph.GetDirectorySubscribedSkus();
+        Walk := Skus.GetEnumerator();
+        Observer.Observe('empty mock has a first item', Format(Walk.MoveNext()));
+
+        First := First.SkuInfo();
+        Evaluate(SkuId, '{22222222-0000-0000-0000-00000000000a}');
+        First.SkuId := SkuId;
+        First.SkuPartNumber := 'PART-1';
+        First.CapabilityStatus := 'Enabled';
+        First.ObjectId := 'obj-1';
+        First.ConsumedUnits := 4;
+        Units := Units.LicenseUnitsInfo();
+        Units.Enabled := 10;
+        Units.Suspended := 1;
+        Units.Warning := 2;
+        First.PrepaidUnits := Units;
+        NewSkuPlan(PlanInfo, 'Sku Plan');
+        First.ServicePlans().Add(PlanInfo);
+        Mock.AddDirectorySubscribedSku(First);
+        Second := Second.SkuInfo();
+        Second.SkuPartNumber := 'PART-2';
+        Mock.AddDirectorySubscribedSku(Second);
+
+        Skus := Graph.GetDirectorySubscribedSkus();
+        Walk := Skus.GetEnumerator();
+        // the stored object is the same instance: a later change shows on the read
+        First.ConsumedUnits := 5;
+        for Pass := 1 to 2 do begin
+            Line := '';
+            while Walk.MoveNext() do begin
+                Item := Walk.Current();
+                Line += '[' + DescribeSku(Item) + ']';
+            end;
+            Observer.Observe('walk ' + Format(Pass), Line);
+            Walk.Reset();
+        end;
+        Observer.Expect('empty mock has a first item', 'No');
+        Observer.Expect('walk 1', '[{22222222-0000-0000-0000-00000000000A}/PART-1/Enabled/obj-1/5/10/1/2/plan:Sku Plan][{00000000-0000-0000-0000-000000000000}/PART-2///0]');
+        Observer.Expect('walk 2', '[{22222222-0000-0000-0000-00000000000A}/PART-1/Enabled/obj-1/5/10/1/2/plan:Sku Plan][{00000000-0000-0000-0000-000000000000}/PART-2///0]');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryAddSku(Sku: DotNet LtY58SkuInfo)
+    begin
+        Mock.AddDirectorySubscribedSku(Sku);
+    end;
+
+    local procedure ObserveAddSku(var Observer: Codeunit "Probe Observer"; Name: Text; Sku: DotNet LtY58SkuInfo)
+    begin
+        if TryAddSku(Sku) then
+            Observer.Observe(Name, 'added')
+        else
+            Observer.Observe(Name, GetLastErrorCode() + '/' + Format(GetLastErrorText().EndsWith('SubscribedSku already exists.')));
+    end;
+
+    [Test]
+    procedure MockGraph_AddDirectorySubscribedSku_SameSkuId_SecondAddRaises()
+    // CLAIM: AddDirectorySubscribedSku raises "SubscribedSku already exists." for a second SkuInfo with a SkuId the mock holds (the empty Guid too) and does not add it.
+    var
+        Observer: Codeunit "Probe Observer";
+        First: DotNet LtY58SkuInfo;
+        SameId: DotNet LtY58SkuInfo;
+        OtherId: DotNet LtY58SkuInfo;
+        EmptyId: DotNet LtY58SkuInfo;
+        SecondEmptyId: DotNet LtY58SkuInfo;
+        Item: DotNet LtY58SkuInfo;
+        SkuId: Guid;
+        Line: Text;
+    begin
+        NewMock();
+        Evaluate(SkuId, '{22222222-0000-0000-0000-00000000000a}');
+        First := First.SkuInfo();
+        First.SkuId := SkuId;
+        First.SkuPartNumber := 'FIRST';
+        ObserveAddSku(Observer, 'first', First);
+        ObserveAddSku(Observer, 'same instance again', First);
+        SameId := SameId.SkuInfo();
+        SameId.SkuId := SkuId;
+        SameId.SkuPartNumber := 'SAME-ID';
+        ObserveAddSku(Observer, 'other instance with the same id', SameId);
+        EmptyId := EmptyId.SkuInfo();
+        EmptyId.SkuPartNumber := 'EMPTY-ID';
+        ObserveAddSku(Observer, 'empty id', EmptyId);
+        SecondEmptyId := SecondEmptyId.SkuInfo();
+        SecondEmptyId.SkuPartNumber := 'SECOND-EMPTY-ID';
+        ObserveAddSku(Observer, 'second empty id', SecondEmptyId);
+        OtherId := OtherId.SkuInfo();
+        Evaluate(SkuId, '{33333333-0000-0000-0000-00000000000b}');
+        OtherId.SkuId := SkuId;
+        OtherId.SkuPartNumber := 'OTHER-ID';
+        ObserveAddSku(Observer, 'other id', OtherId);
+        foreach Item in Mock.GetDirectorySubscribedSkus() do
+            Line += Format(Item.SkuPartNumber()) + ';';
+        Observer.Observe('held', Line);
+        Observer.Expect('first', 'added');
+        Observer.Expect('same instance again', 'DotNetInvoke:Argument/Yes');
+        Observer.Expect('other instance with the same id', 'DotNetInvoke:Argument/Yes');
+        Observer.Expect('empty id', 'added');
+        Observer.Expect('second empty id', 'DotNetInvoke:Argument/Yes');
+        Observer.Expect('other id', 'added');
+        Observer.Expect('held', 'FIRST;EMPTY-ID;OTHER-ID;');
         Observer.Verify();
     end;
 }
