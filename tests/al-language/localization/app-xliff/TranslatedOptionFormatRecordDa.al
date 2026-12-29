@@ -6,7 +6,7 @@
 //   (TranslatedOptionCaptionValuesDa.al): the target of the translation file under 1030, the en-US file under 1033 and under 1036 (no French
 //   file); for a field of the table, one added or modified by an extension, and the same on a table of another app.
 //   A TAB in the text is written as \t. In the event of a Modify from code xRec has the values of Rec, so the two texts are equal.
-// Predicted, not measured yet: the values below follow from the merged tests of the fields.
+// Results: measured on 27.5, 28.5 and 29.0, the same on all three.
 // BC versions: 27+
 
 codeunit 87196 "LT OC Format Record"
@@ -64,6 +64,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OwnTable_FirstMember_Danish()
+    // CLAIM: under Danish (1030) Format of a record of the own table with the first member in each Option field shows the Danish captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -88,6 +89,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OwnTable_SecondMember_Danish()
+    // CLAIM: under Danish (1030) Format of a record of the own table with the second member in each Option field shows the Danish captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -112,6 +114,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OwnTable_FirstMember_English()
+    // CLAIM: under English (1033) Format of a record of the own table with the first member in each Option field shows the en-US captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -136,6 +139,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OwnTable_SecondMember_English()
+    // CLAIM: under English (1033) Format of a record of the own table with the second member in each Option field shows the en-US captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -160,6 +164,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OwnTable_FirstMember_French()
+    // CLAIM: under French (1036, no translation file) Format of a record of the own table with the first member in each Option field shows the en-US captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -184,6 +189,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OwnTable_SecondMember_French()
+    // CLAIM: under French (1036, no translation file) Format of a record of the own table with the second member in each Option field shows the en-US captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -208,6 +214,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OtherAppTable_FirstMember_Danish()
+    // CLAIM: under Danish (1030) Format of a record of a table of another app with the first member in each Option field shows the Danish captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Base";
@@ -232,6 +239,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OtherAppTable_SecondMember_Danish()
+    // CLAIM: under Danish (1030) Format of a record of a table of another app with the second member in each Option field shows the Danish captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Base";
@@ -256,6 +264,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OtherAppTable_FirstMember_English()
+    // CLAIM: under English (1033) Format of a record of a table of another app with the first member in each Option field shows the en-US captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Base";
@@ -280,6 +289,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OtherAppTable_SecondMember_English()
+    // CLAIM: under English (1033) Format of a record of a table of another app with the second member in each Option field shows the en-US captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Base";
@@ -304,6 +314,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OtherAppTable_FirstMember_French()
+    // CLAIM: under French (1036, no translation file) Format of a record of a table of another app with the first member in each Option field shows the en-US captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Base";
@@ -328,6 +339,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_OtherAppTable_SecondMember_French()
+    // CLAIM: under French (1036, no translation file) Format of a record of a table of another app with the second member in each Option field shows the en-US captions where the field has a translation, the same through a RecordRef and a Variant.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Base";
@@ -352,6 +364,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_EqualsFormatOfEachField_Danish()
+    // CLAIM: under Danish (1030) Format of a record equals the TAB-joined Format of its fields, for the own table and the table of another app.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -372,6 +385,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure CompareRecordTexts_Danish()
+    // CLAIM: under Danish (1030) Format of a copy equals Format of the record until an Option field added or modified by an extension changes.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -402,6 +416,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure CompareInModifyEvent_Danish()
+    // CLAIM: under Danish (1030) Format(xRec) equals Format(Rec) in OnAfterModifyEvent of a Modify from code, also after an Option field changed.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -428,6 +443,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_EqualsFormatOfEachField_English()
+    // CLAIM: under English (1033) Format of a record equals the TAB-joined Format of its fields, for the own table and the table of another app.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -448,6 +464,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure CompareRecordTexts_English()
+    // CLAIM: under English (1033) Format of a copy equals Format of the record until an Option field added or modified by an extension changes.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -478,6 +495,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure CompareInModifyEvent_English()
+    // CLAIM: under English (1033) Format(xRec) equals Format(Rec) in OnAfterModifyEvent of a Modify from code, also after an Option field changed.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -504,6 +522,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_EqualsFormatOfEachField_French()
+    // CLAIM: under French (1036, no translation file) Format of a record equals the TAB-joined Format of its fields, for the own table and the table of another app.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -524,6 +543,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure CompareRecordTexts_French()
+    // CLAIM: under French (1036, no translation file) Format of a copy equals Format of the record until an Option field added or modified by an extension changes.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -554,6 +574,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure CompareInModifyEvent_French()
+    // CLAIM: under French (1036, no translation file) Format(xRec) equals Format(Rec) in OnAfterModifyEvent of a Modify from code, also after an Option field changed.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -580,6 +601,7 @@ codeunit 87196 "LT OC Format Record"
 
     [Test]
     procedure FormatRecord_LanguageSwitchedBetweenReads()
+    // CLAIM: a record filled under Danish and formatted again under English shows the en-US captions, also through the RecordRef and the Variant made under Danish; the text made under Danish keeps the Danish captions.
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT OC Row";
@@ -610,6 +632,7 @@ codeunit 87196 "LT OC Format Record"
     end;
 }
 
+// local object: its subscriber to the OnAfterModifyEvent of "LT OC Row" is what CompareInModifyEvent_* measures
 codeunit 87197 "LT OC Format Compare"
 {
     EventSubscriberInstance = Manual;
