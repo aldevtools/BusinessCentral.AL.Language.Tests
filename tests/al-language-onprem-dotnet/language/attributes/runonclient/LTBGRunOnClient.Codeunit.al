@@ -5,6 +5,7 @@
 // variable of a type that is not a client feature (System.Text.StringBuilder: its constructor and a static call). Before MsDyn365Bc.On.Linux PR #130 the Linux test runner answered these calls with a null
 // handle (BC 27.5: an uncatchable NullReferenceException; BC 28+: "A call to IsAvailable failed ... Object reference not set to an instance of an object.").
 // Expected values: measured on official Microsoft Windows containers (onprem artifact, w1, en-US), BC 27.5 and 29.0, corpus runs 39216765049 and 39216768276 (both gave the same values).
+// The Tour tests (AL Runner issue 12430): corpus CI run 52434871114 (OnPrem DotNet 27.5, 28.5 and 29.0, Linux BC containers), the same on all three.
 // BC versions: 27, 28, 29
 dotnet
 {
@@ -507,8 +508,8 @@ codeunit 99490 "LT BG RunOnClient"
     end;
 
     [Test]
-    procedure BG_RunOnClient_Tour_IsAvailable()
-    // CLAIM: what Tour.IsAvailable() answers on a [RunOnClient] variable in a test session.
+    procedure BG_RunOnClient_Tour_IsAvailable_IsNo()
+    // CLAIM: Tour.IsAvailable() on a [RunOnClient] variable answers No in a test session.
     var
         Observer: Codeunit "Probe Observer";
         R: Boolean;
@@ -518,12 +519,13 @@ codeunit 99490 "LT BG RunOnClient"
             Observer.Observe('tour', 'ok ret=' + Format(R))
         else
             Observer.ObserveError('tour');
-        Observer.Finish();
+        Observer.Expect('tour', 'ok ret=No');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure BG_RunOnClient_TourPageWithTriggers_Opens()
-    // CLAIM: whether a page with a [RunOnClient] [WithEvents] Tour and both its triggers opens, and what IsAvailable() answers there.
+    procedure BG_RunOnClient_TourPageWithTriggers_OpensAndNoTriggerRuns()
+    // CLAIM: a page with a [RunOnClient] [WithEvents] Tour and both its triggers opens, IsAvailable() answers No there, and no trigger runs.
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT AL Client Log";
@@ -536,6 +538,9 @@ codeunit 99490 "LT BG RunOnClient"
         // Not the whole log: a page with [WithEvents] client variables can run OnOpenPage twice (corpus issue 775).
         Observer.Observe('onopen available=No', Format(Log.Joined().Contains('open tour available=No;')));
         Observer.Observe('tour trigger ran', Format(Log.Joined().Contains('TourEnded')));
-        Observer.Finish();
+        Observer.Expect('open', 'ok');
+        Observer.Expect('onopen available=No', 'Yes');
+        Observer.Expect('tour trigger ran', 'No');
+        Observer.Verify();
     end;
 }

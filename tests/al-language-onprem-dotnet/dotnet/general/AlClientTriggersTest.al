@@ -77,7 +77,7 @@ codeunit 99131 "LT AL Client Triggers Test"
         if not Ok then
             Observer.ObserveError('open_error');
         Observer.Observe('log', Log.Joined());
-        // No test probes the pages whose OnOpenPage calls IsAvailable: the old expectation (an IsAvailable NullReference error) was a
+        // No test here probes the pages whose OnOpenPage calls IsAvailable (codeunit 99490 opens page 99133): the old expectation (an IsAvailable NullReference error) was a
         // Linux-container artifact. The Windows runs 39216765049 (27.5) and 39216768276 (29.0) answer IsAvailable = No (pinned in
         // lt-bg-runonclient/BgRunOnClient.al of a later bump).
         Observer.Expect('open_ok', 'Yes');
