@@ -29,12 +29,43 @@ codeunit 50292 "LT IO Writer"
         Log: Record "LT IO Log";
     begin
         if not (Session.GetExecutionContext() in [ExecutionContext::Install, ExecutionContext::Upgrade]) then
+        begin
+            NoteCompanyOpenOrder(AppLetter, Kind);
             exit;
+        end;
         Log.Init();
         Log.App := CopyStr(AppLetter, 1, MaxStrLen(Log.App));
         Log.Kind := CopyStr(Kind, 1, MaxStrLen(Log.Kind));
         Log.Company := CopyStr(CompanyName(), 1, MaxStrLen(Log.Company));
         Log."Session Id" := SessionId();
         if Log.Insert() then;
+    end;
+
+    // Company-open app order probe (CoOrderLog.al): the subscribers of S, X, Y and W also report their turn outside install sessions.
+    local procedure NoteCompanyOpenOrder(AppLetter: Text; Kind: Text)
+    var
+        Cell: Record Integer;
+    begin
+        case Kind of
+            'OnCompanyOpen':
+                Cell.Number := 100;
+            'OnCompanyOpenCompleted':
+                Cell.Number := 200;
+            else
+                exit;
+        end;
+        case AppLetter of
+            'V': // app X
+                Cell.Number += 8;
+            'U': // app S
+                Cell.Number += 9;
+            'Y':
+                Cell.Number += 10;
+            'W':
+                Cell.Number += 11;
+            else
+                exit;
+        end;
+        Codeunit.Run(Codeunit::"LT CO Order Log", Cell);
     end;
 }
