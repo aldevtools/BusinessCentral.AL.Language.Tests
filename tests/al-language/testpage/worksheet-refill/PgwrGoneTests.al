@@ -1994,6 +1994,54 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure G_Fld_Edit_AGR_H2_S2_Kept_First_NoUpd()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 0);
+        Log.AddKey(10);
+        Log.AddKey(20);
+        Ws.OpenEdit();
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_AGR_H2_S2_Kept_First_UpdT()
+    var
+        Ws: TestPage "PGWR Row Trigger";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 2);
+        Log.AddKey(10);
+        Log.AddKey(20);
+        Ws.OpenEdit();
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
     // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 3 rows.
     [Test]
     procedure G_Fld_Edit_AGR_H3_S2_Kept_First_UpdF_Shows20Of3Rows()
@@ -5271,6 +5319,54 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Expect('rows', '10 20 ');
         Observer.Expect('walk log', 'R10;R10;C10;R20;R20;C20;');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_BOTH_H2_S2_Kept_First_NoUpd()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 0);
+        Log.AddKey(10);
+        Log.AddKey(20);
+        Ws.OpenEdit();
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure G_Fld_Edit_BOTH_H2_S2_Kept_First_UpdT()
+    var
+        Ws: TestPage "PGWR Both Triggers";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Log.Setup(2, 1, 2);
+        Log.AddKey(10);
+        Log.AddKey(20);
+        Ws.OpenEdit();
+        Ws.Next();
+        Observer.Observe('open log', Log.Take());
+        if not TrySetZone(Ws) then
+            Observer.ObserveError('drive');
+        Observer.Observe('drive log', Log.Take());
+        Observer.Observe('shown', Shown(Ws));
+        Observer.Observe('next', Step(Ws, 0));
+        Observer.Observe('next log', Log.Take());
+        Observer.Observe('rows', Walk(Ws));
+        Observer.Observe('walk log', Log.Take());
+        Ws.Close();
+        Observer.Finish();
     end;
 
     // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 3 rows.
