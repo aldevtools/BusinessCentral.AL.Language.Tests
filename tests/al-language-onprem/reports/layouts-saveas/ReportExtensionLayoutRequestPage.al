@@ -75,8 +75,8 @@ report 98367 "XLP RPSWxRW"
 {
     DefaultRenderingLayout = Wd;
     dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = filter(1 .. 2)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
-    rendering { layout(Wd) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpr/b65.docx'; } }
     requestpage { SaveValues = true; layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    rendering { layout(Wd) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpr/b65.docx'; } }
     trigger OnPreReport() begin L.A('Pre'); end;
     trigger OnPostReport() begin L.A('Post'); end;
     var L: Codeunit "XLP RP Log"; Opt: Integer;
