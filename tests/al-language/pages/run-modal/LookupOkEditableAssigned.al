@@ -1,19 +1,24 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-editable-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-lookupmode-method
 // Scope: in-scope (Cloud). TestPage in a ModalPageHandler.
-// Fixtures used: Assert; own table 86550, codeunits 86550 and 86551, pages 86550 to 86561
+// Fixtures used: Assert; own table 87186, codeunits 87186 and 87187, pages 86550 to 86561
 // local object: the page type, the page properties and the code in OnInit and OnOpenPage are what is under test
 // Probe (al-runner issue 6924): does a page in lookup mode that shows no row have the built-in OK when its open triggers assign CurrPage.Editable?
 //   A page that is no List has OK on no row while its repeater can take a new line. This file asks whether an assignment while the page opens changes that.
 // Cells: Page_RunModal_<page shape>_<assignment>[_Preset<value of Page.Editable on the variable>][_Row]_<run form>_<answer>.
 //   Run forms: Var = Page variable with LookupMode(true) and RunModal(), Static = Page.RunModal(Id, Rec) with its return value used.
 //   The table is empty, except in the _Row cells (one row).
-// Results: the values are predicted (the last assignment decides, Editable = false and InsertAllowed = false on the page win); no BC run has measured them.
+// Results: measured on 27.5, 28.5 and 29.0, the same on all three (except the 11 cells named below).
+//   A page with a repeater that can take a new line has OK on no row, unless CurrPage.Editable is false after the open triggers. The last assignment
+//   in OnOpenPage decides, with one exception: when Editable is already false before OnOpenPage (OnInit, or Page.Editable(false) on the variable),
+//   true in OnOpenPage does not bring OK back. A List, a page with Editable = false and a page with InsertAllowed = false never have OK on no row.
+//   Predicted, not measured yet: the 11 cells <Card, Document, ListPlus, NoType>_InitFalseOpenTrue and _OpenTrue_PresetFalse,
+//   WorksheetPayment_OpenTrue_PresetFalse, Worksheet_InitFalse_PresetTrue and Worksheet_InitTrue_PresetFalse.
 // Not measured: Page.RunModal(0, Rec) and a TableRelation lookup, a static run of a page over a temporary table, an assignment in another trigger,
 //   a page extension that assigns it, a page without a repeater (corpus PR 2804 has pages without a repeater and without an assignment).
 // BC versions: 27, 28, 29
 
-table 86550 "PLE Row"
+table 87186 "PLE Row"
 {
     DataClassification = SystemMetadata;
 
@@ -26,7 +31,7 @@ table 86550 "PLE Row"
     keys { key(PK; "Line No.") { Clustered = true; } }
 }
 
-codeunit 86550 "PLE Setup"
+codeunit 87186 "PLE Setup"
 {
     SingleInstance = true;
 
@@ -712,7 +717,7 @@ page 86561 "PLE WorksheetPayment"
     end;
 }
 
-codeunit 86551 "PLE Lookup OK Tests"
+codeunit 87187 "PLE Lookup OK Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3138,8 +3143,8 @@ codeunit 86551 "PLE Lookup OK Tests"
 
     [Test]
     [HandlerFunctions('WorksheetHandler')]
-    procedure Page_RunModal_Worksheet_InitFalseOpenTrue_Var_HasOk()
-    // CLAIM: a Worksheet, OnInit sets CurrPage.Editable to false, OnOpenPage to true, run by a Page variable in lookup mode over an empty table: OK is there and answers LookupOK.
+    procedure Page_RunModal_Worksheet_InitFalseOpenTrue_Var_NoOk()
+    // CLAIM: a Worksheet, OnInit sets CurrPage.Editable to false, OnOpenPage to true, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
     var
         Setup: Codeunit "PLE Setup";
         Pg: Page "PLE Worksheet";
@@ -3149,13 +3154,13 @@ codeunit 86551 "PLE Lookup OK Tests"
         Setup.Set(2, 1);
         Pg.LookupMode(true);
         Closed := Pg.RunModal();
-        Assert.AreEqual('OK=found;Action=LookupOK', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
     end;
 
     [Test]
     [HandlerFunctions('WorksheetPaymentHandler')]
-    procedure Page_RunModal_WorksheetPayment_InitFalseOpenTrue_Var_HasOk()
-    // CLAIM: a Worksheet over a temporary table with AutoSplitKey, DelayedInsert and OnNewRecord, OnInit sets CurrPage.Editable to false, OnOpenPage to true, run by a Page variable in lookup mode over an empty table: OK is there and answers LookupOK.
+    procedure Page_RunModal_WorksheetPayment_InitFalseOpenTrue_Var_NoOk()
+    // CLAIM: a Worksheet over a temporary table with AutoSplitKey, DelayedInsert and OnNewRecord, OnInit sets CurrPage.Editable to false, OnOpenPage to true, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
     var
         Setup: Codeunit "PLE Setup";
         Pg: Page "PLE WorksheetPayment";
@@ -3165,7 +3170,7 @@ codeunit 86551 "PLE Lookup OK Tests"
         Setup.Set(2, 1);
         Pg.LookupMode(true);
         Closed := Pg.RunModal();
-        Assert.AreEqual('OK=found;Action=LookupOK', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
     end;
 
     [Test]
@@ -3219,8 +3224,8 @@ codeunit 86551 "PLE Lookup OK Tests"
 
     [Test]
     [HandlerFunctions('WorksheetHandler')]
-    procedure Page_RunModal_Worksheet_OpenTrue_PresetFalse_Var_HasOk()
-    // CLAIM: a Worksheet, OnOpenPage sets CurrPage.Editable to true, Page.Editable(false) on the variable, run by a Page variable in lookup mode over an empty table: OK is there and answers LookupOK.
+    procedure Page_RunModal_Worksheet_OpenTrue_PresetFalse_Var_NoOk()
+    // CLAIM: a Worksheet, OnOpenPage sets CurrPage.Editable to true, Page.Editable(false) on the variable, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
     var
         Setup: Codeunit "PLE Setup";
         Pg: Page "PLE Worksheet";
@@ -3231,7 +3236,7 @@ codeunit 86551 "PLE Lookup OK Tests"
         Pg.LookupMode(true);
         Pg.Editable(false);
         Closed := Pg.RunModal();
-        Assert.AreEqual('OK=found;Action=LookupOK', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
     end;
 
     [Test]
@@ -3504,6 +3509,189 @@ codeunit 86551 "PLE Lookup OK Tests"
         Pg.LookupMode(true);
         Closed := Pg.RunModal();
         Assert.AreEqual('OK=found;Action=LookupOK', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardHandler')]
+    procedure Page_RunModal_Card_InitFalseOpenTrue_Var_NoOk()
+    // CLAIM: a Card with a repeater, OnInit sets CurrPage.Editable to false, OnOpenPage to true, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE Card";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(2, 1);
+        Pg.LookupMode(true);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardHandler')]
+    procedure Page_RunModal_Card_OpenTrue_PresetFalse_Var_NoOk()
+    // CLAIM: a Card with a repeater, OnOpenPage sets CurrPage.Editable to true, Page.Editable(false) on the variable, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE Card";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(0, 1);
+        Pg.LookupMode(true);
+        Pg.Editable(false);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('DocumentHandler')]
+    procedure Page_RunModal_Document_InitFalseOpenTrue_Var_NoOk()
+    // CLAIM: a Document with a repeater, OnInit sets CurrPage.Editable to false, OnOpenPage to true, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE Document";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(2, 1);
+        Pg.LookupMode(true);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('DocumentHandler')]
+    procedure Page_RunModal_Document_OpenTrue_PresetFalse_Var_NoOk()
+    // CLAIM: a Document with a repeater, OnOpenPage sets CurrPage.Editable to true, Page.Editable(false) on the variable, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE Document";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(0, 1);
+        Pg.LookupMode(true);
+        Pg.Editable(false);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListPlusHandler')]
+    procedure Page_RunModal_ListPlus_InitFalseOpenTrue_Var_NoOk()
+    // CLAIM: a ListPlus, OnInit sets CurrPage.Editable to false, OnOpenPage to true, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE ListPlus";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(2, 1);
+        Pg.LookupMode(true);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListPlusHandler')]
+    procedure Page_RunModal_ListPlus_OpenTrue_PresetFalse_Var_NoOk()
+    // CLAIM: a ListPlus, OnOpenPage sets CurrPage.Editable to true, Page.Editable(false) on the variable, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE ListPlus";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(0, 1);
+        Pg.LookupMode(true);
+        Pg.Editable(false);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('NoTypeHandler')]
+    procedure Page_RunModal_NoType_InitFalseOpenTrue_Var_NoOk()
+    // CLAIM: a page without PageType, OnInit sets CurrPage.Editable to false, OnOpenPage to true, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE NoType";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(2, 1);
+        Pg.LookupMode(true);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('NoTypeHandler')]
+    procedure Page_RunModal_NoType_OpenTrue_PresetFalse_Var_NoOk()
+    // CLAIM: a page without PageType, OnOpenPage sets CurrPage.Editable to true, Page.Editable(false) on the variable, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE NoType";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(0, 1);
+        Pg.LookupMode(true);
+        Pg.Editable(false);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetPaymentHandler')]
+    procedure Page_RunModal_WorksheetPayment_OpenTrue_PresetFalse_Var_NoOk()
+    // CLAIM: a Worksheet over a temporary table with AutoSplitKey, DelayedInsert and OnNewRecord, OnOpenPage sets CurrPage.Editable to true, Page.Editable(false) on the variable, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE WorksheetPayment";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(0, 1);
+        Pg.LookupMode(true);
+        Pg.Editable(false);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetHandler')]
+    procedure Page_RunModal_Worksheet_InitFalse_PresetTrue_Var_HasOk()
+    // CLAIM: a Worksheet, OnInit sets CurrPage.Editable to false, Page.Editable(true) on the variable, run by a Page variable in lookup mode over an empty table: OK is there and answers LookupOK.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE Worksheet";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(2, 0);
+        Pg.LookupMode(true);
+        Pg.Editable(true);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=found;Action=LookupOK', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
+    end;
+
+    [Test]
+    [HandlerFunctions('WorksheetHandler')]
+    procedure Page_RunModal_Worksheet_InitTrue_PresetFalse_Var_NoOk()
+    // CLAIM: a Worksheet, OnInit sets CurrPage.Editable to true, Page.Editable(false) on the variable, run by a Page variable in lookup mode over an empty table: the page has no OK and the run answers LookupCancel.
+    var
+        Setup: Codeunit "PLE Setup";
+        Pg: Page "PLE Worksheet";
+        Closed: Action;
+    begin
+        Initialize();
+        Setup.Set(1, 0);
+        Pg.LookupMode(true);
+        Pg.Editable(false);
+        Closed := Pg.RunModal();
+        Assert.AreEqual('OK=TestActionNotFound;Action=LookupCancel', 'OK=' + OkAnswer + ';Action=' + Format(Closed), 'OK of the page and the answer of the run');
     end;
 
     [ModalPageHandler]

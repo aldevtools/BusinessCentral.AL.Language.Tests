@@ -1,17 +1,20 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onqueryclosepage-page-trigger
 // Scope: in-scope (Cloud). TestPage in a ModalPageHandler.
-// Fixtures used: Assert; table 86550 "PLE Row" (LookupOkEditableAssigned.al); own codeunits 86552 and 86553, pages 86562 to 86568
+// Fixtures used: Assert; table 87186 "PLE Row" (LookupOkEditableAssigned.al); own codeunits 87188 and 87189, pages 86562 to 86568
 // local object: the FactBoxes, the page properties and the code in OnQueryClosePage are what is under test
 // Probe (al-runner issue 6924): a handler presses OK on a Worksheet in lookup mode that stands on a new line and has a FactBox, and OnQueryClosePage
 //   refuses the close or raises an error. How does the platform close the page, and what does RunModal answer?
-// Cells: Page_RunModal_<page>_<Empty or Row>_<assignment of CurrPage.Editable>_<close>_Closes. The table of the page is temporary. Empty: the page shows no row,
+// Cells: Page_RunModal_<page>_<Empty or Row>_<assignment of CurrPage.Editable>_<close>_Closes (_NoClose where OnClosePage does not run). The table of the page is temporary. Empty: the page shows no row,
 //   Row: a procedure of the page adds one row before the run. Assignment: None, or OpenTrue (OnOpenPage sets CurrPage.Editable to true).
 //   Log: P = OnQueryClosePage of the FactBox, Q = OnQueryClosePage of the page, both with the action; PC and C = OnClosePage; M = the MessageHandler.
-// Results: the values are predicted from the pages without a part (QCEQueryCloseErrorTests.Codeunit.al) and from the close after a handler error (WbModalHandlerCloseTests.al); no BC run has measured them.
+// Results: measured on 27.5, 28.5 and 29.0, the same on all three.
+//   Refused: the platform closes the page itself with LookupCancel. Raises with a MessageHandler: the error is shown as a message, then the same close.
+//   Raises without a MessageHandler: RunModal raises TestWrapped:MissingUIHandler, and no close trigger has run after the first OnQueryClosePage.
+//   The FactBox, a row and the assignment of CurrPage.Editable change none of this. A FactBox with its own triggers runs them first.
 // Not measured: a page run without lookup mode, Cancel, a typed row, two FactBoxes, a handler that catches the error of OK.
 // BC versions: 27, 28, 29
 
-codeunit 86552 "PLE Close Log"
+codeunit 87188 "PLE Close Log"
 {
     SingleInstance = true;
 
@@ -374,7 +377,7 @@ page 86565 "PLE Close FactBoxCall"
     end;
 }
 
-codeunit 86553 "PLE Lookup Close Tests"
+codeunit 87189 "PLE Lookup Close Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -436,8 +439,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('NoPartOk')]
-    procedure Page_RunModal_NoPart_Empty_None_Raises_Closes()
-    // CLAIM: OK on a Worksheet without a part, on a new line of an empty table; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_NoPart_Empty_None_Raises_NoClose()
+    // CLAIM: OK on a Worksheet without a part, on a new line of an empty table; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close NoPart";
         CloseLog: Codeunit "PLE Close Log";
@@ -452,7 +455,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -520,8 +523,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('NoPartOk')]
-    procedure Page_RunModal_NoPart_Empty_OpenTrue_Raises_Closes()
-    // CLAIM: OK on a Worksheet without a part, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_NoPart_Empty_OpenTrue_Raises_NoClose()
+    // CLAIM: OK on a Worksheet without a part, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close NoPart";
         CloseLog: Codeunit "PLE Close Log";
@@ -536,7 +539,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -606,8 +609,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('NoPartOk')]
-    procedure Page_RunModal_NoPart_Row_None_Raises_Closes()
-    // CLAIM: OK on a Worksheet without a part, on a row; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_NoPart_Row_None_Raises_NoClose()
+    // CLAIM: OK on a Worksheet without a part, on a row; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close NoPart";
         CloseLog: Codeunit "PLE Close Log";
@@ -623,7 +626,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -694,8 +697,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('NoPartOk')]
-    procedure Page_RunModal_NoPart_Row_OpenTrue_Raises_Closes()
-    // CLAIM: OK on a Worksheet without a part, on a row, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_NoPart_Row_OpenTrue_Raises_NoClose()
+    // CLAIM: OK on a Worksheet without a part, on a row, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close NoPart";
         CloseLog: Codeunit "PLE Close Log";
@@ -711,7 +714,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -780,8 +783,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxOk')]
-    procedure Page_RunModal_FactBox_Empty_None_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a new line of an empty table; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_FactBox_Empty_None_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a new line of an empty table; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close FactBox";
         CloseLog: Codeunit "PLE Close Log";
@@ -796,7 +799,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -864,8 +867,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxOk')]
-    procedure Page_RunModal_FactBox_Empty_OpenTrue_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_FactBox_Empty_OpenTrue_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close FactBox";
         CloseLog: Codeunit "PLE Close Log";
@@ -880,7 +883,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -950,8 +953,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxOk')]
-    procedure Page_RunModal_FactBox_Row_None_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a row; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_FactBox_Row_None_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a row; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close FactBox";
         CloseLog: Codeunit "PLE Close Log";
@@ -967,7 +970,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -1038,8 +1041,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxOk')]
-    procedure Page_RunModal_FactBox_Row_OpenTrue_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a row, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_FactBox_Row_OpenTrue_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox without triggers, on a row, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close FactBox";
         CloseLog: Codeunit "PLE Close Log";
@@ -1055,7 +1058,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -1124,8 +1127,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxLogOk')]
-    procedure Page_RunModal_FactBoxLog_Empty_None_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a new line of an empty table; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=P None;Q LookupOK;P None;Q LookupCancel;PC;C;
+    procedure Page_RunModal_FactBoxLog_Empty_None_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a new line of an empty table; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=P None;Q LookupOK;
     var
         Pg: Page "PLE Close FactBoxLog";
         CloseLog: Codeunit "PLE Close Log";
@@ -1140,7 +1143,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=P None;Q LookupOK;P None;Q LookupCancel;PC;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=P None;Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -1208,8 +1211,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxLogOk')]
-    procedure Page_RunModal_FactBoxLog_Empty_OpenTrue_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=P None;Q LookupOK;P None;Q LookupCancel;PC;C;
+    procedure Page_RunModal_FactBoxLog_Empty_OpenTrue_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=P None;Q LookupOK;
     var
         Pg: Page "PLE Close FactBoxLog";
         CloseLog: Codeunit "PLE Close Log";
@@ -1224,7 +1227,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=P None;Q LookupOK;P None;Q LookupCancel;PC;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=P None;Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -1294,8 +1297,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxLogOk')]
-    procedure Page_RunModal_FactBoxLog_Row_None_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a row; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=P None;Q LookupOK;P None;Q LookupCancel;PC;C;
+    procedure Page_RunModal_FactBoxLog_Row_None_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a row; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=P None;Q LookupOK;
     var
         Pg: Page "PLE Close FactBoxLog";
         CloseLog: Codeunit "PLE Close Log";
@@ -1311,7 +1314,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=P None;Q LookupOK;P None;Q LookupCancel;PC;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=P None;Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -1382,8 +1385,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxLogOk')]
-    procedure Page_RunModal_FactBoxLog_Row_OpenTrue_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a row, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=P None;Q LookupOK;P None;Q LookupCancel;PC;C;
+    procedure Page_RunModal_FactBoxLog_Row_OpenTrue_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox that has OnQueryClosePage and OnClosePage, on a row, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=P None;Q LookupOK;
     var
         Pg: Page "PLE Close FactBoxLog";
         CloseLog: Codeunit "PLE Close Log";
@@ -1399,7 +1402,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=P None;Q LookupOK;P None;Q LookupCancel;PC;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=P None;Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -1468,8 +1471,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxCallOk')]
-    procedure Page_RunModal_FactBoxCall_Empty_None_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a new line of an empty table; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_FactBoxCall_Empty_None_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a new line of an empty table; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close FactBoxCall";
         CloseLog: Codeunit "PLE Close Log";
@@ -1484,7 +1487,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -1552,8 +1555,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxCallOk')]
-    procedure Page_RunModal_FactBoxCall_Empty_OpenTrue_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_FactBoxCall_Empty_OpenTrue_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a new line of an empty table, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close FactBoxCall";
         CloseLog: Codeunit "PLE Close Log";
@@ -1568,7 +1571,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -1638,8 +1641,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxCallOk')]
-    procedure Page_RunModal_FactBoxCall_Row_None_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a row; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_FactBoxCall_Row_None_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a row; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close FactBoxCall";
         CloseLog: Codeunit "PLE Close Log";
@@ -1655,7 +1658,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
@@ -1726,8 +1729,8 @@ codeunit 86553 "PLE Lookup Close Tests"
 
     [Test]
     [HandlerFunctions('FactBoxCallOk')]
-    procedure Page_RunModal_FactBoxCall_Row_OpenTrue_Raises_Closes()
-    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a row, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;
+    procedure Page_RunModal_FactBoxCall_Row_OpenTrue_Raises_NoClose()
+    // CLAIM: OK on a Worksheet with a FactBox that OnAfterGetCurrRecord of the page calls, on a row, OnOpenPage sets CurrPage.Editable to true; OnQueryClosePage raises an error for every action but LookupCancel, no MessageHandler: Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;
     var
         Pg: Page "PLE Close FactBoxCall";
         CloseLog: Codeunit "PLE Close Log";
@@ -1743,7 +1746,7 @@ codeunit 86553 "PLE Lookup Close Tests"
         end;
         if GetLastErrorText() <> 'PLE marker' then
             Answer := 'error ' + GetLastErrorCode();
-        Assert.AreEqual('Answer=error MissingUIHandler;Log=Q LookupOK;Q LookupCancel;C;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
+        Assert.AreEqual('Answer=error TestWrapped:MissingUIHandler;Log=Q LookupOK;', 'Answer=' + Answer + ';Log=' + CloseLog.Get(), 'the answer of the run and the close triggers');
     end;
 
     [Test]
