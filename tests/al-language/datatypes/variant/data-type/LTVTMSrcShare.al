@@ -208,7 +208,7 @@ codeunit 96988 "LT VTM Src Share Run"
     end;
 }
 
-page 96980 "LT VTM Src XRec Page"
+page 96985 "LT VTM Src XRec Page"
 {
     PageType = List;
     SourceTable = "LT VTM Src Row";
@@ -268,7 +268,7 @@ page 96981 "LT VTM Src Part"
     end;
 }
 
-page 96982 "LT VTM Src Part Host"
+page 96986 "LT VTM Src Part Host"
 {
     PageType = Card;
 
