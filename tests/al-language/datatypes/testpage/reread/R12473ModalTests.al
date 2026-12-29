@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-data-type
 // Scope: in-scope
-// Fixtures used: Assert (60021); own table and pages below, the log in R12473ModifyPages.al
+// Fixtures used: Assert (60021); own log, table and pages below
 // Probe: al-runner issue 12427: the built-in View and Edit actions on a Card and a List run with RunModal, with and without
 //   LookupMode, while the row is unchanged, changed, deleted or out of the filter. Edit cells invoke View first, then write.
 //   Each test asserts one string: the triggers in the handler, the page state, the RunModal result, the GetRecord row and
@@ -11,6 +11,38 @@
 // Not measured: LookupMode list Edit with a changed row or a row out of the filter; a handler that invokes OK or Cancel after
 //   View; a card with a part in a modal.
 // BC versions: 27, 28, 29
+
+codeunit 99978 "RVQ Modal Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        State: Text;
+
+    procedure Add(Line: Text)
+    begin
+        if Entries <> '' then
+            Entries += ' ';
+        Entries += Line;
+    end;
+
+    procedure Take() R: Text
+    begin
+        R := '[' + Entries + ']';
+        Entries := '';
+    end;
+
+    procedure SetState(S: Text)
+    begin
+        State := S;
+    end;
+
+    procedure GetState(): Text
+    begin
+        exit(State);
+    end;
+}
 
 table 99867 "RVQ C"
 {
@@ -28,7 +60,7 @@ page 99904 "RVQ C Card"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Modal Log";
 
     trigger OnOpenPage()
     begin
@@ -66,7 +98,7 @@ page 99905 "RVQ C List"
     layout { area(Content) { repeater(Rows) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Modal Log";
 
     trigger OnOpenPage()
     begin
@@ -102,7 +134,7 @@ codeunit 99975 "RVQ Modal Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Modal Log";
         Seen: Text;
         DoEdit: Boolean;
 

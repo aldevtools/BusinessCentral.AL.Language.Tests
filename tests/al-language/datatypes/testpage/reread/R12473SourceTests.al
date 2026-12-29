@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-data-type
 // Scope: in-scope
-// Fixtures used: Assert (60021); own table and pages below, the log in R12473ModifyPages.al
+// Fixtures used: Assert (60021); own log, table and pages below
 // Probe: al-runner issue 12427: a Card whose current row is only in memory (filled in OnOpenPage or in OnFindRecord), with
 //   and without OnFindRecord returning true, then the built-in View or Edit action; also on an empty table. The open of a
 //   StandardDialog with a source table.
@@ -10,6 +10,27 @@
 // Not measured: View and Edit on a StandardDialog (View ends in a NullReferenceException inside BC); NavigatePage,
 //   ConfirmationDialog and other page types.
 // BC versions: 27, 28, 29
+
+codeunit 99979 "RVQ Source Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Line: Text)
+    begin
+        if Entries <> '' then
+            Entries += ' ';
+        Entries += Line;
+    end;
+
+    procedure Take() R: Text
+    begin
+        R := '[' + Entries + ']';
+        Entries := '';
+    end;
+}
 
 table 99868 "RVQ D"
 {
@@ -27,7 +48,7 @@ page 99906 "RVQ D Card Find"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Source Log";
 
     trigger OnOpenPage()
     begin
@@ -68,7 +89,7 @@ page 99907 "RVQ D Card NoFind"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Source Log";
 
     trigger OnOpenPage()
     begin
@@ -103,7 +124,7 @@ page 99908 "RVQ D Card FindFill"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Source Log";
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
@@ -139,7 +160,7 @@ page 99909 "RVQ D Dialog Find"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Source Log";
 
     trigger OnOpenPage()
     begin
@@ -187,7 +208,7 @@ codeunit 99976 "RVQ Source Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Source Log";
 
     local procedure Init(Empty: Boolean)
     var

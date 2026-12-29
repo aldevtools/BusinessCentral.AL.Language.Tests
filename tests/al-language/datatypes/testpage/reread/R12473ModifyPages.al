@@ -6,7 +6,6 @@ codeunit 99971 "RVQ Log"
     var
         Entries: Text;
         TableNo: Integer;
-        State: Text;
 
     procedure Add(Line: Text)
     begin
@@ -21,6 +20,7 @@ codeunit 99971 "RVQ Log"
         Entries := '';
     end;
 
+    // The table whose stored value Stored reads.
     procedure SetTable(No: Integer)
     begin
         TableNo := No;
@@ -38,16 +38,6 @@ codeunit 99971 "RVQ Log"
         if not Ref.FindFirst() then
             exit('<none>');
         exit(Format(Ref.Field(2).Value));
-    end;
-
-    procedure SetState(S: Text)
-    begin
-        State := S;
-    end;
-
-    procedure GetState(): Text
-    begin
-        exit(State);
     end;
 }
 
@@ -93,7 +83,7 @@ table 99859 "RVQ A4"
     keys { key(PK; "Line No.") { Clustered = true; } }
 }
 
-tableextension 99985"RVQ A4 Ext" extends "RVQ A4"
+tableextension 99985 "RVQ A4 Ext" extends "RVQ A4"
 {
     trigger OnBeforeModify()
     var
@@ -145,7 +135,7 @@ table 99862 "RVQ A7"
     end;
 }
 
-tableextension 99988"RVQ A7 Ext" extends "RVQ A7"
+tableextension 99988 "RVQ A7 Ext" extends "RVQ A7"
 {
     trigger OnBeforeModify()
     var
@@ -169,7 +159,7 @@ tableextension 99988"RVQ A7 Ext" extends "RVQ A7"
     end;
 }
 
-codeunit 99972"RVQ Modify Subs"
+codeunit 99972 "RVQ Modify Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"RVQ A2", 'OnBeforeModifyEvent', '', false, false)]
     local procedure A2Before(var Rec: Record "RVQ A2"; var xRec: Record "RVQ A2"; RunTrigger: Boolean)
@@ -238,7 +228,7 @@ codeunit 99972"RVQ Modify Subs"
     end;
 }
 
-page 99874"RVQ A0 Card"
+page 99874 "RVQ A0 Card"
 {
     PageType = Card;
     SourceTable = "RVQ A0";
@@ -247,7 +237,7 @@ page 99874"RVQ A0 Card"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 }
 
-page 99875"RVQ A1 Card"
+page 99875 "RVQ A1 Card"
 {
     PageType = Card;
     SourceTable = "RVQ A1";
@@ -256,7 +246,7 @@ page 99875"RVQ A1 Card"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 }
 
-page 99876"RVQ A2 Card"
+page 99876 "RVQ A2 Card"
 {
     PageType = Card;
     SourceTable = "RVQ A2";
@@ -265,7 +255,7 @@ page 99876"RVQ A2 Card"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 }
 
-page 99877"RVQ A3 Card"
+page 99877 "RVQ A3 Card"
 {
     PageType = Card;
     SourceTable = "RVQ A3";
@@ -274,7 +264,7 @@ page 99877"RVQ A3 Card"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 }
 
-page 99878"RVQ A4 Card"
+page 99878 "RVQ A4 Card"
 {
     PageType = Card;
     SourceTable = "RVQ A4";
@@ -283,7 +273,7 @@ page 99878"RVQ A4 Card"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 }
 
-page 99879"RVQ A5 Card"
+page 99879 "RVQ A5 Card"
 {
     PageType = Card;
     SourceTable = "RVQ A5";
@@ -292,7 +282,7 @@ page 99879"RVQ A5 Card"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 }
 
-page 99880"RVQ A6 Card"
+page 99880 "RVQ A6 Card"
 {
     PageType = Card;
     SourceTable = "RVQ A6";
@@ -301,7 +291,7 @@ page 99880"RVQ A6 Card"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 }
 
-page 99881"RVQ A7 Card"
+page 99881 "RVQ A7 Card"
 {
     PageType = Card;
     SourceTable = "RVQ A7";
@@ -310,7 +300,7 @@ page 99881"RVQ A7 Card"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 }
 
-page 99882"RVQ A7 List"
+page 99882 "RVQ A7 List"
 {
     PageType = List;
     SourceTable = "RVQ A7";
@@ -319,14 +309,14 @@ page 99882"RVQ A7 List"
     layout { area(Content) { repeater(Rows) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } } }
 }
 
-table 99863"RVQ W Row"
+table 99863 "RVQ W Row"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "Line No."; Integer) { } }
     keys { key(PK; "Line No.") { Clustered = true; } }
 }
 
-page 99883"RVQ W"
+page 99883 "RVQ W"
 {
     PageType = Card;
     SourceTable = "RVQ W Row";

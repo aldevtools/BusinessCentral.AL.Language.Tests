@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-data-type
 // Scope: in-scope
-// Fixtures used: Assert (60021); own objects in R12473PartsPages.al and the log in R12473ModifyPages.al
+// Fixtures used: Assert (60021); own objects in R12473PartsPages.al
 // Probe: al-runner issues 12427 and 12428: the built-in View and Edit actions on a list with parts, on temporary pages, and
 //   on a card whose part has no rows or rows. Each test asserts one string: the triggers at the open, at View and at Edit,
 //   the page state and the values shown.
@@ -11,14 +11,14 @@
 //   a CardPart with rows on a card; a write to a temporary row.
 // BC versions: 27, 28, 29
 
-codeunit 99974"RVQ Parts Tests"
+codeunit 99974 "RVQ Parts Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     local procedure Init(WithSub: Boolean)
     var

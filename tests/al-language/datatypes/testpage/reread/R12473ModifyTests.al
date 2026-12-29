@@ -8,11 +8,11 @@
 //   the first page shows), after a second action, and after Close.
 // Result: the typed value is saved before the other page's action runs; a second action and Close save nothing.
 // Measured on BC 28.5.
-// Not measured: page or page-extension subscribers of modify; a hook that raises an error or changes another field; hooks of
-//   another app; a part or a modal page as the page with the typed value; the other page showing the same row.
+// Not measured: page or page-extension subscribers of modify; a hook that changes another field (a hook that raises is in
+//   R12473HookTests.al); hooks of another app; a part or a modal page as the page with the typed value; the other page showing the same row.
 // BC versions: 27, 28, 29
 
-codeunit 99973"RVQ Modify Tests"
+codeunit 99973 "RVQ Modify Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

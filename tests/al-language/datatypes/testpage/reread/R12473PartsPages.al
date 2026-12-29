@@ -1,19 +1,40 @@
 // Fixtures of R12473PartsTests.al: lists with parts, temporary pages, and cards with one part per trigger shape.
-table 99865"RVQ B"
+codeunit 99977 "RVQ Parts Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Line: Text)
+    begin
+        if Entries <> '' then
+            Entries += ' ';
+        Entries += Line;
+    end;
+
+    procedure Take() R: Text
+    begin
+        R := '[' + Entries + ']';
+        Entries := '';
+    end;
+}
+
+table 99865 "RVQ B"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "Line No."; Integer) { } field(2; Description; Text[30]) { } }
     keys { key(PK; "Line No.") { Clustered = true; } }
 }
 
-table 99866"RVQ Sub"
+table 99866 "RVQ Sub"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "Line No."; Integer) { } field(2; Seq; Integer) { } field(3; Description; Text[30]) { } }
     keys { key(PK; "Line No.", Seq) { Clustered = true; } }
 }
 
-page 99884"RVQ B ListPart"
+page 99884 "RVQ B ListPart"
 {
     PageType = ListPart;
     SourceTable = "RVQ Sub";
@@ -21,7 +42,7 @@ page 99884"RVQ B ListPart"
     layout { area(Content) { repeater(Rows) { field(Seq; Rec.Seq) { } field(Description; Rec.Description) { } } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnOpenPage()
     begin
@@ -39,7 +60,7 @@ page 99884"RVQ B ListPart"
     end;
 }
 
-page 99885"RVQ B CardPart"
+page 99885 "RVQ B CardPart"
 {
     PageType = CardPart;
     SourceTable = "RVQ Sub";
@@ -47,7 +68,7 @@ page 99885"RVQ B CardPart"
     layout { area(Content) { field(Seq; Rec.Seq) { } field(Description; Rec.Description) { } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnOpenPage()
     begin
@@ -65,7 +86,7 @@ page 99885"RVQ B CardPart"
     end;
 }
 
-page 99886"RVQ B WithList"
+page 99886 "RVQ B WithList"
 {
     PageType = List;
     SourceTable = "RVQ B";
@@ -78,7 +99,7 @@ page 99886"RVQ B WithList"
     }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnOpenPage()
     begin
@@ -96,7 +117,7 @@ page 99886"RVQ B WithList"
     end;
 }
 
-page 99887"RVQ B WithCard"
+page 99887 "RVQ B WithCard"
 {
     PageType = List;
     SourceTable = "RVQ B";
@@ -109,7 +130,7 @@ page 99887"RVQ B WithCard"
     }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnOpenPage()
     begin
@@ -127,7 +148,7 @@ page 99887"RVQ B WithCard"
     end;
 }
 
-page 99888"RVQ B WithBoth"
+page 99888 "RVQ B WithBoth"
 {
     PageType = List;
     SourceTable = "RVQ B";
@@ -144,7 +165,7 @@ page 99888"RVQ B WithBoth"
     }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnOpenPage()
     begin
@@ -162,7 +183,7 @@ page 99888"RVQ B WithBoth"
     end;
 }
 
-page 99889"RVQ B Temp List"
+page 99889 "RVQ B Temp List"
 {
     PageType = List;
     SourceTable = "RVQ B";
@@ -172,7 +193,7 @@ page 99889"RVQ B Temp List"
     layout { area(Content) { repeater(Rows) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnOpenPage()
     begin
@@ -197,7 +218,7 @@ page 99889"RVQ B Temp List"
     end;
 }
 
-page 99890"RVQ B Temp Plain"
+page 99890 "RVQ B Temp Plain"
 {
     PageType = List;
     SourceTable = "RVQ B";
@@ -218,7 +239,7 @@ page 99890"RVQ B Temp Plain"
     end;
 }
 
-page 99891"RVQ B Temp Card"
+page 99891 "RVQ B Temp Card"
 {
     PageType = Card;
     SourceTable = "RVQ B";
@@ -228,7 +249,7 @@ page 99891"RVQ B Temp Card"
     layout { area(Content) { field("Line No."; Rec."Line No.") { } field(Description; Rec.Description) { } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnOpenPage()
     begin
@@ -249,7 +270,7 @@ page 99891"RVQ B Temp Card"
     end;
 }
 
-page 99894"RVQ E Ext Part"
+page 99894 "RVQ E Ext Part"
 {
     PageType = ListPart;
     SourceTable = "RVQ Sub";
@@ -257,10 +278,10 @@ page 99894"RVQ E Ext Part"
     layout { area(Content) { repeater(Rows) { field(Seq; Rec.Seq) { } field(Description; Rec.Description) { } } } }
 }
 
-pageextension 99980"RVQ E Ext Part Ext" extends "RVQ E Ext Part"
+pageextension 99980 "RVQ E Ext Part Ext" extends "RVQ E Ext Part"
 {
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -268,7 +289,7 @@ pageextension 99980"RVQ E Ext Part Ext" extends "RVQ E Ext Part"
     end;
 }
 
-page 99895"RVQ E Page Part"
+page 99895 "RVQ E Page Part"
 {
     PageType = ListPart;
     SourceTable = "RVQ Sub";
@@ -276,7 +297,7 @@ page 99895"RVQ E Page Part"
     layout { area(Content) { repeater(Rows) { field(Seq; Rec.Seq) { } field(Description; Rec.Description) { } } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -284,7 +305,7 @@ page 99895"RVQ E Page Part"
     end;
 }
 
-page 99896"RVQ E Both Part"
+page 99896 "RVQ E Both Part"
 {
     PageType = ListPart;
     SourceTable = "RVQ Sub";
@@ -292,7 +313,7 @@ page 99896"RVQ E Both Part"
     layout { area(Content) { repeater(Rows) { field(Seq; Rec.Seq) { } field(Description; Rec.Description) { } } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -300,10 +321,10 @@ page 99896"RVQ E Both Part"
     end;
 }
 
-pageextension 99982"RVQ E Both Part Ext" extends "RVQ E Both Part"
+pageextension 99982 "RVQ E Both Part Ext" extends "RVQ E Both Part"
 {
     var
-        XLog: Codeunit "RVQ Log";
+        XLog: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -311,7 +332,7 @@ pageextension 99982"RVQ E Both Part Ext" extends "RVQ E Both Part"
     end;
 }
 
-page 99897"RVQ E Ext CPart"
+page 99897 "RVQ E Ext CPart"
 {
     PageType = CardPart;
     SourceTable = "RVQ Sub";
@@ -319,10 +340,10 @@ page 99897"RVQ E Ext CPart"
     layout { area(Content) { field(Seq; Rec.Seq) { } field(Description; Rec.Description) { } } }
 }
 
-pageextension 99983"RVQ E Ext CPart Ext" extends "RVQ E Ext CPart"
+pageextension 99983 "RVQ E Ext CPart Ext" extends "RVQ E Ext CPart"
 {
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -330,7 +351,7 @@ pageextension 99983"RVQ E Ext CPart Ext" extends "RVQ E Ext CPart"
     end;
 }
 
-page 99898"RVQ E Host Ext"
+page 99898 "RVQ E Host Ext"
 {
     PageType = Card;
     SourceTable = "RVQ B";
@@ -346,7 +367,7 @@ page 99898"RVQ E Host Ext"
     }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -354,7 +375,7 @@ page 99898"RVQ E Host Ext"
     end;
 }
 
-page 99899"RVQ E Host Page"
+page 99899 "RVQ E Host Page"
 {
     PageType = Card;
     SourceTable = "RVQ B";
@@ -370,7 +391,7 @@ page 99899"RVQ E Host Page"
     }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -378,7 +399,7 @@ page 99899"RVQ E Host Page"
     end;
 }
 
-page 99900"RVQ E Host Both"
+page 99900 "RVQ E Host Both"
 {
     PageType = Card;
     SourceTable = "RVQ B";
@@ -394,7 +415,7 @@ page 99900"RVQ E Host Both"
     }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -402,7 +423,7 @@ page 99900"RVQ E Host Both"
     end;
 }
 
-page 99901"RVQ E Host CPart"
+page 99901 "RVQ E Host CPart"
 {
     PageType = Card;
     SourceTable = "RVQ B";
@@ -418,7 +439,7 @@ page 99901"RVQ E Host CPart"
     }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -426,7 +447,7 @@ page 99901"RVQ E Host CPart"
     end;
 }
 
-page 99902"RVQ F Page CPart"
+page 99902 "RVQ F Page CPart"
 {
     PageType = CardPart;
     SourceTable = "RVQ Sub";
@@ -434,7 +455,7 @@ page 99902"RVQ F Page CPart"
     layout { area(Content) { field(Seq; Rec.Seq) { } field(Description; Rec.Description) { } } }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -442,7 +463,7 @@ page 99902"RVQ F Page CPart"
     end;
 }
 
-page 99903"RVQ F Host PCPart"
+page 99903 "RVQ F Host PCPart"
 {
     PageType = Card;
     SourceTable = "RVQ B";
@@ -458,7 +479,7 @@ page 99903"RVQ F Host PCPart"
     }
 
     var
-        Log: Codeunit "RVQ Log";
+        Log: Codeunit "RVQ Parts Log";
 
     trigger OnAfterGetCurrRecord()
     begin
