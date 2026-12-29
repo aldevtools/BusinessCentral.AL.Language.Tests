@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object-data-item-link
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), own tables 70750 to 70752, queries 70753 to 70758, test codeunit 70759
+// Fixtures used: Probe Observer (codeunit 69160), own tables 70750, 70752, 71179, queries 70753 to 70758, test codeunit 70759
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: three-level query A > B > C where the leaf DataItemLink names a field of the parent B and a field of the grandparent A in one link: rows, count and columns per SqlJoinType combination (Inner, LeftOuter)
 // BC versions: 29 (27 and 28 by CI)
@@ -9,13 +9,6 @@ table 70750 "LT P100 A"
 {
     DataClassification = SystemMetadata;
     fields { field(1; Id; Integer) { } field(2; Name; Code[10]) { } }
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
-table 70751 "LT P100 B"
-{
-    DataClassification = SystemMetadata;
-    fields { field(1; Id; Integer) { } field(2; AId; Integer) { } field(3; Tag; Code[10]) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
@@ -37,7 +30,7 @@ query 70753 "LT P100 Q Inner"
         {
             column(AName; Name) { }
 
-            dataitem(DB; "LT P100 B")
+            dataitem(DB; "LT P69 QB")
             {
                 DataItemLink = AId = DA.Id;
                 SqlJoinType = InnerJoin;
@@ -65,7 +58,7 @@ query 70754 "LT P100 Q InnerLeftC"
         {
             column(AName; Name) { }
 
-            dataitem(DB; "LT P100 B")
+            dataitem(DB; "LT P69 QB")
             {
                 DataItemLink = AId = DA.Id;
                 SqlJoinType = InnerJoin;
@@ -93,7 +86,7 @@ query 70755 "LT P100 Q LeftLeft"
         {
             column(AName; Name) { }
 
-            dataitem(DB; "LT P100 B")
+            dataitem(DB; "LT P69 QB")
             {
                 DataItemLink = AId = DA.Id;
                 SqlJoinType = LeftOuterJoin;
@@ -121,7 +114,7 @@ query 70756 "LT P100 Q LeftInner"
         {
             column(AName; Name) { }
 
-            dataitem(DB; "LT P100 B")
+            dataitem(DB; "LT P69 QB")
             {
                 DataItemLink = AId = DA.Id;
                 SqlJoinType = LeftOuterJoin;
@@ -149,7 +142,7 @@ query 70757 "LT P100 Q GrandOnly"
         {
             column(AName; Name) { }
 
-            dataitem(DB; "LT P100 B")
+            dataitem(DB; "LT P69 QB")
             {
                 DataItemLink = AId = DA.Id;
                 SqlJoinType = InnerJoin;
@@ -177,7 +170,7 @@ query 70758 "LT P100 Q Swapped"
         {
             column(AName; Name) { }
 
-            dataitem(DB; "LT P100 B")
+            dataitem(DB; "LT P69 QB")
             {
                 DataItemLink = AId = DA.Id;
                 SqlJoinType = InnerJoin;
@@ -202,7 +195,7 @@ codeunit 70759 "LT P100 Mixed Link"
     local procedure Seed()
     var
         A: Record "LT P100 A";
-        B: Record "LT P100 B";
+        B: Record "LT P69 QB";
         C: Record "LT P100 C";
     begin
         A.DeleteAll();
@@ -233,7 +226,7 @@ codeunit 70759 "LT P100 Mixed Link"
 
     local procedure AddB(Id: Integer; AId: Integer; Tag: Code[10])
     var
-        B: Record "LT P100 B";
+        B: Record "LT P69 QB";
     begin
         B.Id := Id;
         B.AId := AId;
@@ -489,7 +482,7 @@ codeunit 70759 "LT P100 Mixed Link"
     var
         Observer: Codeunit "Probe Observer";
         Q: Query "LT P100 Q Inner";
-        B: Record "LT P100 B";
+        B: Record "LT P69 QB";
     begin
         Seed();
         B.DeleteAll();

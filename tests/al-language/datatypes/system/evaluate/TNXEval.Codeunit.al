@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 82937-82949, 82956-82958, 82971-82976, 82978-82981, tableextensions 82959 and
+// Fixtures used: Probe Observer (69160); own tables 82937-82945, 82947-82948, 82921, 82953, 82956-82958, 82971-82974, 82976, 82953, 82978-82981, tableextensions 82959 and
 // 82970, helper codeunit 82982, report 82983, test codeunits 82984 and 82955; dependency-app tables in
 // tests/al-language-xapp-a/TnxXaResolveTables.al and tests/al-language-xapp-b/TnxXbResolveTables.al; own tables 82935,
 // 50083, 50194 for the cross-app cells.
@@ -36,6 +36,16 @@
 //   there is no same-name cell.
 // BC versions: 27+
 
+
+table 82949 "TNX Dt Zulu"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
 
 table 82937 "TNX Ärger A"
 {
@@ -114,17 +124,6 @@ table 82945 "TNX Uni Fld"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 82946 "TNX Holder"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Flt; TableFilter) { }
-    }
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 table 82947 "TNX Dt Mike"
 {
     DataClassification = SystemMetadata;
@@ -136,16 +135,6 @@ table 82947 "TNX Dt Mike"
 }
 
 table 82948 "TNX Dt Alpha"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-    }
-    keys { key(PK; "No.") { Clustered = true; } }
-}
-
-table 82949 "TNX Dt Zulu"
 {
     DataClassification = SystemMetadata;
     fields
@@ -228,7 +217,7 @@ table 82971 "TNX Kinds4"
     fields
     {
         field(1; "No."; Code[20]) { }
-        field(2; "Kc Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNX Holder"); Editable = false; Caption = 'Kc Cap Flow'; }
+        field(2; "Kc Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNR Holder"); Editable = false; Caption = 'Kc Cap Flow'; }
         field(3; "Kc Norm"; Integer) { Caption = 'Kc Cap Norm'; }
         field(4; "Kc Filter"; Integer) { FieldClass = FlowFilter; Caption = 'Kc Cap Filter'; }
     }
@@ -271,13 +260,6 @@ table 82974 "TNX ObsT A"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 82975 "TNX ObsT B"
-{
-    DataClassification = SystemMetadata;
-    fields { field(1; "No."; Code[20]) { } }
-    keys { key(PK; "No.") { Clustered = true; } }
-}
-
 table 82976 "TNX Kinds2"
 {
     DataClassification = SystemMetadata;
@@ -285,7 +267,7 @@ table 82976 "TNX Kinds2"
     {
         field(1; "No."; Code[20]) { }
         field(2; "Ka Disabled"; Integer) { Enabled = false; }
-        field(3; "Ka Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNX Holder"); Editable = false; }
+        field(3; "Ka Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNR Holder"); Editable = false; }
         field(4; "Ka Filter"; Integer) { FieldClass = FlowFilter; }
         field(5; "Ka Norm"; Integer) { }
     }
@@ -300,7 +282,7 @@ table 82977 "TNX Kinds3"
         field(1; "No."; Code[20]) { }
         field(2; "Kb Blob"; Blob) { }
         field(3; "Kb Norm"; Integer) { }
-        field(4; "Kb Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNX Holder"); Editable = false; }
+        field(4; "Kb Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNR Holder"); Editable = false; }
     }
     keys { key(PK; "No.") { Clustered = true; } }
 }
@@ -312,7 +294,7 @@ table 82978 "TNX Kinds"
     {
         field(1; "No."; Code[20]) { }
         field(2; "Kd Disabled"; Integer) { Enabled = false; }
-        field(3; "Kd Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNX Holder"); Editable = false; }
+        field(3; "Kd Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNR Holder"); Editable = false; }
         field(4; "Kd Filter"; Integer) { FieldClass = FlowFilter; }
         field(5; "Kd Blob"; Blob) { }
         field(6; "Kd Norm"; Integer) { }
@@ -354,7 +336,7 @@ codeunit 82982 "TNX Eval"
 {
     procedure Ret(Value: Text): Text
     var
-        H: Record "TNX Holder";
+        H: Record "TNR Holder";
         Ok: Boolean;
     begin
         ClearLastError();
@@ -364,7 +346,7 @@ codeunit 82982 "TNX Eval"
 
     procedure Ret9(Value: Text): Text
     var
-        H: Record "TNX Holder";
+        H: Record "TNR Holder";
         Ok: Boolean;
     begin
         ClearLastError();
@@ -381,7 +363,7 @@ codeunit 82982 "TNX Eval"
 
     local procedure BareInner(Value: Text)
     var
-        H: Record "TNX Holder";
+        H: Record "TNR Holder";
     begin
         Evaluate(H.Flt, Value);
         Error('noerror:[%1]', Format(H.Flt));

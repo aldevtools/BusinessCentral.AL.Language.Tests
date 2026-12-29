@@ -44,7 +44,7 @@ codeunit 90352 "LT UF Nbsp"
     procedure NbspBetweenTokens()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P137 Other";
+        Row: Record "LT P128 PE Row";
     begin Row.DeleteAll();
         Row.Init();
         Row.Id := 5;

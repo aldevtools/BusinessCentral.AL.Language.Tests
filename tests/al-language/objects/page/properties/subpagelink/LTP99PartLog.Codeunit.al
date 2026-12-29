@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-part-control
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained: table 70403, SingleInstance log 70405 (used only by test codeunit 70413), pages 70403-70407
+// Fixtures used: Probe Observer (codeunit 69160); self-contained: table 70403, SingleInstance log 70405 (used only by test codeunit 70413), pages 70403-70407; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 // Facts: a part with Visible = Flag (false at open) and a host OnAfterGetCurrRecord calling CurrPage.Part.Page.Ping(): is the part's code (the call, OnOpenPage, OnAfterGetRecord) run
@@ -18,37 +18,6 @@ table 70403 "LT P99 Host Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 70405 "LT P99 Part Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: List of [Text];
-
-    procedure Reset()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines.Add(Line);
-    end;
-
-    procedure Dump(): Text
-    var
-        Line: Text;
-        Result: Text;
-    begin
-        foreach Line in Lines do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Line;
-        end;
-        exit('[' + Result + ']');
-    end;
 }
 
 page 70403 "LT P99 Part"
@@ -71,21 +40,21 @@ page 70403 "LT P99 Part"
 
     procedure Ping()
     var
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('part-Ping');
     end;
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('part-OnOpenPage');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('part-OnAfterGetRecord:' + Format(Rec.Id));
     end;
@@ -116,7 +85,7 @@ page 70404 "LT P99 Host FlagFalse"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-OnAfterGetCurrRecord');
         CurrPage.PartCtl.Page.Ping();
@@ -154,7 +123,7 @@ page 70405 "LT P99 Host FlagOpen"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-OnAfterGetCurrRecord');
         CurrPage.PartCtl.Page.Ping();
@@ -184,7 +153,7 @@ page 70406 "LT P99 Host Static"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-OnAfterGetCurrRecord');
         CurrPage.PartCtl.Page.Ping();
@@ -217,7 +186,7 @@ page 70407 "LT P99 Host FlagLate"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-OnAfterGetCurrRecord');
         Flag := true;
@@ -234,7 +203,7 @@ codeunit 70413 "LT P99 InvisiblePart"
     local procedure Seed()
     var
         Row: Record "LT P99 Host Row";
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Row.Id := 1;
@@ -242,6 +211,7 @@ codeunit 70413 "LT P99 InvisiblePart"
         Row.Id := 2;
         Row.Insert();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     [TryFunction]
@@ -272,17 +242,20 @@ codeunit 70413 "LT P99 InvisiblePart"
     procedure P99_FlagFalseAtOpen()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT P99 Host FlagFalse";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Observer.Observe('opened', Format(TryOpenFalse(Host)));
         Observer.Observe('error', GetLastErrorText());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         Observer.Observe('part-visible', Format(Host.PartCtl.Visible()));
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Observe('next', Format(Host.Next()));
-        Observer.Observe('log-after-next', Log.Dump());
+        Observer.Observe('log-after-next', '[' + Log.Dump() + ']');
         Host.Close();
         Observer.Expect('opened', 'Yes');
         Observer.Expect('error', '');
@@ -297,13 +270,15 @@ codeunit 70413 "LT P99 InvisiblePart"
     procedure P99_FlagTrueInOnOpenPage()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT P99 Host FlagOpen";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Observer.Observe('opened', Format(TryOpenOpen(Host)));
         Observer.Observe('error', GetLastErrorText());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         Observer.Observe('part-visible', Format(Host.PartCtl.Visible()));
         Host.Close();
         Observer.Expect('opened', 'Yes');
@@ -317,13 +292,15 @@ codeunit 70413 "LT P99 InvisiblePart"
     procedure P99_StaticInvisible()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT P99 Host Static";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Observer.Observe('opened', Format(TryOpenStatic(Host)));
         Observer.Observe('error', GetLastErrorText());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         asserterror Observer.Observe('part-visible', Format(Host.PartCtl.Visible()));
         Observer.ObserveError('af317');
         Host.Close();
@@ -339,13 +316,15 @@ codeunit 70413 "LT P99 InvisiblePart"
     procedure P99_FlagTrueInOnAfterGetCurrRecord()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P99 Part Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT P99 Host FlagLate";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Observer.Observe('opened', Format(TryOpenLate(Host)));
         Observer.Observe('error', GetLastErrorText());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         Observer.Observe('part-visible', Format(Host.PartCtl.Visible()));
         Host.Close();
         Observer.Expect('opened', 'Yes');

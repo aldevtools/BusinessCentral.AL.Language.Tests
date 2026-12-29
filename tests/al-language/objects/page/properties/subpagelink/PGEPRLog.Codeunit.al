@@ -29,29 +29,12 @@ table 75160 "PG EPR Head"
     }
 }
 
-table 75161 "PG EPR Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Table ID"; Integer) { DataClassification = SystemMetadata; }
-        field(2; "No."; Code[20]) { DataClassification = SystemMetadata; }
-        field(3; "Line No."; Integer) { DataClassification = SystemMetadata; }
-        field(4; Kind; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Table ID", "No.", "Line No.") { Clustered = true; }
-    }
-}
-
 // The shape of page 1178: a ListPart without the new-row line.
+
 page 75162 "PG EPR Part NoInsert"
 {
     PageType = ListPart;
-    SourceTable = "PG EPR Line";
+    SourceTable = "PG EPL Line";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -98,7 +81,7 @@ page 75162 "PG EPR Part NoInsert"
 page 75163 "PG EPR Part Insert"
 {
     PageType = ListPart;
-    SourceTable = "PG EPR Line";
+    SourceTable = "PG EPL Line";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -347,7 +330,7 @@ codeunit 75171 "PG EPR Tests"
     local procedure Initialize()
     var
         Head: Record "PG EPR Head";
-        Line: Record "PG EPR Line";
+        Line: Record "PG EPL Line";
     begin
         Head.DeleteAll();
         Line.DeleteAll();
@@ -360,7 +343,7 @@ codeunit 75171 "PG EPR Tests"
 
     local procedure AddLine(No: Code[20]; LineNo: Integer; Kind: Code[10])
     var
-        Line: Record "PG EPR Line";
+        Line: Record "PG EPL Line";
     begin
         Line."Table ID" := 75160;
         Line."No." := No;

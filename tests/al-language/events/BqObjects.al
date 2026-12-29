@@ -30,7 +30,7 @@ codeunit 82751 "LT BQ Token Sub"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Filter Tokens", 'OnResolveTextFilterToken', '', true, true)]
     local procedure ResolveToken(TextToken: Text; var TextFilter: Text; var Handled: Boolean)
     var
-        Log: Codeunit "LT BQ Token Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Log.Add('token:' + TextToken);
         case UpperCase(TextToken) of
@@ -399,7 +399,7 @@ codeunit 82767 "LT BQ TRV Sub"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT BQ TRV Pub", 'OnByValue', '', false, false)]
     local procedure ByValue(R: Record "LT GT Int Key")
     var
-        Log: Codeunit "LT BQ TRV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('temp=' + Format(R.IsTemporary()) + ' count=' + Format(R.Count()));
     end;
@@ -542,56 +542,6 @@ codeunit 82771 "LT BQ Seed"
             repeat
                 Result += Format(R.Id) + ' ';
             until R.Next() = 0;
-        exit(Result);
-    end;
-}
-
-// Log of the custom filter token tests (codeunit 71504 "LT RcA SetFilter" only), written by "LT BQ Token Sub".
-codeunit 82772 "LT BQ Token Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ',';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
-// Log of the record-by-value event tests (codeunit 74886 "LT TRV Tests" only), written by "LT BQ TRV Sub".
-codeunit 82773 "LT BQ TRV Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ',';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
         exit(Result);
     end;
 }

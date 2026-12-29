@@ -15,21 +15,6 @@
 //   it (the handler typed on the report runs, its value reaches the run). Bare RequestOptionsPage.Caption reads the request page's
 //   Caption on a variable never run, and a set Caption is read back, also inside the run.
 // BC versions: 27 - 29
-table 92720 "LT Y40 BRR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 report 92722 "LT Y40 BRR Finder"
 {
     UsageCategory = None;
@@ -37,7 +22,7 @@ report 92722 "LT Y40 BRR Finder"
 
     dataset
     {
-        dataitem(Row; "LT Y40 BRR Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
             trigger OnPreDataItem()
             begin
@@ -161,7 +146,7 @@ codeunit 92725 "LT Y40 BRR Tests"
 
     local procedure Seed(Count: Integer)
     var
-        R: Record "LT Y40 BRR Row";
+        R: Record "LT UJ Bg Row";
         I: Integer;
     begin
         R.DeleteAll();
@@ -264,7 +249,7 @@ codeunit 92725 "LT Y40 BRR Tests"
     procedure Y40_BareRunModal_AfterVariableSetTableView()
     var
         Rep: Report "LT Y40 BRR Finder";
-        R: Record "LT Y40 BRR Row";
+        R: Record "LT UJ Bg Row";
         Observer: Codeunit "Probe Observer";
     begin
         Log.Reset();

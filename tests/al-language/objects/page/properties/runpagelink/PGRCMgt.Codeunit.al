@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagelink-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpagelink-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62660 62661, codeunit 62662, pages 62663..62665, test codeunit 62666
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62610 62661, codeunit 62662, pages 62663..62665, test codeunit 62666
 // Probe: observe-only. Area: the record methods on a by-value copy of Rec (a Record parameter without var) of a page that is
 //   filtered by a link. R7138RunPageLinkCopyGet.al pins, for a list an action opened through RunPageLink, that the copy made in
 //   OnAfterGetCurrRecord carries Rec's fields and no link filter (GetFilters, Count, Get). Not pinned (al-runner issue 7444): the
@@ -12,21 +12,6 @@
 // One test arms one place; only the armed place writes to the log.
 // local object: the triggers of the list, the part and the table field are what the test checks
 // BC versions: 27, 28, 29
-
-table 62660 "PG RC Loc"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Code; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; Code) { Clustered = true; }
-    }
-}
 
 table 62661 "PG RC Zone"
 {
@@ -277,7 +262,7 @@ page 62664 "PG RC Zones Part"
 page 62665 "PG RC Loc Card"
 {
     PageType = Card;
-    SourceTable = "PG RC Loc";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -320,7 +305,7 @@ codeunit 62666 "PG RC Link Copy Methods"
 
     local procedure Seed()
     var
-        Loc: Record "PG RC Loc";
+        Loc: Record "PG SK Head";
         Zone: Record "PG RC Zone";
     begin
         Zone.DeleteAll();

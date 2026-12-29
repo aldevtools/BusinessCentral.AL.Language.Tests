@@ -1,34 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // local object: the field triggers of the base page (which call CurrPage.Update in a different form per field) are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 99920, log codeunit 99921, pages 99922 and 99923, page extensions 99924 and 99925, test codeunit 99926; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own table 61830, log codeunit 99921, pages 99922 and 99923, page extensions 99924 and 99925, test codeunit 99926; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7403): what xRec holds in a page extension's OnAfterValidate of a field whose base OnValidate trigger calls CurrPage.Update()
 //   (none, Update(), Update(true), Update(false), SaveRecord(), SaveRecord then Update(false)). Also what xRec holds inside the base OnValidate before the call.
 //   One list page and one card page, same fields; the field is set with TestPage.SetValue from 1 to 5.
 // BC versions: 27, 28, 29
 
-table 99920 "LT K12 Upd Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; F0; Integer) { }
-        field(3; F1; Integer) { }
-        field(4; F2; Integer) { }
-        field(5; F3; Integer) { }
-        field(6; F4; Integer) { }
-        field(7; F5; Integer) { }
-    }
-
-    keys { key(PK; "No.") { Clustered = true; } }
-}
-
 page 99922 "LT K12 Upd List"
 {
     PageType = List;
-    SourceTable = "LT K12 Upd Row";
+    SourceTable = "PAG XRec New Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -109,7 +91,7 @@ page 99922 "LT K12 Upd List"
 page 99923 "LT K12 Upd Card"
 {
     PageType = Card;
-    SourceTable = "LT K12 Upd Row";
+    SourceTable = "PAG XRec New Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -301,7 +283,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
 
     local procedure Seed()
     var
-        Row: Record "LT K12 Upd Row";
+        Row: Record "PAG XRec New Row";
     begin
         Row.DeleteAll();
         Row."No." := 'R1';

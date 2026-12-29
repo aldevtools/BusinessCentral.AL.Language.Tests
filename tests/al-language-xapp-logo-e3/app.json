@@ -1,0 +1,26 @@
+{
+  "id": "2e410e05-412f-5139-9ca2-4355d6591665",
+  "name": "AL Language XApp Logo E3",
+  "publisher": "Logo Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Cross-app fixture logo E3: 16 x 8 CMYK JPEG (4 components).",
+  "description": "Holds no object. Its app.json declares 16 x 8 CMYK JPEG (4 components) as the app logo. Read by tests/al-language-onprem/app-lifecycle/app-json/LTUSAppLogoMatrix*.Codeunit.al (al-runner issue 8061); no app depends on it. Published only in the test-onprem job and the nightly Windows run, after cross-app fixture K and before P. The app id, name and publisher are fixed: the probe reads the app by its id.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "logo.jpg",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 98814,
+      "to": 98814
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

@@ -6,8 +6,9 @@ Format and Evaluate of every type, format strings and AutoFormat.
 
 - (area folder itself): 86 AL files that are about the area as a whole or were not given a topic yet.
 - `autoformat/`: AutoFormatType and AutoFormatExpression (7 AL files).
-- `record-format/`: Format of a Record, RecordRef and FieldRef, also as a %n argument of StrSubstNo, Message and Error (1 AL file).
+- `../datatypes/fieldref/record/`: Format of a Record, RecordRef and FieldRef, also as a %n argument of StrSubstNo, Message and Error (1 AL file).
 - `format-matrix/`: Format with every standard format number and a list of format-string elements, and Evaluate (boolean and statement form, format 0 and 9), for every simple type, also through FieldRef (28 AL files). `FMOptionBlank*.al` (4 files) cover blank option members (" ", "" and an unquoted empty member at the first, middle and last position and two blanks) as an Option variable, an Option table field and an Enum.
+- `../datatypes/system/format/FMCollections.al`: Format of a List, of the Keys() and Values() of a Dictionary, of a Dictionary, and of a Variant holding a List or a Dictionary, with standard format numbers and lengths, and of a List, a Dictionary and such Variants with format strings.
 
 - `SoEvaluateSystemOptions.al` (in the area folder itself): Evaluate into the system option types ObjectType, Verbosity, TelemetryScope, DataClassification, TransactionType, ReportFormat, ErrorType, DefaultLayout, TestPermissions, DataScope, ExecutionContext, NotificationScope, WebServiceActionResultCode and FieldClass.
 - `SoEvaluateSystemOptionsHidden.al` (in the area folder itself): the part of the system option Evaluate probe that `SoEvaluateSystemOptions.al` left open: the numbers of WebServiceActionResultCode (200, 201, 204 and around), the names of members AL cannot name (ObjectType Form and Enum, ReportFormat None, Jpeg, Xps, Meta, ExcelDataset, Custom, Zip, ExecutionContext Uninstall, FieldClass KeyFieldReference on BC 27), and rejected texts with blanks or TABs around them in the statement form.
@@ -49,3 +50,5 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 - `tablefilter-neutral/`: declared and undeclared enum ordinal conditions, including preserving the numeric filter when no declared row matches.
 
 - `tablefilter-neutral/`: setup-grammar batch controls for Code wildcards, Boolean Yes, nonzero Decimal and sum FlowField predicates, and nonempty Text wildcards.
+
+- `EvalOptionEnumTextObjects.al`, `EvalOptionTextForms.al`, `EvalEnumVarTextForms.al`, `EvalEnumFieldTextForms.al`, `EvalOptionEnumFieldRefTextForms.al`: Evaluate of blank texts, names, captions and ordinals into Option variables, Option fields, Enum variables, Enum fields and FieldRefs, with and without format number 9, as a function and as a statement, including enumextension members with blank captions.

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope
-// Fixtures used: own pages 87365 - 87374 and log codeunit 87375 (writer QS) on table 87260 (QrMovedObjects.al); tests QS_* in QrMovedTests.al
+// Fixtures used: own pages 87365 - 87374 and log codeunit 87375 (writer QS) on table 89094 (QrMovedObjects.al); tests QS_* in QrMovedTests.al
 //   (codeunit 87266)
 // Probe: observed on the corpus CI matrix; every literal asserted in the QS_* tests is what the BC service tier produced.
 // Objects: a Card and a List page for each of five SourceTableViews on the QR table (rows A 'delta', B 'charlie', C 'bravo', D 'alpha'):
@@ -13,7 +13,7 @@
 page 87365 "LT QS KeyAsc Card"
 {
     PageType = Card;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableView = sorting(Name);
     ApplicationArea = All;
     UsageCategory = None;
@@ -51,7 +51,7 @@ page 87365 "LT QS KeyAsc Card"
 page 87366 "LT QS KeyAsc List"
 {
     PageType = List;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableView = sorting(Name);
     ApplicationArea = All;
     UsageCategory = None;
@@ -92,7 +92,7 @@ page 87366 "LT QS KeyAsc List"
 page 87367 "LT QS KeyDesc Card"
 {
     PageType = Card;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableView = sorting(Name) order(descending);
     ApplicationArea = All;
     UsageCategory = None;
@@ -130,7 +130,7 @@ page 87367 "LT QS KeyDesc Card"
 page 87368 "LT QS KeyDesc List"
 {
     PageType = List;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableView = sorting(Name) order(descending);
     ApplicationArea = All;
     UsageCategory = None;
@@ -171,7 +171,7 @@ page 87368 "LT QS KeyDesc List"
 page 87369 "LT QS PkDesc Card"
 {
     PageType = Card;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableView = sorting("No.") order(descending);
     ApplicationArea = All;
     UsageCategory = None;
@@ -209,7 +209,7 @@ page 87369 "LT QS PkDesc Card"
 page 87370 "LT QS PkDesc List"
 {
     PageType = List;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableView = sorting("No.") order(descending);
     ApplicationArea = All;
     UsageCategory = None;
@@ -250,7 +250,7 @@ page 87370 "LT QS PkDesc List"
 page 87371 "LT QS Where Card"
 {
     PageType = Card;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableView = where("No." = filter('B..D'));
     ApplicationArea = All;
     UsageCategory = None;
@@ -288,7 +288,7 @@ page 87371 "LT QS Where Card"
 page 87372 "LT QS Where List"
 {
     PageType = List;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableView = where("No." = filter('B..D'));
     ApplicationArea = All;
     UsageCategory = None;
@@ -329,7 +329,7 @@ page 87372 "LT QS Where List"
 page 87373 "LT QS KeyWhere Card"
 {
     PageType = Card;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableView = sorting(Name) where("No." = filter('A..C'));
     ApplicationArea = All;
     UsageCategory = None;
@@ -367,7 +367,7 @@ page 87373 "LT QS KeyWhere Card"
 page 87374 "LT QS KeyWhere List"
 {
     PageType = List;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableView = sorting(Name) where("No." = filter('A..C'));
     ApplicationArea = All;
     UsageCategory = None;
@@ -435,7 +435,7 @@ codeunit 87375 "LT QS View Log"
 
     // 0: nothing; 1: Get('C'); 2: FindLast; 3: FindFirst then Next; 4: FindFirst; 5: "No." := 'C' without a read; 6: Get('D');
     // 7: Get('A'); 8: SetCurrentKey("No.") then Get('B'); 9: Ascending(not Ascending()) then FindFirst.
-    procedure Move(var Rec: Record "LT QR Page Row")
+    procedure Move(var Rec: Record "LT SG Key Row")
     begin
         case Mode of
             1:

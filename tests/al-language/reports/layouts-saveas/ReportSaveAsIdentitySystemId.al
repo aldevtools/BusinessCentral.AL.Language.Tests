@@ -4,22 +4,6 @@
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
-table 73763 "LT P165 SaveAs Parent"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 table 73764 "LT P165 SaveAs Child"
 {
     DataClassification = SystemMetadata;
@@ -43,7 +27,7 @@ report 73765 "LT P165 SaveAs Identity"
 
     dataset
     {
-        dataitem(P; "LT P165 SaveAs Parent")
+        dataitem(P; "LT P128 PE Row")
         {
             column(PNo; Id) { }
             column(PName; Name) { }

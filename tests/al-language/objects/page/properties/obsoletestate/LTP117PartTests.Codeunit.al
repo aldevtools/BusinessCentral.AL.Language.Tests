@@ -5,26 +5,10 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects 70821-70826; RISKY: TestPart state accessors (Visible/Enabled/Editable on a part)
 // Facts: Pending obsolete page part: still shown, subpage fields readable through TestPart, state accessors on the part
 
-table 70821 "LT P117 PartRow"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 70822 "LT P117 SubPage"
 {
     PageType = ListPart;
-    SourceTable = "LT P117 PartRow";
+    SourceTable = "LT P128 PE Row";
     ApplicationArea = All;
 
     layout
@@ -43,7 +27,7 @@ page 70822 "LT P117 SubPage"
 page 70823 "LT P117 Host"
 {
     PageType = Card;
-    SourceTable = "LT P117 PartRow";
+    SourceTable = "LT P128 PE Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -81,7 +65,7 @@ codeunit 70824 "LT P117 Part Tests"
 
     local procedure Seed()
     var
-        Row: Record "LT P117 PartRow";
+        Row: Record "LT P128 PE Row";
     begin
         Row.DeleteAll();
         Row.Init();

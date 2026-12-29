@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 95710-95713, queries 95714-95717, test codeunit 95724
+// Fixtures used: Probe Observer (codeunit 69160); own tables 95711-95713, 73140, queries 95714-95717, test codeunit 95724
 // local object: the FlowField kinds (Sum, negative Sum, Count, Exist, Min, Max, Average, Lookup) and the FlowFilter of a joined table are the subject of the probe; no shared fixture has them
 // Probe: written for al-runner issues 6988 and 6989 (follow-ups to 6174); every literal asserted below is what BC 29.0 produced in corpus CI run 41943930008; 27.5 and 28.5 are checked by the CI matrix.
 // Facts: a plain query column over a FlowField of the JOINED data item, for every FlowField kind (Sum, negative Sum, Count, Exist, Min,
@@ -12,22 +12,6 @@
 //   Details: 10 -> 5 (day 1), 7.25 (day 2); 11 -> 1 (day 1); 40 -> -3 (day 2), 4 (day 1).
 //   Measured: every kind is calculated per joined row; a parent without a child gives the field's default (0, false, blank).
 // BC versions: 27, 28, 29 (by CI)
-
-table 95710 "QOF Parent"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 table 95711 "QOF Child"
 {
@@ -77,7 +61,7 @@ table 95711 "QOF Child"
         field(17; ParentName; Text[30])
         {
             FieldClass = FlowField;
-            CalcFormula = lookup("QOF Parent".Name where(Id = field(ParentId)));
+            CalcFormula = lookup("LT P128 PE Row".Name where(Id = field(ParentId)));
         }
         field(18; RefName; Text[30])
         {
@@ -136,7 +120,7 @@ query 95714 "QOF Outer Kinds"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -166,7 +150,7 @@ query 95715 "QOF Inner Kinds"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -196,7 +180,7 @@ query 95716 "QOF Outer Grandchild"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -227,7 +211,7 @@ query 95717 "QOF Outer Grandchild Open"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -255,7 +239,7 @@ codeunit 95718 "QOF Seed"
 {
     procedure Seed()
     var
-        Parent: Record "QOF Parent";
+        Parent: Record "LT P128 PE Row";
         Child: Record "QOF Child";
         Detail: Record "QOF Detail";
         Ref: Record "QOF Ref";
@@ -288,7 +272,7 @@ codeunit 95718 "QOF Seed"
 
     local procedure AddParent(Id: Integer; Name: Text[30])
     var
-        Parent: Record "QOF Parent";
+        Parent: Record "LT P128 PE Row";
     begin
         Parent.Id := Id;
         Parent.Name := Name;

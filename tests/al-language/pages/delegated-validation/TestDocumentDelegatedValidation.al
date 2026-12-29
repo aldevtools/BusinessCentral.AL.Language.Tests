@@ -2,6 +2,8 @@
 // Scope: in-scope (Cloud-compatible)
 // BC versions: 27.5, 28.5, 29.0
 // Fixtures used: local Document pages, header and line tables, and a codeunit that looks up the saved header.
+// A delegated lookup checks whether the Document header is stored before scan validation reaches the helper.
+// BC 27.5, 28.5 and 29.0 find the saved header across the part, refresh and marker-read matrix.
 // Text scans check when the header is saved with two linked parts, a row trigger, a prior read or a repeated scan.
 // Controls cover an existing header, DelayedInsert and a field read without a scan.
 
@@ -398,7 +400,7 @@ codeunit 69839 "PAG Delegated Scan Tests"
 
     [Test]
     procedure TestPage_OpenNew_SecondScanUpdatesSameStoredHeader()
-    // CLAIM: The second scan updates the same stored header and increments the count.
+    // CLAIM: The second scan updates the same stored header and leaves the header count at one.
     var
         Header: Record "PAG Delegated Scan Header";
         Document: TestPage "PAG Scan Row Hook";

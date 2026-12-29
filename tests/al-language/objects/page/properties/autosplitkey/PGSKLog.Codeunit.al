@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autosplitkey-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpageview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62610 62611, log codeunit 62612, part pages 62613..62615, host pages
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62610 62611, log codeunit 53001, part pages 62613..62615, host pages; SH Trace (codeunit 53001)
 //   62616..62621, test codeunit 62622
 // Probe (values pinned). Area: the line number AutoSplitKey gives a new row of a ListPart that is not read in primary key order.
 //   TpmDelayedInsertAutoSplitKey.al pins the number at the end, between two lines and before the first line of a list in primary key
@@ -53,30 +53,9 @@ table 62611 "PG SK Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "PG SK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T-I ' + Format("Line No."));
-    end;
-}
-
-codeunit 62612 "PG SK Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' | ';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := '[' + Entries + ']';
-        Entries := '';
     end;
 }
 
@@ -103,14 +82,14 @@ page 62613 "PG SK Lines"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG SK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG SK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
         exit(true);
@@ -141,14 +120,14 @@ page 62614 "PG SK Lines Own View"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG SK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG SK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
         exit(true);
@@ -179,14 +158,14 @@ page 62615 "PG SK Lines Delayed"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG SK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG SK Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
         exit(true);
@@ -331,7 +310,7 @@ codeunit 62622 "PG SK Split Key Other Order"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PG SK Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -380,6 +359,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -388,14 +369,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '40000');
         Observer.Expect('log New', '[NEW 0 x=40000 below=Yes]');
@@ -413,6 +394,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -421,14 +404,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '10000');
         Observer.Expect('log New', '[NEW 0 x=40000 below=Yes]');
@@ -446,6 +429,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -455,14 +440,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '20000');
         Observer.Expect('log New', '[NEW 0 x=40000 below=Yes]');
@@ -480,20 +465,22 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H1');
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('log New', '[NEW 0 x=40000 below=Yes]');
         Observer.Expect('shown after New', '0');
@@ -510,20 +497,22 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H2');
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H2'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('log New', '[NEW 0 x=10000 below=Yes]');
         Observer.Expect('shown after New', '0');
@@ -540,6 +529,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -547,15 +538,15 @@ codeunit 62622 "PG SK Split Key Other Order"
         Log.Take();
         Card.Lines.New();
         Card.Lines.Descr.SetValue('new1');
-        Observer.Observe('log first', Log.Take());
+        Observer.Observe('log first', '[' + Log.Take() + ']');
         Card.Lines.New();
-        Observer.Observe('log second New', Log.Take());
+        Observer.Observe('log second New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('new2');
         Card.Lines."Seq No.".SetValue(15);
-        Observer.Observe('log second typed', Log.Take());
+        Observer.Observe('log second typed', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value);
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('log first', '[NEW 0 x=40000 below=Yes]');
         Observer.Expect('log second New', '[INS 15000 x=10000 below=Yes | T-I 15000 | NEW 0 x=40000 below=Yes]');
@@ -573,12 +564,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Head: Record "PG SK Head";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Head.Get('H1');
         Result := Page.RunModal(Page::"PG SK Host PkAsc", Head);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('result', 'LookupOK');
         Observer.Expect('log', '[NEW 0 x=40000 below=Yes | INS 15000 x=10000 below=Yes | T-I 15000]');
@@ -600,6 +593,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -608,14 +603,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '20000');
         Observer.Expect('log New', '[NEW 0 x=20000 below=Yes]');
@@ -633,6 +628,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -651,6 +648,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -660,14 +659,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '10000');
         Observer.Expect('log New', '[NEW 0 x=20000 below=Yes]');
@@ -685,6 +684,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -702,20 +703,22 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H2');
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H2'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('log New', '[NEW 0 x=30000 below=Yes]');
         Observer.Expect('shown after New', '0');
@@ -732,6 +735,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqAsc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -751,6 +756,8 @@ codeunit 62622 "PG SK Split Key Other Order"
         Head: Record "PG SK Head";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Head.Get('H1');
@@ -776,6 +783,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -784,14 +793,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '30000');
         Observer.Expect('log New', '[NEW 0 x=30000 below=Yes]');
@@ -809,6 +818,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -817,14 +828,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '20000');
         Observer.Expect('log New', '[NEW 0 x=30000 below=Yes]');
@@ -842,6 +853,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -861,20 +874,22 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H1');
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('log New', '[NEW 0 x=30000 below=Yes]');
         Observer.Expect('shown after New', '0');
@@ -891,20 +906,22 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H2');
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H2'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('log New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('shown after New', '0');
@@ -921,6 +938,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -928,15 +947,15 @@ codeunit 62622 "PG SK Split Key Other Order"
         Log.Take();
         Card.Lines.New();
         Card.Lines.Descr.SetValue('new1');
-        Observer.Observe('log first', Log.Take());
+        Observer.Observe('log first', '[' + Log.Take() + ']');
         Card.Lines.New();
-        Observer.Observe('log second New', Log.Take());
+        Observer.Observe('log second New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('new2');
         Card.Lines."Seq No.".SetValue(15);
-        Observer.Observe('log second typed', Log.Take());
+        Observer.Observe('log second typed', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value);
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('log first', '[NEW 0 x=30000 below=Yes]');
         Observer.Expect('log second New', '[INS 35000 x=20000 below=Yes | T-I 35000 | NEW 0 x=35000 below=Yes]');
@@ -954,12 +973,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Head: Record "PG SK Head";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Head.Get('H1');
         Result := Page.RunModal(Page::"PG SK Host SeqDesc", Head);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('result', 'LookupOK');
         Observer.Expect('log', '[NEW 0 x=30000 below=Yes | INS 35000 x=20000 below=Yes | T-I 35000]');
@@ -981,6 +1002,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -989,14 +1012,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '10000');
         Observer.Expect('log New', '[NEW 0 x=10000 below=Yes]');
@@ -1014,6 +1037,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1032,6 +1057,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1051,6 +1078,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1068,20 +1097,22 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H2');
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H2'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('log New', '[NEW 0 x=40000 below=Yes]');
         Observer.Expect('shown after New', '0');
@@ -1098,6 +1129,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host PkDesc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1117,6 +1150,8 @@ codeunit 62622 "PG SK Split Key Other Order"
         Head: Record "PG SK Head";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Head.Get('H1');
@@ -1142,6 +1177,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host OwnSeq";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1150,14 +1187,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '20000');
         Observer.Expect('log New', '[NEW 0 x=20000 below=Yes]');
@@ -1175,6 +1212,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host OwnSeq";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1193,6 +1232,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host OwnSeq";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1202,14 +1243,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '10000');
         Observer.Expect('log New', '[NEW 0 x=20000 below=Yes]');
@@ -1227,6 +1268,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host OwnSeq";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1244,20 +1287,22 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host OwnSeq";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H2');
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H2'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('log New', '[NEW 0 x=30000 below=Yes]');
         Observer.Expect('shown after New', '0');
@@ -1274,6 +1319,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host OwnSeq";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1293,6 +1340,8 @@ codeunit 62622 "PG SK Split Key Other Order"
         Head: Record "PG SK Head";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Head.Get('H1');
@@ -1318,6 +1367,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDelayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1326,14 +1377,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '20000');
         Observer.Expect('log New', '[NEW 0 x=20000 below=Yes]');
@@ -1351,6 +1402,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDelayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1369,6 +1422,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDelayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1378,14 +1433,14 @@ codeunit 62622 "PG SK Split Key Other Order"
         Observer.Observe('row before New', Card.Lines."Line No.".Value);
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H1'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('row before New', '10000');
         Observer.Expect('log New', '[NEW 0 x=20000 below=Yes]');
@@ -1403,6 +1458,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDelayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1420,20 +1477,22 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDelayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H2');
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Observer.Observe('shown after New', Card.Lines."Line No.".Value);
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log typed', Log.Take());
+        Observer.Observe('log typed', '[' + Log.Take() + ']');
         Observer.Observe('shown after typed', Card.Lines."Line No.".Value);
         Observer.Observe('lines after typed', Lines('H2'));
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('log New', '[NEW 0 x=30000 below=Yes]');
         Observer.Expect('shown after New', '0');
@@ -1450,6 +1509,8 @@ codeunit 62622 "PG SK Split Key Other Order"
     var
         Card: TestPage "PG SK Host SeqDelayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Card.OpenEdit();
@@ -1469,6 +1530,8 @@ codeunit 62622 "PG SK Split Key Other Order"
         Head: Record "PG SK Head";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard(); // an earlier test that stopped before its end must not leave observations here
         Seed();
         Head.Get('H1');

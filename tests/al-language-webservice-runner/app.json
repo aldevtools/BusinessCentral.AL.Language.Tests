@@ -4,7 +4,7 @@
   "publisher": "AL Language",
   "version": "1.0.0.0",
   "brief": "Runs test codeunits through Microsoft's test runner in a web-service session (an ODataV4 unbound action).",
-  "description": "Codeunit 97892 is published as the web service LTWSTestRunner (WebServices.xml). Its action RunTests(codeunitFilter) builds a test suite of the test codeunits in the filter and runs it through codeunit 130450 (Test Runner - Isol. Codeunit), which runs each test codeunit through codeunit 130454 (Test Runner - Mgt). Called over ODataV4, the tests run in a web-service session, which has no client. It returns one JSON object per test method: codeunit, method, result and the full error text. Used by the job \"BC WebService\" of ci.yml (.github/scripts/run-webservice-tests.sh).",
+  "description": "Codeunit 97892 is published as the web service LTWSTestRunner (WebServices.xml). Its action RunTests(codeunitFilter; testRunnerId) builds a test suite of the test codeunits in the filter and runs it through the test runner codeunit testRunnerId (130450 Test Runner - Isol. Codeunit, or 61300 of the isolation-probe app, the same runner with TestIsolation = Function), which runs each test codeunit through codeunit 130454 (Test Runner - Mgt). Called over ODataV4, the tests run in a web-service session, which has no client. It returns one JSON object per test method: codeunit, method, result and the full error text. Used by the job \"BC WebService\" of ci.yml (.github/scripts/run-webservice-tests.sh).",
   "privacyStatement": "",
   "EULA": "",
   "help": "",

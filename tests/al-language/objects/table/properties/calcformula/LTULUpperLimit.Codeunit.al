@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-calcformula-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); tables 67178, 67179
+// Fixtures used: Probe Observer (69160); tables 67178, 78005
 // Probe: a Sum FlowField with `Date = field(upperlimit(F))` where the date flow filter F holds ONE value, set by SetFilter(F, Format(d)), SetFilter(F, '..d'),
 // SetFilter(F, '<=d'), SetRange(F, d), SetRange(F, 0D, d), SetRange(F, d, 0D), an open lower bound 'd..' and an empty filter: which detail rows are counted.
 // The existing upperlimit probes (CFF Header) use a range. Settles: upperlimit-of-a-single-value. Object ids 67178 - 67180.
@@ -16,36 +16,18 @@ table 67178 "LT UL Header"
         field(3; "Up To"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("LT UL Line".Amount where("Doc No." = field("No."), "Posting Date" = field(upperlimit("Date Filter"))));
+            CalcFormula = sum("LT AD UL Line".Amount where("Doc No." = field("No."), "Posting Date" = field(upperlimit("Date Filter"))));
         }
         field(4; "In Range"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("LT UL Line".Amount where("Doc No." = field("No."), "Posting Date" = field("Date Filter")));
+            CalcFormula = sum("LT AD UL Line".Amount where("Doc No." = field("No."), "Posting Date" = field("Date Filter")));
         }
     }
 
     keys
     {
         key(PK; "No.") { Clustered = true; }
-    }
-}
-
-table 67179 "LT UL Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Entry No."; Integer) { }
-        field(2; "Doc No."; Code[10]) { }
-        field(3; "Posting Date"; Date) { }
-        field(4; Amount; Decimal) { }
-    }
-
-    keys
-    {
-        key(PK; "Entry No.") { Clustered = true; SumIndexFields = Amount; }
     }
 }
 
@@ -57,7 +39,7 @@ codeunit 67180 "LT UL Upper Limit"
     local procedure Seed()
     var
         Header: Record "LT UL Header";
-        Line: Record "LT UL Line";
+        Line: Record "LT AD UL Line";
         Index: Integer;
     begin
         Header.DeleteAll();

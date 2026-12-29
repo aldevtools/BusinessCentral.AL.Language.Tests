@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 81354 "LT BG Header" and 81355 "LT BG Line", log codeunit 81356 "LT BG Log", pages 81357 "LT BG Lines" and 81358 "LT BG Document": copies of the DL fixtures in pages/lt-part-line-before-host-key/PartLineBeforeHostKey.al (same triggers, same log texts), so no SingleInstance log is shared with "LT DL Tests"; test codeunit 81350
+// Fixtures used: Probe Observer (69160); own tables 81354 "LT BG Header" and 81355 "LT BG Line", log codeunit 53001 "SH Trace", pages 81357 "LT BG Lines" and 81358 "LT BG Document": copies of the DL fixtures in pages/lt-part-line-before-host-key/PartLineBeforeHostKey.al (same triggers, same log texts), so no SingleInstance log is shared with "LT DL Tests"; test codeunit 81350; SH Trace (codeunit 53001)
 // Probe: a line is entered in the lines part of a document page while the header key is blank, then the key is typed. Typing the key renames the header, and the test client answers the rename Confirm with its default.
 // The same scenario as PartLine_EnteredBeforeHostKey_ThenKeyTyped in PartLineBeforeHostKey.al, which is pinned from BC 28 only. This file pins it on every version: BC 27.5 on an official Windows container gave
 // exactly these values (corpus run 39125184978), and the Linux image gives them since MsDyn365Bc.On.Linux PR #127 (before, BC 27 on Linux ended the session with a NullReferenceException).
@@ -17,7 +17,7 @@ table 81354 "LT BG Header"
 
             trigger OnValidate()
             var
-                Log: Codeunit "LT BG Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('H.OnValidate(No.):' + "No.");
             end;
@@ -28,7 +28,7 @@ table 81354 "LT BG Header"
 
             trigger OnValidate()
             var
-                Log: Codeunit "LT BG Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('H.OnValidate(Name):' + Name + ' key=' + "No.");
             end;
@@ -42,14 +42,14 @@ table 81354 "LT BG Header"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT BG Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnInsert:' + "No.");
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT BG Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnModify:' + "No.");
     end;
@@ -68,7 +68,7 @@ table 81355 "LT BG Line"
 
             trigger OnValidate()
             var
-                Log: Codeunit "LT BG Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('L.OnValidate(Document No.):' + "Document No.");
             end;
@@ -83,7 +83,7 @@ table 81355 "LT BG Line"
 
             trigger OnValidate()
             var
-                Log: Codeunit "LT BG Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('L.OnValidate(Description):' + Description + ' key=' + "Document No." + '/' + Format("Line No."));
             end;
@@ -94,7 +94,7 @@ table 81355 "LT BG Line"
 
             trigger OnValidate()
             var
-                Log: Codeunit "LT BG Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('L.OnValidate(Quantity):' + Format(Quantity) + ' key=' + "Document No." + '/' + Format("Line No."));
             end;
@@ -108,47 +108,16 @@ table 81355 "LT BG Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT BG Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('L.OnInsert:' + "Document No." + '/' + Format("Line No."));
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT BG Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('L.OnModify:' + "Document No." + '/' + Format("Line No."));
-    end;
-}
-
-codeunit 81356 "LT BG Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: List of [Text];
-
-    procedure Reset()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines.Add(Line);
-    end;
-
-    procedure Dump(): Text
-    var
-        Line: Text;
-        Result: Text;
-    begin
-        foreach Line in Lines do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Line;
-        end;
-        exit('[' + Result + ']');
     end;
 }
 
@@ -174,14 +143,14 @@ page 81357 "LT BG Lines"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT BG Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('LP.OnNewRecord:' + Rec."Document No.");
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "LT BG Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('LP.OnInsertRecord:' + Rec."Document No." + '/' + Format(Rec."Line No."));
         exit(true);
@@ -214,14 +183,14 @@ page 81358 "LT BG Document"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT BG Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HP.OnNewRecord');
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "LT BG Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HP.OnInsertRecord:' + Rec."No.");
         exit(true);
@@ -237,11 +206,12 @@ codeunit 81350 "LT BG Part Line All Versions"
     var
         Header: Record "LT BG Header";
         Line: Record "LT BG Line";
-        Log: Codeunit "LT BG Log";
+        Log: Codeunit "SH Trace";
     begin
         Line.DeleteAll();
         Header.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     [TryFunction]
@@ -282,13 +252,14 @@ codeunit 81350 "LT BG Part Line All Versions"
 
     local procedure Step(var Observer: Codeunit "Probe Observer"; Name: Text; Ok: Boolean)
     var
-        Log: Codeunit "LT BG Log";
+        Log: Codeunit "SH Trace";
     begin
         Observer.Observe(Name, Format(Ok));
         if not Ok then
             Observer.ObserveError(Name + '_error');
-        Observer.Observe(Name + '_log', Log.Dump());
+        Observer.Observe(Name + '_log', '[' + Log.Dump() + ']');
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     local procedure Stored(var Observer: Codeunit "Probe Observer"; Name: Text)

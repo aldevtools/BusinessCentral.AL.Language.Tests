@@ -4,15 +4,6 @@
 // BC versions: 29 (27 and 28 by CI)
 // Fixtures used: none. RISKY: Permissions on report, query, xmlport; InherentPermissions on query and xmlport/report.
 
-table 70460 "LT P116 Rq Src"
-{
-    fields
-    {
-        field(1; "Entry No."; Integer) { }
-    }
-    keys { key(PK; "Entry No.") { Clustered = true; } }
-}
-
 table 70461 "LT P116 Rq Target"
 {
     fields
@@ -25,7 +16,7 @@ table 70461 "LT P116 Rq Target"
 permissionset 70462 "LT P116 Rq Set"
 {
     Assignable = true;
-    Permissions = tabledata "LT P116 Rq Src" = R;
+    Permissions = tabledata "LT P116 Pg Open" = R;
 }
 
 report 70463 "LT P116 Rpt Perms"
@@ -60,11 +51,11 @@ report 70464 "LT P116 Rpt No Perms"
 query 70465 "LT P116 Qry Perms"
 {
     QueryType = Normal;
-    Permissions = tabledata "LT P116 Rq Src" = r;
+    Permissions = tabledata "LT P116 Pg Open" = r;
 
     elements
     {
-        dataitem(Src; "LT P116 Rq Src")
+        dataitem(Src; "LT P116 Pg Open")
         {
             column(EntryNo; "Entry No.") { }
         }
@@ -75,13 +66,13 @@ xmlport 70466 "LT P116 Xml Perms"
 {
     Direction = Export;
     Format = Xml;
-    Permissions = tabledata "LT P116 Rq Src" = r;
+    Permissions = tabledata "LT P116 Pg Open" = r;
 
     schema
     {
         textelement(Root)
         {
-            tableelement(Src; "LT P116 Rq Src")
+            tableelement(Src; "LT P116 Pg Open")
             {
                 fieldelement(EntryNo; Src."Entry No.") { }
             }
@@ -144,7 +135,7 @@ codeunit 70467 "LT P116 Rpt Qry Tests"
     var
         Observer: Codeunit "Probe Observer";
         Mock: Codeunit "Permissions Mock";
-        Src: Record "LT P116 Rq Src";
+        Src: Record "LT P116 Pg Open";
         Qry: Query "LT P116 Qry Perms";
         WasStarted: Boolean;
         N: Integer;

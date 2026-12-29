@@ -373,7 +373,7 @@ page 70162 "LT PnG RunObj Host"
 page 70163 "LT PnG RunObj Host Head"
 {
     PageType = Card;
-    SourceTable = "LT PnG Head";
+    SourceTable = "TRL Pageless";
     ApplicationArea = All;
     UsageCategory = None;
 

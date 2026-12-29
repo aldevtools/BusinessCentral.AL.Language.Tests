@@ -8,16 +8,7 @@
 permissionset 70477 "LT P116 Ent Perm Set"
 {
     Assignable = true;
-    Permissions = tabledata "LT P116 Ent Table" = R;
-}
-
-table 70478 "LT P116 Ent Table"
-{
-    fields
-    {
-        field(1; "Entry No."; Integer) { }
-    }
-    keys { key(PK; "Entry No.") { Clustered = true; } }
+    Permissions = tabledata "LT P116 Pg Open" = R;
 }
 
 entitlement "LT P116 Implicit Ent"
@@ -35,7 +26,7 @@ codeunit 70479 "LT P116 Entitlement"
     procedure P116_EntitlementDeclared()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P116 Ent Table";
+        Row: Record "LT P116 Pg Open";
     begin
         Row.DeleteAll();
         Row."Entry No." := 1;

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // local object: the field triggers of the part page (each calls CurrPage.Update in another form) and of its table are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own tables 61810 and 61811, log codeunit 61812, pages 61813 and 61814, page extension 61816, test codeunit 61817; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 92810 and 61811, log codeunit 61812, pages 61813 and 61814, page extension 61816, test codeunit 61817; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7403, the reporter's page shape): what xRec holds in a page extension's OnBeforeValidate and OnAfterValidate, in the
 //   table field's OnValidate and in the page field's OnValidate, when the field is on a ListPart of a document page (AutoSplitKey and
 //   DelayedInsert, as on the Base Application document subforms) and the page field's OnValidate calls CurrPage.Update.
@@ -15,19 +15,6 @@
 //   pages/currpage/Y7428OnModifyRecordAfterUpdate.al (what OnModifyRecord sees after the call).
 // Observation form: every test ends in Finish(), so the run fails on purpose and the failure message carries what BC produced.
 // BC versions: 27, 28, 29
-
-table 61810 "PAG XRec Part Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; "No.") { Clustered = true; } }
-}
 
 table 61811 "PAG XRec Part Line"
 {
@@ -161,7 +148,7 @@ page 61813 "PAG XRec Part Lines"
 page 61814 "PAG XRec Part Doc"
 {
     PageType = Document;
-    SourceTable = "PAG XRec Part Head";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -264,7 +251,7 @@ codeunit 61817 "PAG XRec Part Tests"
     // Document H1 has the lines 10000 (every field 1) and 20000 (every field 2); document H2 has no lines.
     local procedure Seed()
     var
-        Head: Record "PAG XRec Part Head";
+        Head: Record "LT Y41 GK Row";
         Line: Record "PAG XRec Part Line";
     begin
         Head.DeleteAll();

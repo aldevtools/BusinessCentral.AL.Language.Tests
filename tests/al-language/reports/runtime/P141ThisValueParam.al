@@ -1,25 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained table 71539, log 71540, helper 71541, report 71542, test 71543; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160), self-contained table 90397, log 71540, helper 71541, report 71542, test 71543; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: `this` as a value parameter of the report type of a codeunit procedure, from OnPreReport, OnAfterGetRecord, OnPostReport and a local procedure of the report; the callee reads and changes a global through public procedures; the callee passes it on again and keeps it in its own global
 // Known compile facts (not written): `this` to a var parameter gives AL0130; a Page parameter receiving `this` from a page gives AL0133.
 // BC versions: 29 (27 and 28 by CI)
-
-table 71539 "LT P141 V Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 71541 "LT P141 V Helper"
 {
@@ -74,7 +59,7 @@ report 71542 "LT P141 V Rpt"
 
     dataset
     {
-        dataitem(Row; "LT P141 V Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
             DataItemTableView = sorting(Id);
 
@@ -138,7 +123,7 @@ codeunit 71543 "LT P141 V Tests"
 
     local procedure Seed(Count: Integer)
     var
-        Row: Record "LT P141 V Row";
+        Row: Record "LT UJ Bg Row";
         Log: Codeunit "SH Trace";
         i: Integer;
     begin

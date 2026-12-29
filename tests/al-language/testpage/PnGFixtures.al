@@ -1,26 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-overview
 // Scope: in-scope
-// Fixtures used: this file declares the shared fixtures of the PnG probes (tables 70130-70132 and 70300, log codeunit 70133, pages 70134-70149)
+// Fixtures used: this file declares the shared fixtures of the PnG probes (tables 70130, 70132, 60570 and 70300, log codeunit 70133, pages 70134-70149)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-
-
-
-table 70131 "LT PnG Head"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Code"; Code[20]) { }
-        field(2; Descr; Text[50]) { }
-    }
-
-    keys
-    {
-        key(PK; "Code") { Clustered = true; }
-    }
-}
 
 table 70132 "LT PnG Line"
 {
@@ -455,7 +437,7 @@ page 70136 "LT PnG Part"
 page 70137 "LT PnG Doc"
 {
     PageType = Document;
-    SourceTable = "LT PnG Head";
+    SourceTable = "TRL Pageless";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -498,7 +480,7 @@ page 70137 "LT PnG Doc"
 page 70138 "LT PnG Doc Parts"
 {
     PageType = Document;
-    SourceTable = "LT PnG Head";
+    SourceTable = "TRL Pageless";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -601,7 +583,7 @@ page 70139 "LT PnG Part Close"
 page 70140 "LT PnG Doc Close"
 {
     PageType = Document;
-    SourceTable = "LT PnG Head";
+    SourceTable = "TRL Pageless";
     ApplicationArea = All;
     UsageCategory = None;
 

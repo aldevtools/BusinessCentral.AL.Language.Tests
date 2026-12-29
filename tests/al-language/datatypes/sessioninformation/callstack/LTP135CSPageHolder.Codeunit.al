@@ -1,27 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/sessioninformation/sessioninformation-callstack-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 74282, codeunits 74283 (holder), 74285 (subscribers), 74286 (tests), page 74284
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 73140, codeunits 74283 (holder), 74285 (subscribers), 74286 (tests), page 74284
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // RISKY: the subscribers of the platform page events OnOpenPageEvent, OnAfterGetRecordEvent and OnAfterGetCurrRecordEvent may not compile; if so drop codeunit 74285 and the tests that read them.
 // Settles (issue 135, reasons 20-21): "SessionInformation.Callstack with a frame whose format is not pinned (an event of a table, page or the platform, ...)".
 // Facts: the frames (split at the backslash, from the reading procedure out to the test codeunit) of SessionInformation.Callstack read inside page triggers (OnInit, OnAfterGetRecord, OnAfterGetCurrRecord, OnNewRecord, OnQueryClosePage, OnClosePage), a field OnLookup, OnAssistEdit and OnDrillDown trigger, and the subscribers of the platform page events and of an integration event the page raises.
 // BC versions: 29 (27 and 28 by CI)
-
-table 74282 "LT P135 CS Page Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 74283 "LT P135 CS Page Holder"
 {
@@ -64,7 +48,7 @@ codeunit 74283 "LT P135 CS Page Holder"
 page 74284 "LT P135 CS Card"
 {
     PageType = Card;
-    SourceTable = "LT P135 CS Page Row";
+    SourceTable = "LT P128 PE Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -162,7 +146,7 @@ codeunit 74285 "LT P135 CS Page Subscribers"
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"LT P135 CS Card", 'OnOpenPageEvent', '', false, false)]
-    local procedure OnOpenPageEvt(var Rec: Record "LT P135 CS Page Row")
+    local procedure OnOpenPageEvt(var Rec: Record "LT P128 PE Row")
     var
         Holder: Codeunit "LT P135 CS Page Holder";
     begin
@@ -170,7 +154,7 @@ codeunit 74285 "LT P135 CS Page Subscribers"
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"LT P135 CS Card", 'OnAfterGetRecordEvent', '', false, false)]
-    local procedure OnAfterGetRecordEvt(var Rec: Record "LT P135 CS Page Row")
+    local procedure OnAfterGetRecordEvt(var Rec: Record "LT P128 PE Row")
     var
         Holder: Codeunit "LT P135 CS Page Holder";
     begin
@@ -178,7 +162,7 @@ codeunit 74285 "LT P135 CS Page Subscribers"
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"LT P135 CS Card", 'OnAfterGetCurrRecordEvent', '', false, false)]
-    local procedure OnAfterGetCurrRecordEvt(var Rec: Record "LT P135 CS Page Row")
+    local procedure OnAfterGetCurrRecordEvt(var Rec: Record "LT P128 PE Row")
     var
         Holder: Codeunit "LT P135 CS Page Holder";
     begin
@@ -193,7 +177,7 @@ codeunit 74286 "LT P135 CS Tests Page"
 
     local procedure Seed()
     var
-        R: Record "LT P135 CS Page Row";
+        R: Record "LT P128 PE Row";
     begin
         R.DeleteAll();
         R.Id := 1;

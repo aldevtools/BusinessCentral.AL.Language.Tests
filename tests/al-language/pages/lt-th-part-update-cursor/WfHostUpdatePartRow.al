@@ -30,29 +30,12 @@ table 96240 "LT WF3 Doc"
     }
 }
 
-table 96241 "LT WF3 Doc Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Doc No."; Code[20]) { }
-        field(2; "Line No."; Integer) { }
-        field(3; Qty; Decimal) { }
-    }
-
-    keys
-    {
-        key(PK; "Doc No.", "Line No.") { Clustered = true; }
-    }
-}
-
 codeunit 96243 "LT WF3 Spread"
 {
     // Line n gets n * Factor.
     procedure Spread(DocNo: Code[20]; Factor: Decimal)
     var
-        Line: Record "LT WF3 Doc Line";
+        Line: Record "LT Y88 Line";
     begin
         Line.SetRange("Doc No.", DocNo);
         if Line.FindSet() then
@@ -66,7 +49,7 @@ codeunit 96243 "LT WF3 Spread"
 page 96244 "LT WF3 Part"
 {
     PageType = ListPart;
-    SourceTable = "LT WF3 Doc Line";
+    SourceTable = "LT Y88 Line";
     InsertAllowed = false;
     UsageCategory = None;
 
@@ -456,7 +439,7 @@ codeunit 96249 "LT WF3 Host Update"
     local procedure Initialize()
     var
         Doc: Record "LT WF3 Doc";
-        Line: Record "LT WF3 Doc Line";
+        Line: Record "LT Y88 Line";
         i: Integer;
     begin
         Doc.DeleteAll();
@@ -472,7 +455,7 @@ codeunit 96249 "LT WF3 Host Update"
 
     local procedure Stored(): Text
     var
-        Line: Record "LT WF3 Doc Line";
+        Line: Record "LT Y88 Line";
         Result: Text;
     begin
         Line.SetRange("Doc No.", 'D1');

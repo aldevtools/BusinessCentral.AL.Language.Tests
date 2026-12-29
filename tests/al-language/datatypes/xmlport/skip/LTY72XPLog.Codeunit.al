@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-skip-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); log table 93240 (Y61Log.al) where logs are read; own objects: table 93866; codeunit 93860,93861; xmlport 93850,93851,93852; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); log table 93240 (Y61Log.al) where logs are read; own objects: table 73140; codeunit 93860,93861; xmlport 93850,93851,93852; SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: XmlPort export shapes of e-invoice ports (namespaces with the empty default prefix and two prefixes, a root table element over
 //   Integer with MaxOccurs = Once). Family A: a text element with a value and a text attribute whose OnBeforePassVariable skips when
@@ -24,20 +24,8 @@
 //   elements do not run (no OnPreXmlItem, no OnAfterGetRecord); the next sibling is written.
 // BC versions: all (CI)
 
-table 93866 "LT Y72 XP Src"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 // Family A over an Integer root element.
+
 xmlport 93850 "LT Y72 XP FamA"
 {
     Direction = Export;
@@ -263,7 +251,7 @@ xmlport 93851 "LT Y72 XP FamA Table"
 
     schema
     {
-        tableelement(hdr; "LT Y72 XP Src")
+        tableelement(hdr; "LT P128 PE Row")
         {
             XmlName = 'Invoice';
 
@@ -774,7 +762,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
 
     local procedure ExportATable(Name: Text; Rows: Integer)
     var
-        Src: Record "LT Y72 XP Src";
+        Src: Record "LT P128 PE Row";
         XP: XmlPort "LT Y72 XP FamA Table";
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;

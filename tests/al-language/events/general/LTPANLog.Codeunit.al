@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); shared table 50001 "ALT Shape 01"; self-contained log 65300, pages 65301 65302, report 65303,
+// Fixtures used: Probe Observer (codeunit 69160); shared table 50001 "ALT Shape 01"; self-contained log 65300, pages 65301 65302, report 65303,; SH Trace (codeunit 53001)
 //   page extension 65304, subscribers 65305, test codeunit 65306
 // Probe: observe-only, for subscribers of OnBeforeActionEvent and OnAfterActionEvent of page actions that have no OnAction trigger anywhere.
 // Facts: does a page that has such subscribers open; which of the events fire when a TestPage opens without invoking the action and when it invokes it
@@ -10,37 +10,6 @@
 //   trigger and RunObject = Page and Codeunit.
 // local object: the page, its extension, the report and the subscribers are what is under test (actions without trigger, extension actions).
 // BC versions: 27, 28, 29
-
-codeunit 65300 "LT PAN Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: List of [Text];
-
-    procedure Reset()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines.Add(Line);
-    end;
-
-    procedure Dump(): Text
-    var
-        Line: Text;
-        Result: Text;
-    begin
-        foreach Line in Lines do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Line;
-        end;
-        exit('[' + Result + ']');
-    end;
-}
 
 page 65302 "LT PAN Target"
 {
@@ -59,7 +28,7 @@ page 65302 "LT PAN Target"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT PAN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('target-OnOpenPage(filter=' + Rec.GetFilter(Id) + ')');
     end;
@@ -73,7 +42,7 @@ report 65303 "LT PAN Report"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT PAN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('report-OnPreReport');
     end;
@@ -104,7 +73,7 @@ page 65301 "LT PAN Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PAN Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('OnAction-WithTrigger');
                 end;
@@ -154,7 +123,7 @@ page 65301 "LT PAN Card"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT PAN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('card-OnOpenPage');
     end;
@@ -175,14 +144,14 @@ pageextension 65304 "LT PAN Card Ext" extends "LT PAN Card"
         {
             trigger OnBeforeAction()
             var
-                Log: Codeunit "LT PAN Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('ext-OnBeforeAction-NoTriggerExtOnly');
             end;
 
             trigger OnAfterAction()
             var
-                Log: Codeunit "LT PAN Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('ext-OnAfterAction-NoTriggerExtOnly');
             end;
@@ -302,7 +271,7 @@ codeunit 65305 "LT PAN Subs"
 
     local procedure Add(Line: Text)
     var
-        Log: Codeunit "LT PAN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add(Line);
     end;
@@ -315,7 +284,7 @@ codeunit 65306 "LT PAN Action Events"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PAN Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Row()
     var
@@ -331,9 +300,10 @@ codeunit 65306 "LT PAN Action Events"
         Observer.Observe(Name + '.ok', Format(Ok));
         Observer.Observe(Name + '.err', GetLastErrorText());
         Observer.Observe(Name + '.code', GetLastErrorCode());
-        Observer.Observe(Name + '.log', Log.Dump());
+        Observer.Observe(Name + '.log', '[' + Log.Dump() + ']');
         ClearLastError();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     [TryFunction]
@@ -401,11 +371,14 @@ codeunit 65306 "LT PAN Action Events"
     var
         Card: TestPage "LT PAN Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Row();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Result('open', TryOpenView(Card));
         Card.Close();
-        Observer.Observe('close.log', Log.Dump());
+        Observer.Observe('close.log', '[' + Log.Dump() + ']');
         Observer.Expect('open.ok', 'Yes');
         Observer.Expect('open.err', '');
         Observer.Expect('open.code', '');
@@ -419,9 +392,12 @@ codeunit 65306 "LT PAN Action Events"
     var
         Card: TestPage "LT PAN Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Row();
         Card.OpenView();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Result('with_trigger', TryInvokeWithTrigger(Card));
         Result('no_trigger', TryInvokeNoTrigger(Card));
         Result('no_trigger_again', TryInvokeNoTrigger(Card));
@@ -446,9 +422,12 @@ codeunit 65306 "LT PAN Action Events"
     var
         Card: TestPage "LT PAN Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Row();
         Card.OpenView();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Result('in_group', TryInvokeInGroup(Card));
         Result('hidden', TryInvokeHidden(Card));
         Result('disabled', TryInvokeDisabled(Card));
@@ -473,9 +452,12 @@ codeunit 65306 "LT PAN Action Events"
     var
         Card: TestPage "LT PAN Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Row();
         Card.OpenView();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Result('ext_action', TryInvokeExtNoTrigger(Card));
         Result('ext_triggers_only', TryInvokeNoTriggerExtOnly(Card));
         Result('ext_triggers_only_again', TryInvokeNoTriggerExtOnly(Card));
@@ -500,9 +482,12 @@ codeunit 65306 "LT PAN Action Events"
     var
         Card: TestPage "LT PAN Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Row();
         Card.OpenView();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Result('run_report', TryInvokeRunRep(Card));
         Result('run_page_link', TryInvokeRunPgLink(Card));
         Card.Close();
@@ -535,9 +520,12 @@ codeunit 65306 "LT PAN Action Events"
     var
         Card: TestPage "LT PAN Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Row();
         Card.OpenView();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Result('run_page_link_handled', TryInvokeRunPgLinkHandled(Card));
         Result('run_page_link_handled_again', TryInvokeRunPgLinkHandled(Card));
         Card.Close();

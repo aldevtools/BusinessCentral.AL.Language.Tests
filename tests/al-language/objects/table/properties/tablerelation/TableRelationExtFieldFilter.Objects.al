@@ -2,14 +2,6 @@
 // local object: the TableRelation property of these fields, and a where() filter on a field that a tableextension adds, are what the tests check.
 // Ids 95380 - 95386.
 
-enum 95380 "LT TRX Type"
-{
-    Extensible = false;
-
-    value(0; A) { }
-    value(1; B) { }
-}
-
 table 95381 "LT TRX X"
 {
     DataClassification = SystemMetadata;
@@ -50,7 +42,7 @@ table 95386 "LT TRX Src"
     fields
     {
         field(1; "No."; Code[10]) { }
-        field(2; Type; Enum "LT TRX Type") { }
+        field(2; Type; Enum "CKK Color") { }
         field(3; "Source No."; Code[20])
         {
             TableRelation = if (Type = const(A)) "LT TRX X" else
