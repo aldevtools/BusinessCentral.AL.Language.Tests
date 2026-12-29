@@ -1141,7 +1141,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen Caption";
     begin
         Initialize(1, 'PERM PO READ');
-        asserterror RunCaption(Opened);
+        asserterror begin
+            RunCaption(Opened);
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1152,7 +1155,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen Stmt";
     begin
         Initialize(1, 'PERM PO READ');
-        asserterror RunStmt(Opened);
+        asserterror begin
+            RunStmt(Opened);
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1163,7 +1169,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen Unit";
     begin
         Initialize(1, 'PERM PO READ');
-        asserterror RunUnit(Opened);
+        asserterror begin
+            RunUnit(Opened);
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1174,7 +1183,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen Calc";
     begin
         Initialize(1, 'PERM PO READ');
-        asserterror RunCalc(Opened);
+        asserterror begin
+            RunCalc(Opened);
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1185,7 +1197,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen FindSet";
     begin
         Initialize(1, 'PERM PO READ');
-        asserterror RunFindSet(Opened);
+        asserterror begin
+            RunFindSet(Opened);
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1196,7 +1211,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen IsEmpty";
     begin
         Initialize(1, 'PERM PO READ');
-        asserterror RunIsEmpty(Opened);
+        asserterror begin
+            RunIsEmpty(Opened);
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1207,7 +1225,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen List";
     begin
         Initialize(1, 'PERM PO READ');
-        asserterror RunList(Opened);
+        asserterror begin
+            RunList(Opened);
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1218,7 +1239,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen Logged";
     begin
         Initialize(1, 'PERM PO READ');
-        asserterror RunLogged(Opened);
+        asserterror begin
+            RunLogged(Opened);
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1229,7 +1253,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen Plain";
     begin
         Initialize(2, 'PERM PO READ');
-        asserterror RunPlain(Opened);
+        asserterror begin
+            RunPlain(Opened);
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1253,7 +1280,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
     begin
         Initialize(1, 'PERM PO READ');
         Opened.Trap();
-        asserterror Opener.RunPlain();
+        asserterror begin
+            Opener.RunPlain();
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1265,7 +1295,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
     begin
         Initialize(1, 'PERM PO READ');
         Opened.Trap();
-        asserterror Codeunit.Run(Codeunit::"PERM PageOpen Opener");
+        asserterror begin
+            Codeunit.Run(Codeunit::"PERM PageOpen Opener");
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
@@ -1280,6 +1313,20 @@ codeunit 89128 "PERM PageOpen Read Denial"
             Observer.Observe('try', 'true')
         else
             Observer.Observe('try', 'false');
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcListTwoRows()
+    var
+        Opened: TestPage "PERM PageOpen List";
+    begin
+        Initialize(2, 'PERM PO READ');
+        asserterror begin
+            RunList(Opened);
+            Error('PERM opened');
+        end;
         Finally();
         Observer.Finish();
     end;
