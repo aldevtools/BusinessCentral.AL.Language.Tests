@@ -56,7 +56,7 @@ codeunit 68601 "PAG VR Log"
         Rewrites := false;
     end;
 
-    // A build that keeps the rows reads the row it stands on again and modifies it unchanged.
+    // A build that leaves the rows as they are (the first build too) reads the row it stands on again and modifies it unchanged.
     procedure RewriteKeptRows()
     begin
         Rewrites := true;
@@ -790,6 +790,20 @@ codeunit 68602 "PAG VR Tests"
         ObserveTrace();
     end;
 
+    // The observe round's text past the error limit.
+    [Test]
+    procedure OpenCard_SixtyRows_More1()
+    begin
+        Observer.More();
+    end;
+
+    // The observe round's text past the error limit.
+    [Test]
+    procedure OpenCard_SixtyRows_More2()
+    begin
+        Observer.More();
+    end;
+
     // CLAIM: one row becomes two (observe round).
     [Test]
     procedure OpenCard_OneRowBecomesTwo()
@@ -818,6 +832,20 @@ codeunit 68602 "PAG VR Tests"
         Clear(Observer);
         OpenCard(true, false);
         ObserveTrace();
+    end;
+
+    // The observe round's text past the error limit.
+    [Test]
+    procedure OpenCard_SixtyRowsBecomeTwo_More1()
+    begin
+        Observer.More();
+    end;
+
+    // The observe round's text past the error limit.
+    [Test]
+    procedure OpenCard_SixtyRowsBecomeTwo_More2()
+    begin
+        Observer.More();
     end;
 
     // CLAIM: no row becomes one (observe round).
@@ -876,12 +904,16 @@ codeunit 68602 "PAG VR Tests"
         if not TrySetOpen(Card) then
             Note('setError', 'ERROR ' + GetLastErrorText());
         Note('set', Log.Take());
+        ReadOpen('standing', Card, 2);
+        Note('standingLog', Log.Take());
         ReadOpen('first', Card, 0);
         Note('firstLog', Log.Take());
         if Twice then begin
             if not TrySetAgain(Card) then
                 Note('set2Error', 'ERROR ' + GetLastErrorText());
             Note('set2', Log.Take());
+            ReadOpen('standing2', Card, 2);
+            Note('standing2Log', Log.Take());
             ReadOpen('second', Card, 0);
             Note('secondLog', Log.Take());
         end;
