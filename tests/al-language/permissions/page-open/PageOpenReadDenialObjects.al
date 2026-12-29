@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: none (own objects).
 // local object: the page triggers that read a table the set cannot read, and the close triggers that record whether the page closed, are the test.
-// Objects for PageOpenReadDenial.al (ids 89126-89137; the ids of different object types do not collide).
+// Objects for PageOpenReadDenial.al (ids 89126-89138; the ids of different object types do not collide).
 
 table 89126 "PERM PageOpen Row"
 {
@@ -560,4 +560,47 @@ permissionset 89128 "PERM PO READ"
         page "PERM PageOpen PlainCard" = X,
         page "PERM PageOpen Logged" = X,
         page "PERM PageOpen Closers" = X;
+}
+
+table 89128 "PERM PageOpen ExactRow"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Code"; Code[20]) { }
+    }
+    keys { key(PK; "Code") { Clustered = true; } }
+}
+
+page 89138 "PERM PageOpen Exact"
+{
+    PageType = List;
+    SourceTable = "PERM PageOpen ExactRow";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Extra: Record "PERM PageOpen Extra";
+    begin
+        if Extra.Get(Rec."Code") then;
+    end;
+}
+
+permissionset 89129 "PERM PO EXACT"
+{
+    Assignable = true;
+    Permissions =
+        tabledata "PERM PageOpen ExactRow" = R,
+        page "PERM PageOpen Exact" = X;
 }

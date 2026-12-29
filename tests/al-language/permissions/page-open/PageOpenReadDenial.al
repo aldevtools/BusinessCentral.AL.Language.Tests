@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-on-database-objects
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); PageOpenReadDenialObjects.al (89126-89137); Permissions Mock (131006) from the dependency.
+// Fixtures used: Probe Observer (69160); PageOpenReadDenialObjects.al (89126-89138); Permissions Mock (131006) from the dependency.
 // Probe (al-runner 12432): what a page open raises when OnAfterGetRecord reads a table the assigned sets do not grant Read on.
 // BC versions: 27, 28, 29
 
@@ -714,5 +714,72 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Value: Text;
     begin
         Value := Opened."Code".Value();
+    end;
+
+    [Test]
+    procedure ExactLocalPageVar()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact();
+        asserterror RunExact(Opened);
+        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Mock.Stop();
+        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ExactLocalPageVarThenError()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact();
+        asserterror begin
+            RunExact(Opened);
+            Error('PERM opened');
+        end;
+        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Mock.Stop();
+        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ExactOuterPageVar()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+        Opening: Page "PERM PageOpen Exact";
+    begin
+        InitializeExact();
+        asserterror RunExactWith(Opened, Opening);
+        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Mock.Stop();
+        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Observer.Finish();
+    end;
+
+    local procedure InitializeExact()
+    var
+        Row: Record "PERM PageOpen ExactRow";
+    begin
+        Row.DeleteAll();
+        Row."Code" := 'R1';
+        Row.Insert();
+        Initialize(1, 'PERM PO EXACT');
+    end;
+
+    local procedure RunExact(var Opened: TestPage "PERM PageOpen Exact")
+    var
+        Opening: Page "PERM PageOpen Exact";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunExactWith(var Opened: TestPage "PERM PageOpen Exact"; var Opening: Page "PERM PageOpen Exact")
+    begin
+        Opened.Trap();
+        Opening.Run();
     end;
 }
