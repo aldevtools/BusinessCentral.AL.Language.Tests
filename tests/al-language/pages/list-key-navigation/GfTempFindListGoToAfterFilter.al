@@ -2,12 +2,16 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage, no UI handlers.
 // Fixtures used: Probe Observer (codeunit 69160); own table 68971, log codeunit 68972, pages 68973, 68974 and 68976, test codeunit 68975
-// Probe (al-runner issue 12431): TestPage.GoToRecord after TestPage.Filter.SetFilter on a list with a temporary source table that
+// Probe (al-runner issue 12431; values from the CI run on BC 27.5, 28.5 and 29.0, the same on all three): TestPage.GoToRecord after TestPage.Filter.SetFilter on a list with a temporary source table that
 //   OnOpenPage fills with ten rows and leaves Rec on the last one, whose OnFindRecord answers Rec.Find(Which) and which has
 //   OnAfterGetRecord. Cells vary which rows the filter leaves (the last two, the first two, two in the middle, one, five), where Rec
 //   stands at the filter and the order of the GoToRecord calls; controls without a filter, OnFindRecord or OnAfterGetRecord.
 // Observed: after the open, after SetFilter and after each GoToRecord, the log (F:<which>=<answer>@<row Rec stands on> for
 //   OnFindRecord, R:<row> for OnAfterGetRecord), the result, the row shown and the variable column that holds the row OnAfterGetRecord read last.
+// Result: with OnFindRecord, SetFilter asks OnFindRecord('-'), stands on the first match and reads the matches forward; the
+//   GoToRecord calls then run no trigger.
+// Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension, a
+//   filter that leaves no row or 20 rows or more, SetCurrentKey and Ascending.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
@@ -375,8 +379,8 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     end;
 
     [Test]
-    procedure LastTwo_GoToRecordFirstThenSecond()
-    // CLAIM: the filter leaves the last two rows
+    procedure LastTwoRows_SetFilterAsksMinus_GoToRecordFirstThenSecondRunsNoTrigger()
+    // CLAIM: with the last two rows left, SetFilter asks OnFindRecord(-), stands on the first of them, and GoToRecord to each runs no trigger
     var
         P: TestPage "LT GF Find List";
     begin
@@ -388,18 +392,22 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoTo(P, 'O109');
         GoTo(P, 'O110');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O109;R:O109;R:O110;');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure LastTwo_GoToRecordFirstThenSecond_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure LastTwo_GoToRecordSecondThenFirst()
-    // CLAIM: the filter leaves the last two rows, GoToRecord goes to the second first
+    procedure LastTwoRows_SetFilterAsksMinus_GoToRecordSecondThenFirstRunsNoTrigger()
+    // CLAIM: the same with GoToRecord to the second row first
     var
         P: TestPage "LT GF Find List";
     begin
@@ -411,18 +419,22 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoTo(P, 'O110');
         GoTo(P, 'O109');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O109;R:O109;R:O110;');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure LastTwo_GoToRecordSecondThenFirst_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure FirstTwo_GoToRecordFirstThenSecond()
-    // CLAIM: the filter leaves the first two rows
+    procedure FirstTwoRows_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
+    // CLAIM: with the first two rows left, SetFilter asks OnFindRecord(-) and GoToRecord runs no trigger
     var
         P: TestPage "LT GF Find List";
     begin
@@ -434,18 +446,22 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoTo(P, 'O101');
         GoTo(P, 'O102');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O101');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O101;R:O101;R:O102;');
+        Observer.Expect('O101-goto', 'Yes');
+        Observer.Expect('O101-shown', 'O101|O101');
+        Observer.Expect('O101-log', '');
+        Observer.Expect('O102-goto', 'Yes');
+        Observer.Expect('O102-shown', 'O102|O102');
+        Observer.Expect('O102-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure FirstTwo_GoToRecordFirstThenSecond_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure MiddleTwo_GoToRecordFirstThenSecond()
-    // CLAIM: the filter leaves two rows in the middle
+    procedure MiddleTwoRows_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
+    // CLAIM: with two middle rows left, SetFilter asks OnFindRecord(-) and GoToRecord runs no trigger
     var
         P: TestPage "LT GF Find List";
     begin
@@ -457,18 +473,22 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoTo(P, 'O105');
         GoTo(P, 'O106');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O105');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O105;R:O105;R:O106;');
+        Observer.Expect('O105-goto', 'Yes');
+        Observer.Expect('O105-shown', 'O105|O105');
+        Observer.Expect('O105-log', '');
+        Observer.Expect('O106-goto', 'Yes');
+        Observer.Expect('O106-shown', 'O106|O106');
+        Observer.Expect('O106-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure MiddleTwo_GoToRecordFirstThenSecond_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure LastOnly_GoToRecord()
-    // CLAIM: the filter leaves the last row only
+    procedure LastRowOnly_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
+    // CLAIM: with the last row left, SetFilter asks OnFindRecord(-) and GoToRecord runs no trigger
     var
         P: TestPage "LT GF Find List";
     begin
@@ -479,18 +499,19 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         SetBikeFilter(P);
         GoTo(P, 'O110');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O110');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O110;R:O110;');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure LastOnly_GoToRecord_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure MiddleOnly_GoToRecord()
-    // CLAIM: the filter leaves one row in the middle
+    procedure MiddleRowOnly_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
+    // CLAIM: with one middle row left, SetFilter asks OnFindRecord(-) and GoToRecord runs no trigger
     var
         P: TestPage "LT GF Find List";
     begin
@@ -501,18 +522,19 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         SetBikeFilter(P);
         GoTo(P, 'O105');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O105');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O105;R:O105;');
+        Observer.Expect('O105-goto', 'Yes');
+        Observer.Expect('O105-shown', 'O105|O105');
+        Observer.Expect('O105-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure MiddleOnly_GoToRecord_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure LastFive_GoToRecordFirstLastThird()
-    // CLAIM: the filter leaves the last five rows
+    procedure LastFiveRows_SetFilterReadsThemAll_GoToRecordRunsNoTrigger()
+    // CLAIM: with the last five rows left, SetFilter reads all five and GoToRecord runs no trigger
     var
         P: TestPage "LT GF Find List";
     begin
@@ -525,18 +547,25 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoTo(P, 'O110');
         GoTo(P, 'O108');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O106');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O106;R:O106;R:O107;R:O108;R:O109;R:O110;');
+        Observer.Expect('O106-goto', 'Yes');
+        Observer.Expect('O106-shown', 'O106|O106');
+        Observer.Expect('O106-log', '');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Expect('O108-goto', 'Yes');
+        Observer.Expect('O108-shown', 'O108|O108');
+        Observer.Expect('O108-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure LastFive_GoToRecordFirstLastThird_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure MiddleFive_GoToRecordFirstLastThird()
-    // CLAIM: the filter leaves five rows in the middle
+    procedure MiddleFiveRows_SetFilterReadsThemAll_GoToRecordRunsNoTrigger()
+    // CLAIM: with five middle rows left, SetFilter reads all five and GoToRecord runs no trigger
     var
         P: TestPage "LT GF Find List";
     begin
@@ -549,18 +578,25 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoTo(P, 'O109');
         GoTo(P, 'O107');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O105');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O105;R:O105;R:O106;R:O107;R:O108;R:O109;');
+        Observer.Expect('O105-goto', 'Yes');
+        Observer.Expect('O105-shown', 'O105|O105');
+        Observer.Expect('O105-log', '');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Expect('O107-goto', 'Yes');
+        Observer.Expect('O107-shown', 'O107|O107');
+        Observer.Expect('O107-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure MiddleFive_GoToRecordFirstLastThird_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFilter_GoToRecordNinthThenTenth()
-    // CLAIM: control: no filter
+    procedure NoFilter_OpenReadsRowsFromTheLastUp_GoToRecordRunsNoTrigger()
+    // CLAIM: control: without a filter the open asks OnFindRecord(=>) and reads all ten rows from the last up; GoToRecord runs no trigger
     var
         P: TestPage "LT GF Find List";
     begin
@@ -571,18 +607,20 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoTo(P, 'O109');
         GoTo(P, 'O110');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NoFilter_GoToRecordNinthThenTenth_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PlainList_LastTwo_GoToRecordFirstThenSecond()
-    // CLAIM: control: the same list without OnFindRecord
+    procedure PlainList_LastTwoRows_StandsOnTheFirstMatch()
+    // CLAIM: control: the same list without OnFindRecord stands on the first match after SetFilter and reads the two rows
     var
         P: TestPage "LT GF Plain List";
     begin
@@ -594,18 +632,22 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToPlain(P, 'O109');
         GoToPlain(P, 'O110');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'R:O109;R:O110;');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PlainList_LastTwo_GoToRecordFirstThenSecond_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure LastTwo_RecOnFirstAtOpen_GoToRecordFirstThenSecond()
-    // CLAIM: OnOpenPage leaves Rec on the first row
+    procedure RecOnFirstRowAtOpen_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
+    // CLAIM: with OnOpenPage leaving Rec on the first row, SetFilter asks OnFindRecord(-) too
     var
         P: TestPage "LT GF Find List";
     begin
@@ -618,18 +660,22 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoTo(P, 'O109');
         GoTo(P, 'O110');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O101');
+        Observer.Expect('open-log', 'F:O101=>=Yes@O101;R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O101;');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O109;R:O109;R:O110;');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure LastTwo_RecOnFirstAtOpen_GoToRecordFirstThenSecond_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure LastTwo_GoToRecordBeforeFilter_GoToRecordFirstThenSecond()
-    // CLAIM: the test stands on the second row before the filter
+    procedure GoToRecordBeforeTheFilter_SetFilterAsksMinus_GoToRecordRunsNoTrigger()
+    // CLAIM: after a GoToRecord before the filter, SetFilter asks OnFindRecord(-) too
     var
         P: TestPage "LT GF Find List";
     begin
@@ -642,18 +688,25 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoTo(P, 'O109');
         GoTo(P, 'O110');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('O102-goto', 'Yes');
+        Observer.Expect('O102-shown', 'O102|O102');
+        Observer.Expect('O102-log', '');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O109;R:O109;R:O110;');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure LastTwo_GoToRecordBeforeFilter_GoToRecordFirstThenSecond_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoRowTrigger_LastTwo_GoToRecordFirstThenSecond()
-    // CLAIM: control: the same list without OnAfterGetRecord
+    procedure NoOnAfterGetRecord_SetFilterAsksMinus_GoToRecordFindsBothRows()
+    // CLAIM: control: the same list without OnAfterGetRecord asks OnFindRecord(-) after SetFilter
     var
         P: TestPage "LT GF Find Only List";
     begin
@@ -665,12 +718,16 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToNoRead(P, 'O109');
         GoToNoRead(P, 'O110');
         P.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure NoRowTrigger_LastTwo_GoToRecordFirstThenSecond_More1()
-    begin
-        Observer.More();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O109;');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|');
+        Observer.Expect('O109-log', '');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|');
+        Observer.Expect('O110-log', '');
+        Observer.Verify();
     end;
 }
