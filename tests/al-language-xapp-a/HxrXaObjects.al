@@ -41,6 +41,8 @@ table 88640 "XA HXR Line"
     end;
 }
 
+// singleinstance-shared-on-purpose: the P, E and S test codeunits share this log; each cell empties it (Log.Take) before
+// it opens the page, so no state reaches another cell or codeunit.
 codeunit 88640 "XA HXR Log"
 {
     SingleInstance = true;
