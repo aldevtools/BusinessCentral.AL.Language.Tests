@@ -246,6 +246,37 @@ codeunit 96755 "XWP Writers Behind Tests"
         StoredTemp(200, 'W', '3:ABC');
     end;
 
+    [Test]
+    procedure BuiltDocument_CharacterWithoutAByte_IsWrittenAsReference()
+    // [SCENARIO] A built document writes a character its declared encoding has no byte for as a character reference.
+    var
+        Umlaut: Text[1];
+        Euro: Text[1];
+    begin
+        Umlaut[1] := 228;
+        Euro[1] := 8364;
+        Built('iso-8859-1', Euro, '74:' + BuiltIso() + '<r>&#x20AC;</r>');
+        Built('ISO-8859-1', Umlaut + Euro, '75:<?xml version="1.0" encoding="ISO-8859-1" standalone=""?>~0D~0A<r>~E4&#x20AC;</r>');
+        Built('latin1', Umlaut + Euro, '71:<?xml version="1.0" encoding="latin1" standalone=""?>~0D~0A<r>~E4&#x20AC;</r>');
+        Built('us-ascii', Umlaut + Euro, '78:<?xml version="1.0" encoding="us-ascii" standalone=""?>~0D~0A<r>&#xE4;&#x20AC;</r>');
+    end;
+
+    local procedure Built(Encoding: Text; Value: Text; Expected: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Doc: XmlDocument;
+        OutS: OutStream;
+        InS: InStream;
+    begin
+        Doc := XmlDocument.Create();
+        Doc.SetDeclaration(XmlDeclaration.Create('1.0', Encoding, ''));
+        Doc.Add(XmlElement.Create('r', '', Value));
+        TempBlob.CreateOutStream(OutS);
+        Doc.WriteTo(OutS);
+        TempBlob.CreateInStream(InS);
+        Same(Encoding, Expected, Format(TempBlob.Length()) + ':' + Dump(InS));
+    end;
+
     local procedure W1252(): Text
     begin
         exit('<?xml version="1.0" encoding="windows-1252"?>~0D~0A');
