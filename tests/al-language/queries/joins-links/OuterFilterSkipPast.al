@@ -10,7 +10,7 @@
 // of another type than Code and Integer here.
 // Each result lists the rows as <parent>:<child Id>:<third Id>:<fourth Id>. 0 means no row.
 
-table 88610 "REC OFSP Parent"
+table 88640 "REC OFSP Parent"
 {
     fields
     {
@@ -21,7 +21,7 @@ table 88610 "REC OFSP Parent"
     keys { key(PK; No) { Clustered = true; } }
 }
 
-table 88611 "REC OFSP Child"
+table 88641 "REC OFSP Child"
 {
     fields
     {
@@ -33,7 +33,7 @@ table 88611 "REC OFSP Child"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 88612 "REC OFSP Third"
+table 88642 "REC OFSP Third"
 {
     fields
     {
