@@ -16,6 +16,9 @@
 //   The PlainFind_* cells (page 68977, OnFindRecord exactly exit(Rec.Find(Which)), which logs nothing) show the same after
 //   SetFilter with 0, 1, 2, 3, 5, 19, 20 and 60 matching rows, from several positions of Rec, after a GoToRecord and on a
 //   second SetFilter: the first match shown, the matches read forward, 20 rows at most.
+// The *Open_* cells (al-runner issue 12438; pages 68973, 68974 and 68977, 1, 2, 10 or 30 rows, Rec left on various rows) observe
+//   the open and then First(). BC shows the row Rec was left on, reads from it forward up to 20 rows, reads it again when it
+//   read more than one, then reads up to 20 rows above it.
 // Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension,
 //   GoToRecord with more than 20 matching rows, SetCurrentKey and Ascending.
 // local object: the page's own trigger calls are what the test checks
@@ -1345,7 +1348,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_1Rows_RecOnRow1()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 1 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 1 reads forward from the first row
     begin
         OpenCellFind(1, 1);
         Observer.Expect('open-shown', 'O101');
@@ -1358,7 +1361,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_1Rows_RecOnRow1()
-    // CLAIM: a temporary list opened with Rec left on row 1 of 1 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 1 of 1 reads forward from the first row
     begin
         OpenCellPlain(1, 1);
         Observer.Expect('open-shown', 'O101');
@@ -1371,7 +1374,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_2Rows_RecOnRow1()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 2 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 2 reads forward from the first row and then reads it again
     begin
         OpenCellFind(2, 1);
         Observer.Expect('open-shown', 'O101');
@@ -1384,7 +1387,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_2Rows_RecOnRow1()
-    // CLAIM: a temporary list opened with Rec left on row 1 of 2 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 1 of 2 reads forward from the first row and then reads it again
     begin
         OpenCellPlain(2, 1);
         Observer.Expect('open-shown', 'O101');
@@ -1397,7 +1400,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_2Rows_RecOnRow2()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 2 of 2 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 2 of 2 reads from that row forward and then the rows above it
     begin
         OpenCellFind(2, 2);
         Observer.Expect('open-shown', 'O102');
@@ -1410,7 +1413,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_2Rows_RecOnRow2()
-    // CLAIM: a temporary list opened with Rec left on row 2 of 2 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 2 of 2 reads from that row forward and then the rows above it
     begin
         OpenCellPlain(2, 2);
         Observer.Expect('open-shown', 'O102');
@@ -1423,7 +1426,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_10Rows_RecOnRow1()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 10 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 10 reads forward from the first row and then reads it again
     begin
         OpenCellFind(10, 1);
         Observer.Expect('open-shown', 'O101');
@@ -1436,7 +1439,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_10Rows_RecOnRow1()
-    // CLAIM: a temporary list opened with Rec left on row 1 of 10 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 1 of 10 reads forward from the first row and then reads it again
     begin
         OpenCellPlain(10, 1);
         Observer.Expect('open-shown', 'O101');
@@ -1449,7 +1452,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_10Rows_RecOnRow2()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 2 of 10 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 2 of 10 reads from that row forward and then the rows above it
     begin
         OpenCellFind(10, 2);
         Observer.Expect('open-shown', 'O102');
@@ -1462,7 +1465,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_10Rows_RecOnRow2()
-    // CLAIM: a temporary list opened with Rec left on row 2 of 10 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 2 of 10 reads from that row forward and then the rows above it
     begin
         OpenCellPlain(10, 2);
         Observer.Expect('open-shown', 'O102');
@@ -1475,7 +1478,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_10Rows_RecOnRow5()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 5 of 10 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 5 of 10 reads from that row forward and then the rows above it
     begin
         OpenCellFind(10, 5);
         Observer.Expect('open-shown', 'O105');
@@ -1488,7 +1491,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_10Rows_RecOnRow5()
-    // CLAIM: a temporary list opened with Rec left on row 5 of 10 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 5 of 10 reads from that row forward and then the rows above it
     begin
         OpenCellPlain(10, 5);
         Observer.Expect('open-shown', 'O105');
@@ -1501,7 +1504,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_10Rows_RecOnRow9()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 9 of 10 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 9 of 10 reads from that row forward and then the rows above it
     begin
         OpenCellFind(10, 9);
         Observer.Expect('open-shown', 'O109');
@@ -1514,7 +1517,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_10Rows_RecOnRow9()
-    // CLAIM: a temporary list opened with Rec left on row 9 of 10 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 9 of 10 reads from that row forward and then the rows above it
     begin
         OpenCellPlain(10, 9);
         Observer.Expect('open-shown', 'O109');
@@ -1527,7 +1530,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_10Rows_RecOnRow10()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 10 of 10 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 10 of 10 reads from that row forward and then the rows above it
     begin
         OpenCellFind(10, 10);
         Observer.Expect('open-shown', 'O110');
@@ -1540,7 +1543,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_10Rows_RecOnRow10()
-    // CLAIM: a temporary list opened with Rec left on row 10 of 10 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 10 of 10 reads from that row forward and then the rows above it
     begin
         OpenCellPlain(10, 10);
         Observer.Expect('open-shown', 'O110');
@@ -1553,7 +1556,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_30Rows_RecOnRow1()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 30 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 1 of 30 reads forward from the first row and then reads it again
     begin
         OpenCellFind(30, 1);
         Observer.Expect('open-shown', 'O101');
@@ -1566,7 +1569,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_30Rows_RecOnRow1()
-    // CLAIM: a temporary list opened with Rec left on row 1 of 30 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 1 of 30 reads forward from the first row and then reads it again
     begin
         OpenCellPlain(30, 1);
         Observer.Expect('open-shown', 'O101');
@@ -1579,7 +1582,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_30Rows_RecOnRow15()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 15 of 30 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 15 of 30 reads from that row forward and then the rows above it
     begin
         OpenCellFind(30, 15);
         Observer.Expect('open-shown', 'O115');
@@ -1592,7 +1595,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_30Rows_RecOnRow15()
-    // CLAIM: a temporary list opened with Rec left on row 15 of 30 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 15 of 30 reads from that row forward and then the rows above it
     begin
         OpenCellPlain(30, 15);
         Observer.Expect('open-shown', 'O115');
@@ -1605,7 +1608,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_30Rows_RecOnRow25()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 25 of 30 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 25 of 30 reads from that row forward, then 20 rows above it, and First() reads the rest
     begin
         OpenCellFind(30, 25);
         Observer.Expect('open-shown', 'O125');
@@ -1618,7 +1621,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_30Rows_RecOnRow25()
-    // CLAIM: a temporary list opened with Rec left on row 25 of 30 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 25 of 30 reads from that row forward, then 20 rows above it, and First() reads the rest
     begin
         OpenCellPlain(30, 25);
         Observer.Expect('open-shown', 'O125');
@@ -1631,7 +1634,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure FindOpen_30Rows_RecOnRow30()
-    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 30 of 30 reads from that row and then the rows above it
+    // CLAIM: a temporary list with OnFindRecord opened with Rec left on row 30 of 30 reads from that row forward, then 20 rows above it, and First() reads the rest
     begin
         OpenCellFind(30, 30);
         Observer.Expect('open-shown', 'O130');
@@ -1644,7 +1647,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainOpen_30Rows_RecOnRow30()
-    // CLAIM: a temporary list opened with Rec left on row 30 of 30 reads from that row and then the rows above it
+    // CLAIM: a temporary list opened with Rec left on row 30 of 30 reads from that row forward, then 20 rows above it, and First() reads the rest
     begin
         OpenCellPlain(30, 30);
         Observer.Expect('open-shown', 'O130');
