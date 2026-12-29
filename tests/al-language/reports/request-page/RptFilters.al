@@ -285,7 +285,7 @@ codeunit 73838 "LT RpT Filters"
     begin
         Row.DeleteAll();
         Child.DeleteAll();
-        L.Take();
+        L.Reset();
         for I := 1 to 4 do begin
             Row.Id := I;
             Row.Grp := (I + 1) div 2;
@@ -643,7 +643,7 @@ codeunit 73838 "LT RpT Filters"
     begin
         Head.DeleteAll();
         Line.DeleteAll();
-        L.Take();
+        L.Reset();
         Head.Id := 1;
         Head.Insert();
         Line.Id := 1;
@@ -790,7 +790,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        L.Take();
+        L.Reset();
         Report.Run(Report::"LT RpT Flag OnOpen");
         ObserveRp(Observer);
         Observer.Expect('flag', '1');
@@ -811,7 +811,7 @@ codeunit 73838 "LT RpT Filters"
         Row: Record "LT RpT Flag Row";
         Rpt: Report "LT RpT Flag View";
     begin
-        L.Take();
+        L.Reset();
         Row.SetRange(Flag, true);
         Row.SetRange(Amount, 5);
         Row.SetRange(Kind, Row.Kind::B);
@@ -837,7 +837,7 @@ codeunit 73838 "LT RpT Filters"
         Row: Record "LT RpT Flag Row";
         Rpt: Report "LT RpT Flag View";
     begin
-        L.Take();
+        L.Reset();
         Row.SetRange(Flag, false);
         Row.SetRange(Kind, Row.Kind::A);
         Row.SetRange(Mode, Row.Mode::Alpha);
@@ -862,7 +862,7 @@ codeunit 73838 "LT RpT Filters"
         Row: Record "LT RpT Flag Row";
         Rpt: Report "LT RpT Flag View";
     begin
-        L.Take();
+        L.Reset();
         Row.SetRange(Kind, Row.Kind::C);
         Row.SetRange(Amount, 5, 9);
         Rpt.SetTableView(Row);
@@ -899,7 +899,7 @@ codeunit 73838 "LT RpT Filters"
         Row: Record "LT RpT Flag Row";
         Rpt: Report "LT RpT Flag View";
     begin
-        L.Take();
+        L.Reset();
         Row.SetFilter(Flag, '%1', true);
         Row.SetFilter(Kind, 'B|C');
         Row.SetFilter(Mode, 'Beta');
@@ -923,7 +923,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        L.Take();
+        L.Reset();
         Report.Run(Report::"LT RpT Flag View");
         ObserveRp(Observer);
         Observer.Expect('flag', '');
@@ -942,7 +942,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        L.Take();
+        L.Reset();
         Report.Run(Report::"LT RpT Flag View");
         ObserveRp(Observer);
         Observer.Expect('flag', '');

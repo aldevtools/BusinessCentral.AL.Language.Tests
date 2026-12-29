@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 // Scope: in-scope
-// Probe (al-runner issue 9977; tests: tests/al-language/events/platform-triggers/WpPreLoginCacheTests.al): SingleInstance caches
+// Probe (al-runner issue 9977; tests: tests/al-language/events/eventsubscriber/WpPreLoginCacheTests.al): SingleInstance caches
 //   in a dependency app (XApp A) that load at the first Global Triggers setup ask of the session, which comes before the login.
 //   - "LT WP Wrapper" (automatic subscriber, not SingleInstance) subscribes to GlobalTriggerManagement.OnAfterGetDatabaseTableTriggerSetup
 //     and raises OnWpSetup; the W caches subscribe to that event. The D caches subscribe to the GlobalTriggerManagement event directly.

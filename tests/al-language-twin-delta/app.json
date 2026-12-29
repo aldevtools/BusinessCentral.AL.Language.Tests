@@ -4,7 +4,7 @@
   "publisher": "Delta Twin Publisher",
   "version": "1.0.0.0",
   "brief": "Twin table fixture: table \"LT TW Twin\" declared in several apps (al-runner issue 9893, PR 10639).",
-  "description": "Fixture of tests/al-language/events/subscriber-namespace/TwTable*.al. It holds no tests; see CONTRIBUTING.md, Multi-app fixtures.",
+  "description": "Fixture of tests/al-language/language/namespaces/general/TwTable*.al. It holds no tests; see CONTRIBUTING.md, Multi-app fixtures.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",

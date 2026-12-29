@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al (IncludeSender)
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onqueryclosepage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 64730 "PGA HA Doc" (PGAHAHolder.Codeunit.al); own objects "PGA HD *" (80630-80655)
+// Fixtures used: Probe Observer (codeunit 69160); table 64730 "PGA HA Doc" (PGAHAHolder.Codeunit.al); own objects "PGA HD *" (80630-80659)
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0). Area: a page left open at the end of a test, reached from a later test.
 //   Follows PGAHAHolder.Codeunit.al F01-F16 (al-runner issue 6924). There the held host is a Card with a CardPart. Here the held host
 //   is a DOCUMENT page (or a List page) that gets its factbox part and a procedure through a PAGE EXTENSION, and the same shape on the
@@ -16,6 +16,12 @@
 //   Hosts: D1 Document with OnQueryClosePage and OnClosePage, D2 only OnQueryClosePage, D3 only OnClosePage, D4 neither, D5 as D1 with
 //   a ListPart, D6 as D4 with a ListPart, L1 a List page as D1, PI Purchase Invoice held / Purchase Order second, SI Sales Invoice
 //   held / Sales Order second (header only, no lines). Each as G (gated) and U (ungated).
+//   Trap_* tests: the same question for a host that OTHER CODE opened and the test caught with Trap(): the View or Edit action of its
+//   list (CardPageId), View and then New(), an action with Page.Run, Page.Run in the test, Run() of a Page variable. Ends: left open,
+//   closed with TestPage.Close() (then reached again in the same test), left open after the list closed. Host 80659 has its part
+//   hidden by a Visible expression; its tests read TestPart.Visible() before the end of the test (visible=No in a.open; predicted, not measured yet).
+//   Result of the Trap_* tests: the same as with OpenView. The host closes at the end of the test (or at Close()), and its part still
+//   answers a call through the held page. BC gave the same values on 27.5, 28.5 and 29.0.
 // Observed: a.open (log of the first test), a.end (what ran between the end of the first test and the start of the second),
 //   b.enabled (the flag), b.second (log of opening the second host), b.direct (the direct call from the test body).
 // local object: the page triggers, the page extension and the SingleInstance holder are what the probe checks
@@ -1020,6 +1026,7 @@ codeunit 80654 "PGA HD Subs"
         Held5: Page "PGA HD Doc QC L";
         Held6: Page "PGA HD Doc Plain L";
         Held7: Page "PGA HD List QC";
+        Held10: Page "PGA HD Doc Hidden";
         HeldPI: Page "Purchase Invoice";
         HeldSI: Page "Sales Invoice";
         HeldKind: Integer;
@@ -1039,6 +1046,7 @@ codeunit 80654 "PGA HD Subs"
         Clear(Held5);
         Clear(Held6);
         Clear(Held7);
+        Clear(Held10);
         Clear(HeldPI);
         Clear(HeldSI);
         HeldKind := NewHeldKind;
@@ -1121,6 +1129,8 @@ codeunit 80654 "PGA HD Subs"
                 Returned := HeldPI.UpdFact();
             9:
                 Returned := HeldSI.UpdFact();
+            10:
+                Returned := Held10.UpdFact();
         end;
     end;
 
@@ -1527,6 +1537,50 @@ codeunit 80654 "PGA HD Subs"
 
     [EventSubscriber(ObjectType::Page, Page::"Sales Invoice", OnClosePageEvent, '', false, false)]
     local procedure HeldSIClose()
+    begin
+        if not Armed then
+            exit;
+        Add('sub.close');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Hidden", OnHostGotRecord, '', false, false)]
+    local procedure Held10Hold(sender: Page "PGA HD Doc Hidden")
+    begin
+        if not Armed then
+            exit;
+        Add('sub.hold');
+        Held10 := sender;
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Hidden", OnOpenPageEvent, '', false, false)]
+    local procedure Held10Open()
+    begin
+        if not Armed then
+            exit;
+        Add('sub.open');
+        Enabled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Hidden", OnAfterGetCurrRecordEvent, '', false, false)]
+    local procedure Held10Curr()
+    begin
+        if not Armed then
+            exit;
+        Add('sub.curr');
+        Enabled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Hidden", OnQueryClosePageEvent, '', false, false)]
+    local procedure Held10QueryClose()
+    begin
+        if not Armed then
+            exit;
+        Add('sub.qclose');
+        Enabled := false;
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Hidden", OnClosePageEvent, '', false, false)]
+    local procedure Held10Close()
     begin
         if not Armed then
             exit;
@@ -2236,4 +2290,1577 @@ codeunit 80655 "PGA HD Held Document Host"
         Observer.Verify();
     end;
 
+    // --- Hosts opened by other code and caught with Trap() ---
+
+    [Test]
+    procedure Trap_DocQC_View_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        HostList: TestPage "PGA HD Trap QC List";
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by the View action of its list and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_View_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_View_Closed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        HostList: TestPage "PGA HD Trap QC List";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by the View action of its list and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_View_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_Edit_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        HostList: TestPage "PGA HD Trap QC List";
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.Edit().Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by the Edit action of its list and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_Edit_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_Edit_Closed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        HostList: TestPage "PGA HD Trap QC List";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.Edit().Invoke();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by the Edit action of its list and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_Edit_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_ViewNew_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        HostList: TestPage "PGA HD Trap QC List";
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:new');
+        Host.New();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by the View action of its list, caught with Trap() and moved to a new row with New(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_ViewNew_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:new;h1.curr();sub.curr;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_ViewNew_Closed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        HostList: TestPage "PGA HD Trap QC List";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:new');
+        Host.New();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by the View action of its list, caught with Trap() and moved to a new row with New(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_ViewNew_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:new;h1.curr();sub.curr;T:end;h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_Action_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        HostList: TestPage "PGA HD Trap QC List";
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.RunHost.Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by an action with Page.Run and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_Action_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_Action_Closed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        HostList: TestPage "PGA HD Trap QC List";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.RunHost.Invoke();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by an action with Page.Run and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_Action_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_RunStatic_LeftOpen_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        Doc.Get('H1');
+        Host.Trap();
+        Page.Run(Page::"PGA HD Doc QC", Doc);
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by Page.Run in the test and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_RunStatic_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_RunStatic_Closed_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        Doc.Get('H1');
+        Host.Trap();
+        Page.Run(Page::"PGA HD Doc QC", Doc);
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by Page.Run in the test and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_RunStatic_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_RunVar_LeftOpen_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        HostPage: Page "PGA HD Doc QC";
+        Host: TestPage "PGA HD Doc QC";
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        Doc.Get('H1');
+        HostPage.SetRecord(Doc);
+        Host.Trap();
+        HostPage.Run();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by Run() of a Page variable in the test and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_RunVar_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_RunVar_Closed_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        HostPage: Page "PGA HD Doc QC";
+        Host: TestPage "PGA HD Doc QC";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        Doc.Get('H1');
+        HostPage.SetRecord(Doc);
+        Host.Trap();
+        HostPage.Run();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by Run() of a Page variable in the test and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_RunVar_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_View_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        HostList: TestPage "PGA HD Trap Plain List";
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document without close triggers opened by the View action of its list and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_View_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f2.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_View_Closed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        HostList: TestPage "PGA HD Trap Plain List";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document without close triggers opened by the View action of its list and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_View_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;sub.qclose;f2.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_Edit_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        HostList: TestPage "PGA HD Trap Plain List";
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.Edit().Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document without close triggers opened by the Edit action of its list and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_Edit_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f2.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_Edit_Closed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        HostList: TestPage "PGA HD Trap Plain List";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.Edit().Invoke();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document without close triggers opened by the Edit action of its list and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_Edit_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;sub.qclose;f2.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_ViewNew_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        HostList: TestPage "PGA HD Trap Plain List";
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:new');
+        Host.New();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document without close triggers opened by the View action of its list, caught with Trap() and moved to a new row with New(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_ViewNew_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:new;h1.curr();sub.curr;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f2.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_ViewNew_Closed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        HostList: TestPage "PGA HD Trap Plain List";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:new');
+        Host.New();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document without close triggers opened by the View action of its list, caught with Trap() and moved to a new row with New(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_ViewNew_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:new;h1.curr();sub.curr;T:end;sub.qclose;f2.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_Action_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        HostList: TestPage "PGA HD Trap Plain List";
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.RunHost.Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document without close triggers opened by an action with Page.Run and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_Action_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f2.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_Action_Closed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        HostList: TestPage "PGA HD Trap Plain List";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.RunHost.Invoke();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document without close triggers opened by an action with Page.Run and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_Action_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;sub.qclose;f2.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_RunStatic_LeftOpen_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        Doc.Get('H1');
+        Host.Trap();
+        Page.Run(Page::"PGA HD Doc Plain", Doc);
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document without close triggers opened by Page.Run in the test and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_RunStatic_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f2.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_RunStatic_Closed_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        Doc.Get('H1');
+        Host.Trap();
+        Page.Run(Page::"PGA HD Doc Plain", Doc);
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document without close triggers opened by Page.Run in the test and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_RunStatic_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;sub.qclose;f2.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_RunVar_LeftOpen_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        HostPage: Page "PGA HD Doc Plain";
+        Host: TestPage "PGA HD Doc Plain";
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        Doc.Get('H1');
+        HostPage.SetRecord(Doc);
+        Host.Trap();
+        HostPage.Run();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document without close triggers opened by Run() of a Page variable in the test and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_RunVar_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f2.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_RunVar_Closed_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        HostPage: Page "PGA HD Doc Plain";
+        Host: TestPage "PGA HD Doc Plain";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        Doc.Get('H1');
+        HostPage.SetRecord(Doc);
+        Host.Trap();
+        HostPage.Run();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document without close triggers opened by Run() of a Page variable in the test and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_RunVar_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;sub.qclose;f2.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_View_ListClosed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        HostList: TestPage "PGA HD Trap QC List";
+    begin
+        Initialize(true);
+        Subs.Setup(1, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:listclose');
+        HostList.Close();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by the View action of its list and caught with Trap(), left open after its list closed: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQC_View_ListClosed_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:listclose;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_View_ListClosed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        HostList: TestPage "PGA HD Trap Plain List";
+    begin
+        Initialize(true);
+        Subs.Setup(4, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:listclose');
+        HostList.Close();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document without close triggers opened by the View action of its list and caught with Trap(), left open after its list closed: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocPlain_View_ListClosed_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:listclose;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f2.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQC_View_LeftOpen_Gated_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC";
+        HostList: TestPage "PGA HD Trap QC List";
+    begin
+        Initialize(true);
+        Subs.Setup(1, true);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document with OnQueryClosePage and OnClosePage opened by the View action of its list and caught with Trap(), left open (gated): closed at the end of the test, so the flag is off and the factbox event of the next test does not call it; a direct call still gets an answer from the same part instance.
+    [Test]
+    procedure Trap_DocQC_View_LeftOpen_Gated_FlagOffPartAnswersDirectCall()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);T:opened;');
+        Observer.Expect('b.direct', '2');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=2);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocPlain_View_LeftOpen_Gated_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Plain";
+        HostList: TestPage "PGA HD Trap Plain List";
+    begin
+        Initialize(true);
+        Subs.Setup(4, true);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document without close triggers opened by the View action of its list and caught with Trap(), left open (gated): closed at the end of the test, so the flag is off and the factbox event of the next test does not call it; a direct call still gets an answer from the same part instance.
+    [Test]
+    procedure Trap_DocPlain_View_LeftOpen_Gated_FlagOffPartAnswersDirectCall()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f2.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);T:opened;');
+        Observer.Expect('b.direct', '2');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=2);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocQCL_View_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc QC L";
+        HostList: TestPage "PGA HD Trap QC L List";
+    begin
+        Initialize(true);
+        Subs.Setup(5, false);
+        HostList.OpenView();
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document with close triggers and a ListPart opened by the View action of its list and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocQCL_View_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondList();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Control_DocHid_OpenView_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Hidden";
+    begin
+        Initialize(true);
+        Subs.Setup(10, false);
+        Host.OpenView();
+        Subs.Add('visible=' + Format(Host.Fact.Visible()));
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document whose part a Visible expression hides opened with OpenView, without Trap() (control), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Control_DocHid_OpenView_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;visible=No;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocHid_RunStatic_LeftOpen_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Hidden";
+    begin
+        Initialize(true);
+        Subs.Setup(10, false);
+        Doc.Get('H1');
+        Host.Trap();
+        Page.Run(Page::"PGA HD Doc Hidden", Doc);
+        Subs.Add('visible=' + Format(Host.Fact.Visible()));
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document whose part a Visible expression hides opened by Page.Run in the test and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocHid_RunStatic_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;visible=No;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocHid_RunVar_LeftOpen_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        HostPage: Page "PGA HD Doc Hidden";
+        Host: TestPage "PGA HD Doc Hidden";
+    begin
+        Initialize(true);
+        Subs.Setup(10, false);
+        Doc.Get('H1');
+        HostPage.SetRecord(Doc);
+        Host.Trap();
+        HostPage.Run();
+        Subs.Add('visible=' + Format(Host.Fact.Visible()));
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: a Document whose part a Visible expression hides opened by Run() of a Page variable in the test and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocHid_RunVar_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;visible=No;T:end;');
+        Observer.Expect('a.end', 'h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=2);ret=2;T:opened;');
+        Observer.Expect('b.direct', '3');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=3);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_DocHid_RunStatic_Closed_First()
+    var
+        Doc: Record "PGA HA Doc";
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "PGA HD Doc Hidden";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(10, false);
+        Doc.Get('H1');
+        Host.Trap();
+        Page.Run(Page::"PGA HD Doc Hidden", Doc);
+        Subs.Add('visible=' + Format(Host.Fact.Visible()));
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: a Document whose part a Visible expression hides opened by Page.Run in the test and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_DocHid_RunStatic_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondCard();
+        Observer.Expect('a.open', 'h1.open;sub.open;f2.open;h1.getrec(H1);sub.hold;h1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);upd;f2.refresh(H1,n=1);ret=1;visible=No;T:end;h1.qc(OK);sub.qclose;f2.close;h1.close;sub.close;T:closed;upd;f2.refresh(H1,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);upd;f2.refresh(H1,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f2.refresh(H1,n=4);');
+        Observer.Expect('b.second.close', 'f4.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_SI_View_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "Sales Invoice";
+        HostList: TestPage "Sales Invoice List";
+    begin
+        Initialize(true);
+        Subs.Setup(9, false);
+        HostList.OpenView();
+        HostList.Filter.SetFilter("No.", 'HDSI1');
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: the base page Sales Invoice opened by the View action of its list and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_SI_View_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondSO();
+        Observer.Expect('a.open', 'sub.open;f1.open;sub.hold;sub.curr;f1.curr();sub.fact(enabled=Yes);upd;f1.refresh(,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'f2.open;f2.curr();sub.fact(enabled=No);upd;f1.refresh(,n=2);ret=2;f2.curr();sub.fact(enabled=No);upd;f1.refresh(,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f1.refresh(,n=4);');
+        Observer.Expect('b.second.close', 'f2.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_SI_ViewNew_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "Sales Invoice";
+        HostList: TestPage "Sales Invoice List";
+    begin
+        Initialize(true);
+        Subs.Setup(9, false);
+        HostList.OpenView();
+        HostList.Filter.SetFilter("No.", 'HDSI1');
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:new');
+        Host.New();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: the base page Sales Invoice opened by the View action of its list, caught with Trap() and moved to a new row with New(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_SI_ViewNew_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondSO();
+        Observer.Expect('a.open', 'sub.open;f1.open;sub.hold;sub.curr;f1.curr();sub.fact(enabled=Yes);upd;f1.refresh(,n=1);ret=1;T:new;sub.curr;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'f2.open;f2.curr();sub.fact(enabled=No);upd;f1.refresh(,n=2);ret=2;f2.curr();sub.fact(enabled=No);upd;f1.refresh(,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f1.refresh(,n=4);');
+        Observer.Expect('b.second.close', 'f2.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_SI_View_LeftOpen_Gated_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "Sales Invoice";
+        HostList: TestPage "Sales Invoice List";
+    begin
+        Initialize(true);
+        Subs.Setup(9, true);
+        HostList.OpenView();
+        HostList.Filter.SetFilter("No.", 'HDSI1');
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: the base page Sales Invoice opened by the View action of its list and caught with Trap(), left open (gated): closed at the end of the test, so the flag is off and the factbox event of the next test does not call it; a direct call still gets an answer from the same part instance.
+    [Test]
+    procedure Trap_SI_View_LeftOpen_Gated_FlagOffPartAnswersDirectCall()
+    begin
+        Initialize(false);
+        SecondSO();
+        Observer.Expect('a.open', 'sub.open;f1.open;sub.hold;sub.curr;f1.curr();sub.fact(enabled=Yes);upd;f1.refresh(,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'f2.open;f2.curr();sub.fact(enabled=No);f2.curr();sub.fact(enabled=No);T:opened;');
+        Observer.Expect('b.direct', '2');
+        Observer.Expect('b.direct.log', 'upd;f1.refresh(,n=2);');
+        Observer.Expect('b.second.close', 'f2.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_SI_View_Closed_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "Sales Invoice";
+        HostList: TestPage "Sales Invoice List";
+        Returned: Integer;
+    begin
+        Initialize(true);
+        Subs.Setup(9, false);
+        HostList.OpenView();
+        HostList.Filter.SetFilter("No.", 'HDSI1');
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Host.Close();
+        Subs.Add('T:closed');
+        if Subs.TryUpd(Returned) then
+            Subs.Add('ret=' + Format(Returned))
+        else
+            Subs.Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Subs.Save();
+    end;
+
+    // CLAIM: the base page Sales Invoice opened by the View action of its list and caught with Trap(), closed with TestPage.Close(): its part still answers a call through the held page, in the same test and in the next test, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_SI_View_Closed_PartAnswersAfterClose()
+    begin
+        Initialize(false);
+        SecondSO();
+        Observer.Expect('a.open', 'sub.open;f1.open;sub.hold;sub.curr;f1.curr();sub.fact(enabled=Yes);upd;f1.refresh(,n=1);ret=1;T:end;sub.qclose;f1.close;sub.close;T:closed;upd;f1.refresh(,n=2);ret=2;');
+        Observer.Expect('a.end', '');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'f2.open;f2.curr();sub.fact(enabled=No);upd;f1.refresh(,n=3);ret=3;f2.curr();sub.fact(enabled=No);upd;f1.refresh(,n=4);ret=4;T:opened;');
+        Observer.Expect('b.direct', '5');
+        Observer.Expect('b.direct.log', 'upd;f1.refresh(,n=5);');
+        Observer.Expect('b.second.close', 'f2.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_PI_View_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "Purchase Invoice";
+        HostList: TestPage "Purchase Invoices";
+    begin
+        Initialize(true);
+        Subs.Setup(8, false);
+        HostList.OpenView();
+        HostList.Filter.SetFilter("No.", 'HDPI1');
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: the base page Purchase Invoice opened by the View action of its list and caught with Trap(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_PI_View_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondPO();
+        Observer.Expect('a.open', 'sub.open;f1.open;sub.hold;sub.curr;f1.curr();sub.fact(enabled=Yes);upd;f1.refresh(,n=1);ret=1;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'f2.open;f2.curr();sub.fact(enabled=No);upd;f1.refresh(,n=2);ret=2;f2.curr();sub.fact(enabled=No);upd;f1.refresh(,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f1.refresh(,n=4);');
+        Observer.Expect('b.second.close', 'f2.close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trap_PI_ViewNew_LeftOpen_First()
+    var
+        Subs: Codeunit "PGA HD Subs";
+        Host: TestPage "Purchase Invoice";
+        HostList: TestPage "Purchase Invoices";
+    begin
+        Initialize(true);
+        Subs.Setup(8, false);
+        HostList.OpenView();
+        HostList.Filter.SetFilter("No.", 'HDPI1');
+        Host.Trap();
+        HostList.View().Invoke();
+        Subs.Add('T:new');
+        Host.New();
+        Subs.Add('T:end');
+        Subs.Save();
+        // no Close(): the page is open when the test ends
+    end;
+
+    // CLAIM: the base page Purchase Invoice opened by the View action of its list, caught with Trap() and moved to a new row with New(), left open: closed at the end of the test; its part still answers the next test through the held page, from the same part instance (the refresh count continues), no error.
+    [Test]
+    procedure Trap_PI_ViewNew_LeftOpen_PartAnswersInNextTest()
+    begin
+        Initialize(false);
+        SecondPO();
+        Observer.Expect('a.open', 'sub.open;f1.open;sub.hold;sub.curr;f1.curr();sub.fact(enabled=Yes);upd;f1.refresh(,n=1);ret=1;T:new;sub.curr;T:end;');
+        Observer.Expect('a.end', 'sub.qclose;f1.close;sub.close;');
+        Observer.Expect('b.enabled', 'No');
+        Observer.Expect('b.second', 'f2.open;f2.curr();sub.fact(enabled=No);upd;f1.refresh(,n=2);ret=2;f2.curr();sub.fact(enabled=No);upd;f1.refresh(,n=3);ret=3;T:opened;');
+        Observer.Expect('b.direct', '4');
+        Observer.Expect('b.direct.log', 'upd;f1.refresh(,n=4);');
+        Observer.Expect('b.second.close', 'f2.close;');
+        Observer.Verify();
+    end;
+}
+
+page 80656 "PGA HD Trap QC List"
+{
+    PageType = List;
+    SourceTable = "PGA HA Doc";
+    CardPageId = "PGA HD Doc QC";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(RunHost)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Page.Run(Page::"PGA HD Doc QC", Rec);
+                end;
+            }
+        }
+    }
+}
+
+page 80657 "PGA HD Trap Plain List"
+{
+    PageType = List;
+    SourceTable = "PGA HA Doc";
+    CardPageId = "PGA HD Doc Plain";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(RunHost)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Page.Run(Page::"PGA HD Doc Plain", Rec);
+                end;
+            }
+        }
+    }
+}
+
+page 80658 "PGA HD Trap QC L List"
+{
+    PageType = List;
+    SourceTable = "PGA HA Doc";
+    CardPageId = "PGA HD Doc QC L";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 80659 "PGA HD Doc Hidden"
+{
+    PageType = Document;
+    SourceTable = "PGA HA Doc";
+    ApplicationArea = All;
+    UsageCategory = None;
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Fact; "PGA HD Card Fact")
+            {
+                ApplicationArea = All;
+                SubPageLink = "No." = field("No.");
+                Visible = ShowFact;
+            }
+        }
+    }
+
+    var
+        Subs: Codeunit "PGA HD Subs";
+        MyNo: Integer;
+        ShowFact: Boolean;
+
+    trigger OnOpenPage()
+    begin
+        ShowFact := false;
+        Subs.Add(Me() + '.open');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Subs.Add(Me() + '.getrec(' + Rec."No." + ')');
+        OnHostGotRecord();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Subs.Add(Me() + '.curr(' + Rec."No." + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Subs.Add(Me() + '.qc(' + Format(CloseAction) + ')');
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Subs.Add(Me() + '.close');
+    end;
+
+    procedure UpdFact(): Integer
+    begin
+        Subs.Add('upd');
+        exit(CurrPage.Fact.Page.RefreshPageData());
+    end;
+
+    local procedure Me(): Text
+    begin
+        if MyNo = 0 then
+            MyNo := Subs.NextNo();
+        exit('h' + Format(MyNo));
+    end;
+
+    [IntegrationEvent(true, false)]
+    local procedure OnHostGotRecord()
+    begin
+    end;
 }
