@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own objects in PgwmSupport.al and PgwmPages.al (95545 - 95556)
+// Fixtures used: Assert; own objects in PgwmSupport.al and PgwmPages.al (93022 - 93033)
 // local object: the pages' triggers and properties are what the tests check
 // BC versions: 27.5, 28.5, 29.0
 // Probe: measured on BC 28.5; every literal is what the service tier produced.
@@ -26,7 +26,7 @@
 // OnAfterGetCurrRecord, M G K D Y<line> action notes, Z the other field. A step is <op>[1 moved, 0 not]=<line>|<Qty>
 // (temporary pages: |<Tag>): S header field set, R g k d m y actions, a b filter and key, c GoToKey, F N P L moves.
 // W / V = Next / Previous until false: listed only where a step has notes or leaves the line order; n<steps>=<last row>.
-codeunit 95547 "PGWM Refill Rule Tests"
+codeunit 93024"PGWM Refill Rule Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

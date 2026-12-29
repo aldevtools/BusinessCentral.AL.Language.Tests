@@ -1,5 +1,5 @@
 // Fixtures of PgwmRefillRuleTests.al.
-table 95545 "PGWM Row"
+table 93022"PGWM Row"
 {
     DataClassification = SystemMetadata;
 
@@ -22,7 +22,7 @@ table 95545 "PGWM Row"
 // Modes: M = a fill marks rows 102 and 103 and sets MarkedOnly; S = the page calls CurrPage.SaveRecord after a fill;
 // N = a fill narrows Line No. to 102..; q = every fill writes other Qty values (without q every fill writes the same data).
 // Rows < 0: fill 1, 2, 3 and 4 write 3, 5, 2 and 4 rows.
-codeunit 95546 "PGWM Cfg"
+codeunit 93023"PGWM Cfg"
 {
     SingleInstance = true;
 

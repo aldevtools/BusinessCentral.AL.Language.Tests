@@ -1,6 +1,6 @@
 // Pages of PgwmRefillRuleTests.al. Flat = no IndentationColumn, Ind = IndentationColumn, Tree = ShowAsTree.
 // None = no row trigger, Agr = OnAfterGetRecord, Both = OnAfterGetRecord and OnAfterGetCurrRecord.
-page 95548 "PGWM Flat None"
+page 93025"PGWM Flat None"
 {
     PageType = Worksheet;
     SourceTable = "PGWM Row";
@@ -51,7 +51,7 @@ page 95548 "PGWM Flat None"
     end;
 }
 
-page 95549 "PGWM Flat Agr"
+page 93026"PGWM Flat Agr"
 {
     PageType = Worksheet;
     SourceTable = "PGWM Row";
@@ -104,7 +104,7 @@ page 95549 "PGWM Flat Agr"
     end;
 }
 
-page 95550 "PGWM Flat Both"
+page 93027"PGWM Flat Both"
 {
     PageType = Worksheet;
     SourceTable = "PGWM Row";
@@ -152,7 +152,7 @@ page 95550 "PGWM Flat Both"
     end;
 }
 
-page 95551 "PGWM Ind None"
+page 93028"PGWM Ind None"
 {
     PageType = Worksheet;
     SourceTable = "PGWM Row";
@@ -199,7 +199,7 @@ page 95551 "PGWM Ind None"
     end;
 }
 
-page 95552 "PGWM Ind Agr"
+page 93029"PGWM Ind Agr"
 {
     PageType = Worksheet;
     SourceTable = "PGWM Row";
@@ -249,7 +249,7 @@ page 95552 "PGWM Ind Agr"
     end;
 }
 
-page 95553 "PGWM Tree None"
+page 93030"PGWM Tree None"
 {
     PageType = Worksheet;
     SourceTable = "PGWM Row";
@@ -295,7 +295,7 @@ page 95553 "PGWM Tree None"
     end;
 }
 
-page 95554 "PGWM Tree Agr"
+page 93031"PGWM Tree Agr"
 {
     PageType = Worksheet;
     SourceTable = "PGWM Row";
@@ -345,7 +345,7 @@ page 95554 "PGWM Tree Agr"
     end;
 }
 
-page 95555 "PGWM Temp Tree"
+page 93032"PGWM Temp Tree"
 {
     PageType = Worksheet;
     SourceTable = "PGWM Row";
@@ -383,7 +383,7 @@ page 95555 "PGWM Temp Tree"
     end;
 }
 
-page 95556 "PGWM Temp Var"
+page 93033"PGWM Temp Var"
 {
     PageType = Worksheet;
     SourceTable = "PGWM Row";
