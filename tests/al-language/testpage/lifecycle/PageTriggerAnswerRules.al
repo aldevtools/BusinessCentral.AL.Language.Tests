@@ -16,7 +16,7 @@
 // at once. Not measured: OnDeleteRecord (a TestPage has no call that deletes), extensions of other apps.
 // Fixtures used: Assert (60021), and the objects declared below.
 
-table 98360 "PTA Rule Row"
+table 86550 "PTA Rule Row"
 {
     fields
     {
@@ -43,7 +43,7 @@ table 98360 "PTA Rule Row"
     end;
 }
 
-table 98361 "PTA Rule Head"
+table 86551 "PTA Rule Head"
 {
     fields
     {
@@ -56,7 +56,7 @@ table 98361 "PTA Rule Head"
 }
 
 // Slots: PI, PM, PQ are the page's triggers, XI, XM, XQ the extension's.
-codeunit 98360 "PTA Rule State"
+codeunit 86550 "PTA Rule State"
 {
     SingleInstance = true;
 
@@ -190,7 +190,7 @@ interface "PTA Rule Page"
 }
 
 // Runs one call on a page, so that its error stops only that call.
-codeunit 98361 "PTA Rule Step"
+codeunit 86551 "PTA Rule Step"
 {
     var
         Target: Interface "PTA Rule Page";
@@ -215,7 +215,7 @@ codeunit 98361 "PTA Rule Step"
     end;
 }
 
-page 98360 "PTA Rule Card"
+page 86550 "PTA Rule Card"
 {
     PageType = Card;
     SourceTable = "PTA Rule Row";
@@ -340,7 +340,7 @@ page 98360 "PTA Rule Card"
         S: Codeunit "PTA Rule State";
 }
 
-pageextension 98360 "PTA Rule Card Ext" extends "PTA Rule Card"
+pageextension 86550 "PTA Rule Card Ext" extends "PTA Rule Card"
 {
     trigger OnInsertRecord(BelowxRec: Boolean) Ok: Boolean
     var
@@ -434,7 +434,7 @@ pageextension 98360 "PTA Rule Card Ext" extends "PTA Rule Card"
     end;
 }
 
-page 98361 "PTA Rule List"
+page 86551 "PTA Rule List"
 {
     PageType = List;
     SourceTable = "PTA Rule Row";
@@ -482,7 +482,7 @@ page 98361 "PTA Rule List"
         S: Codeunit "PTA Rule State";
 }
 
-page 98362 "PTA Rule Part"
+page 86552 "PTA Rule Part"
 {
     PageType = ListPart;
     SourceTable = "PTA Rule Row";
@@ -530,7 +530,7 @@ page 98362 "PTA Rule Part"
         S: Codeunit "PTA Rule State";
 }
 
-page 98363 "PTA Rule Host"
+page 86553 "PTA Rule Host"
 {
     PageType = Card;
     SourceTable = "PTA Rule Head";
@@ -545,7 +545,7 @@ page 98363 "PTA Rule Host"
     }
 }
 
-page 98364 "PTA Rule Card DI"
+page 86554 "PTA Rule Card DI"
 {
     PageType = Card;
     SourceTable = "PTA Rule Row";
@@ -591,7 +591,7 @@ page 98364 "PTA Rule Card DI"
         S: Codeunit "PTA Rule State";
 }
 
-page 98365 "PTA Rule List DI"
+page 86555 "PTA Rule List DI"
 {
     PageType = List;
     SourceTable = "PTA Rule Row";
@@ -640,7 +640,7 @@ page 98365 "PTA Rule List DI"
         S: Codeunit "PTA Rule State";
 }
 
-page 98366 "PTA Rule Part DI"
+page 86556 "PTA Rule Part DI"
 {
     PageType = ListPart;
     SourceTable = "PTA Rule Row";
@@ -689,7 +689,7 @@ page 98366 "PTA Rule Part DI"
         S: Codeunit "PTA Rule State";
 }
 
-page 98367 "PTA Rule Host DI"
+page 86557 "PTA Rule Host DI"
 {
     PageType = Card;
     SourceTable = "PTA Rule Head";
@@ -706,7 +706,7 @@ page 98367 "PTA Rule Host DI"
 
 // The calls: E OpenEdit, N OpenNew (on a part: OpenEdit and New), W New, k1 and nb write a field, A the action,
 // G2 GoToKey(2), X Next, P Previous, O OK, C Close, ? reads the current row.
-codeunit 98362 "PTA Rule Drive Card" implements "PTA Rule Page"
+codeunit 86552 "PTA Rule Drive Card" implements "PTA Rule Page"
 {
     var
         H: TestPage "PTA Rule Card";
@@ -742,7 +742,7 @@ codeunit 98362 "PTA Rule Drive Card" implements "PTA Rule Page"
     end;
 }
 
-codeunit 98363 "PTA Rule Drive List" implements "PTA Rule Page"
+codeunit 86553 "PTA Rule Drive List" implements "PTA Rule Page"
 {
     var
         H: TestPage "PTA Rule List";
@@ -778,7 +778,7 @@ codeunit 98363 "PTA Rule Drive List" implements "PTA Rule Page"
     end;
 }
 
-codeunit 98364 "PTA Rule Drive Part" implements "PTA Rule Page"
+codeunit 86554 "PTA Rule Drive Part" implements "PTA Rule Page"
 {
     var
         H: TestPage "PTA Rule Host";
@@ -817,7 +817,7 @@ codeunit 98364 "PTA Rule Drive Part" implements "PTA Rule Page"
     end;
 }
 
-codeunit 98365 "PTA Rule Drive Card DI" implements "PTA Rule Page"
+codeunit 86555 "PTA Rule Drive Card DI" implements "PTA Rule Page"
 {
     var
         H: TestPage "PTA Rule Card DI";
@@ -845,7 +845,7 @@ codeunit 98365 "PTA Rule Drive Card DI" implements "PTA Rule Page"
     end;
 }
 
-codeunit 98366 "PTA Rule Drive List DI" implements "PTA Rule Page"
+codeunit 86556 "PTA Rule Drive List DI" implements "PTA Rule Page"
 {
     var
         H: TestPage "PTA Rule List DI";
@@ -873,7 +873,7 @@ codeunit 98366 "PTA Rule Drive List DI" implements "PTA Rule Page"
     end;
 }
 
-codeunit 98367 "PTA Rule Drive Part DI" implements "PTA Rule Page"
+codeunit 86557 "PTA Rule Drive Part DI" implements "PTA Rule Page"
 {
     var
         H: TestPage "PTA Rule Host DI";
@@ -904,7 +904,7 @@ codeunit 98367 "PTA Rule Drive Part DI" implements "PTA Rule Page"
     end;
 }
 
-codeunit 98368 "PTA Trigger Rule Tests"
+codeunit 86558 "PTA Trigger Rule Tests"
 {
     Subtype = Test;
 
