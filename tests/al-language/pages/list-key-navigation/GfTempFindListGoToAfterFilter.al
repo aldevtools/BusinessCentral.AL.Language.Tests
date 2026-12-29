@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own table 68971, setup codeunit 68972, SH Trace (codeunit 53001), pages 68973, 68974, 68976 and 68977, test codeunit 68975
 // Probe (al-runner issue 12431; values from the CI run on BC 27.5, 28.5 and 29.0, the same on all three): TestPage.GoToRecord
 //   after TestPage.Filter.SetFilter on a list with a temporary source table that OnOpenPage fills with ten rows and leaves Rec on
-//   the last one, whose OnFindRecord answers Rec.Find(Which) and which has OnAfterGetRecord. Cells vary which rows the filter
+//   the last one (some PlainFind_* cells use 2, 30, 60 or 70 rows, or leave Rec elsewhere), whose OnFindRecord answers Rec.Find(Which) and which has OnAfterGetRecord. Cells vary which rows the filter
 //   leaves (the last two, the first two, two in the middle, one, five), whether OnOpenPage leaves Rec on the first row instead, a
 //   GoToRecord before the filter and the order of the GoToRecord calls; controls without a filter, OnFindRecord or
 //   OnAfterGetRecord.
@@ -13,10 +13,11 @@
 //   sets, as shown for that row. The PlainFind_* cells observe only after SetFilter and after each GoToRecord.
 // Result: on the pages that log OnFindRecord (68973, 68976), SetFilter asks OnFindRecord('-') and stands on the first match; with OnAfterGetRecord
 //   it reads the matches forward, and the GoToRecord calls then run neither OnFindRecord nor OnAfterGetRecord.
-//   The PlainFind_* cells (page 68977, OnFindRecord exactly exit(Rec.Find(Which)), which logs nothing) show the same rows read
-//   after SetFilter, the first match shown and GoToRecord finding its rows without another OnAfterGetRecord.
+//   The PlainFind_* cells (page 68977, OnFindRecord exactly exit(Rec.Find(Which)), which logs nothing) show the same after
+//   SetFilter with 0, 1, 2, 3, 5, 19, 20 and 60 matching rows, from several positions of Rec, after a GoToRecord and on a
+//   second SetFilter: the first match shown, the matches read forward, 20 rows at most.
 // Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension,
-//   a filter that leaves no row or a number of rows other than 1, 2 or 5 of ten, SetCurrentKey and Ascending.
+//   what GoToRecord reads past the first 20 rows, SetCurrentKey and Ascending.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
@@ -1021,18 +1022,20 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
 
     [Test]
     procedure PlainFind_NoRow_SetFilterShowsNoRow()
-    // CLAIM: observe: a filter that leaves no row
+    // CLAIM: a filter that leaves no row shows none and reads none
     var
         P: TestPage "LT GF Rec Find List";
     begin
         PlainCell(10, 11, 12, 0, P);
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', '');
+        Observer.Expect('filter-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PlainFind_LastThreeRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: three rows left
+    procedure PlainFind_LastThreeRows_SetFilterReadsThem_GoToRecordFindsThem()
+    // CLAIM: with three rows left SetFilter reads all three and GoToRecord finds each, reading nothing more
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1041,12 +1044,23 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToRec(P, 'O108');
         GoToRec(P, 'O110');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O108');
+        Observer.Expect('filter-log', 'R:O108;R:O109;R:O110;');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Expect('O108-goto', 'Yes');
+        Observer.Expect('O108-shown', 'O108|O108');
+        Observer.Expect('O108-log', '');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PlainFind_NineteenRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: nineteen of thirty rows left
+    procedure PlainFind_NineteenRows_SetFilterReadsThem_GoToRecordFindsThem()
+    // CLAIM: with 19 rows left SetFilter reads all 19 and GoToRecord finds them, reading nothing more
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1055,12 +1069,23 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToRec(P, 'O130');
         GoToRec(P, 'O112');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O112');
+        Observer.Expect('filter-log', 'R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;');
+        Observer.Expect('O121-goto', 'Yes');
+        Observer.Expect('O121-shown', 'O121|O121');
+        Observer.Expect('O121-log', '');
+        Observer.Expect('O130-goto', 'Yes');
+        Observer.Expect('O130-shown', 'O130|O130');
+        Observer.Expect('O130-log', '');
+        Observer.Expect('O112-goto', 'Yes');
+        Observer.Expect('O112-shown', 'O112|O112');
+        Observer.Expect('O112-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PlainFind_TwentyRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: twenty of thirty rows left
+    procedure PlainFind_TwentyRows_SetFilterReadsThem_GoToRecordFindsThem()
+    // CLAIM: with 20 rows left SetFilter reads all 20 and GoToRecord finds them, reading nothing more
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1069,40 +1094,49 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToRec(P, 'O130');
         GoToRec(P, 'O111');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O111');
+        Observer.Expect('filter-log', 'R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;');
+        Observer.Expect('O121-goto', 'Yes');
+        Observer.Expect('O121-shown', 'O121|O121');
+        Observer.Expect('O121-log', '');
+        Observer.Expect('O130-goto', 'Yes');
+        Observer.Expect('O130-shown', 'O130|O130');
+        Observer.Expect('O130-log', '');
+        Observer.Expect('O111-goto', 'Yes');
+        Observer.Expect('O111-shown', 'O111|O111');
+        Observer.Expect('O111-log', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PlainFind_SixtyRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: sixty of seventy rows left
+    procedure PlainFind_SixtyRows_SetFilterReadsTwenty()
+    // CLAIM: with 60 of 70 rows left SetFilter stands on the first and reads 20
     var
         P: TestPage "LT GF Rec Find List";
     begin
         PlainCell(70, 11, 70, 0, P);
-        GoToRec(P, 'O141');
-        GoToRec(P, 'O170');
-        GoToRec(P, 'O111');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O111');
+        Observer.Expect('filter-log', 'R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PlainFind_SixtyOfSixtyRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: every one of sixty rows matches
+    procedure PlainFind_SixtyOfSixtyRows_SetFilterReadsTwenty()
+    // CLAIM: with all of 60 rows matching SetFilter stands on the first and reads 20
     var
         P: TestPage "LT GF Rec Find List";
     begin
         PlainCell(60, 1, 60, 0, P);
-        GoToRec(P, 'O131');
-        GoToRec(P, 'O160');
-        GoToRec(P, 'O101');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O101');
+        Observer.Expect('filter-log', 'R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainFind_TwoOfTwoRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: both of two rows match
+    // CLAIM: with both of two rows matching SetFilter reads both and GoToRecord finds each
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1110,12 +1144,20 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToRec(P, 'O101');
         GoToRec(P, 'O102');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O101');
+        Observer.Expect('filter-log', 'R:O101;R:O102;');
+        Observer.Expect('O101-goto', 'Yes');
+        Observer.Expect('O101-shown', 'O101|O101');
+        Observer.Expect('O101-log', '');
+        Observer.Expect('O102-goto', 'Yes');
+        Observer.Expect('O102-shown', 'O102|O102');
+        Observer.Expect('O102-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainFind_RecOnFirstRowOfAll_LastTwoRows()
-    // CLAIM: observe: Rec left on the first row, outside the filter
+    // CLAIM: with Rec left on the first row, outside the filter, SetFilter stands on the first match
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1123,12 +1165,20 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToRec(P, 'O109');
         GoToRec(P, 'O110');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'R:O109;R:O110;');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainFind_RecInsideView_LastThreeRows()
-    // CLAIM: observe: Rec left on the middle row of the filtered view
+    // CLAIM: with Rec left on the middle row of the view, SetFilter stands on the first match
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1136,12 +1186,20 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToRec(P, 'O108');
         GoToRec(P, 'O110');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O108');
+        Observer.Expect('filter-log', 'R:O108;R:O109;R:O110;');
+        Observer.Expect('O108-goto', 'Yes');
+        Observer.Expect('O108-shown', 'O108|O108');
+        Observer.Expect('O108-log', '');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainFind_RecOnFirstOfView_LastTwoRows()
-    // CLAIM: observe: Rec left on the first row of the filtered view
+    // CLAIM: with Rec left on the first row of the view, SetFilter reads both matches
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1149,12 +1207,20 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToRec(P, 'O110');
         GoToRec(P, 'O109');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'R:O109;R:O110;');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainFind_RecAfterView_MiddleTwoRows()
-    // CLAIM: observe: Rec left on the last row, after the filtered view
+    // CLAIM: with Rec left after the view, SetFilter stands on the first match
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1162,12 +1228,20 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToRec(P, 'O106');
         GoToRec(P, 'O105');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O105');
+        Observer.Expect('filter-log', 'R:O105;R:O106;');
+        Observer.Expect('O106-goto', 'Yes');
+        Observer.Expect('O106-shown', 'O106|O106');
+        Observer.Expect('O106-log', '');
+        Observer.Expect('O105-goto', 'Yes');
+        Observer.Expect('O105-shown', 'O105|O105');
+        Observer.Expect('O105-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainFind_SecondSetFilter_ReadsTheNewView()
-    // CLAIM: observe: a second SetFilter on the same field
+    // CLAIM: a second SetFilter stands on the first row of the new view and reads it forward
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1176,12 +1250,22 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToRec(P, 'O108');
         GoToRec(P, 'O101');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'R:O109;R:O110;');
+        Observer.Expect('second-shown', 'O101');
+        Observer.Expect('second-log', 'R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;');
+        Observer.Expect('O108-goto', 'Yes');
+        Observer.Expect('O108-shown', 'O108|O108');
+        Observer.Expect('O108-log', '');
+        Observer.Expect('O101-goto', 'Yes');
+        Observer.Expect('O101-shown', 'O101|O101');
+        Observer.Expect('O101-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure PlainFind_GoToRecordBeforeTheFilter()
-    // CLAIM: observe: GoToRecord, then SetFilter
+    // CLAIM: after a GoToRecord, SetFilter still stands on the first match
     var
         P: TestPage "LT GF Rec Find List";
     begin
@@ -1193,6 +1277,17 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         GoToRec(P, 'O110');
         GoToRec(P, 'O109');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('O102-goto', 'Yes');
+        Observer.Expect('O102-shown', 'O102|O102');
+        Observer.Expect('O102-log', '');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'R:O109;R:O110;');
+        Observer.Expect('O110-goto', 'Yes');
+        Observer.Expect('O110-shown', 'O110|O110');
+        Observer.Expect('O110-log', '');
+        Observer.Expect('O109-goto', 'Yes');
+        Observer.Expect('O109-shown', 'O109|O109');
+        Observer.Expect('O109-log', '');
+        Observer.Verify();
     end;
 }
