@@ -1,6 +1,6 @@
 // Fixtures of ClearAllKindsTests.al and ClearAllKindsHolderTests.al.
 
-table 94340 "CAK Row"
+table 93875 "CAK Row"
 {
     fields
     {
@@ -14,7 +14,7 @@ table 94340 "CAK Row"
     }
 }
 
-enum 94340 "CAK Enum"
+enum 93870 "CAK Enum"
 {
     value(0; Zero) { }
     value(1; One) { }
@@ -38,7 +38,7 @@ interface "CAK IKind"
     procedure State(): Text;
 }
 
-codeunit 94340 "CAK Handler" implements "CAK IFace"
+codeunit 93929 "CAK Handler" implements "CAK IFace"
 {
     var
         Value: Text;
@@ -67,7 +67,7 @@ codeunit 94340 "CAK Handler" implements "CAK IFace"
     end;
 }
 
-codeunit 94341 "CAK Kind Inner" implements "CAK IInner"
+codeunit 93930 "CAK Kind Inner" implements "CAK IInner"
 {
     var
         V: Text;
@@ -84,7 +84,7 @@ codeunit 94341 "CAK Kind Inner" implements "CAK IInner"
 }
 
 // One global of each measured kind. State() is the four group texts joined.
-codeunit 94342 "CAK Kind Handler" implements "CAK IKind"
+codeunit 93931 "CAK Kind Handler" implements "CAK IKind"
 {
     var
         Value: Text;
@@ -320,7 +320,7 @@ codeunit 94342 "CAK Kind Handler" implements "CAK IKind"
 }
 
 // Owners with a codeunit global and an Interface global.
-codeunit 94343 "CAK Plain"
+codeunit 93932 "CAK Plain"
 {
     var
         Def: Codeunit "CAK Kind Handler";
@@ -359,7 +359,7 @@ codeunit 94343 "CAK Plain"
     end;
 }
 
-page 94340 "CAK Page"
+page 93877 "CAK Page"
 {
     var
         Def: Codeunit "CAK Kind Handler";
@@ -399,7 +399,7 @@ page 94340 "CAK Page"
 }
 
 // Owners with an Interface global only.
-codeunit 94344 "CAK PlainI"
+codeunit 93933 "CAK PlainI"
 {
     var
         Cur: Interface "CAK IKind";
@@ -420,7 +420,7 @@ codeunit 94344 "CAK PlainI"
     end;
 }
 
-page 94341 "CAK PageI"
+page 93878 "CAK PageI"
 {
     var
         Cur: Interface "CAK IKind";
@@ -442,7 +442,7 @@ page 94341 "CAK PageI"
 }
 
 // Holders of a caller's Interface variable, one per owner kind.
-codeunit 94345 "CAK Single"
+codeunit 93934 "CAK Single"
 {
     SingleInstance = true;
 
@@ -469,7 +469,7 @@ codeunit 94345 "CAK Single"
     end;
 }
 
-page 94342 "CAK Holder Page"
+page 93879 "CAK Holder Page"
 {
     var
         Def: Codeunit "CAK Handler";
@@ -494,7 +494,7 @@ page 94342 "CAK Holder Page"
     end;
 }
 
-report 94340 "CAK Holder Report"
+report 93870 "CAK Holder Report"
 {
     ProcessingOnly = true;
 
@@ -521,7 +521,7 @@ report 94340 "CAK Holder Report"
     end;
 }
 
-table 94341 "CAK Holder Table"
+table 93876 "CAK Holder Table"
 {
     fields
     {
@@ -552,7 +552,7 @@ table 94341 "CAK Holder Table"
 }
 
 // Owners of the "Interface global stays assigned" cells.
-codeunit 94346 "CAK Own"
+codeunit 93935 "CAK Own"
 {
     var
         Cur: Interface "CAK IFace";
@@ -597,7 +597,7 @@ codeunit 94346 "CAK Own"
     end;
 }
 
-page 94343 "CAK Own Page"
+page 93880 "CAK Own Page"
 {
     var
         Cur: Interface "CAK IFace";
@@ -642,7 +642,7 @@ page 94343 "CAK Own Page"
     end;
 }
 
-codeunit 94347 "CAK Arr Owner"
+codeunit 93936 "CAK Arr Owner"
 {
     var
         Ifs: array[3] of Interface "CAK IFace";
@@ -691,7 +691,7 @@ codeunit 94347 "CAK Arr Owner"
 }
 
 // SingleInstance codeunits, one per test of ClearAllKindsHolderTests.al.
-codeunit 94348 "CAK Single One" implements "CAK IFace"
+codeunit 93937 "CAK Single One" implements "CAK IFace"
 {
     SingleInstance = true;
 
@@ -719,7 +719,7 @@ codeunit 94348 "CAK Single One" implements "CAK IFace"
     end;
 }
 
-codeunit 94349 "CAK Single Two" implements "CAK IFace"
+codeunit 93938 "CAK Single Two" implements "CAK IFace"
 {
     SingleInstance = true;
 
@@ -747,7 +747,7 @@ codeunit 94349 "CAK Single Two" implements "CAK IFace"
     end;
 }
 
-codeunit 94350 "CAK Single Three" implements "CAK IFace"
+codeunit 93939 "CAK Single Three" implements "CAK IFace"
 {
     SingleInstance = true;
 
@@ -775,7 +775,7 @@ codeunit 94350 "CAK Single Three" implements "CAK IFace"
     end;
 }
 
-codeunit 94351 "CAK Iface Owner"
+codeunit 93940 "CAK Iface Owner"
 {
     var
         Cur: Interface "CAK IFace";
@@ -806,7 +806,7 @@ codeunit 94351 "CAK Iface Owner"
     end;
 }
 
-page 94344 "CAK Iface Page"
+page 93881 "CAK Iface Page"
 {
     var
         Cur: Interface "CAK IFace";
@@ -827,7 +827,7 @@ page 94344 "CAK Iface Page"
     end;
 }
 
-codeunit 94352 "CAK Single Global Owner"
+codeunit 93941 "CAK Single Global Owner"
 {
     var
         Def: Codeunit "CAK Single Two";

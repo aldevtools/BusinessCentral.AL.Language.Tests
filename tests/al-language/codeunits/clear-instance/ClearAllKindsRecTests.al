@@ -11,7 +11,7 @@
 //   - Sharing a codeunit instance does not change what happens to Rec and the data item.
 // Not measured: BC 27.5 and 29.0. A report over more records than its filtered view.
 
-codeunit 94366 "CAK Rec Dataitem Tests"
+codeunit 93949 "CAK Rec Dataitem Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

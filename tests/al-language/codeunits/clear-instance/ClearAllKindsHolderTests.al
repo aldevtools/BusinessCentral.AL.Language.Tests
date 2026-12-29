@@ -11,7 +11,7 @@
 // Not measured: BC 27.5 and 29.0. Clear(variable) on a SingleInstance codeunit. Kinds of global variables under a
 //   report, table, SingleInstance or test codeunit holder.
 
-codeunit 94362 "CAK Stays Assigned Tests"
+codeunit 93945 "CAK Stays Assigned Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -104,7 +104,7 @@ codeunit 94362 "CAK Stays Assigned Tests"
     end;
 }
 
-codeunit 94363 "CAK SI Instance Tests"
+codeunit 93946 "CAK SI Instance Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -180,7 +180,7 @@ codeunit 94363 "CAK SI Instance Tests"
     end;
 }
 
-codeunit 94364 "CAK Holder Kind Tests"
+codeunit 93947 "CAK Holder Kind Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -281,7 +281,7 @@ codeunit 94364 "CAK Holder Kind Tests"
 }
 
 // The test codeunit itself runs ClearAll(). Its globals are Def, GI and N.
-codeunit 94365 "CAK Test Owner Tests"
+codeunit 93948 "CAK Test Owner Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

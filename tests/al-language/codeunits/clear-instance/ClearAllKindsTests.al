@@ -14,7 +14,7 @@
 //   Report, Query, XmlPort, TestPage, Notification, ErrorInfo, Dialog, File and DotNet. Record marks, current key and
 //   FilterGroup.
 
-codeunit 94360 "CAK Kind Tests"
+codeunit 93943 "CAK Kind Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -72,7 +72,7 @@ codeunit 94360 "CAK Kind Tests"
         J.SetValue('sh');
         H.Setup(J);
         H.GetDef(V);
-        Assert.AreEqual(' rr=94340/No.: B fr=1:B vr=42/Yes js={"k":1} xml=<root /> tb=3:abc blob=Yes ins=5@1 http=P0DT0H0M5.0S,http://example.invalid/,Yes sec=No',
+        Assert.AreEqual(' rr=93875/No.: B fr=1:B vr=42/Yes js={"k":1} xml=<root /> tb=3:abc blob=Yes ins=5@1 http=P0DT0H0M5.0S,http://example.invalid/,Yes sec=No',
             V.PlatformState(), 'C01 platform types before ClearAll');
         H.DoClearAll();
         Assert.AreEqual(' rr=0 fr=ERR Microsoft.Dynamics.Nav.Runtime.NavFieldRef variable not initialized. vr=/No js={} xml=ERR The requested operation cannot be performed in this context. tb=0: blob=No ins=ERR Microsoft.Dynamics.Nav.Runtime.NavInStream variable not init http=P0DT0H1M40.0S,,No sec=Yes',
@@ -180,7 +180,7 @@ codeunit 94360 "CAK Kind Tests"
     end;
 }
 
-codeunit 94361 "CAK Taken Out Tests"
+codeunit 93944 "CAK Taken Out Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

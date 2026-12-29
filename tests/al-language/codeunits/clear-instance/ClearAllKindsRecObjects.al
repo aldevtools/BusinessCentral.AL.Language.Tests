@@ -1,6 +1,6 @@
 // Fixtures of ClearAllKindsRecTests.al. The page and report that use the log stand above the first codeunit.
 
-page 94345 "CAK Rec Page"
+page 93882 "CAK Rec Page"
 {
     SourceTable = "CAK Row";
 
@@ -94,7 +94,7 @@ page 94345 "CAK Rec Page"
     end;
 }
 
-report 94341 "CAK Rec Report"
+report 93871 "CAK Rec Report"
 {
     ProcessingOnly = true;
 
@@ -205,7 +205,7 @@ report 94341 "CAK Rec Report"
     end;
 }
 
-codeunit 94353 "CAK Rec Log"
+codeunit 93942 "CAK Rec Log"
 {
     SingleInstance = true;
 
