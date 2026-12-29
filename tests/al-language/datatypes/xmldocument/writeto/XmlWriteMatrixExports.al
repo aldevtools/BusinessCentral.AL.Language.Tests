@@ -4,7 +4,7 @@
 //   it was) and the three XMLport formats (they leave it at the end of the content). Measured on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 97654 "XWM Export Matrix Tests"
+codeunit 66974 "XWM Export Matrix Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

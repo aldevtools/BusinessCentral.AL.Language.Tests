@@ -1,11 +1,11 @@
 // Scope: in-scope
-// Fixtures used: codeunit 97650 "XWM Writers" (al-language, XmlWriteMatrixObjects.al; rules and notation in its header).
+// Fixtures used: codeunit 66970 "XWM Writers" (al-language, XmlWriteMatrixObjects.al; rules and notation in its header).
 // Probe (al-runner issue 10603): the writer matrix on the OutStream of a File. Every pair gives the bytes of the Blob rules, except
 //   behind Query.SaveAsCsv, which closes the File stream. A report or Media.ExportStream behind it ends in a CLR exception that
 //   asserterror cannot catch; those two pairs are asserted on a Blob only. Measured on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 98650 "XWM File Matrix Tests"
+codeunit 98870 "XWM File Matrix Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

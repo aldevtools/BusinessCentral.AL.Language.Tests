@@ -4,7 +4,7 @@
 //   XmlAttribute.WriteTo. Measured on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 97651 "XWM Stream Writer Matrix Tests"
+codeunit 66971 "XWM Stream Writer Matrix Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

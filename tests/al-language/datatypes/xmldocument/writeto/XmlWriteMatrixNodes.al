@@ -4,7 +4,7 @@
 //   Measured on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 97653 "XWM Node Matrix Tests"
+codeunit 66973 "XWM Node Matrix Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

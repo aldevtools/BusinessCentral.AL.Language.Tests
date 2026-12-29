@@ -21,7 +21,7 @@
 //   P, CSV, FIX an XMLport as Xml, VariableText, FixedText; N no first writer. A + behind a code is the long form (2000 characters).
 // BC versions: 27, 28, 29
 
-table 97650 "XWM Rec"
+table 66970 "XWM Rec"
 {
     DataClassification = SystemMetadata;
 
@@ -37,7 +37,7 @@ table 97650 "XWM Rec"
     }
 }
 
-query 97650 "XWM Query"
+query 66970 "XWM Query"
 {
     QueryType = Normal;
 
@@ -51,7 +51,7 @@ query 97650 "XWM Query"
     }
 }
 
-report 97650 "XWM Report"
+report 66970 "XWM Report"
 {
     UseRequestPage = false;
 
@@ -64,7 +64,7 @@ report 97650 "XWM Report"
     }
 }
 
-xmlport 97650 "XWM Port"
+xmlport 66970 "XWM Port"
 {
     Direction = Export;
     Format = Xml;
@@ -81,7 +81,7 @@ xmlport 97650 "XWM Port"
     }
 }
 
-xmlport 97651 "XWM Csv Port"
+xmlport 66971 "XWM Csv Port"
 {
     Direction = Export;
     Format = VariableText;
@@ -98,7 +98,7 @@ xmlport 97651 "XWM Csv Port"
     }
 }
 
-xmlport 97652 "XWM Fixed Port"
+xmlport 66972 "XWM Fixed Port"
 {
     Direction = Export;
     Format = FixedText;
@@ -115,7 +115,7 @@ xmlport 97652 "XWM Fixed Port"
     }
 }
 
-xmlport 97653 "XWM Long Fixed Port"
+xmlport 66973 "XWM Long Fixed Port"
 {
     Direction = Export;
     Format = FixedText;
@@ -132,7 +132,7 @@ xmlport 97653 "XWM Long Fixed Port"
     }
 }
 
-codeunit 97650 "XWM Writers"
+codeunit 66970 "XWM Writers"
 {
     var
         Assert: Codeunit Assert;

@@ -4,7 +4,7 @@
 //   element. Measured on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 97652 "XWM Document Matrix Tests"
+codeunit 66972 "XWM Document Matrix Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
