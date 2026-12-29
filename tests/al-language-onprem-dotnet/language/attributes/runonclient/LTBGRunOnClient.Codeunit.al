@@ -5,7 +5,7 @@
 // variable of a type that is not a client feature (System.Text.StringBuilder: its constructor and a static call). Before MsDyn365Bc.On.Linux PR #130 the Linux test runner answered these calls with a null
 // handle (BC 27.5: an uncatchable NullReferenceException; BC 28+: "A call to IsAvailable failed ... Object reference not set to an instance of an object.").
 // Expected values: measured on official Microsoft Windows containers (onprem artifact, w1, en-US), BC 27.5 and 29.0, corpus runs 39216765049 and 39216768276 (both gave the same values).
-// The Tour tests (AL Runner issue 12430): corpus CI run 52434871114 (OnPrem DotNet 27.5, 28.5 and 29.0, Linux BC containers), the same on all three.
+// The Tour tests (AL Runner issue 12430): measured by corpus CI on OnPrem DotNet 27.5, 28.5 and 29.0 (Linux BC containers), the same on all three.
 // BC versions: 27, 28, 29
 dotnet
 {

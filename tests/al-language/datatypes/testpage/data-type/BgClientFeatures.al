@@ -5,7 +5,7 @@
 // The test client answers like Microsoft's web client for a session without these features. Before MsDyn365Bc.On.Linux PR #130 the Linux test runner answered such calls with a null handle,
 // and opening the Business Manager Role Center ended with a NullReferenceException.
 // Expected values: measured on official Microsoft Windows containers (onprem artifact, w1, en-US), BC 27.5 and 29.0, corpus runs 39216765049 and 39216768276 (both gave the same values).
-// BG_TestPage_HostOfChecklistBannerPart_Opens (AL Runner issue 12430): corpus CI run 52434871114, BC 27.5, 28.5 and 29.0.
+// BG_TestPage_HostOfChecklistBannerPart_Opens (AL Runner issue 12430): measured by corpus CI on BC 27.5, 28.5 and 29.0 (Linux BC containers).
 // BC versions: 27, 28, 29
 using System.Environment.Configuration;
 
@@ -65,7 +65,7 @@ codeunit 81351 "LT BG Role Center Open"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PAG ClientFeat Banner Host";
     begin
-        // Not in a TryFunction: page 1990's OnOpenPage can insert a row. An error fails the test with BC's text.
+        // Not in a TryFunction, so an error fails the test with BC's text.
         Host.OpenView();
         Host.Close();
         Observer.Observe('open checklist banner host', 'ok');
