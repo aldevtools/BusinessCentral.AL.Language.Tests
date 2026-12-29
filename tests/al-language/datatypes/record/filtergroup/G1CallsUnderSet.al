@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects in G1CallsObjects.al (enum 96750, tables 96750 to 96752, codeunits 96753 and 96754)
+// Fixtures used: Probe Observer (codeunit 69160); own objects in G1CallsObjects.al (enum 78690, tables 78690 to 78692, codeunits 78693 and 78694)
 // local object: a filter in group 1 stays on the table for the session, so no shared fixture table is used
 // Area: one Record variable sets a filter in filter group 1; then another Record or RecordRef variable of the table, database or
 //   temporary, makes one call. Four kinds of set: StoredSet (stored Enum field), FlowFilterSet (a FlowFilter alone), LookupSet (lookup
@@ -19,7 +19,7 @@
 //   beyond no call.
 // BC versions: measured on 28.5
 
-codeunit 96754 "REC G1C Calls Tests"
+codeunit 78694 "REC G1C Calls Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -144,7 +144,7 @@ codeunit 96754 "REC G1C Calls Tests"
         Same('Assign', '');
         Same('Variant', '');
         Same('RRNone', '');
-        Same('RRNames', '96752,G1C Row,G1C Row,Yes,3,Yes');
+        Same('RRNames', '78692,G1C Row,G1C Row,Yes,3,Yes');
         Same('RRKeyAndField', '1,2,1');
         Same('RRInit', 'G1C Row: 0');
         Same('RRFieldValidate', '');

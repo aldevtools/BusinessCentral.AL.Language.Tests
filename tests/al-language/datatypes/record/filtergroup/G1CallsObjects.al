@@ -1,6 +1,6 @@
 // Objects of G1CallsUnderSet.al. A filter in filter group 1 stays on the table for the session, so they are used by nothing else.
 
-enum 96750 "G1C Kind"
+enum 78690 "G1C Kind"
 {
     Extensible = false;
     value(0; " ") { }
@@ -9,7 +9,7 @@ enum 96750 "G1C Kind"
     value(3; C) { }
 }
 
-table 96750 "G1C Parent"
+table 78690 "G1C Parent"
 {
     DataClassification = SystemMetadata;
 
@@ -21,7 +21,7 @@ table 96750 "G1C Parent"
     keys { key(PK; Code) { } }
 }
 
-table 96751 "G1C Deny"
+table 78691 "G1C Deny"
 {
     DataClassification = SystemMetadata;
 
@@ -33,7 +33,7 @@ table 96751 "G1C Deny"
     keys { key(PK; Id, User) { } }
 }
 
-table 96752 "G1C Row"
+table 78692 "G1C Row"
 {
     DataClassification = SystemMetadata;
 
@@ -66,7 +66,7 @@ table 96752 "G1C Row"
 // Run returns, separated by ' / ': what the call returned, the reading variable's filters in its current group, its group 1
 // filters, its count and rows, the count and rows of a third variable, and every stored row after the set is taken back
 // (a row whose Tag or Amount differs from its Id shows them).
-codeunit 96753 "REC G1C Calls"
+codeunit 78693 "REC G1C Calls"
 {
     var
         Setter: Record "G1C Row";
