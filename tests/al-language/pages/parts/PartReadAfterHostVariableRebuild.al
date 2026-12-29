@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, Probe Observer (69160)
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -23,8 +23,8 @@
 //   SetValue returns: with two Update(false) on both routes; with the page variable also with no Update, after a host action
 //   and at a second change. Those three were not measured with OpenEdit.
 // A kept row the part only modifies, with no CurrPage.Update, is read again too (one row read before the change; a row written without a change, or not read before it, was not measured).
-// Observe round: a row read again and modified unchanged, three Update(false), 0, 2 and 60 rows and changing counts, the control
-//   set twice and an action before the change.
+// A row read again and modified unchanged, three Update(false), 0, 2 and 60 rows and changing counts, the control set twice and
+//   an action before the change are asserted by the tests below.
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -570,7 +570,6 @@ codeunit 68602 "PAG VR Tests"
     var
         Log: Codeunit "PAG VR Log";
         Assert: Codeunit Assert;
-        Observer: Codeunit "Probe Observer";
         Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
@@ -757,142 +756,95 @@ codeunit 68602 "PAG VR Tests"
         Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;m;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the kept row read again and modified unchanged (observe round).
+    // CLAIM: rows kept, the row read again and modified unchanged, no CurrPage.Update: the row is read again; 201.
     [Test]
-    procedure OpenCard_RowRewrittenNoUpdate()
+    procedure OpenCard_UnchangedModifyNoUpdate_RereadsTheRow()
     begin
         Initialize(1, 1, 0, false, true);
         Log.RewriteKeptRows();
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;u;b;R1=101;|before=101|beforeLog=|set=v;B2;u;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: three Update(false) (observe round).
+    // CLAIM: three Update(false): 201.
     [Test]
-    procedure OpenCard_ThreeAsks()
+    procedure OpenCard_ThreeUpdates_RereadsTheNewRow()
     begin
         Initialize(1, 1, 3, false, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: two rows rebuilt as two (observe round).
+    // CLAIM: two rows rebuilt as two: rows 1, 2 and then 1 are read; row 2 at the close.
     [Test]
-    procedure OpenCard_TwoRows()
+    procedure OpenCard_TwoRows_ReadsBothThenTheFirst()
     begin
         Initialize(2, 2, 1, false, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: sixty rows rebuilt as sixty (observe round).
+    // CLAIM: sixty rows: rows 1 to 20 and then 1 are read; row 2 at the close.
     [Test]
-    procedure OpenCard_SixtyRows()
+    procedure OpenCard_SixtyRows_ReadsTwentyThenTheFirst()
     begin
         Initialize(60, 60, 1, false, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R4=104;R5=105;R6=106;R7=107;R8=108;R9=109;R10=110;R11=111;R12=112;R13=113;R14=114;R15=115;R16=116;R17=117;R18=118;R19=119;R20=120;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R4=204;R5=205;R6=206;R7=207;R8=208;R9=209;R10=210;R11=211;R12=212;R13=213;R14=214;R15=215;R16=216;R17=217;R18=218;R19=219;R20=220;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // The observe round's text past the error limit.
+    // CLAIM: one row becomes two: both are read, the part is on the first; row 2 at the close.
     [Test]
-    procedure OpenCard_SixtyRows_More1()
-    begin
-        Observer.More();
-    end;
-
-    // The observe round's text past the error limit.
-    [Test]
-    procedure OpenCard_SixtyRows_More2()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: one row becomes two (observe round).
-    [Test]
-    procedure OpenCard_OneRowBecomesTwo()
+    procedure OpenCard_OneRowBecomesTwo_ReadsBothThenTheFirst()
     begin
         Initialize(1, 2, 1, false, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: three rows become one (observe round).
+    // CLAIM: three rows become one: that row is read once; 201; nothing at the close.
     [Test]
-    procedure OpenCard_ThreeRowsBecomeOne()
+    procedure OpenCard_ThreeRowsBecomeOne_ReadsTheOneRow()
     begin
         Initialize(3, 1, 1, false, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: sixty rows become two (observe round).
+    // CLAIM: sixty rows become two: rows 1, 2 and then 1 are read; row 2 at the close.
     [Test]
-    procedure OpenCard_SixtyRowsBecomeTwo()
+    procedure OpenCard_SixtyRowsBecomeTwo_ReadsBothThenTheFirst()
     begin
         Initialize(60, 2, 1, false, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R4=104;R5=105;R6=106;R7=107;R8=108;R9=109;R10=110;R11=111;R12=112;R13=113;R14=114;R15=115;R16=116;R17=117;R18=118;R19=119;R20=120;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // The observe round's text past the error limit.
+    // CLAIM: no row becomes one: it is read in SetValue; the value with no move is 0, First gives 201.
     [Test]
-    procedure OpenCard_SixtyRowsBecomeTwo_More1()
-    begin
-        Observer.More();
-    end;
-
-    // The observe round's text past the error limit.
-    [Test]
-    procedure OpenCard_SixtyRowsBecomeTwo_More2()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: no row becomes one (observe round).
-    [Test]
-    procedure OpenCard_NoRowBecomesOne()
+    procedure OpenCard_NoRowBecomesOne_ReadsItInSetValue()
     begin
         Initialize(0, 1, 1, false, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;|before=none|beforeLog=|set=v;B2;b;/v;R1=201;|standing=0|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the control set twice (observe round).
+    // CLAIM: the control set twice: each change reads the new row; 201 then 301.
     [Test]
-    procedure OpenCard_SetTwice()
+    procedure OpenCard_SetTwice_RereadsEachTime()
     begin
         Initialize(1, 1, 1, false, false);
-        Clear(Observer);
         RepeatedSet(false, true);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|set2=v;B3;b;/v;R1=301;|standing2=301|standing2Log=|second=301|secondLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: an action before the change (observe round).
+    // CLAIM: an action that only logs, then the change: the action reads the row again, the change reads the new one; 201.
     [Test]
-    procedure OpenCard_ActionBeforeSet()
+    procedure OpenCard_ActionThenSet_RereadsTheNewRow()
     begin
         Initialize(1, 1, 1, false, false);
-        Clear(Observer);
         RepeatedSet(true, false);
-        ObserveTrace();
-    end;
-
-    local procedure ObserveTrace()
-    var
-        i: Integer;
-    begin
-        for i := 0 to (StrLen(Trace) - 1) div 1200 do
-            Observer.Observe('trace' + Format(i), CopyStr(Trace, i * 1200 + 1, 1200));
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|action=A;R1=101;|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|close=|', Trace, 'values and trigger calls');
     end;
 
     local procedure RepeatedSet(ActionBefore: Boolean; Twice: Boolean)
