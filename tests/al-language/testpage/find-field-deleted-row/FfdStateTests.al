@@ -404,7 +404,11 @@ codeunit 68009 "LT FFD State Misses"
             P.FindFirstField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC28PLUS and not BC29PLUS
         Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=D/d|log=XG:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;XG:A/a;XG:A/a;XC:A/a;XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;|rows=A,C,D,');
+#else
+        Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=D/d|log=XG:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;XG:A/a;XG:C/c;XG:D/d;XG:A/a;XG:A/a;XC:A/a;XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;XG:A/a;XG:A/a;XC:A/a;XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;|rows=A,C,D,');
+#endif
     end;
 
     [Test]
@@ -426,7 +430,11 @@ codeunit 68009 "LT FFD State Misses"
             P.FindFirstField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC28PLUS and not BC29PLUS
         Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=/|log=XG:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;XC:/;XG:A/a;XG:A/a;XC:A/a;XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;XC:/;|rows=A,C,D,');
+#else
+        Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=/|log=XG:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;XG:A/a;XG:C/c;XG:D/d;XG:A/a;XG:A/a;XC:A/a;XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;XC:/;XG:A/a;XG:A/a;XC:A/a;XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;XC:/;|rows=A,C,D,');
+#endif
     end;
 
     [Test]
@@ -536,7 +544,11 @@ codeunit 68009 "LT FFD State Misses"
             P.FindNextField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC28PLUS and not BC29PLUS
         Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=A/a|log=XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;XG:D/d;XC:D/d;XG:A/a;XG:A/a;XC:A/a;|rows=A,C,D,');
+#else
+        Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=D/d|log=XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;XG:D/d;XC:D/d;XG:D/d;XG:C/c;XG:A/a;XG:D/d;XG:D/d;XC:D/d;|rows=A,C,D,');
+#endif
     end;
 
     [Test]
@@ -558,7 +570,11 @@ codeunit 68009 "LT FFD State Misses"
             P.FindNextField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC28PLUS and not BC29PLUS
         Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=A/a|log=XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;XC:/;XG:A/a;XG:A/a;XC:A/a;|rows=A,C,D,');
+#else
+        Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=A/a|log=XG:C/c;XG:C/c;XC:C/c;XG:D/d;XG:D/d;XC:D/d;XC:/;XG:A/a;XG:C/c;XG:D/d;XG:A/a;XG:A/a;XC:A/a;|rows=A,C,D,');
+#endif
     end;
 
     [Test]
@@ -668,7 +684,11 @@ codeunit 68009 "LT FFD State Misses"
             P.FindPreviousField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC28PLUS and not BC29PLUS
         Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=A/a|log=XG:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;|rows=A,C,D,');
+#else
+        Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=A/a|log=XG:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;XG:A/a;XG:C/c;XG:D/d;XG:A/a;XG:A/a;XC:A/a;|rows=A,C,D,');
+#endif
     end;
 
     [Test]
@@ -690,7 +710,11 @@ codeunit 68009 "LT FFD State Misses"
             P.FindPreviousField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC28PLUS and not BC29PLUS
         Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=A/a|log=XG:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;|rows=A,C,D,');
+#else
+        Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=A/a|log=XG:A/a;XG:A/a;XC:A/a;XG:A/a;XC:A/a;XG:A/a;XG:C/c;XG:D/d;XG:A/a;XG:A/a;XC:A/a;|rows=A,C,D,');
+#endif
     end;
 
     [Test]
@@ -1086,7 +1110,11 @@ codeunit 68009 "LT FFD State Misses"
             P.FindFirstField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC28PLUS and not BC29PLUS
         Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=/|log=XC:/;XC:/;XC:/;|rows=');
+#else
+        Seen(P."Code".Value(), P.Descr.Value(), 'OBS|The row does not exist on the TestPage.|TestRowNotFound|cur=/|log=XC:/;XC:/;XC:/;XC:/;|rows=');
+#endif
     end;
 
     [Test]

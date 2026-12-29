@@ -488,7 +488,11 @@ codeunit 68003 "LT FFD Find Card View"
         begin
             Error('ret=%1', P.FindNextField(P.Descr, 'z'));
         end;
+#if BC29PLUS
+        Report(P, 'OBS|ret=No|Dialog|cur=unreadable:The TestPage is not open.');
+#else
         Report(P, 'OBS|ret=No|Dialog|cur=C/c');
+#endif
     end;
 
     [Test]
@@ -502,7 +506,11 @@ codeunit 68003 "LT FFD Find Card View"
             P.FindNextField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC29PLUS
+        Report(P, 'OBS|noerr|Dialog|cur=unreadable:The TestPage is not open.');
+#else
         Report(P, 'OBS|noerr|Dialog|cur=C/c');
+#endif
     end;
 
     [Test]
@@ -569,7 +577,11 @@ codeunit 68003 "LT FFD Find Card View"
         begin
             Error('ret=%1', P.FindPreviousField(P.Descr, 'z'));
         end;
+#if BC29PLUS
+        Report(P, 'OBS|ret=No|Dialog|cur=unreadable:The TestPage is not open.');
+#else
         Report(P, 'OBS|ret=No|Dialog|cur=A/a');
+#endif
     end;
 
     [Test]
@@ -583,7 +595,11 @@ codeunit 68003 "LT FFD Find Card View"
             P.FindPreviousField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC29PLUS
+        Report(P, 'OBS|noerr|Dialog|cur=unreadable:The TestPage is not open.');
+#else
         Report(P, 'OBS|noerr|Dialog|cur=A/a');
+#endif
     end;
 }
 
@@ -1070,7 +1086,11 @@ codeunit 68005 "LT FFD Find Card Edit"
         begin
             Error('ret=%1', P.FindNextField(P.Descr, 'z'));
         end;
+#if BC29PLUS
+        Report(P, 'OBS|ret=No|Dialog|cur=unreadable:The TestPage is not open.');
+#else
         Report(P, 'OBS|ret=No|Dialog|cur=C/c');
+#endif
     end;
 
     [Test]
@@ -1084,7 +1104,11 @@ codeunit 68005 "LT FFD Find Card Edit"
             P.FindNextField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC29PLUS
+        Report(P, 'OBS|noerr|Dialog|cur=unreadable:The TestPage is not open.');
+#else
         Report(P, 'OBS|noerr|Dialog|cur=C/c');
+#endif
     end;
 
     [Test]
@@ -1151,7 +1175,11 @@ codeunit 68005 "LT FFD Find Card Edit"
         begin
             Error('ret=%1', P.FindPreviousField(P.Descr, 'z'));
         end;
+#if BC29PLUS
+        Report(P, 'OBS|ret=No|Dialog|cur=unreadable:The TestPage is not open.');
+#else
         Report(P, 'OBS|ret=No|Dialog|cur=A/a');
+#endif
     end;
 
     [Test]
@@ -1165,6 +1193,10 @@ codeunit 68005 "LT FFD Find Card Edit"
             P.FindPreviousField(P.Descr, 'z');
             Error('noerr');
         end;
+#if BC29PLUS
+        Report(P, 'OBS|noerr|Dialog|cur=unreadable:The TestPage is not open.');
+#else
         Report(P, 'OBS|noerr|Dialog|cur=A/a');
+#endif
     end;
 }

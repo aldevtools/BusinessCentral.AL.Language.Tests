@@ -63,7 +63,9 @@ codeunit 68017 "LT FFD Row Gone LV"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3', Ret, P."Code".Value(), P.Descr.Value());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2', Ret, GetLastErrorText());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -643,7 +645,9 @@ codeunit 68018 "LT FFD Row Gone LE"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3', Ret, P."Code".Value(), P.Descr.Value());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2', Ret, GetLastErrorText());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -1223,7 +1227,9 @@ codeunit 68019 "LT FFD Row Gone LR"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3', Ret, P."Code".Value(), P.Descr.Value());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2', Ret, GetLastErrorText());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -1413,7 +1419,9 @@ codeunit 68020 "LT FFD Row Gone LN"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3', Ret, P."Code".Value(), P.Descr.Value());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2', Ret, GetLastErrorText());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -1603,7 +1611,9 @@ codeunit 68021 "LT FFD Row Gone LP"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3', Ret, P."Code".Value(), P.Descr.Value());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2', Ret, GetLastErrorText());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -1751,6 +1761,11 @@ codeunit 68022 "LT FFD Row Gone CV"
         Ret: Text;
         Got: Text;
     begin
+#if BC29PLUS
+        // BC 29 leaves this page closed when a used FindNextField or FindPreviousField misses after the only row was deleted.
+        if (Codes = 'A') and (NewKey = '') and (Method in ['Next', 'Prev']) and (Target = 'z') and Used then
+            Expected := 'No|The TestPage is not open.';
+#endif
         Data.Rows(Codes);
         P.OpenView();
         P.GoToKey(At);
@@ -1793,7 +1808,9 @@ codeunit 68022 "LT FFD Row Gone CV"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3', Ret, P."Code".Value(), P.Descr.Value());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2', Ret, GetLastErrorText());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -1923,6 +1940,11 @@ codeunit 68025 "LT FFD Row Gone CE"
         Ret: Text;
         Got: Text;
     begin
+#if BC29PLUS
+        // BC 29 leaves this page closed when a used FindNextField or FindPreviousField misses after the only row was deleted.
+        if (Codes = 'A') and (NewKey = '') and (Method in ['Next', 'Prev']) and (Target = 'z') and Used then
+            Expected := 'No|The TestPage is not open.';
+#endif
         Data.Rows(Codes);
         P.OpenEdit();
         P.GoToKey(At);
@@ -1965,7 +1987,9 @@ codeunit 68025 "LT FFD Row Gone CE"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3', Ret, P."Code".Value(), P.Descr.Value());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2', Ret, GetLastErrorText());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -2095,6 +2119,11 @@ codeunit 68026 "LT FFD Row Gone CR"
         Ret: Text;
         Got: Text;
     begin
+#if BC29PLUS
+        // BC 29 leaves this page closed when a used FindNextField or FindPreviousField misses after the only row was deleted.
+        if (Codes = 'A') and (NewKey = '') and (Method in ['Next', 'Prev']) and (Target = 'z') and Used then
+            Expected := 'No|The TestPage is not open.';
+#endif
         Data.Rows(Codes);
         P.OpenEdit();
         P.GoToKey(At);
@@ -2137,7 +2166,9 @@ codeunit 68026 "LT FFD Row Gone CR"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3', Ret, P."Code".Value(), P.Descr.Value());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2', Ret, GetLastErrorText());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -2267,6 +2298,11 @@ codeunit 68027 "LT FFD Row Gone CN"
         Ret: Text;
         Got: Text;
     begin
+#if BC29PLUS
+        // BC 29 leaves this page closed when a used FindNextField or FindPreviousField misses after the only row was deleted.
+        if (Codes = 'A') and (NewKey = '') and (Method in ['Next', 'Prev']) and (Target = 'z') and Used then
+            Expected := 'No|The TestPage is not open.';
+#endif
         Data.Rows(Codes);
         P.OpenEdit();
         P.GoToKey(At);
@@ -2309,7 +2345,9 @@ codeunit 68027 "LT FFD Row Gone CN"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3', Ret, P."Code".Value(), P.Descr.Value());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2', Ret, GetLastErrorText());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -2440,6 +2478,15 @@ codeunit 68028 "LT FFD Row Gone CG"
         Ret: Text;
         Got: Text;
     begin
+#if BC29PLUS
+        // BC 29 leaves this page closed when FindNextField or FindPreviousField misses after the row was deleted and no row is left
+        // on the side the call looks at, result used or not.
+        if (NewKey = '') and (((Method = 'Next') and Codes.EndsWith(At)) or ((Method = 'Prev') and Codes.StartsWith(At))) and (Target = 'z') then
+            if Used then
+                Expected := 'No|The TestPage is not open.|'
+            else
+                Expected := 'noerr/Dialog|The TestPage is not open.|';
+#endif
         Data.Rows(Codes);
         P.OpenEdit();
         P.GoToKey(At);
@@ -2483,7 +2530,9 @@ codeunit 68028 "LT FFD Row Gone CG"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3|%4', Ret, P."Code".Value(), P.Descr.Value(), Log.Get());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2|%3', Ret, GetLastErrorText(), Log.Get());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -2925,6 +2974,11 @@ codeunit 68029 "LT FFD Row Gone CP"
         Ret: Text;
         Got: Text;
     begin
+#if BC29PLUS
+        // BC 29 leaves this page closed when a used FindNextField or FindPreviousField misses after the only row was deleted.
+        if (Codes = 'A') and (NewKey = '') and (Method in ['Next', 'Prev']) and (Target = 'z') and Used then
+            Expected := 'No|The TestPage is not open.';
+#endif
         Data.Rows(Codes);
         P.OpenEdit();
         P.GoToKey(At);
@@ -2967,7 +3021,9 @@ codeunit 68029 "LT FFD Row Gone CP"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3', Ret, P."Code".Value(), P.Descr.Value());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2', Ret, GetLastErrorText());
         if Got <> Expected then
             Error('%1', Got);
     end;
@@ -3098,6 +3154,11 @@ codeunit 68032 "LT FFD Row Gone CX"
         Ret: Text;
         Got: Text;
     begin
+#if BC29PLUS
+        // BC 29 leaves this page closed when a used FindNextField or FindPreviousField misses after the only row was deleted.
+        if (Codes = 'A') and (NewKey = '') and (Method in ['Next', 'Prev']) and (Target = 'z') and Used then
+            Expected := 'No|The TestPage is not open.|';
+#endif
         Data.Rows(Codes);
         P.OpenEdit();
         P.GoToKey(At);
@@ -3141,7 +3202,9 @@ codeunit 68032 "LT FFD Row Gone CX"
             end;
             Ret := GetLastErrorText() + '/' + GetLastErrorCode();
         end;
-        Got := StrSubstNo('%1|%2|%3|%4', Ret, P."Code".Value(), P.Descr.Value(), Log.Get());
+        // The row is read inside asserterror: on BC 29 some of these calls leave the page closed.
+        asserterror Error('%1|%2', P."Code".Value(), P.Descr.Value());
+        Got := StrSubstNo('%1|%2|%3', Ret, GetLastErrorText(), Log.Get());
         if Got <> Expected then
             Error('%1', Got);
     end;
