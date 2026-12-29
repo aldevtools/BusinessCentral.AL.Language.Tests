@@ -39,10 +39,10 @@ ALWAYS KEPT (a global effect, or one the scan cannot place; each has a reason in
 A file of `reviewed_reads` (path, hash of its text, reason) does not force the full path for what it reads.
 
 THE FULL PATH (mode full, the leg publishes the whole app, as master does) is taken when any of these holds:
-  the selection is not a subset run; a changed file is outside the app (unless the selection ignores it, or only the jobs of
-  another test app build it), is not .al, is app.json, is under .github/ or
+  the selection is not a subset run; a changed file is outside the app (unless the selection ignores it, only the jobs of
+  another test app build it, or it is an .al file of a support app), is not .al, is app.json, is under .github/ or
   is under an `always_prefixes` path; a changed file (head or base version) is an always file; an object the run reaches (from the
-  selected codeunits and the objects of the changed files; not the other objects of a kept file) names
+  selected codeunits and the objects of the changed files, also in a support app; not the other objects of a kept file) names
   something in `full_tokens`, or uses a table of `full_tables` (TABLE_USE), or holds a number
   literal of a platform system table in `platform_ids` (a test that reads a listing of the whole app: object metadata,
   event subscribers, fields, keys, relations, report layouts, page actions; the ids are the tables pinned to list
@@ -353,6 +353,18 @@ def read_by_legs(root, app):
     return own, every
 
 
+def global_effect(tree, path, git, base):
+    """Why the file `path` of `tree`, or its version in `base`, has an effect that no test names; None when neither has one."""
+    if path in tree.always:
+        return 'changed file has a global effect (%s): %s' % (tree.always[path], path)
+    old = git.read(base, [path]).get(path) if git is not None and base else None
+    if old is not None:
+        always = Tree({path: old}).always
+        if path in always:
+            return 'the base version of %s had a global effect (%s)' % (path, always[path])
+    return None
+
+
 def plan(root, config, selection, git=None, base=None):
     """The slim plan for a pull request. selection: the --json file of select-tests.py. git, base: to read the base
     version of changed files (to see a global-effect file that the change removes or edits)."""
@@ -367,6 +379,8 @@ def plan(root, config, selection, git=None, base=None):
     reasons = []
     seeds = set()
     own, every = read_by_legs(root, app)
+    # The support apps are published whole in every leg, and the selection holds the tests that use a changed object of theirs.
+    support = Tree({p: text for s in st.SUPPORT_APPS for p, text in read_app(root, s).items()})
     for f in changed:
         if f in ignored:  # no leg reads it (select-tests.py: check-only scripts, files of the Windows nightly, documentation)
             continue
@@ -374,21 +388,22 @@ def plan(root, config, selection, git=None, base=None):
             continue
         if f.startswith('.github/'):
             reasons.append('CI file changed: %s' % f)
+        elif f.endswith('.al') and st.app_of(f, st.SUPPORT_APPS):
+            why = global_effect(support, f, git, base)
+            if why:
+                reasons.append(why)
         elif not f.startswith(app + '/') or not f.endswith('.al'):
             reasons.append('changed file is not an .al file of %s: %s' % (app, f))
         elif any(f.startswith(p) for p in config.get('always_prefixes', {})):
             reasons.append('shared fixture path changed: %s' % f)
-        elif f in tree.always or f in always:
-            reasons.append('changed file has a global effect (%s): %s' % (tree.always.get(f, always.get(f)), f))
+        elif f in always and f not in tree.always:
+            reasons.append('changed file has a global effect (%s): %s' % (always[f], f))
         else:
             if f in tree.files:
                 seeds.add(f)
-            if git is not None and base:
-                old = git.read(base, [f]).get(f)
-                if old is not None:
-                    t = Tree({f: old})
-                    if f in t.always:
-                        reasons.append('the base version of %s had a global effect (%s)' % (f, t.always[f]))
+            why = global_effect(tree, f, git, base)
+            if why:
+                reasons.append(why)
     start = start_objects(tree, sorted(seeds), selection.get('apps', {}).get(app, {}).get('codeunits', []))
     seeds |= {o.path for o in start}
     if not seeds:
@@ -401,7 +416,11 @@ def plan(root, config, selection, git=None, base=None):
     if reasons:
         return full_path(reasons)
     kept = closure(tree, seeds, always)
-    reasons += whole_app_reasons(tree, reached(tree, start), config)
+    runs = reached(tree, start)
+    reasons += whole_app_reasons(tree, runs, config)
+    # The selected tests may read a listing of the whole app through an object of a support app.
+    used = [x for o in runs for t in o.tokens for x in support.by_key.get(t, ())]
+    reasons += whole_app_reasons(support, reached(support, used), config)
     if reasons:
         return full_path(reasons)
     total = len(tree.files)

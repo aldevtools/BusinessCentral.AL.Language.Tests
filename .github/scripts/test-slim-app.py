@@ -150,6 +150,29 @@ why_full(selection(changed_files=[APP + '/a/Test.al']), 'too many seeds', config
 why_full(selection(changed_files=[], apps={}), 'no seed file')
 ig = plan(selection(changed_files=[APP + '/a/Test.al', 'docs/x.md'], ignored_files=['docs/x.md']))
 check('plan: an ignored file outside the app is no reason', ig['mode'] == 'slim', ig)
+# A changed file of the support app: every leg compiles that app whole, so only what the selected tests reach in it counts.
+SUPPORT = sa.st.SUPPORT_APPS[0]
+
+
+def with_support(uses, **files):
+    texts = dict(paths())
+    texts[APP + '/a/Test.al'] = codeunit(50001, 'Test A', '    procedure T() var L: Codeunit "%s"; begin end;' % uses)
+    texts.update({SUPPORT + '/%s.al' % k: v for k, v in files.items()})
+    return texts
+
+
+helper = codeunit(70001, 'Sup Helper')
+lister = codeunit(70002, 'Sup Lister', '    procedure L() var O: Record AllObj; begin end;')
+sup = selection(changed_files=[SUPPORT + '/Helper.al'])
+s1 = plan(sup, texts=with_support('Sup Helper', Helper=helper, Lister=lister))
+check('plan: a changed file of the support app is a slim app', s1['mode'] == 'slim' and s1['seeds'] == [APP + '/a/Test.al'], s1)
+why_full(sup, 'the selected test reaches a support object that lists the app', texts=with_support('Sup Lister', Helper=helper, Lister=lister))
+why_full(selection(changed_files=[APP + '/a/Test.al']), 'the same with no change in the support app',
+         texts=with_support('Sup Lister', Helper=helper, Lister=lister))
+why_full(sup, 'a changed support file with a global effect', texts=with_support('Sup Helper', Lister=lister,
+         Helper='tableextension 70003 "Sup Ext" extends Customer { fields { field(70003; X; Integer) { } } }'))
+why_full(selection(changed_files=[SUPPORT + '/app.json']), 'app.json of the support app changed')
+why_full(selection(changed_files=[SUPPORT + '/Gone.al'], apps={}), 'a support file that no selected test uses')
 odd = dict(paths())
 odd[APP + "/a/It's.al"] = codeunit(50040, 'Odd')
 why_full(selection(changed_files=[APP + "/a/It's.al"]), 'a path with a quote is never put into a command', texts=odd)
