@@ -266,8 +266,9 @@ codeunit 52266 "RIF Lock After Read Tests"
         Line.Insert();
     end;
 
-    // The current row's lookup source is written after the read. Without a call the step answers as before the write
-    // was made for the walk; a lock call, a non-default ReadIsolation or SelectLatestVersion makes it answer from the database.
+    // The current row's lookup source is written after the read. After FindFirst and FindLast, a step without a call can
+    // answer from the earlier result. A lock call, a non-default ReadIsolation or SelectLatestVersion makes it answer from
+    // the database, as after Get.
     // Q: 0 none, 1 LockTable, 2 UpdLock, 3 RepeatableRead, 4 Default, 5 ReadCommitted, 6 SelectLatestVersion.
     // Step: 1 Next, 2 Find('='), 3 Find('>'), 4 Find('=<'). Documents by date: B, C, A, D.
     [Test]
