@@ -1,12 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: LTVTMSrcObjects.al, LTVTMSrcRec.al
+// Fixtures used: LTVTMSrcObjects.al, LTVTMSrcRec.al, LTVTMSrcShare.al
 // Probe: the expected texts are what a local BC 28.5 did with the same code; the other BC versions are checked by the corpus CI matrix.
-// Facts (al-runner issue 12399): `V := <temporary record>` gives V a table of its own that does not hold the source's rows,
-//   for every record source except the implicit Rec (table method or trigger, page, codeunit OnRun), with which V shares the table,
-//   also when Rec was handed on by var. A Variant result keeps its table. A by-value Variant argument that is a record
+// Facts (al-runner issue 12399): `V := <temporary record>` shares the record's table when the record is the object's own
+//   Rec or xRec (table and table extension code, page, page part, codeunit OnRun), also through a var parameter bound to Rec.
+//   Every other record gives V a table of its own without the rows: a declared variable (also one sharing through
+//   Copy(.., true)), a by-value parameter, an array element, a record result, a report data item, an XmlPort table element,
+//   a record filled from a Variant. A Variant result keeps its table. A by-value Variant argument that is a record
 //   (not a record result) shares the source's table.
-// Method names: source number, then state 0 (no rows), 1 (two rows in the source before the move), 2 (one row written through V).
+// Method names S<n>_<s>: source number, then state 0 (no rows), 1 (two rows in the source before the move), 2 (one row
+//   written through V). The named methods after them: `<source>_<rows the source holds before the assignment>`.
 // BC versions: 27 - 29
 
 codeunit 96982 "LT VTM Src Tests"
@@ -326,4 +329,138 @@ codeunit 96982 "LT VTM Src Tests"
     procedure LocalHeld3() begin LocalHeld('rec=0', 3); end;
     [Test]
     procedure LocalHeld4() begin LocalHeld('copy=0', 4); end;
+
+    // What decides whether `V := X` shares the table of X: the last number is the rows X holds before the assignment.
+    local procedure Cell(CellNo: Integer; State: Integer): Text
+    var
+        Row: Record "LT VTM Src Row" temporary;
+        Share: Codeunit "LT VTM Src Share";
+        Log: Codeunit "LT VTM Src Log";
+        Host: TestPage "LT VTM Src Part Host";
+        XRecView: TestPage "LT VTM Src XRec Page";
+        Rep: Report "LT VTM Src Report";
+        Xml: XmlPort "LT VTM Src XmlPort";
+    begin
+        Log.Start(0, State);
+        case CellNo of
+            1:
+                exit(Share.CopyShareLocal(State));
+            2:
+                exit(Share.CopyShareGlobal(State));
+            3:
+                exit(Share.CopyShareSource(State));
+            4:
+                exit(Share.RecordRefHandle(State));
+            5:
+                exit(Share.EarlierVariant(State));
+            6:
+                exit(Share.PassedByVarBefore(State));
+            7:
+                exit(Row.RecByValueParameter(State));
+            8:
+                begin
+                    Log.Start(1, State);
+                    Codeunit.Run(Codeunit::"LT VTM Src Share Run", Row);
+                end;
+            9:
+                begin
+                    Log.Start(2, State);
+                    Codeunit.Run(Codeunit::"LT VTM Src Share Run", Row);
+                end;
+            10:
+                Row.Validate(XTrig, 1);
+            11:
+                begin
+                    XRecView.OpenView();
+                    XRecView.Close();
+                end;
+            12:
+                begin
+                    Rep.UseRequestPage(false);
+                    Rep.Run();
+                end;
+            13:
+                exit(Xml.FromElement(State));
+            14:
+                begin
+                    Host.OpenView();
+                    Host.Close();
+                end;
+            15:
+                exit(Row.RecThroughVariantAndBack(State));
+            16:
+                exit(Share.RecordResultThroughVariantAndBack(State));
+        end;
+        exit(Log.Result());
+    end;
+
+    local procedure Pinned(Expected: Text; CellNo: Integer; State: Integer)
+    begin
+        Assert.AreEqual(Expected, Cell(CellNo, State), 'cell ' + Format(CellNo) + ', state ' + Format(State));
+    end;
+
+    [Test]
+    procedure CopyShareLocal_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) src=1', 1, 0); end;
+    [Test]
+    procedure CopyShareLocal_1() begin Pinned('v0=0 x0=1 insX(v=0 x=2) insV(v=1 x=2) src=2', 1, 1); end;
+    [Test]
+    procedure CopyShareGlobal_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) src=1', 2, 0); end;
+    [Test]
+    procedure CopyShareGlobal_1() begin Pinned('v0=0 x0=1 insX(v=0 x=2) insV(v=1 x=2) src=2', 2, 1); end;
+    [Test]
+    procedure CopyShareSource_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) other=1', 3, 0); end;
+    [Test]
+    procedure CopyShareSource_1() begin Pinned('v0=0 x0=1 insX(v=0 x=2) insV(v=1 x=2) other=2', 3, 1); end;
+    [Test]
+    procedure RecordRefHandle_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) ref=1', 4, 0); end;
+    [Test]
+    procedure RecordRefHandle_1() begin Pinned('v0=0 x0=1 insX(v=0 x=2) insV(v=1 x=2) ref=2', 4, 1); end;
+    [Test]
+    procedure EarlierVariant_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) earlier=0', 5, 0); end;
+    [Test]
+    procedure EarlierVariant_1() begin Pinned('v0=0 x0=1 insX(v=0 x=2) insV(v=1 x=2) earlier=0', 5, 1); end;
+    [Test]
+    procedure PassedByVarBefore_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1)', 6, 0); end;
+    [Test]
+    procedure PassedByVarBefore_1() begin Pinned('v0=0 x0=1 insX(v=0 x=2) insV(v=1 x=2)', 6, 1); end;
+    [Test]
+    procedure RecByValueParameter_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) rec=0', 7, 0); end;
+    [Test]
+    procedure RecByValueParameter_1() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) rec=1', 7, 1); end;
+    [Test]
+    procedure OnRunLocalSharingRec_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) rec=1', 8, 0); end;
+    [Test]
+    procedure OnRunLocalSharingRec_1() begin Pinned('v0=0 x0=1 insX(v=0 x=2) insV(v=1 x=2) rec=2', 8, 1); end;
+    [Test]
+    procedure OnRunLocalFromRec_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) rec=0', 9, 0); end;
+    [Test]
+    procedure OnRunLocalFromRec_1() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) rec=1', 9, 1); end;
+    [Test]
+    procedure XRecOfOnValidate_0() begin Pinned('v0=0 x0=0 insX(v=1 x=1) insV(v=2 x=2) rec=2', 10, 0); end;
+    [Test]
+    procedure XRecOfOnValidate_1() begin Pinned('v0=1 x0=1 insX(v=2 x=2) insV(v=3 x=3) rec=3', 10, 1); end;
+    [Test]
+    procedure XRecOfPage_0() begin Pinned('v0=0 x0=0 insX(v=1 x=1) insV(v=2 x=2) rec=2', 11, 0); end;
+    [Test]
+    procedure XRecOfPage_1() begin Pinned('v0=1 x0=1 insX(v=2 x=2) insV(v=3 x=3) rec=3', 11, 1); end;
+    [Test]
+    procedure ReportDataItem_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1)', 12, 0); end;
+    [Test]
+    procedure ReportDataItem_1() begin Pinned('v0=0 x0=1 insX(v=0 x=2) insV(v=1 x=2)', 12, 1); end;
+    [Test]
+    procedure XmlPortElement_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1)', 13, 0); end;
+    [Test]
+    procedure XmlPortElement_1() begin Pinned('v0=0 x0=1 insX(v=0 x=2) insV(v=1 x=2)', 13, 1); end;
+    [Test]
+    procedure PagePartRec_0() begin Pinned('v0=0 x0=0 insX(v=1 x=1) insV(v=2 x=2)', 14, 0); end;
+    [Test]
+    procedure PagePartRec_1() begin Pinned('v0=1 x0=1 insX(v=2 x=2) insV(v=3 x=3)', 14, 1); end;
+    [Test]
+    procedure RecordFilledFromSharingVariant_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) v=0 rec=0', 15, 0); end;
+    [Test]
+    procedure RecordFilledFromSharingVariant_1() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) v=1 rec=1', 15, 1); end;
+    [Test]
+    procedure RecordFilledFromResultVariant_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) v=0 src=0', 16, 0); end;
+    [Test]
+    procedure RecordFilledFromResultVariant_1() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) v=0 src=1', 16, 1); end;
 }
