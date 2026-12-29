@@ -30,6 +30,13 @@ codeunit 87400 "XA WFC Tests"
         Log: Codeunit "XA WFC Log";
         Observer: Codeunit "Probe Observer";
 
+    local procedure Initialize()
+    begin
+        Observer.Discard();
+        Log.Take();
+        ClearLastError();
+    end;
+
     [Test]
     procedure TestFilter_SetFilter_PlainEditEqZero_NoFilter()
     // CLAIM: host Plain (no extension, no subscriber (control)), opened with OpenEdit, SetFilter with =0 on the Boolean field: no error, no filter, no subscriber runs, the page stands on row 1 and the walk gives all six rows.
@@ -38,8 +45,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -71,8 +77,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -104,8 +109,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -137,8 +141,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -170,8 +173,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -203,8 +205,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -236,8 +237,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -269,8 +269,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -302,8 +301,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -335,8 +333,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -368,8 +365,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -401,8 +397,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -434,8 +429,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -467,8 +461,7 @@ codeunit 87400 "XA WFC Tests"
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.OpenEdit();
         P.Fill.Invoke();
         P.GoToKey(3);
@@ -494,15 +487,14 @@ codeunit 87400 "XA WFC Tests"
 
     [Test]
     procedure TestFilter_SetFilter_OwnTestCalledEqZero_NoFilter()
-    // CLAIM: host OwnTest (the page raises its event in a public procedure of the page; only a test calls the procedure), the test calls the procedure, runs the page and traps it, SetFilter with =0 on the Boolean field: no error, no filter, no subscriber runs, the page stands on row 1 and the walk gives all six rows.
+    // CLAIM: host OwnTest (the page raises its event in a public procedure of the page; only a test calls the procedure), the test calls the procedure, runs the page and traps it, SetFilter with =0 on the Boolean field: no error, no filter, the subscriber runs once at the call and no subscriber runs at SetFilter or in the walk, the page stands on row 1 and the walk gives all six rows.
     var
         P: TestPage "XA WFC Own Test";
         Host: Page "XA WFC Own Test";
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.Trap();
         Host.ClearFilters();
         Observer.Observe('call', Log.Take());
@@ -532,15 +524,14 @@ codeunit 87400 "XA WFC Tests"
 
     [Test]
     procedure TestFilter_SetFilter_OwnTestCalledEqOne_NoFilter()
-    // CLAIM: host OwnTest (the page raises its event in a public procedure of the page; only a test calls the procedure), the test calls the procedure, runs the page and traps it, SetFilter with =1 on the Boolean field: no error, no filter, no subscriber runs, the page stands on row 1 and the walk gives all six rows.
+    // CLAIM: host OwnTest (the page raises its event in a public procedure of the page; only a test calls the procedure), the test calls the procedure, runs the page and traps it, SetFilter with =1 on the Boolean field: no error, no filter, the subscriber runs once at the call and no subscriber runs at SetFilter or in the walk, the page stands on row 1 and the walk gives all six rows.
     var
         P: TestPage "XA WFC Own Test";
         Host: Page "XA WFC Own Test";
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.Trap();
         Host.ClearFilters();
         Observer.Observe('call', Log.Take());
@@ -570,15 +561,14 @@ codeunit 87400 "XA WFC Tests"
 
     [Test]
     procedure TestFilter_SetFilter_OwnPageCalledEqZero_NoFilter()
-    // CLAIM: host OwnPage (the page raises its event in a public procedure of the page; only an action of another page calls the procedure), the action of the other page calls the procedure and runs the page, the test traps it, SetFilter with =0 on the Boolean field: no error, no filter, no subscriber runs, the page stands on row 1 and the walk gives all six rows.
+    // CLAIM: host OwnPage (the page raises its event in a public procedure of the page; only an action of another page calls the procedure), the action of the other page calls the procedure and runs the page, the test traps it, SetFilter with =0 on the Boolean field: no error, no filter, the subscriber runs once at the call and no subscriber runs at SetFilter or in the walk, the page stands on row 1 and the walk gives all six rows.
     var
         P: TestPage "XA WFC Own Page";
         Launcher: TestPage "XA WFC Launcher";
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         Launcher.OpenEdit();
         P.Trap();
         Launcher.OpenOwn.Invoke();
@@ -609,15 +599,14 @@ codeunit 87400 "XA WFC Tests"
 
     [Test]
     procedure TestFilter_SetFilter_OwnPageCalledEqOne_NoFilter()
-    // CLAIM: host OwnPage (the page raises its event in a public procedure of the page; only an action of another page calls the procedure), the action of the other page calls the procedure and runs the page, the test traps it, SetFilter with =1 on the Boolean field: no error, no filter, no subscriber runs, the page stands on row 1 and the walk gives all six rows.
+    // CLAIM: host OwnPage (the page raises its event in a public procedure of the page; only an action of another page calls the procedure), the action of the other page calls the procedure and runs the page, the test traps it, SetFilter with =1 on the Boolean field: no error, no filter, the subscriber runs once at the call and no subscriber runs at SetFilter or in the walk, the page stands on row 1 and the walk gives all six rows.
     var
         P: TestPage "XA WFC Own Page";
         Launcher: TestPage "XA WFC Launcher";
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         Launcher.OpenEdit();
         P.Trap();
         Launcher.OpenOwn.Invoke();
@@ -648,15 +637,14 @@ codeunit 87400 "XA WFC Tests"
 
     [Test]
     procedure TestFilter_SetFilter_ExtTestCalledEqZero_NoFilter()
-    // CLAIM: host ExtTest (a page extension raises its event in a public procedure of the extension; only a test calls the procedure), the test calls the procedure, runs the page and traps it, SetFilter with =0 on the Boolean field: no error, no filter, no subscriber runs, the page stands on row 1 and the walk gives all six rows.
+    // CLAIM: host ExtTest (a page extension raises its event in a public procedure of the extension; only a test calls the procedure), the test calls the procedure, runs the page and traps it, SetFilter with =0 on the Boolean field: no error, no filter, the subscriber runs once at the call and no subscriber runs at SetFilter or in the walk, the page stands on row 1 and the walk gives all six rows.
     var
         P: TestPage "XA WFC Ext Test";
         Host: Page "XA WFC Ext Test";
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.Trap();
         Host."XB WFC AddCriteria"();
         Observer.Observe('call', Log.Take());
@@ -686,15 +674,14 @@ codeunit 87400 "XA WFC Tests"
 
     [Test]
     procedure TestFilter_SetFilter_ExtTestCalledEqOne_NoFilter()
-    // CLAIM: host ExtTest (a page extension raises its event in a public procedure of the extension; only a test calls the procedure), the test calls the procedure, runs the page and traps it, SetFilter with =1 on the Boolean field: no error, no filter, no subscriber runs, the page stands on row 1 and the walk gives all six rows.
+    // CLAIM: host ExtTest (a page extension raises its event in a public procedure of the extension; only a test calls the procedure), the test calls the procedure, runs the page and traps it, SetFilter with =1 on the Boolean field: no error, no filter, the subscriber runs once at the call and no subscriber runs at SetFilter or in the walk, the page stands on row 1 and the walk gives all six rows.
     var
         P: TestPage "XA WFC Ext Test";
         Host: Page "XA WFC Ext Test";
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         P.Trap();
         Host."XB WFC AddCriteria"();
         Observer.Observe('call', Log.Take());
@@ -724,15 +711,14 @@ codeunit 87400 "XA WFC Tests"
 
     [Test]
     procedure TestFilter_SetFilter_ExtPageCalledEqZero_NoFilter()
-    // CLAIM: host ExtPage (a page extension raises its event in a public procedure of the extension; only an action that an extension adds to another page calls the procedure), the action of the other page calls the procedure and runs the page, the test traps it, SetFilter with =0 on the Boolean field: no error, no filter, no subscriber runs, the page stands on row 1 and the walk gives all six rows.
+    // CLAIM: host ExtPage (a page extension raises its event in a public procedure of the extension; only an action that an extension adds to another page calls the procedure), the action of the other page calls the procedure and runs the page, the test traps it, SetFilter with =0 on the Boolean field: no error, no filter, the subscriber runs once at the call and no subscriber runs at SetFilter or in the walk, the page stands on row 1 and the walk gives all six rows.
     var
         P: TestPage "XA WFC Ext Page";
         Launcher: TestPage "XA WFC Launcher";
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         Launcher.OpenEdit();
         P.Trap();
         Launcher."XB WFC OpenExt".Invoke();
@@ -763,15 +749,14 @@ codeunit 87400 "XA WFC Tests"
 
     [Test]
     procedure TestFilter_SetFilter_ExtPageCalledEqOne_NoFilter()
-    // CLAIM: host ExtPage (a page extension raises its event in a public procedure of the extension; only an action that an extension adds to another page calls the procedure), the action of the other page calls the procedure and runs the page, the test traps it, SetFilter with =1 on the Boolean field: no error, no filter, no subscriber runs, the page stands on row 1 and the walk gives all six rows.
+    // CLAIM: host ExtPage (a page extension raises its event in a public procedure of the extension; only an action that an extension adds to another page calls the procedure), the action of the other page calls the procedure and runs the page, the test traps it, SetFilter with =1 on the Boolean field: no error, no filter, the subscriber runs once at the call and no subscriber runs at SetFilter or in the walk, the page stands on row 1 and the walk gives all six rows.
     var
         P: TestPage "XA WFC Ext Page";
         Launcher: TestPage "XA WFC Launcher";
         Ids: Text;
         Guard: Integer;
     begin
-        Log.Take();
-        ClearLastError();
+        Initialize();
         Launcher.OpenEdit();
         P.Trap();
         Launcher."XB WFC OpenExt".Invoke();
