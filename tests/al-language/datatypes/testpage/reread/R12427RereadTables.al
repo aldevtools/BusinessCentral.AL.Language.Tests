@@ -67,7 +67,7 @@ table 93922 "RR Line"
     keys { key(PK; Owner, "Line No.") { } }
 }
 
-codeunit 87770 "RR Log"
+codeunit 87772 "RR Log"
 {
     SingleInstance = true;
 
