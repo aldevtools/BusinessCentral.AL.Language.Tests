@@ -5,7 +5,9 @@
 // Actions per test: A1 bind fresh, A2 bind again, A3 unbind never bound, A4 unbind bound, A5 unbind twice.
 // s0/s1 = statement form without/with an earlier last error, b0/b1 = Boolean form (0 = false, 1 = true).
 // Each cell: result, GetLastErrorCode, GetLastErrorText (the codeunit id as #), call stack empty or not.
-// Not measured: GetLastErrorObject (.NET object), page event subscribers, a codeunit of another app.
+// GetLastErrorText(true) gives the same text as GetLastErrorText: it is not redacted.
+// GetLastErrorObject needs a .NET variable: GetLastErrorObjectEventBinding.al of the OnPrem DotNet app.
+// Not measured: page event subscribers, a codeunit of another app.
 codeunit 61991 "BLE Last Error Tests"
 {
     Subtype = Test;
@@ -19,6 +21,26 @@ codeunit 61991 "BLE Last Error Tests"
     procedure StaticSingleInstanceCodeunitFailsBothCalls()
     begin
         CheckNotManual(3);
+    end;
+
+    [Test]
+    procedure FailureTextIsNotRedactedForSupport()
+    var
+        Static: Codeunit "BLE Static";
+        Manual: Codeunit "BLE Manual Table";
+        Id: Text;
+    begin
+        Id := Format(Codeunit::"BLE Static", 0, 9);
+        ClearLastError();
+        Assert.IsFalse(BindSubscription(Static), 'bind static');
+        Assert.AreEqual(NotManualTxt.Replace('#', Id), GetLastErrorText(true), 'Boolean form');
+        asserterror UnbindSubscription(Static);
+        Assert.AreEqual(NotManualTxt.Replace('#', Id), GetLastErrorText(true), 'statement form');
+
+        BindSubscription(Manual);
+        ClearLastError();
+        Assert.IsFalse(BindSubscription(Manual), 'second bind');
+        Assert.AreEqual(BoundTxt.Replace('#', Format(Codeunit::"BLE Manual Table", 0, 9)), GetLastErrorText(true), 'already bound');
     end;
 
     [Test]
