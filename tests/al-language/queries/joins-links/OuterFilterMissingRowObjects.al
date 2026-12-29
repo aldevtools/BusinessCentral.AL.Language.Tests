@@ -9,8 +9,30 @@ enum 52073 "LT OF Kind"
 
 table 52073 "LT OF Parent"
 {
-    fields { field(1; No; Code[20]) { } }
+    fields
+    {
+        field(1; No; Code[20]) { }
+        // Fields 2 to 7 and table 52078 "LT OF Side" are used by OuterFilterMissingRowMatrix.al.
+        field(2; PC; Code[10]) { }
+        field(3; PT; Text[10]) { }
+        field(4; PI; Integer) { }
+        field(5; PB; Boolean) { }
+        field(6; PO; Option) { OptionMembers = " ",X; }
+        field(7; PE; Enum "LT OF Kind") { }
+    }
     keys { key(PK; No) { Clustered = true; } }
+}
+
+table 52078 "LT OF Side"
+{
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; ParentNo; Code[20]) { }
+        field(3; C; Code[10]) { }
+        field(4; CId; Integer) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
 }
 
 table 52074 "LT OF Child"
@@ -26,6 +48,7 @@ table 52074 "LT OF Child"
         field(7; O; Option) { OptionMembers = " ",X; }
         field(8; E; Enum "LT OF Kind") { }
         field(9; D; Date) { }
+        field(10; SId; Integer) { }
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
