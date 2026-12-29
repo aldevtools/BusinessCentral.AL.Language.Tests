@@ -20,8 +20,10 @@ name: BC leg (shards of one test app on one BC version)
 # compiled apps (bc-linux-build-<leg>-<bc_version>); nothing here reads them.
 #
 # SKIPPED LEG. In a subset run (a pull request, or a dispatch with select_codeunits or select_base) a leg whose app has
-# nothing affected gets no shard (shards = []). The shard job is then skipped and `test` reports success without
-# starting BC. Any other skipped or cancelled shard fails `test`.
+# nothing affected gets no shard (shards = []). Every job of the leg is then skipped, `test` too, and none takes a runner.
+# The check "BC OnPrem 29.0 / test" still exists, with the conclusion `skipped`: the job `test` has a fixed name and only its own `if`
+# skips it (a skipped CALLER job would report a name without the version). The ruleset takes a skipped required check as
+# passed. `test` is skipped for this one reason only: with a planned shard it always runs, and any skipped or cancelled shard fails it.
 
 on:
   workflow_call:
@@ -282,7 +284,7 @@ jobs:
 
   test:
     needs: [slim_check, list_slim_results, shard]
-    if: ${{ always() }}
+    if: ${{ always() && inputs.shards != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

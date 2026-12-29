@@ -282,6 +282,14 @@ table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fie
           and ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]")
           + ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.leg.bc_version][matrix.set.app])") == callers,
           'uses/shards lines')
+    # The required check of a leg: `test` is skipped only when the leg has no shard, and only by its own `if` (a skipped caller
+    # job reports a name without the version, and the required check never arrives).
+    leg_text = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text()
+    check('real bc-leg.yml: the job test runs whenever a shard is planned',
+          leg_text.count("  test:\n    needs: [slim_check, list_slim_results, shard]\n    if: ${{ always() && inputs.shards != '[]' }}\n") == 1)
+    for job in ('test', 'test-onprem', 'test-onprem-dotnet'):
+        body = ci_text.split('\n  %s:\n' % job)[1].split('\n    uses:')[0]
+        check('real ci.yml: the required leg %s is not skipped as a whole when it has no shard' % job, 'outputs.shards' not in body, body)
     # GitHub copies the called workflows into every calling job and refuses the whole run at a size limit ("Maximum object
     # size exceeded", no job starts). Measured: 19 callers run (run 51539195841), 26 do not (run 51584119262).
     check('real ci.yml: at most 19 jobs call bc-leg.yml (a new test app with other settings is a matrix row, see test-geturl)',
