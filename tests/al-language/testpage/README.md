@@ -6,7 +6,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 
 - (area folder itself): 289 AL files that are about the area as a whole or were not given a topic yet.
 - `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (8 AL files).
-- `lifecycle/`: opening, closing and page variables (6 AL files).
+- `lifecycle/`: opening, closing (including the failed save when a List closes) and page variables (7 AL files).
 - `notifications-and-control-values/`: notification handlers, control values read as decimal or text, role center TestPage (3 AL files).
 - `../datatypes/testpage/new/`: writes between TestPage.New and SetValue, and when the new row is stored (1 AL file).
 - `new-setvalue-insert/`: whether SetValue after TestPage.New inserts the new row, per host page type, part, route and typed field (1 AL file).
