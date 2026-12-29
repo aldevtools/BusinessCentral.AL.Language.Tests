@@ -138,6 +138,20 @@ codeunit 95396 "LT MXS Log"
             exit(Result);
         exit('not stored');
     end;
+
+    // After a close call: the parts allow from here on, and the trace starts again.
+    procedure Probe()
+    begin
+        Kind := 'P';
+        Trace := '';
+        Msgs := '';
+        ClearLastError();
+    end;
+
+    procedure ProbeState(): Text
+    begin
+        exit(StrSubstNo('%1 err=%2', Trace, GetLastErrorText()));
+    end;
 }
 
 page 95396 "LT MXS LP"
