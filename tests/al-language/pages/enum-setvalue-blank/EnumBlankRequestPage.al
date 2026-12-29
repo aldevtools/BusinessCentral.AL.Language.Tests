@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); enums 69864-69871, enum 69872 (support app), enumextensions 69864-69867, reports 69864-69866, test codeunit 69864
+// Fixtures used: Probe Observer (69160); enums 69864-69871, enum 69872 (support app), enumextensions 69864, 69866, 69867, reports 69864-69866, test codeunit 69864
 // Probe: al-runner issue 12433. A text of spaces typed into an Enum control on a request page, bound to a variable of the report,
 // where one member has the caption ' '. Measured on BC 27.5, 28.5 and 29.0 with the same values.
 // Result: one, two and ten spaces select the blank member: the control shows ' ', OnValidate runs and the report reads the
