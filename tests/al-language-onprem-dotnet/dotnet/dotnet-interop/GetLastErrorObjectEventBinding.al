@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-getlasterrorobject-method
 // Scope: in-scope, but ONLY for a Target = OnPrem app, AL compiler 18.0 or newer (see GetLastErrorObject.al)
-// Fixtures used: self-contained codeunits 61464, 61465 and 61466
+// Fixtures used: self-contained codeunits 61464, 61465 and 61468
 // Facts: the .NET object of the last error after a failed BindSubscription or UnbindSubscription, Boolean form and
 //   statement form. The text, code and call stack are pinned in BleLastErrorTests.al of the AL Language Coverage Tests app.
 dotnet
@@ -21,7 +21,7 @@ codeunit 61465 "LT Bind Manual"
     EventSubscriberInstance = Manual;
 }
 
-codeunit 61466 "LT Bind Error Object Tests"
+codeunit 61468 "LT Bind Error Object Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
