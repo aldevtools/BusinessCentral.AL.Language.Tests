@@ -173,7 +173,7 @@ codeunit 98354 "XLP Preview Tests"
         Assert: Codeunit Assert;
         Seen: Text;
 
-    local procedure Actions(PreviewVisible: Boolean; PreviewEnabled: Boolean; PrintVisible: Boolean; PrintEnabled: Boolean; ScheduleVisible: Boolean; ScheduleEnabled: Boolean; CancelVisible: Boolean; CancelEnabled: Boolean): Text
+    local procedure ActionValues(PreviewVisible: Boolean; PreviewEnabled: Boolean; PrintVisible: Boolean; PrintEnabled: Boolean; ScheduleVisible: Boolean; ScheduleEnabled: Boolean; CancelVisible: Boolean; CancelEnabled: Boolean): Text
     begin
         exit(
           'Preview=' + Format(PreviewVisible, 0, 9) + ',' + Format(PreviewEnabled, 0, 9) +
@@ -203,7 +203,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -223,7 +223,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -243,7 +243,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -263,7 +263,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -283,7 +283,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -330,7 +330,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -350,7 +350,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -370,7 +370,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -390,7 +390,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -410,7 +410,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -430,7 +430,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -450,7 +450,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
@@ -470,7 +470,7 @@ codeunit 98354 "XLP Preview Tests"
     var
         B: Boolean;
     begin
-        Seen := Actions(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
+        Seen := ActionValues(P.Preview().Visible(), P.Preview().Enabled(), P.Print().Visible(), P.Print().Enabled(), P.Schedule().Visible(), P.Schedule().Enabled(), P.Cancel().Visible(), P.Cancel().Enabled());
         asserterror B := P.OK().Visible();
         Seen += ' OK: ' + GetLastErrorText();
         P.Cancel().Invoke();
