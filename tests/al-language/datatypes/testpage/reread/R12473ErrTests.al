@@ -18,7 +18,7 @@
 //   page; TestField on a document page; a missing handler in the action itself; a part; a hook of another app.
 // BC versions: 27, 28, 29
 
-codeunit 87773 "QK Save Error Tests"
+codeunit 87943 "QK Save Error Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

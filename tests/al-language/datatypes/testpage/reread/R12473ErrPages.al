@@ -1,6 +1,6 @@
 // Fixtures for R12473ErrTests.al: a save that raises before an action.
 // Site: T = table OnModify, P = page OnModifyRecord, S = OnAfterModifyEvent subscriber, E = page extension OnModifyRecord.
-codeunit 87770 "QK Log"
+codeunit 87940 "QK Log"
 {
     SingleInstance = true;
 
@@ -129,7 +129,7 @@ codeunit 87770 "QK Log"
         exit(Row.Description + '/' + Format(N));
     end;
 }
-table 87770 "QK Row"
+table 87940 "QK Row"
 {
     DataClassification = SystemMetadata;
 
@@ -148,7 +148,7 @@ table 87770 "QK Row"
         Log.Fire('T', Rec);
     end;
 }
-codeunit 87771 "QK Subs"
+codeunit 87941 "QK Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"QK Row", 'OnAfterModifyEvent', '', false, false)]
     local procedure After(var Rec: Record "QK Row")
@@ -161,7 +161,7 @@ codeunit 87771 "QK Subs"
         Log.Fire('S', Rec);
     end;
 }
-page 87770 "QK Card"
+page 87940 "QK Card"
 {
     PageType = Card;
     SourceTable = "QK Row";
@@ -203,7 +203,7 @@ page 87770 "QK Card"
         exit(true);
     end;
 }
-page 87771 "QK List"
+page 87941 "QK List"
 {
     PageType = List;
     SourceTable = "QK Row";
@@ -248,7 +248,7 @@ page 87771 "QK List"
         exit(true);
     end;
 }
-page 87773 "QK Doc"
+page 87943 "QK Doc"
 {
     PageType = Document;
     SourceTable = "QK Row";
@@ -290,7 +290,7 @@ page 87773 "QK Doc"
         exit(true);
     end;
 }
-pageextension 87770 "QK Card Ext" extends "QK Card"
+pageextension 87940 "QK Card Ext" extends "QK Card"
 {
     trigger OnModifyRecord(): Boolean
     var
@@ -300,7 +300,7 @@ pageextension 87770 "QK Card Ext" extends "QK Card"
         exit(true);
     end;
 }
-pageextension 87771 "QK List Ext" extends "QK List"
+pageextension 87941 "QK List Ext" extends "QK List"
 {
     trigger OnModifyRecord(): Boolean
     var
@@ -310,14 +310,14 @@ pageextension 87771 "QK List Ext" extends "QK List"
         exit(true);
     end;
 }
-table 87771 "QK W Row"
+table 87941 "QK W Row"
 {
     DataClassification = SystemMetadata;
 
     fields { field(1; "Line No."; Integer) { } }
     keys { key(PK; "Line No.") { Clustered = true; } }
 }
-page 87772 "QK W"
+page 87942 "QK W"
 {
     PageType = Card;
     SourceTable = "QK W Row";
@@ -343,7 +343,7 @@ page 87772 "QK W"
         }
     }
 }
-codeunit 87772 "QK Driver"
+codeunit 87942 "QK Driver"
 {
     procedure Init()
     var
