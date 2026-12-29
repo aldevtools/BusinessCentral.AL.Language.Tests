@@ -113,10 +113,10 @@ CHECK_ONLY_SCRIPTS = (
 # (every leg still runs and reports; the leg without a shard reports success without starting BC, as for a check-only
 # script): the must-not-compile cases (read by the job coverage-facts and the self-tests only; slim-app.py leaves the folder
 # out), Markdown files, and a file of an app under tests/ that no such job builds (the web-service apps and the isolation
-# probe: the job test-webservice has its own `affected` step and runs for every change to them). One predicate, `leg_blind`.
+# probe: the job test-webservice has its own `if` (step `webservice` of prepare) and runs for every change to them). One predicate, `leg_blind`.
 MUST_NOT_COMPILE = re.compile(r'^tests/must-not-compile/')
 # The job test-webservice runs one RunTests call per line of WS_TEST_APPS (run-webservice-tests.sh), so an isolation probe
-# line is independent of the others; its step `affected` runs the job for every change to ci.yml. No other job reads the
+# line is independent of the others; the step `webservice` of prepare runs the job for every change to ci.yml. No other job reads the
 # probe app (test-select-tests.py checks it on the real ci.yml). A change that only adds, removes or edits such lines
 # changes nothing a selection can follow, whatever the ranges are: the job runs them.
 WS_JOB = re.compile(r'^  test-webservice:\s*$')
