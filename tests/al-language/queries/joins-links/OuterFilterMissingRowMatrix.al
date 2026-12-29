@@ -10,8 +10,8 @@
 //   SetRange(Element) without a value removes the static ColumnFilter.
 // Each result lists the rows as <parent>:<child Id>, or <parent>:<side Id or cross No>:<child Id>. 0 means no row,
 // an empty parent means no parent.
-// Not measured: a link on a Code field from a missing item; a link from a missing root; a CrossJoin table without rows;
-// Date and Decimal root fields; an aggregate on a column of the root; run-time filters on a full join.
+// More link shapes, Date and Decimal root filters and root aggregates: OuterFilterMissingLink.al.
+// Not measured: a CrossJoin table without rows; run-time filters on a full join.
 
 codeunit 52076 "LT OF Matrix Tests"
 {
