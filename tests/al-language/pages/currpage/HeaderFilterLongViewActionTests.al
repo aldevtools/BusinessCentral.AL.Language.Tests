@@ -9,7 +9,14 @@
 //   'shown' the row that the page shows (No./Batch) and the triggers, 'close' the triggers of Close(). No control value is read before the call.
 // Log: O = OnOpenPage, W = OnNewRecord, R<n> = OnAfterGetRecord of row n (R1-20 = rows 1 to 20 in that order), C<n> = OnAfterGetCurrRecord, V / v =
 //   start / end of the control's OnValidate, A<n>/<batch> and a<n>/<batch> = start / end of the action with the No. and Batch of Rec. _ = blank No.
-// ReadRec, UpdateOnly and Visible_ReadRec: predicted, not measured yet. The Add cells only observe: they are red until BC gave the values.
+// Results (BC 27.5, 28.5 and 29.0 gave the same values):
+//   - The action runs with Rec on the blank new line when the view has 39 rows, and on the first row (K001) with 40, 41 and 55 rows. Visible()
+//     before the Invoke() changes nothing.
+//   - After an action that inserts a row the page reads the view again, also without CurrPage.Update(false): the triggers are the same with and
+//     without it.
+//   - 39 rows, and the action inserts the 40th: a row that sorts last (AddLast) puts the page on K001. With a row that sorts first (AddFirst) the
+//     page stays on the blank new line.
+//   - 40 rows or more: the page stays on K001, also when the new row K000 sorts before it.
 // Measured elsewhere: actions with 0 and 3 rows in the view (HeaderFilterPropertyTests.al).
 // Not measured: an action that changes or deletes Rec, OpenView, a start from a row, other page types.
 // BC versions: 27.5, 28.5, 29.0
@@ -72,8 +79,8 @@ codeunit 87403 "HLV Action Tests"
     end;
 
     [Test]
-    procedure RecNew_39_AddFirst_Observed()
-    // CLAIM: 39 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure RecNew_39_AddFirst_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -87,12 +94,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;W;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R0-1;R20-39;W;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_39_AddFirstUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure RecNew_39_AddFirstUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -106,12 +118,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;W;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R0-1;R20-39;W;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_39_AddLast_Observed()
-    // CLAIM: 39 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure RecNew_39_AddLast_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -125,12 +142,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;W;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R20-39;R999;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_39_AddLastUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure RecNew_39_AddLastUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -144,7 +166,12 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;W;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R20-39;R999;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -222,8 +249,8 @@ codeunit 87403 "HLV Action Tests"
     end;
 
     [Test]
-    procedure RecNew_40_AddFirst_Observed()
-    // CLAIM: 40 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_40_AddFirst_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -237,12 +264,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_40_AddFirstUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_40_AddFirstUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -256,12 +288,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_40_AddLast_Observed()
-    // CLAIM: 40 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_40_AddLast_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -275,12 +312,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_40_AddLastUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_40_AddLastUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -294,7 +336,12 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -372,8 +419,8 @@ codeunit 87403 "HLV Action Tests"
     end;
 
     [Test]
-    procedure RecNew_41_AddFirst_Observed()
-    // CLAIM: 41 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_41_AddFirst_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -387,12 +434,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_41_AddFirstUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_41_AddFirstUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -406,12 +458,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_41_AddLast_Observed()
-    // CLAIM: 41 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_41_AddLast_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -425,12 +482,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_41_AddLastUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_41_AddLastUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -444,7 +506,12 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -522,8 +589,8 @@ codeunit 87403 "HLV Action Tests"
     end;
 
     [Test]
-    procedure RecNew_55_AddFirst_Observed()
-    // CLAIM: 55 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_55_AddFirst_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -537,12 +604,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_55_AddFirstUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_55_AddFirstUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -556,12 +628,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_55_AddLast_Observed()
-    // CLAIM: 55 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_55_AddLast_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -575,12 +652,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RecNew_55_AddLastUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure RecNew_55_AddLastUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV RecNew";
     begin
@@ -594,7 +676,12 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;W;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('action', 'R1;R1;A1/1;a1/1;R1;R1-20;R1;R20-40;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', 'R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -672,8 +759,8 @@ codeunit 87403 "HLV Action Tests"
     end;
 
     [Test]
-    procedure Both_39_AddFirst_Observed()
-    // CLAIM: 39 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure Both_39_AddFirst_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLV Both";
     begin
@@ -687,12 +774,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;R1;R1;C1;W;C_;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R0-1;R20-39;R1;R1;C1;W;C_;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_39_AddFirstUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure Both_39_AddFirstUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the blank new line.
     var
         P: TestPage "HLV Both";
     begin
@@ -706,12 +798,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;R1;R1;C1;W;C_;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R0-1;R20-39;R1;R1;C1;W;C_;');
+        Observer.Expect('shown', '/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_39_AddLast_Observed()
-    // CLAIM: 39 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure Both_39_AddLast_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -725,12 +822,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;R1;R1;C1;W;C_;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R20-39;R999;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_39_AddLastUpd_Observed()
-    // CLAIM: 39 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line.
+    procedure Both_39_AddLastUpd_OnNewLine()
+    // CLAIM: 39 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the blank new line; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -744,7 +846,12 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-39;R1;R1;C1;W;C_;');
+        Observer.Expect('action', 'R_;A_/1;a_/1;R1;R1-20;R1;R20-39;R999;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -822,8 +929,8 @@ codeunit 87403 "HLV Action Tests"
     end;
 
     [Test]
-    procedure Both_40_AddFirst_Observed()
-    // CLAIM: 40 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_40_AddFirst_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -837,12 +944,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_40_AddFirstUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_40_AddFirstUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -856,12 +968,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_40_AddLast_Observed()
-    // CLAIM: 40 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_40_AddLast_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -875,12 +992,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_40_AddLastUpd_Observed()
-    // CLAIM: 40 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_40_AddLastUpd_OnFirstRow()
+    // CLAIM: 40 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -894,7 +1016,12 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -972,8 +1099,8 @@ codeunit 87403 "HLV Action Tests"
     end;
 
     [Test]
-    procedure Both_41_AddFirst_Observed()
-    // CLAIM: 41 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_41_AddFirst_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -987,12 +1114,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_41_AddFirstUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_41_AddFirstUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -1006,12 +1138,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_41_AddLast_Observed()
-    // CLAIM: 41 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_41_AddLast_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -1025,12 +1162,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_41_AddLastUpd_Observed()
-    // CLAIM: 41 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_41_AddLastUpd_OnFirstRow()
+    // CLAIM: 41 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -1044,7 +1186,12 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1122,8 +1269,8 @@ codeunit 87403 "HLV Action Tests"
     end;
 
     [Test]
-    procedure Both_55_AddFirst_Observed()
-    // CLAIM: 55 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_55_AddFirst_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that inserts a row that sorts first in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -1137,12 +1284,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_55_AddFirstUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_55_AddFirstUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that inserts a row that sorts first, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -1156,12 +1308,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R0-1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_55_AddLast_Observed()
-    // CLAIM: 55 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_55_AddLast_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that inserts a row that sorts last in the view, invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -1175,12 +1332,17 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_55_AddLastUpd_Observed()
-    // CLAIM: 55 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row.
+    procedure Both_55_AddLastUpd_OnFirstRow()
+    // CLAIM: 55 rows in the view: an action that inserts a row that sorts last, then calls CurrPage.Update(false), invoked directly after SetValue on the header control, runs with Rec on the first row; afterwards the page shows the row that was first before the insert.
     var
         P: TestPage "HLV Both";
     begin
@@ -1194,7 +1356,12 @@ codeunit 87403 "HLV Action Tests"
         Observer.Observe('shown', P.NoCtl.Value() + '/' + P.RowBatchCtl.Value() + ':' + Log.Take());
         P.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', '/0:O;W;C_;W;C_;');
+        Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('action', 'R1;A1/1;a1/1;R1;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('shown', 'K001/1:');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]

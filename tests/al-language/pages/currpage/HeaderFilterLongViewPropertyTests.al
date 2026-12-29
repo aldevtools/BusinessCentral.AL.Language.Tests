@@ -9,7 +9,11 @@
 //   'shown' the row that the page shows (No./Batch) and the triggers, 'close' the triggers of Close(). No control value is read before the call.
 // Log: O = OnOpenPage, W = OnNewRecord, R<n> = OnAfterGetRecord of row n (R1-20 = rows 1 to 20 in that order), C<n> = OnAfterGetCurrRecord, V / v =
 //   start / end of the control's OnValidate, A<n>/<batch> and a<n>/<batch> = start / end of the action with the No. and Batch of Rec. _ = blank No.
-// Predicted, not measured yet.
+// Results (BC 27.5, 28.5 and 29.0 gave the same values):
+//   - Every property read directly after the SetValue is true, runs no trigger and does not move the page, on the new line (39 rows) and on the
+//     first row (40, 41 and 55 rows).
+//   - ThenNoRow: the second SetValue, to a view without rows, runs OnNewRecord twice (on Both each time with OnAfterGetCurrRecord), as at the open.
+//     The steps after it (read 2, shown, close) are predicted, not measured yet.
 // Measured elsewhere: the same calls with 0, 1 and 3 rows in the view (HeaderFilterPropertyTests.al).
 // Not measured: Caption, OpenView, a start from a row, other page types.
 // BC versions: 27.5, 28.5, 29.0
@@ -182,7 +186,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;W;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-39;W;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'V;v;W;');
+        Observer.Expect('set 2', 'V;v;W;W;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -210,7 +214,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;W;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-39;W;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'V;v;W;');
+        Observer.Expect('set 2', 'V;v;W;W;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -376,7 +380,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;W;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'R1;V;v;W;');
+        Observer.Expect('set 2', 'R1;V;v;W;W;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -404,7 +408,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;W;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'R1;V;v;W;');
+        Observer.Expect('set 2', 'R1;V;v;W;W;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -570,7 +574,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;W;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'R1;V;v;W;');
+        Observer.Expect('set 2', 'R1;V;v;W;W;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -598,7 +602,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;W;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'R1;V;v;W;');
+        Observer.Expect('set 2', 'R1;V;v;W;W;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -764,7 +768,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;W;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'R1;V;v;W;');
+        Observer.Expect('set 2', 'R1;V;v;W;W;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -792,7 +796,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;W;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'R1;V;v;W;');
+        Observer.Expect('set 2', 'R1;V;v;W;W;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -958,7 +962,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;C_;W;C_;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-39;R1;R1;C1;W;C_;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'V;v;W;C_;');
+        Observer.Expect('set 2', 'V;v;W;C_;W;C_;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -986,7 +990,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;C_;W;C_;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-39;R1;R1;C1;W;C_;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'V;v;W;C_;');
+        Observer.Expect('set 2', 'V;v;W;C_;W;C_;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -1152,7 +1156,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;C_;W;C_;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'V;v;W;C_;');
+        Observer.Expect('set 2', 'V;v;W;C_;W;C_;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -1180,7 +1184,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;C_;W;C_;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'V;v;W;C_;');
+        Observer.Expect('set 2', 'V;v;W;C_;W;C_;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -1346,7 +1350,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;C_;W;C_;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'V;v;W;C_;');
+        Observer.Expect('set 2', 'V;v;W;C_;W;C_;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -1374,7 +1378,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;C_;W;C_;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'V;v;W;C_;');
+        Observer.Expect('set 2', 'V;v;W;C_;W;C_;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -1540,7 +1544,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;C_;W;C_;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'V;v;W;C_;');
+        Observer.Expect('set 2', 'V;v;W;C_;W;C_;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
@@ -1568,7 +1572,7 @@ codeunit 87402 "HLV Property Tests"
         Observer.Expect('open', '/0:O;W;C_;W;C_;');
         Observer.Expect('set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
         Observer.Expect('read', 'true:');
-        Observer.Expect('set 2', 'V;v;W;C_;');
+        Observer.Expect('set 2', 'V;v;W;C_;W;C_;');
         Observer.Expect('read 2', 'false:');
         Observer.Expect('shown', '/2:');
         Observer.Expect('close', '');
