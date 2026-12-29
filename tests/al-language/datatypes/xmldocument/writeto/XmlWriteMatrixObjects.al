@@ -3,7 +3,8 @@
 // Probe (al-runner issue 10603): two writers into one OutStream, then WriteText('ZZ'), which shows where the stream stands.
 //   Every writer of the list below is the first and the second writer, on a Temp Blob (the XmlWriteMatrix*Writers tests) and on a
 //   File (XmlWriteMatrixFile.al, on-premises app). The rules, as BC 28.5 showed them on exact bytes:
-//   1. The stream has one position. A writer writes there and overwrites; the content grows only past the end. Nothing is cut off.
+//   1. A stream has one position (two OutStreams of one File have one each, XmlWriteMatrixFile.al). A writer writes there and
+//      overwrites; the content grows only past the end. Nothing is cut off.
 //   2. A byte order mark is written only at position 0. A report as Xml writes its mark at every position.
 //   3. Behind the write the position is: behind the bytes written (W, B, At); the end of the content (P, CSV, FIX); where it was
 //      before the write (E, Co, Tx, Cd, Pi, Q, QC, R, M).
@@ -376,6 +377,29 @@ codeunit 66970 "XWM Writers"
             Apply(A, LongA);
         Apply(B, LongB);
         Apply('Z', false);
+        exit(Buffer);
+    end;
+
+    // Two OutStreams of one File have a position each, both 0 at the start. The first writers (none for N) use stream 1, the
+    // second writer uses stream Via, WriteText('ZZ') uses stream Marker (0 for none).
+    procedure ExpectedTwoStreams(First: Text; Second: Text; Via: Integer; Marker: Integer): Text
+    var
+        Positions: array[2] of Integer;
+        Name: Text;
+    begin
+        Buffer := '';
+        Position := 0;
+        if First <> 'N' then
+            foreach Name in First.Split('+') do
+                Apply(Name, false);
+        Positions[1] := Position;
+        Position := Positions[Via];
+        Apply(Second, false);
+        Positions[Via] := Position;
+        if Marker <> 0 then begin
+            Position := Positions[Marker];
+            Apply('Z', false);
+        end;
         exit(Buffer);
     end;
 

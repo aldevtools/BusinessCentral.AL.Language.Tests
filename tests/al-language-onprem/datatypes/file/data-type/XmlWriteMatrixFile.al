@@ -3,6 +3,8 @@
 // Probe (al-runner issue 10603): the writer matrix on the OutStream of a File. Every pair gives the bytes of the Blob rules, except
 //   behind Query.SaveAsCsv, which closes the File stream. A report or Media.ExportStream behind it ends in a CLR exception that
 //   asserterror cannot catch; those two pairs are asserted on a Blob only. Measured on BC 28.5.
+//   A second File.CreateOutStream on the same File gives a stream with a position of its own (File_SecondStream_*): the two
+//   streams overwrite one content, each where it stands. SaveAsCsv through either one closes the File for both.
 // BC versions: 27, 28, 29
 
 codeunit 98870 "XWM File Matrix Tests"
@@ -151,6 +153,55 @@ codeunit 98870 "XWM File Matrix Tests"
     end;
 
     [Test]
+    procedure File_SecondStream_BehindNothing()
+    // [SCENARIO] A second File.CreateOutStream gives a stream with its own position, which starts at 0.
+    begin
+        SecondStreamRow('N');
+    end;
+
+    [Test]
+    procedure File_SecondStream_BehindWriteText()
+    begin
+        SecondStreamRow('W');
+    end;
+
+    [Test]
+    procedure File_SecondStream_BehindQueryXml()
+    begin
+        SecondStreamRow('Q');
+    end;
+
+    [Test]
+    procedure File_SecondStream_BehindWriteTextAndQueryXml()
+    begin
+        SecondStreamRow('W+Q');
+    end;
+
+    [Test]
+    procedure File_SecondStream_BehindReportXml()
+    begin
+        SecondStreamRow('R');
+    end;
+
+    [Test]
+    procedure File_SecondStream_BehindMediaExportStream()
+    begin
+        SecondStreamRow('M');
+    end;
+
+    [Test]
+    procedure File_SecondStream_BehindXmlPort()
+    begin
+        SecondStreamRow('P');
+    end;
+
+    [Test]
+    procedure File_SecondStream_BehindXmlDocument()
+    begin
+        SecondStreamRow('D8');
+    end;
+
+    [Test]
     procedure File_QueryCsvAlone_StoresTheBlobBytes()
     // [SCENARIO] SaveAsCsv into a File: Close and reading it back give the same bytes as into a Blob.
     var
@@ -248,6 +299,62 @@ codeunit 98870 "XWM File Matrix Tests"
             Writers.WriteChain(Chain, OutS);
             Writers.AssertChain('File ' + Chain, Chain, CloseAndRead(F, Path));
         end;
+    end;
+
+    // Each second writer through either stream, then WriteText through either, with the second stream opened before or behind
+    // the first writers. SaveAsCsv through either stream closes the File for both.
+    local procedure SecondStreamRow(First: Text)
+    var
+        Second: Text;
+        Via: Integer;
+        Marker: Integer;
+        Early: Integer;
+    begin
+        foreach Second in 'QC,W,D8,E'.Split(',') do
+            for Via := 1 to 2 do
+                for Marker := 1 to 2 do
+                    for Early := 0 to 1 do
+                        SecondStreamCell(First, Second, Via, Marker, Early = 1);
+    end;
+
+    local procedure SecondStreamCell(First: Text; Second: Text; Via: Integer; Marker: Integer; Early: Boolean)
+    var
+        F: File;
+        First_: OutStream;
+        Second_: OutStream;
+        Path: Text;
+        Name: Text;
+        Claim: Text;
+        Want: Text;
+    begin
+        Claim := StrSubstNo('File %1, %2 through stream %3, ZZ through stream %4, early %5', First, Second, Via, Marker, Early);
+        Create(F, First_, Path);
+        if Early then
+            F.CreateOutStream(Second_);
+        if First <> 'N' then
+            foreach Name in First.Split('+') do
+                Writers.Write(Name, false, First_);
+        if not Early then
+            F.CreateOutStream(Second_);
+        if Via = 1 then
+            Writers.Write(Second, false, First_)
+        else
+            Writers.Write(Second, false, Second_);
+        if Second = 'QC' then begin
+            if Marker = 1 then
+                asserterror First_.WriteText('ZZ')
+            else
+                asserterror Second_.WriteText('ZZ');
+            Assert.ExpectedError(NotWritableErr);
+            Want := Writers.ExpectedTwoStreams(First, Second, Via, 0);
+        end else begin
+            if Marker = 1 then
+                First_.WriteText('ZZ')
+            else
+                Second_.WriteText('ZZ');
+            Want := Writers.ExpectedTwoStreams(First, Second, Via, Marker);
+        end;
+        Writers.AssertCell(Claim, First, Second, Want, CloseAndRead(F, Path));
     end;
 
     local procedure Create(var F: File; var OutS: OutStream; var Path: Text)
