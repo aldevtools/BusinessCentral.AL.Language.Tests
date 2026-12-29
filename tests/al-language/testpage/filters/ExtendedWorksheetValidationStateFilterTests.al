@@ -9,7 +9,7 @@
 // One result: step, row shown before the filter, '>', the row after it, ':', a walk from First. '*' = IsHist is Yes, '!' = the
 // SetValue raised an error. The Enum text is written after '/' only when it differs from the Boolean one.
 
-codeunit 80151 "XA HXQ Tests"
+codeunit 88584 "XA HXQ Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
