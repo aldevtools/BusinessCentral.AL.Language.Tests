@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-control-statements
 // Scope: in-scope
 // Fixtures for WithOnObjectsMemberNames.al (codeunit 86031) and WithOnObjectsEvaluation.al (codeunit 86032).
-// "WA Log" is used by codeunit 86032 only (and by the report's OnPreReport, which only 86032 runs).
-table 86000 "WA Row"
+// "WOBLog" is used by codeunit 86032 only (and by the report's OnPreReport, which only 86032 runs).
+table 86000 "WOBRow"
 {
     DataClassification = CustomerContent;
 
@@ -23,13 +23,13 @@ table 86000 "WA Row"
     end;
 }
 
-report 86000 "WA Report"
+report 86000 "WOBReport"
 {
     ProcessingOnly = true;
 
     trigger OnPreReport()
     var
-        Log: Codeunit "WA Log";
+        Log: Codeunit "WOBLog";
     begin
         Log.Add('ran' + Format(Num));
     end;
@@ -58,10 +58,10 @@ report 86000 "WA Report"
     end;
 }
 
-page 86018 "WA Page"
+page 86018 "WOBPage"
 {
     PageType = Card;
-    SourceTable = "WA Row";
+    SourceTable = "WOBRow";
     Caption = 'PageCap';
 
     layout
@@ -99,11 +99,11 @@ page 86018 "WA Page"
     end;
 }
 
-query 86000 "WA Query"
+query 86000 "WOBQuery"
 {
     elements
     {
-        dataitem(R; "WA Row")
+        dataitem(R; "WOBRow")
         {
             column(NoCol; "No.") { }
             filter(NameFilter; Name) { }
@@ -111,7 +111,7 @@ query 86000 "WA Query"
     }
 }
 
-xmlport 86000 "WA Port"
+xmlport 86000 "WOBPort"
 {
     Format = VariableText;
 
@@ -119,7 +119,7 @@ xmlport 86000 "WA Port"
     {
         textelement(root)
         {
-            tableelement(R; "WA Row")
+            tableelement(R; "WOBRow")
             {
                 fieldelement(no; R."No.") { }
             }
@@ -145,7 +145,7 @@ xmlport 86000 "WA Port"
     end;
 }
 
-codeunit 86001 "WA Log"
+codeunit 86001 "WOBLog"
 {
     SingleInstance = true;
 
@@ -176,7 +176,7 @@ codeunit 86001 "WA Log"
     end;
 }
 
-codeunit 86010 "WA Sub"
+codeunit 86010 "WOBSub"
 {
     var
         Num: Integer;
@@ -227,7 +227,7 @@ codeunit 86010 "WA Sub"
     end;
 }
 
-codeunit 86011 "WA Sub2"
+codeunit 86011 "WOBSub2"
 {
     var
         Num: Integer;
@@ -248,13 +248,13 @@ codeunit 86011 "WA Sub2"
     end;
 }
 
-interface "WA IFace"
+interface "WOBIFace"
 {
     procedure SetNum(V: Integer);
     procedure GetNum(): Integer;
 }
 
-codeunit 86014 "WA ImplA" implements "WA IFace"
+codeunit 86014 "WOBImplA" implements "WOBIFace"
 {
     var
         Num: Integer;
@@ -270,7 +270,7 @@ codeunit 86014 "WA ImplA" implements "WA IFace"
     end;
 }
 
-codeunit 86029 "WA ImplB" implements "WA IFace"
+codeunit 86029 "WOBImplB" implements "WOBIFace"
 {
     var
         Num: Integer;

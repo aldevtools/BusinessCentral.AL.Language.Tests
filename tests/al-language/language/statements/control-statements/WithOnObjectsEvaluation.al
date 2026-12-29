@@ -7,20 +7,20 @@
 // assigning and clearing the subject inside the block, parameters, exit, break and Error.
 // Not measured: "with" on a query, xmlport or report function result; report RunModal with a request page; page Run;
 // FieldRef, stream and Dialog subjects at run time; other BC versions.
-codeunit 86032 "WA Flow"
+codeunit 86032 "WOBFlow"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "WA Log";
+        Log: Codeunit "WOBLog";
         Idx: Integer;
 
     [Test]
     procedure F01_CuCallAndRun()
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
         B: Boolean;
     begin
         with C do begin
@@ -34,7 +34,7 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F02_RepSetAndRunModal()
     var
-        S: Report "WA Report";
+        S: Report "WOBReport";
     begin
         Log.Reset();
         with S do begin
@@ -48,8 +48,8 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F03_PageBuiltins()
     var
-        Row: Record "WA Row";
-        S: Page "WA Page";
+        Row: Record "WOBRow";
+        S: Page "WOBPage";
         R: Text;
     begin
         with S do begin
@@ -67,7 +67,7 @@ codeunit 86032 "WA Flow"
     [HandlerFunctions('PageHandler')]
     procedure F04_PageRunModal()
     var
-        S: Page "WA Page";
+        S: Page "WOBPage";
         A: Action;
     begin
         Log.Reset();
@@ -80,7 +80,7 @@ codeunit 86032 "WA Flow"
     end;
 
     [ModalPageHandler]
-    procedure PageHandler(var P: TestPage "WA Page")
+    procedure PageHandler(var P: TestPage "WOBPage")
     begin
         Log.Add('handler:' + P.Caption);
         P.OK().Invoke();
@@ -89,8 +89,8 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F05_XmlPortSetAndExport()
     var
-        Row: Record "WA Row";
-        S: XmlPort "WA Port";
+        Row: Record "WOBRow";
+        S: XmlPort "WOBPort";
         R: Integer;
     begin
         with S do begin
@@ -104,8 +104,8 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F06_QueryBuiltins()
     var
-        Row: Record "WA Row";
-        S: Query "WA Query";
+        Row: Record "WOBRow";
+        S: Query "WOBQuery";
         R: Text;
     begin
         Row.DeleteAll();
@@ -128,8 +128,8 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F07_TestPageSet()
     var
-        Row: Record "WA Row";
-        S: TestPage "WA Page";
+        Row: Record "WOBRow";
+        S: TestPage "WOBPage";
     begin
         Row.DeleteAll();
         Row."No." := 'A';
@@ -157,9 +157,9 @@ codeunit 86032 "WA Flow"
         Assert.AreEqual('0/make1;make2;make3;make4;', Format(R) + '/' + Log.Get(), 'F08');
     end;
 
-    local procedure MakeSub(): Codeunit "WA Sub"
+    local procedure MakeSub(): Codeunit "WOBSub"
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
     begin
         Log.Add('make' + Format(Log.Next()));
         exit(C);
@@ -178,9 +178,9 @@ codeunit 86032 "WA Flow"
         Assert.AreEqual('M2/made/make;make;make;', R + '/' + Log.Get(), 'F09');
     end;
 
-    local procedure MakeRow(): Record "WA Row"
+    local procedure MakeRow(): Record "WOBRow"
     var
-        Row: Record "WA Row";
+        Row: Record "WOBRow";
     begin
         Row."No." := 'M' + Format(Log.Next());
         Row.Name := 'made';
@@ -200,7 +200,7 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F11_ArrayIndexFunctionOnce()
     var
-        C: array[2] of Codeunit "WA Sub";
+        C: array[2] of Codeunit "WOBSub";
     begin
         Log.Reset();
         asserterror
@@ -223,7 +223,7 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F12_ArrayIndexChangedInsideCu()
     var
-        C: array[2] of Codeunit "WA Sub";
+        C: array[2] of Codeunit "WOBSub";
     begin
         Idx := 1;
         with C[Idx] do begin
@@ -237,7 +237,7 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F13_ArrayIndexChangedInsideRec()
     var
-        Row: array[2] of Record "WA Row";
+        Row: array[2] of Record "WOBRow";
     begin
         Idx := 1;
         with Row[Idx] do begin
@@ -251,9 +251,9 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F14_AssignSubjectCu()
     var
-        C: Codeunit "WA Sub";
-        D: Codeunit "WA Sub";
-        Keep: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
+        D: Codeunit "WOBSub";
+        Keep: Codeunit "WOBSub";
         R: Integer;
     begin
         C.SetNum(1);
@@ -270,7 +270,7 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F15_ClearSubjectCu()
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
         R: Integer;
     begin
         C.SetNum(1);
@@ -285,8 +285,8 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F16_AssignSubjectRec()
     var
-        A: Record "WA Row";
-        B: Record "WA Row";
+        A: Record "WOBRow";
+        B: Record "WOBRow";
         R: Text;
     begin
         A.Name := 'a';
@@ -302,9 +302,9 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F17_AssignSubjectIface()
     var
-        A: Codeunit "WA ImplA";
-        B: Codeunit "WA ImplB";
-        I: Interface "WA IFace";
+        A: Codeunit "WOBImplA";
+        B: Codeunit "WOBImplB";
+        I: Interface "WOBIFace";
         R: Integer;
     begin
         I := A;
@@ -320,7 +320,7 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F18_ClearSubjectReport()
     var
-        S: Report "WA Report";
+        S: Report "WOBReport";
         R: Integer;
     begin
         S.SetNum(1);
@@ -332,43 +332,43 @@ codeunit 86032 "WA Flow"
         Assert.AreEqual('0/S=30', Format(R) + '/S=' + Format(S.GetNum()), 'F18');
     end;
 
-    local procedure ByValCu(C: Codeunit "WA Sub")
+    local procedure ByValCu(C: Codeunit "WOBSub")
     begin
         with C do
             SetNum(GetNum() + 1);
     end;
 
-    local procedure ByVarCu(var C: Codeunit "WA Sub")
+    local procedure ByVarCu(var C: Codeunit "WOBSub")
     begin
         with C do
             SetNum(GetNum() + 1);
     end;
 
-    local procedure ByValRep(S: Report "WA Report")
+    local procedure ByValRep(S: Report "WOBReport")
     begin
         with S do
             SetNum(GetNum() + 1);
     end;
 
-    local procedure ByVarRep(var S: Report "WA Report")
+    local procedure ByVarRep(var S: Report "WOBReport")
     begin
         with S do
             SetNum(GetNum() + 1);
     end;
 
-    local procedure ByValPage(S: Page "WA Page")
+    local procedure ByValPage(S: Page "WOBPage")
     begin
         with S do
             SetNum(GetNum() + 1);
     end;
 
-    local procedure ByValRec(S: Record "WA Row")
+    local procedure ByValRec(S: Record "WOBRow")
     begin
         with S do
             Name := Name + '!';
     end;
 
-    local procedure ByVarRec(var S: Record "WA Row")
+    local procedure ByVarRec(var S: Record "WOBRow")
     begin
         with S do
             Name := Name + '!';
@@ -377,10 +377,10 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F19_Parameters()
     var
-        C: Codeunit "WA Sub";
-        S: Report "WA Report";
-        P: Page "WA Page";
-        Row: Record "WA Row";
+        C: Codeunit "WOBSub";
+        S: Report "WOBReport";
+        P: Page "WOBPage";
+        Row: Record "WOBRow";
         R: Text;
     begin
         C.SetNum(1);
@@ -404,7 +404,7 @@ codeunit 86032 "WA Flow"
         Assert.AreEqual('cuVal=2,cuVar=3,repVal=2,repVar=3,pageVal=2,recVal=r,recVar=r!', R, 'F19');
     end;
 
-    local procedure ExitInWith(var C: Codeunit "WA Sub"): Integer
+    local procedure ExitInWith(var C: Codeunit "WOBSub"): Integer
     begin
         with C do begin
             SetNum(11);
@@ -418,7 +418,7 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F20_Exit()
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
         R: Integer;
     begin
         R := ExitInWith(C);
@@ -428,7 +428,7 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F21_Break()
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
         i: Integer;
     begin
         for i := 1 to 3 do
@@ -443,8 +443,8 @@ codeunit 86032 "WA Flow"
     [Test]
     procedure F22_Error()
     var
-        C: Codeunit "WA Sub";
-        S: Report "WA Report";
+        C: Codeunit "WOBSub";
+        S: Report "WOBReport";
         R: Text;
     begin
         asserterror
@@ -474,9 +474,9 @@ codeunit 86032 "WA Flow"
         Assert.AreEqual('0/make1;make2;', Format(R) + '/' + Log.Get(), 'F23');
     end;
 
-    local procedure MakeIface(): Interface "WA IFace"
+    local procedure MakeIface(): Interface "WOBIFace"
     var
-        A: Codeunit "WA ImplA";
+        A: Codeunit "WOBImplA";
     begin
         Log.Add('make' + Format(Log.Next()));
         exit(A);
@@ -516,7 +516,7 @@ codeunit 86032 "WA Flow"
             R += '/' + Name;
         end;
         with Ref do begin
-            Open(Database::"WA Row");
+            Open(Database::"WOBRow");
             R += '/' + Format(Number, 0, 9);
             Close();
         end;

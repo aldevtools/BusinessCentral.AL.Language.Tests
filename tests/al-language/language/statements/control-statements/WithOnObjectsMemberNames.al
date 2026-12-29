@@ -6,7 +6,7 @@
 // interface) and nested with other subjects: a member of the subject's type wins over a local, parameter, global or
 // procedure of the caller, also without parentheses; a name the subject does not have binds as usual.
 // Not measured: other BC versions, Target = OnPrem-only types.
-codeunit 86031 "WA Names"
+codeunit 86031 "WOBNames"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -29,7 +29,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N01_CuLocalVarBare()
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
         LocalName: Text;
         R: Text;
     begin
@@ -42,7 +42,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N02_CuLocalVarParen()
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
         LocalName: Text;
         R: Text;
     begin
@@ -60,7 +60,7 @@ codeunit 86031 "WA Names"
 
     local procedure ParamCase(ParamName: Text) R: Text
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
     begin
         with C do
             R := ParamName;
@@ -69,7 +69,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N04_CuGlobalVarBare()
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
         R: Text;
     begin
         GlobalName := 'global';
@@ -81,7 +81,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N05_CuCallerProcedure()
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
         R: Text;
     begin
         with C do
@@ -92,7 +92,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N06_CuMemberBuiltinNameAbs()
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
         R: Integer;
     begin
         with C do
@@ -103,7 +103,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N07_CuFallThroughToCaller()
     var
-        C: Codeunit "WA Sub";
+        C: Codeunit "WOBSub";
         LocalOnly: Text;
         R: Text;
     begin
@@ -117,7 +117,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N08_RepLocalVarBare()
     var
-        S: Report "WA Report";
+        S: Report "WOBReport";
         LocalName: Text;
         R: Text;
     begin
@@ -130,7 +130,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N09_PageLocalVarBare()
     var
-        S: Page "WA Page";
+        S: Page "WOBPage";
         LocalName: Text;
         R: Text;
     begin
@@ -143,7 +143,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N10_PageBuiltinCaptionVsLocal()
     var
-        S: Page "WA Page";
+        S: Page "WOBPage";
         Caption: Text;
         R: Text;
     begin
@@ -156,7 +156,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N11_PageBuiltinCaptionAssign()
     var
-        S: Page "WA Page";
+        S: Page "WOBPage";
         Caption: Text;
     begin
         Caption := 'local';
@@ -168,7 +168,7 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N12_XmlPortCallerProcedure()
     var
-        S: XmlPort "WA Port";
+        S: XmlPort "WOBPort";
         R: Text;
     begin
         with S do
@@ -179,8 +179,8 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N13_QueryColumnVsGlobal()
     var
-        Row: Record "WA Row";
-        S: Query "WA Query";
+        Row: Record "WOBRow";
+        S: Query "WOBQuery";
         R: Text;
     begin
         Row.DeleteAll();
@@ -199,8 +199,8 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N14_QueryColumnVsLocal()
     var
-        Row: Record "WA Row";
-        S: Query "WA Query";
+        Row: Record "WOBRow";
+        S: Query "WOBQuery";
         NoCol: Text;
         R: Text;
     begin
@@ -220,8 +220,8 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N15_TestPageControlVsLocal()
     var
-        Row: Record "WA Row";
-        S: TestPage "WA Page";
+        Row: Record "WOBRow";
+        S: TestPage "WOBPage";
         NameCtl: Text;
         R: Text;
     begin
@@ -241,8 +241,8 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N16_NestedCuCuSameMember()
     var
-        A: Codeunit "WA Sub";
-        B: Codeunit "WA Sub2";
+        A: Codeunit "WOBSub";
+        B: Codeunit "WOBSub2";
         R: Text;
     begin
         with A do
@@ -256,8 +256,8 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N17_NestedCuOuterRecInner()
     var
-        C: Codeunit "WA Sub";
-        Row: Record "WA Row";
+        C: Codeunit "WOBSub";
+        Row: Record "WOBRow";
         R: Text;
     begin
         C.SetNum(3);
@@ -272,8 +272,8 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N18_NestedRecOuterCuInner()
     var
-        C: Codeunit "WA Sub";
-        Row: Record "WA Row";
+        C: Codeunit "WOBSub";
+        Row: Record "WOBRow";
         R: Text;
     begin
         C.SetNum(3);
@@ -286,8 +286,8 @@ codeunit 86031 "WA Names"
     [Test]
     procedure N19_IfaceCallAndCaller()
     var
-        A: Codeunit "WA ImplA";
-        I: Interface "WA IFace";
+        A: Codeunit "WOBImplA";
+        I: Interface "WOBIFace";
         R: Text;
     begin
         I := A;
