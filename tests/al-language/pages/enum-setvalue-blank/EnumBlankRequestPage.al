@@ -6,7 +6,7 @@
 // Result: one space and two spaces select the blank member, whether it is the first member or not: the control shows ' ',
 //   OnValidate runs and the report reads the member's ordinal. The same through Report.Run, RunModal on a report variable,
 //   Report.RunRequestPage and on the request page of a report with a dataset.
-// Not measured: a text in a Variant, the empty text, a control over a variable of the requestpage section, over a record
+// Not asserted here: a text in a Variant, the empty text, a control over a variable of the requestpage section, over a record
 //   field or an array element, a control of a report extension, an XmlPort request page.
 // BC versions: 27, 28, 29
 
