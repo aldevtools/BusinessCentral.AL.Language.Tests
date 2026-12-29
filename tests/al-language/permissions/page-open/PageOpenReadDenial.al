@@ -896,4 +896,197 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened.Trap();
         Opening.Run();
     end;
+
+    [Test]
+    procedure InlineRunExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+        Opening: Page "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+        end;
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrapOutsideRunExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+        Opening: Page "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        Opened.Trap();
+        asserterror Opening.Run();
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunOnlyProcExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+        Opening: Page "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        Opened.Trap();
+        asserterror RunOnly(Opening);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcRunPlain()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunPlain(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcStaticRunExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror StaticRunExact(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcOpenViewExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror OpenViewExact(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcOpenEditExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror OpenEditExact(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure InlineOpenViewExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror begin
+            Opened.OpenView();
+        end;
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure ProcRunModalPlain()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunModalPlain();
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcRunPlainCard()
+    var
+        Opened: TestPage "PERM PageOpen PlainCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunPlainCard(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TwoProcRunExact()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror OuterRunExact(Opened);
+        Finally();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ProcRunGrantedPlain()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO GRANT');
+        asserterror begin
+            RunPlain(Opened);
+            Error('PERM opened [' + Opened."Code".Value() + ']');
+        end;
+        Finally();
+        Observer.Finish();
+    end;
+
+    local procedure RunOnly(var Opening: Page "PERM PageOpen Exact")
+    begin
+        Opening.Run();
+    end;
+
+    local procedure RunPlain(var Opened: TestPage "PERM PageOpen Plain")
+    var
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure StaticRunExact(var Opened: TestPage "PERM PageOpen Exact")
+    begin
+        Opened.Trap();
+        Page.Run(Page::"PERM PageOpen Exact");
+    end;
+
+    local procedure OpenViewExact(var Opened: TestPage "PERM PageOpen Exact")
+    begin
+        Opened.OpenView();
+    end;
+
+    local procedure OpenEditExact(var Opened: TestPage "PERM PageOpen Exact")
+    begin
+        Opened.OpenEdit();
+    end;
+
+    local procedure RunModalPlain()
+    var
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        Opening.RunModal();
+    end;
+
+    local procedure RunPlainCard(var Opened: TestPage "PERM PageOpen PlainCard")
+    var
+        Opening: Page "PERM PageOpen PlainCard";
+    begin
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure OuterRunExact(var Opened: TestPage "PERM PageOpen Exact")
+    begin
+        RunExact(Opened);
+    end;
 }
