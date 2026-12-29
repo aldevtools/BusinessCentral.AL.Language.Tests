@@ -13,7 +13,7 @@
 //   Observed after each step: the rows of the table, whether the page shows a row (First) and which, and after the close whether
 //   the blank new-row line was inserted.
 // Already pinned elsewhere: GoToRecord on a row an action inserted on a page that already shows rows
-//   (pages/actions/Y65GoToRecordActionInsert.al).
+//   (datatypes/testpage/gotorecord/Y65GoToRecordActionInsert.al).
 // Each case deletes the rows of earlier tests first. Before the report with its request page runs, the case also commits, so no
 //   write is pending when the request page opens: in corpus CI run 42841197978 (BC 27.5, 28.5, 29.0) the three cases that deleted
 //   without a commit ended with "An error occurred and the transaction is stopped. Contact your administrator or partner for further

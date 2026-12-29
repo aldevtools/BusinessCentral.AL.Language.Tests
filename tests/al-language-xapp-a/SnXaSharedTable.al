@@ -2,7 +2,7 @@
 // apps. This one is in namespace LT.SN.Alpha of AL Language XApp A; its twin 61112 is in namespace LT.SN.Beta of AL Language XApp B
 // (tests/al-language-xapp-b/SnXbSharedTable.al). An app may not declare two objects of one name, even in two namespaces (AL0197), so
 // the twins live in two apps. Codeunit "LT SN Table Maker" returns a record of this twin.
-// Tests: tests/al-language/events/subscriber-namespace/SnTable*.al and tests/al-language/language/namespaces/NsReturnTypeTests.al.
+// Tests: tests/al-language/language/namespaces/general/ (Sn*Tests.al and LTNSReturnTypeTests.Codeunit.al).
 namespace LT.SN.Alpha;
 
 table 61132 "LT SN Shared Table"
