@@ -505,4 +505,252 @@ codeunit 95398 "LT MXS Close Matrix"
             Assert.AreEqual(Expected, T.LeftState(Name), Name);
         end;
     end;
+
+    // The cells below run on twenty hosts: the four Card and four other page types, as ListPart and CardPart, with the
+    // part in the content area (H pages) and in the FactBoxes area (F pages). The page N of the order below.
+    var
+        OkPlainTok: Label 'trace=open|R.t|R.s|O.t|H.t|R.c|O.c|H.c|done| msg= [back err= code= w=1] err=RETURNED code=Dialog w=0 then  err=The TestPage is not open.', Locked = true;
+        OkRefusedTok: Label 'trace=open|R.t|R.s|done| msg= [back err=The page cannot be closed at this time. code=FormCloseNotAllowed w=1] err=RETURNED code=Dialog w=0 then R.t|R.s|O.t|H.t|R.c|O.c|H.c|closed| err=PROBED', Locked = true;
+        OkTriggerTextTok: Label 'trace=open|R.t| msg= [] err=Unhandled UI: Message TRIGERR code=TestWrapped:MissingUIHandler w=0 then  err=The TestPage is not open.', Locked = true;
+        OkTriggerEmptyTok: Label 'trace=open|R.t|done| msg= [back err= code=Dialog w=0] err=RETURNED code=Dialog w=0 then R.t|R.s|O.t|H.t|R.c|O.c|H.c|closed| err=PROBED', Locked = true;
+        OkSubTextTok: Label 'trace=open|R.t|R.s| msg= [] err=Unhandled UI: Message SUBERR code=TestWrapped:MissingUIHandler w=0 then  err=The TestPage is not open.', Locked = true;
+        OkSubEmptyTok: Label 'trace=open|R.t|R.s|done| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0 then R.t|R.s|O.t|H.t|R.c|O.c|H.c|closed| err=PROBED', Locked = true;
+        OkPlainShownTok: Label 'trace=open|R.t|R.s|O.t|H.t|R.c|O.c|H.c|done| msg=[END]; [back err= code= w=1] err=RETURNED code=Dialog w=0 then  err=The TestPage is not open.', Locked = true;
+        OkRefusedShownTok: Label 'trace=open|R.t|R.s|done| msg=[END]; [back err=The page cannot be closed at this time. code=FormCloseNotAllowed w=1] err=RETURNED code=Dialog w=0 then R.t|R.s|O.t|H.t|R.c|O.c|H.c|closed| err=PROBED', Locked = true;
+        OkTriggerTextShownTok: Label 'trace=open|R.t|done| msg=[TRIGERR];[END]; [back err=TRIGERR code=Dialog w=0] err=RETURNED code=Dialog w=0 then R.t|R.s|O.t|H.t|R.c|O.c|H.c|closed| err=PROBED', Locked = true;
+        OkTriggerEmptyShownTok: Label 'trace=open|R.t|done| msg=[END]; [back err= code=Dialog w=0] err=RETURNED code=Dialog w=0 then R.t|R.s|O.t|H.t|R.c|O.c|H.c|closed| err=PROBED', Locked = true;
+        OkSubTextShownTok: Label 'trace=open|R.t|R.s|done| msg=[SUBERR];[END]; [back err=SUBERR code=Dialog w=1] err=RETURNED code=Dialog w=0 then R.t|R.s|O.t|H.t|R.c|O.c|H.c|closed| err=PROBED', Locked = true;
+        OkSubEmptyShownTok: Label 'trace=open|R.t|R.s|done| msg=[END]; [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0 then R.t|R.s|O.t|H.t|R.c|O.c|H.c|closed| err=PROBED', Locked = true;
+        CloseRefusedTok: Label 'trace=open|R.t|R.s|done| msg= [back err=The page cannot be closed at this time. code=FormCloseNotAllowed w=1] err=RETURNED code=Dialog w=0 then  err=The TestPage is not open.', Locked = true;
+        CloseTriggerTextShownTok: Label 'trace=open|R.t|done| msg=[TRIGERR];[END]; [back err=TRIGERR code=Dialog w=0] err=RETURNED code=Dialog w=0 then  err=The TestPage is not open.', Locked = true;
+        CloseTriggerTextTok: Label 'trace=open|R.t| msg= [] err=Unhandled UI: Message TRIGERR code=MissingUIHandler w=0 then  err=The TestPage is not open.', Locked = true;
+        CloseTriggerEmptyTok: Label 'trace=open|R.t|done| msg= [back err= code=Dialog w=0] err=RETURNED code=Dialog w=0 then  err=The TestPage is not open.', Locked = true;
+        CloseSubTextTok: Label 'trace=open|R.t|R.s| msg= [] err=Unhandled UI: Message SUBERR code=MissingUIHandler w=0 then  err=The TestPage is not open.', Locked = true;
+        CloseSubTextShownTok: Label 'trace=open|R.t|R.s|done| msg=[SUBERR];[END]; [back err=SUBERR code=Dialog w=1] err=RETURNED code=Dialog w=0 then  err=The TestPage is not open.', Locked = true;
+        CloseSubEmptyTok: Label 'trace=open|R.t|R.s|done| msg= [back err= code=Dialog w=1] err=RETURNED code=Dialog w=0 then  err=The TestPage is not open.', Locked = true;
+        FBPlainTok: Label 'trace=R.t|R.s|O.t|H.t|R.c|O.c|H.c|hret|A=OK| msg= [back err= code= w=1] err=RETURNED code=Dialog w=0', Locked = true;
+        FBRefusedTok: Label 'trace=R.t|R.s|hret|R.t|R.s|A=None| msg= [back err=The page cannot be closed at this time. code=FormCloseNotAllowed w=2] err=RETURNED code=Dialog w=0', Locked = true;
+        FBTriggerTextTok: Label 'trace=R.t| msg= [] err=Unhandled UI: Message TRIGERR code=TestWrapped:MissingUIHandler w=0', Locked = true;
+        FBTriggerTextShownTok: Label 'trace=R.t|hret|R.t|A=None| msg=[TRIGERR];[TRIGERR];[END]; [back err=TRIGERR code=Dialog w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        FBTriggerEmptyTok: Label 'trace=R.t|hret|R.t|A=None| msg= [back err= code=Dialog w=0] err=RETURNED code=Dialog w=0', Locked = true;
+        FBSubTextTok: Label 'trace=R.t|R.s| msg= [] err=Unhandled UI: Message SUBERR code=TestWrapped:MissingUIHandler w=0', Locked = true;
+        FBSubTextShownTok: Label 'trace=R.t|R.s|hret|R.t|R.s|A=None| msg=[SUBERR];[SUBERR];[END]; [back err=SUBERR code=Dialog w=2] err=RETURNED code=Dialog w=0', Locked = true;
+        FBSubEmptyTok: Label 'trace=R.t|R.s|hret|R.t|R.s|A=None| msg= [back err= code=Dialog w=2] err=RETURNED code=Dialog w=0', Locked = true;
+
+    // Test-page OK().Invoke() on a page the test opened.
+    [Test] procedure TestOk_P() begin TestOk('P', false, OkPlainTok); end;
+    [Test] procedure TestOk_R() begin TestOk('R', false, OkRefusedTok); end;
+    [Test] procedure TestOk_V() begin TestOk('V', false, OkRefusedTok); end;
+    [Test] procedure TestOk_TS() begin TestOk('TS', false, OkTriggerTextTok); end;
+    [Test] procedure TestOk_TE() begin TestOk('TE', false, OkTriggerEmptyTok); end;
+    [Test] procedure TestOk_SA() begin TestOk('SA', false, OkSubTextTok); end;
+    [Test] procedure TestOk_EA() begin TestOk('EA', false, OkSubEmptyTok); end;
+    [Test] procedure TestOk_SR() begin TestOk('SR', false, OkSubTextTok); end;
+    [Test] procedure TestOk_ER() begin TestOk('ER', false, OkSubEmptyTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TestOk_P_MH() begin TestOk('P', true, OkPlainShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TestOk_R_MH() begin TestOk('R', true, OkRefusedShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TestOk_V_MH() begin TestOk('V', true, OkRefusedShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TestOk_TS_MH() begin TestOk('TS', true, OkTriggerTextShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TestOk_TE_MH() begin TestOk('TE', true, OkTriggerEmptyShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TestOk_SA_MH() begin TestOk('SA', true, OkSubTextShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TestOk_EA_MH() begin TestOk('EA', true, OkSubEmptyShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TestOk_SR_MH() begin TestOk('SR', true, OkSubTextShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TestOk_ER_MH() begin TestOk('ER', true, OkSubEmptyShownTok); end;
+
+    // TestPage.Close: the FactBoxes hosts; SR, which no test above holds for it, on all hosts.
+    [Test] procedure TClose_P() begin TClose('P', false, OkPlainTok); end;
+    [Test] procedure TClose_R() begin TClose('R', false, CloseRefusedTok); end;
+    [Test] procedure TClose_V() begin TClose('V', false, CloseRefusedTok); end;
+    [Test] procedure TClose_TS() begin TClose('TS', false, CloseTriggerTextTok); end;
+    [Test] procedure TClose_TE() begin TClose('TE', false, CloseTriggerEmptyTok); end;
+    [Test] procedure TClose_SA() begin TClose('SA', false, CloseSubTextTok); end;
+    [Test] procedure TClose_EA() begin TClose('EA', false, CloseSubEmptyTok); end;
+    [Test] procedure TClose_SR() begin TClose('SR', false, CloseSubTextTok); end;
+    [Test] procedure TClose_ER() begin TClose('ER', false, CloseSubEmptyTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TClose_TS_MH() begin TClose('TS', true, CloseTriggerTextShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TClose_SA_MH() begin TClose('SA', true, CloseSubTextShownTok); end;
+    [Test] [HandlerFunctions('MH')] procedure TClose_SR_MH() begin TClose('SR', true, CloseSubTextShownTok); end;
+
+    // Modal OK: the same hosts.
+    [Test] [HandlerFunctions('HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10')] procedure ModalFB_P() begin ModalFB('P', false, FBPlainTok); end;
+    [Test] [HandlerFunctions('HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10')] procedure ModalFB_R() begin ModalFB('R', false, FBRefusedTok); end;
+    [Test] [HandlerFunctions('HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10')] procedure ModalFB_V() begin ModalFB('V', false, FBRefusedTok); end;
+    [Test] [HandlerFunctions('HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10')] procedure ModalFB_TS() begin ModalFB('TS', false, FBTriggerTextTok); end;
+    [Test] [HandlerFunctions('HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10')] procedure ModalFB_TE() begin ModalFB('TE', false, FBTriggerEmptyTok); end;
+    [Test] [HandlerFunctions('HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10')] procedure ModalFB_SA() begin ModalFB('SA', false, FBSubTextTok); end;
+    [Test] [HandlerFunctions('HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10')] procedure ModalFB_EA() begin ModalFB('EA', false, FBSubEmptyTok); end;
+    [Test] [HandlerFunctions('H1,H2,H3,H4,H5,H6,H7,H8,H9,H10,H11,H12,HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10')] procedure ModalFB_SR() begin ModalFB('SR', false, FBSubTextTok); end;
+    [Test] [HandlerFunctions('HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10')] procedure ModalFB_ER() begin ModalFB('ER', false, FBSubEmptyTok); end;
+    [Test] [HandlerFunctions('HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10,MH')] procedure ModalFB_TS_MH() begin ModalFB('TS', true, FBTriggerTextShownTok); end;
+    [Test] [HandlerFunctions('HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10,MH')] procedure ModalFB_SA_MH() begin ModalFB('SA', true, FBSubTextShownTok); end;
+    [Test] [HandlerFunctions('H1,H2,H3,H4,H5,H6,H7,H8,H9,H10,H11,H12,HF3,HF4,HF5,HF6,HF7,HF8,HF9,HF10,MH')] procedure ModalFB_SR_MH() begin ModalFB('SR', true, FBSubTextShownTok); end;
+
+    [ModalPageHandler] procedure HF3(var P: TestPage "LT MXS F3") begin P.OK().Invoke(); T.Mark('hret'); end;
+    [ModalPageHandler] procedure HF4(var P: TestPage "LT MXS F4") begin P.OK().Invoke(); T.Mark('hret'); end;
+    [ModalPageHandler] procedure HF5(var P: TestPage "LT MXS F5") begin P.OK().Invoke(); T.Mark('hret'); end;
+    [ModalPageHandler] procedure HF6(var P: TestPage "LT MXS F6") begin P.OK().Invoke(); T.Mark('hret'); end;
+    [ModalPageHandler] procedure HF7(var P: TestPage "LT MXS F7") begin P.OK().Invoke(); T.Mark('hret'); end;
+    [ModalPageHandler] procedure HF8(var P: TestPage "LT MXS F8") begin P.OK().Invoke(); T.Mark('hret'); end;
+    [ModalPageHandler] procedure HF9(var P: TestPage "LT MXS F9") begin P.OK().Invoke(); T.Mark('hret'); end;
+    [ModalPageHandler] procedure HF10(var P: TestPage "LT MXS F10") begin P.OK().Invoke(); T.Mark('hret'); end;
+
+    local procedure PageName(N: Integer): Text
+    begin
+        exit(SelectStr(N, 'H1,H2,H11,H12,H3,H4,F3,F4,H5,H6,F5,F6,H7,H8,F7,F8,H9,H10,F9,F10'));
+    end;
+
+    local procedure IsFactBoxHost(N: Integer): Boolean
+    begin
+        exit(N in [7, 8, 11, 12, 15, 16, 19, 20]);
+    end;
+
+    local procedure ArmRows(Kind: Text)
+    var
+        Row: Record "LT MXS Row";
+        L1: Record "LT MXS L1";
+        L2: Record "LT MXS L2";
+        L3: Record "LT MXS L3";
+        L4: Record "LT MXS L4";
+        A: Record "LT MXS Ask";
+        I: Integer;
+    begin
+        T.Arm(Kind, true);
+        L1.DeleteAll();
+        L2.DeleteAll();
+        L3.DeleteAll();
+        L4.DeleteAll();
+        A.DeleteAll();
+        for I := 1 to 2 do begin
+            L1.Id := I;
+            L1.Insert();
+            L2.Id := I;
+            L2.Insert();
+            L3.Id := I;
+            L3.Insert();
+            L4.Id := I;
+            L4.Insert();
+        end;
+        Row.Id := 2;
+        Row.Insert();
+        A.Id := 1;
+        A.Insert();
+        Commit();
+    end;
+
+    local procedure TestOk(Kind: Text; MH: Boolean; Expected: Text)
+    var
+        N: Integer;
+        Mode: Text;
+    begin
+        for N := 1 to 20 do
+            foreach Mode in 'E,V,N'.Split(',') do
+                // A Worksheet (the last four hosts) cannot be opened with OpenNew.
+                if not ((Mode = 'N') and (N > 16)) then
+                    TestPageCell('K', N, Mode, Kind, MH, Expected);
+    end;
+
+    local procedure TClose(Kind: Text; MH: Boolean; Expected: Text)
+    var
+        N: Integer;
+        Mode: Text;
+    begin
+        for N := 1 to 20 do
+            if (Kind = 'SR') or IsFactBoxHost(N) then
+                foreach Mode in 'E,V,N'.Split(',') do
+                    if not ((Mode = 'N') and (N > 16)) then
+                        TestPageCell('C', N, Mode, Kind, MH, Expected);
+    end;
+
+    // The pages of a cell live in its own instance of the driver, as local variables do.
+    local procedure TestPageCell(Call: Text; N: Integer; Mode: Text; Kind: Text; MH: Boolean; Expected: Text)
+    var
+        Pages: Codeunit "LT MXS Driver";
+        S: Text;
+    begin
+        ArmRows(Kind);
+        asserterror begin
+            Pages.Step(N, Mode);
+            T.Mark('open');
+            Pages.Step(N, Call);
+            T.Mark('done');
+            T.Back();
+        end;
+        if MH then
+            Message('END');
+        S := T.StateAndRows();
+        // Still open? A second Close, with the parts allowing.
+        T.Probe();
+        asserterror begin
+            Pages.Step(N, 'C');
+            T.Mark('closed');
+            Error('PROBED');
+        end;
+        Assert.AreEqual(Expected, S + ' then ' + T.ProbeState(), PageName(N) + ' ' + Mode);
+    end;
+
+    local procedure ModalFB(Kind: Text; MH: Boolean; Expected: Text)
+    var
+        N: Integer;
+    begin
+        for N := 1 to 20 do
+            if (Kind = 'SR') or IsFactBoxHost(N) then begin
+                ArmRows(Kind);
+                asserterror begin
+                    RunPlain(N);
+                    T.Back();
+                end;
+                if MH then
+                    Message('END');
+                Assert.AreEqual(Expected, T.StateAndRows(), PageName(N));
+            end;
+    end;
+
+    local procedure RunPlain(N: Integer)
+    var
+        M1: Page "LT MXS H1";
+        M2: Page "LT MXS H2";
+        M3: Page "LT MXS H11";
+        M4: Page "LT MXS H12";
+        M5: Page "LT MXS H3";
+        M6: Page "LT MXS H4";
+        M7: Page "LT MXS F3";
+        M8: Page "LT MXS F4";
+        M9: Page "LT MXS H5";
+        M10: Page "LT MXS H6";
+        M11: Page "LT MXS F5";
+        M12: Page "LT MXS F6";
+        M13: Page "LT MXS H7";
+        M14: Page "LT MXS H8";
+        M15: Page "LT MXS F7";
+        M16: Page "LT MXS F8";
+        M17: Page "LT MXS H9";
+        M18: Page "LT MXS H10";
+        M19: Page "LT MXS F9";
+        M20: Page "LT MXS F10";
+        A: Action;
+    begin
+        case N of
+            1: A := M1.RunModal();
+            2: A := M2.RunModal();
+            3: A := M3.RunModal();
+            4: A := M4.RunModal();
+            5: A := M5.RunModal();
+            6: A := M6.RunModal();
+            7: A := M7.RunModal();
+            8: A := M8.RunModal();
+            9: A := M9.RunModal();
+            10: A := M10.RunModal();
+            11: A := M11.RunModal();
+            12: A := M12.RunModal();
+            13: A := M13.RunModal();
+            14: A := M14.RunModal();
+            15: A := M15.RunModal();
+            16: A := M16.RunModal();
+            17: A := M17.RunModal();
+            18: A := M18.RunModal();
+            19: A := M19.RunModal();
+            20: A := M20.RunModal();
+        end;
+        T.Mark('A=' + Format(A, 0, 9));
+    end;
 }
