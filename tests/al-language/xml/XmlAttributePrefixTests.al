@@ -17,8 +17,10 @@
 // Name,NamespacePrefix,LocalName,NamespaceUri,Value| .
 //   - InnerXml numbers differently (X26 to X37): "d", the depth of the element in the text, "p", the made-up prefixes of
 //     that element. A prefix the receiver or an ancestor of it declares is used and declared again at every depth.
-// Not measured: Format of the element; the XML namespace as the attribute namespace;"xml:" prefixed attributes; a prefix of an ancestor that an
-//   element closer to the attribute binds again; XmlDocument.ReadFrom with PreserveWhitespace; XmlWriteOptions.
+//   - InnerXml takes the nearest element's first declaration whose prefix is not bound again closer (X38, X39). The made-up
+//     prefix is used also when it is already declared (X40, X41).
+// Not measured: Format of the element; the XML namespace as the attribute namespace;"xml:" prefixed attributes; WriteTo with a
+//   prefix bound again closer or two declarations; XmlDocument.ReadFrom with PreserveWhitespace.
 
 table 99864 "XAP Blob"
 {
@@ -934,5 +936,145 @@ codeunit 99870 "XAP Prefix Tests"
         P.Add(M);
         A('inner', P.InnerXml());
         Expect('X37 nested, receiver declares', ' {inner}<m><e q:k="v" xmlns:q="urn:b" /></m>');
+    end;
+
+    // Reads Xml, sets the attribute k in urn:b (and j in urn:c) on the node Target, and adds the InnerXml of the node Recv.
+    local procedure Inner(Tag: Text; Xml: Text; Recv: Text; Target: Text; Second: Boolean)
+    var
+        Doc: XmlDocument;
+        N: XmlNode;
+        E: XmlElement;
+    begin
+        XmlDocument.ReadFrom(Xml, Doc);
+        Doc.SelectSingleNode(Target, N);
+        E := N.AsXmlElement();
+        E.SetAttribute('k', 'urn:b', 'v');
+        if Second then
+            E.SetAttribute('j', 'urn:c', 'w');
+        Doc.SelectSingleNode(Recv, N);
+        A(Tag, N.AsXmlElement().InnerXml());
+    end;
+
+    [Test]
+    procedure X38_InnerTwoDeclarations()
+    begin
+        R := '';
+        Inner('one', '<r xmlns:q="urn:b" xmlns:s="urn:b"><m><e/></m></r>', '//m', '//e', false);
+        Inner('oneReversed', '<r xmlns:s="urn:b" xmlns:q="urn:b"><m><e/></m></r>', '//m', '//e', false);
+        Inner('two', '<r xmlns:q="urn:b"><n xmlns:s="urn:b"><m><e/></m></n></r>', '//m', '//e', false);
+        Inner('twoReversed', '<r xmlns:s="urn:b"><n xmlns:q="urn:b"><m><e/></m></n></r>', '//m', '//e', false);
+        Inner('receiver', '<r xmlns:q="urn:b"><m xmlns:s="urn:b"><e/></m></r>', '//m', '//e', false);
+        Expect('X38 above',
+            ' {one}<e q:k="v" xmlns:q="urn:b" /> {oneReversed}<e s:k="v" xmlns:s="urn:b" />' +
+            ' {two}<e s:k="v" xmlns:s="urn:b" /> {twoReversed}<e q:k="v" xmlns:q="urn:b" />' +
+            ' {receiver}<e s:k="v" xmlns:s="urn:b" />');
+        Inner('one', '<r><n xmlns:q="urn:b" xmlns:s="urn:b"><e/></n></r>', '/r', '//e', false);
+        Inner('two', '<r><n xmlns:q="urn:b"><o xmlns:s="urn:b"><e/></o></n></r>', '/r', '//e', false);
+        Expect('X38 inside',
+            ' {one}<n xmlns:q="urn:b" xmlns:s="urn:b"><e q:k="v" /></n>' +
+            ' {two}<n xmlns:q="urn:b"><o xmlns:s="urn:b"><e s:k="v" /></o></n>');
+    end;
+
+    [Test]
+    procedure X39_InnerReboundPrefix()
+    begin
+        R := '';
+        Inner('receiver', '<r xmlns:q="urn:b"><m xmlns:q="urn:x"><e/></m></r>', '//m', '//e', false);
+        Inner('above', '<r xmlns:q="urn:b"><n xmlns:q="urn:x"><m><e/></m></n></r>', '//m', '//e', false);
+        Inner('itself', '<r xmlns:q="urn:b"><m><e xmlns:q="urn:x"/></m></r>', '//m', '//e', false);
+        Inner('inside', '<r xmlns:q="urn:b"><n xmlns:q="urn:x"><e/></n></r>', '/r', '//e', false);
+        Expect('X39 only one',
+            ' {receiver}<e d1p1:k="v" xmlns:d1p1="urn:b" /> {above}<e d1p1:k="v" xmlns:d1p1="urn:b" />' +
+            ' {itself}<e xmlns:q="urn:x" d1p1:k="v" xmlns:d1p1="urn:b" />' +
+            ' {inside}<n xmlns:q="urn:x"><e d2p1:k="v" xmlns:d2p1="urn:b" /></n>');
+        Inner('second', '<r xmlns:q="urn:b" xmlns:s="urn:b"><m xmlns:s="urn:x"><e/></m></r>', '//m', '//e', false);
+        Inner('first', '<r xmlns:q="urn:b" xmlns:s="urn:b"><m xmlns:q="urn:x"><e/></m></r>', '//m', '//e', false);
+        Inner('again', '<r xmlns:q="urn:b"><n xmlns:q="urn:x"><m xmlns:s="urn:b"><e/></m></n></r>', '//m', '//e', false);
+        Expect('X39 another one',
+            ' {second}<e q:k="v" xmlns:q="urn:b" /> {first}<e s:k="v" xmlns:s="urn:b" /> {again}<e s:k="v" xmlns:s="urn:b" />');
+    end;
+
+    // The made-up prefix is not moved on when it is already declared, so one start tag can declare it twice.
+    [Test]
+    procedure X40_InnerTakenPrefix()
+    begin
+        R := '';
+        Inner('element', '<p><e xmlns:d1p1="urn:x"/></p>', '/p', '//e', false);
+        Inner('elementTwo', '<p><e xmlns:d1p1="urn:x"/></p>', '/p', '//e', true);
+        Inner('elementSecond', '<p><e xmlns:d1p2="urn:x"/></p>', '/p', '//e', true);
+        Inner('name', '<p><d1p1:e xmlns:d1p1="urn:x"/></p>', '/p', '/p/*', false);
+        Expect('X40 on the element',
+            ' {element}<e xmlns:d1p1="urn:x" d1p1:k="v" xmlns:d1p1="urn:b" />' +
+            ' {elementTwo}<e xmlns:d1p1="urn:x" d1p1:k="v" d1p2:j="w" xmlns:d1p2="urn:c" xmlns:d1p1="urn:b" />' +
+            ' {elementSecond}<e xmlns:d1p2="urn:x" d1p1:k="v" d1p2:j="w" xmlns:d1p2="urn:c" xmlns:d1p1="urn:b" />' +
+            ' {name}<d1p1:e xmlns:d1p1="urn:x" d1p1:k="v" xmlns:d1p1="urn:b" />');
+        Inner('receiver', '<p xmlns:d1p1="urn:x"><e/></p>', '/p', '//e', false);
+        Inner('above', '<r xmlns:d1p1="urn:x"><p><e/></p></r>', '//p', '//e', false);
+        Inner('inside', '<p><m xmlns:d2p1="urn:x"><e/></m></p>', '/p', '//e', false);
+        Inner('receiverDeeper', '<p xmlns:d1p1="urn:x"><m><e/></m></p>', '/p', '//e', false);
+        Inner('sameNamespace', '<r xmlns:d1p1="urn:b"><p><e/></p></r>', '//p', '//e', false);
+        Expect('X40 on an ancestor',
+            ' {receiver}<e d1p1:k="v" xmlns:d1p1="urn:b" /> {above}<e d1p1:k="v" xmlns:d1p1="urn:b" />' +
+            ' {inside}<m xmlns:d2p1="urn:x"><e d2p1:k="v" xmlns:d2p1="urn:b" /></m>' +
+            ' {receiverDeeper}<m><e d2p1:k="v" xmlns:d2p1="urn:b" /></m>' +
+            ' {sameNamespace}<e d1p1:k="v" xmlns:d1p1="urn:b" />');
+    end;
+
+    [Test]
+    procedure X41_InnerTakenBySetAttribute()
+    var
+        P: XmlElement;
+        E: XmlElement;
+    begin
+        R := '';
+        P := XmlElement.Create('p');
+        E := XmlElement.Create('e');
+        E.SetAttribute('d1p1', 'http://www.w3.org/2000/xmlns/', 'urn:x');
+        E.SetAttribute('k', 'urn:b', 'v');
+        P.Add(E);
+        A('declaration', P.InnerXml());
+        P := XmlElement.Create('p');
+        E := XmlElement.Create('e');
+        E.SetAttribute('d1p1', 'x');
+        E.SetAttribute('k', 'urn:b', 'v');
+        P.Add(E);
+        A('plain', P.InnerXml());
+        Expect('X41 set attribute',
+            ' {declaration}<e xmlns:d1p1="urn:x" d1p1:k="v" xmlns:d1p1="urn:b" /> {plain}<e d1p1="x" d1p1:k="v" xmlns:d1p1="urn:b" />');
+    end;
+
+    [Test]
+    procedure X42_WriteOptions()
+    var
+        Doc: XmlDocument;
+        P: XmlElement;
+        E: XmlElement;
+        O: XmlWriteOptions;
+        NewOptions: XmlWriteOptions;
+        Preserved: Text;
+        NotPreserved: Text;
+        Whole: Text;
+    begin
+        R := '';
+        P := XmlElement.Create('p', 'urn:a');
+        E := XmlElement.Create('e');
+        E.SetAttribute('k', 'urn:b', 'v');
+        P.Add(E);
+        O.PreserveWhitespace(true);
+        P.WriteTo(O, Preserved);
+        A('preserve', Preserved);
+        // A new options value: `false` after `true` on one value writes indented.
+        NewOptions.PreserveWhitespace(false);
+        P.WriteTo(NewOptions, NotPreserved);
+        A('noPreserve', NotPreserved);
+        Doc := XmlDocument.Create();
+        Doc.Add(P);
+        O.PreserveWhitespace(true);
+        Doc.WriteTo(O, Whole);
+        A('document', Whole);
+        Expect('X42 write options',
+            ' {preserve}<p xmlns="urn:a"><e p2:k="v" xmlns:p2="urn:b" xmlns="" /></p>' +
+            ' {noPreserve}<p xmlns="urn:a"><e p2:k="v" xmlns:p2="urn:b" xmlns="" /></p>' +
+            ' {document}<?xml version="1.0" encoding="utf-16"?><p xmlns="urn:a"><e p2:k="v" xmlns:p2="urn:b" xmlns="" /></p>');
     end;
 }
