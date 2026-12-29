@@ -24,6 +24,7 @@ table 52260 "RIF Header"
         field(5; Name; Text[30]) { }
         field(6; Amount; Decimal) { }
         field(7; Urgent; Boolean) { }
+        field(8; "Posted At"; DateTime) { }
     }
     keys { key(PK; "No.") { Clustered = true; } }
 }
@@ -74,6 +75,12 @@ table 52261 "RIF Line"
             Editable = false;
         }
         field(11; Note; Integer) { }
+        field(12; "Posted At"; DateTime)
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("RIF Header"."Posted At" where("No." = field("Document No.")));
+            Editable = false;
+        }
     }
     keys { key(PK; "Document No.", "Line No.") { Clustered = true; } }
 }
