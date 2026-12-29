@@ -1319,4 +1319,18 @@ codeunit 86487 "RC Close Tests"
     begin
         Check('e=ok: {Qh:OK} a=ok {own} r2=ok: {}', NoFindOnly('viewoutonly', 'Qh=no;', false));
     end;
+
+    // A read of "No." before the action changes nothing: after View() OnAfterGetCurrRecord does not run either way, after
+    // another page's action it does.
+    [Test]
+    procedure NoFind_ViewDelOnly_No_ReadFirst()
+    begin
+        Check('e=ok: {Qh:OK} r=ok: {} a=ok {own} r2=ok: {}', NoFindOnly('viewdelonly', 'Qh=no;', true));
+    end;
+
+    [Test]
+    procedure NoFind_OutOnly_No_ReadFirst()
+    begin
+        Check('e=ok: {Qh:OK} r=ok: {} a=ok {own C} r2=ok: {}', NoFindOnly('outonly', 'Qh=no;', true));
+    end;
 }
