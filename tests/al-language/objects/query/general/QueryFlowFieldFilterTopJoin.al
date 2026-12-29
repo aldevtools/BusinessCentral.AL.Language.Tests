@@ -11,14 +11,14 @@
 // Not measured here: a static ColumnFilter, max, sum, lookup, average and their negated forms, a query without a parent data item.
 // BC versions: 27, 28, 29
 
-table 87770 "QFTJGrand"
+table 87776 "QFTJGrand"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Code[10]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 87771 "QFTJParent"
+table 87777 "QFTJParent"
 {
     DataClassification = SystemMetadata;
     fields
@@ -295,7 +295,7 @@ query 87780 "QFTJJ Left"
     }
 }
 
-codeunit 87770 "QFTJFilter Top Join Tests"
+codeunit 87781 "QFTJ Filter Top Join Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
