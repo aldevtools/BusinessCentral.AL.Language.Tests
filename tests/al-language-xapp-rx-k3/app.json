@@ -1,0 +1,25 @@
+{
+    "id": "14000000-0000-4000-8000-000000010582",
+    "name": "AL Language XApp RX K3",
+    "publisher": "Romeo Probe Publisher",
+    "version": "1.0.0.0",
+    "brief": "Cross-app fixture: an app in a chain, depends on XApp A and XApp Q; no objects.",
+    "description": "Cross-app fixture: an app in a chain, depends on XApp A and XApp Q; no objects. The app id is fixed on purpose: it decides the order of the report extensions (al-runner issue 10582).",
+    "privacyStatement": "",
+    "EULA": "",
+    "help": "",
+    "url": "",
+    "logo": "",
+    "platform": "27.0.0.0",
+    "dependencies": [
+        { "id": "cd6a4292-f27b-4af9-89bc-15a5956f5c71", "name": "AL Language XApp A", "publisher": "AL Language", "version": "1.0.0.0" },
+        { "id": "b3df6315-d3ae-434a-9c44-1d8e8bfb488f", "name": "AL Language XApp Q", "publisher": "Quebec Probe Publisher", "version": "1.0.0.0" },
+        { "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f", "name": "System Application", "publisher": "Microsoft", "version": "27.0.0.0" },
+        { "id": "437dbf0e-84ff-417a-965d-ed2bb9650972", "name": "Base Application", "publisher": "Microsoft", "version": "27.0.0.0" }
+    ],
+    "screenshots": [],
+    "idRanges": [ { "from": 98306, "to": 98306 } ],
+    "features": [],
+    "runtime": "18.0",
+    "target": "Cloud"
+}

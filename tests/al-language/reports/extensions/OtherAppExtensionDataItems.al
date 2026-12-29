@@ -493,6 +493,85 @@ codeunit 66825 "RXI Tests"
         Assert.AreEqual('T:b c d  X:Head{ H=1 b=1 c=1 d=1 } ', Save(Report::"RXI W13"), 'an extending app that d does not depend on');
     end;
 
+    // Chain K1 > K2 > K3 > Q (K3 extends no report). p, a, z = OnPreReport, OnAfterAfterGetRecord of modify(Head), OnPostReport.
+    [Test]
+    procedure K09_ChainAndOutsideApp()
+    begin
+        Assert.AreEqual('pQ pR pK2 pK1 aQ aR aK2 aK1 zQ zR zK2 zK1 ', Triggers(Report::"RXI K09"), 'K09');
+    end;
+
+    [Test]
+    procedure K09A_ChainTopBottomAndOutside()
+    begin
+        Assert.AreEqual('pQ pR pK1 aQ aR aK1 zQ zR zK1 ', Triggers(Report::"RXI K09A"), 'K09A');
+    end;
+
+    [Test]
+    procedure K09B_ChainMiddleBottomAndOutside()
+    begin
+        Assert.AreEqual('pQ pR pK2 aQ aR aK2 zQ zR zK2 ', Triggers(Report::"RXI K09B"), 'K09B');
+    end;
+
+    [Test]
+    procedure K09C_TwoChainApps()
+    begin
+        Assert.AreEqual('pK2 pK1 aK2 aK1 zK2 zK1 ', Triggers(Report::"RXI K09C"), 'K09C');
+    end;
+
+    [Test]
+    procedure K09D_ChainMiddleAndBottom()
+    begin
+        Assert.AreEqual('pQ pK2 aQ aK2 zQ zK2 ', Triggers(Report::"RXI K09D"), 'K09D');
+    end;
+
+    [Test]
+    procedure K09E_SixApps()
+    begin
+        Assert.AreEqual('pQ pR pK2 pK1 pB pD aQ aR aK2 aK1 aB aD zQ zR zK2 zK1 zB zD ', Triggers(Report::"RXI K09E"), 'K09E');
+    end;
+
+    [Test]
+    procedure K09F_NineApps()
+    begin
+        Assert.AreEqual('pQ pR pL pK2 pU pK1 pB pD pF aQ aR aL aK2 aU aK1 aB aD aF zQ zR zL zK2 zU zK1 zB zD zF ', Triggers(Report::"RXI K09F"), 'K09F');
+    end;
+
+    [Test]
+    procedure K10_SixApps()
+    begin
+        Assert.AreEqual('pL pU pQ pB pD pF aL aU aQ aB aD aF zL zU zQ zB zD zF ', Triggers(Report::"RXI K10"), 'K10');
+    end;
+
+    [Test]
+    procedure K12_FourApps()
+    begin
+        Assert.AreEqual('pC pL pQ pF aC aL aQ aF zC zL zQ zF ', Triggers(Report::"RXI K12"), 'K12');
+    end;
+
+    [Test]
+    procedure D8_TwoApps()
+    begin
+        Assert.AreEqual('pL pB aL aB zL zB ', Triggers(Report::"RXI D8"), 'D8');
+    end;
+
+    [Test]
+    procedure D12_TwoApps()
+    begin
+        Assert.AreEqual('pB pD aB aD zB zD ', Triggers(Report::"RXI D12"), 'D12');
+    end;
+
+    local procedure Triggers(ReportId: Integer): Text
+    var
+        Store: Record "RXI Doc" temporary;
+        Target: OutStream;
+    begin
+        Log.Take();
+        Store.Data.CreateOutStream(Target, TextEncoding::UTF8);
+        if not Report.SaveAs(ReportId, '', ReportFormat::Xml, Target) then
+            exit('false ' + GetLastErrorText());
+        exit(Log.Take());
+    end;
+
     local procedure Docs()
     var
         Doc: Record "RXI Doc";

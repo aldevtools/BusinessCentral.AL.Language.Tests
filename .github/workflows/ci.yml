@@ -648,6 +648,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -793,6 +796,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -976,6 +982,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -1068,6 +1077,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -1187,6 +1199,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -1281,6 +1296,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -1626,6 +1644,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -1720,6 +1741,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -1870,6 +1894,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -1983,6 +2010,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -2079,6 +2109,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
@@ -2258,6 +2291,9 @@ jobs:
         tests/al-language-xapp-z
         tests/al-language-xapp-rx-y2
         tests/al-language-xapp-rx-y3
+        tests/al-language-xapp-rx-k3
+        tests/al-language-xapp-rx-k2
+        tests/al-language-xapp-rx-k1
         tests/al-language-xapp-rx-d2
         tests/al-language-xapp-rx-d3
         tests/al-language-xapp-rx-d4
