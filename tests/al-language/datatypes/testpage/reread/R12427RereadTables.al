@@ -5,7 +5,7 @@
 //   (R12427Reread.al, R12429AssistEdit.al). No tests here.
 // BC versions: 27, 28, 29
 
-table 93920 "RR Row"
+table 87770 "RR Row"
 {
     fields
     {
@@ -46,7 +46,7 @@ table 93920 "RR Row"
     end;
 }
 
-table 93921 "RR Member"
+table 87771 "RR Member"
 {
     fields
     {
@@ -67,7 +67,7 @@ table 93922 "RR Line"
     keys { key(PK; Owner, "Line No.") { } }
 }
 
-codeunit 93920 "RR Log"
+codeunit 87770 "RR Log"
 {
     SingleInstance = true;
 
@@ -120,7 +120,7 @@ codeunit 93920 "RR Log"
     end;
 }
 
-codeunit 93921 "RR Change"
+codeunit 87771 "RR Change"
 {
     // writes the stored row, and adds one member
     procedure Change(No: Code[10]; NewTxt: Text[30])

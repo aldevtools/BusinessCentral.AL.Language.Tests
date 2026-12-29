@@ -50,7 +50,7 @@ codeunit 93923 "RR Tree Do"
     end;
 }
 
-page 93930 "RR Tree Temp"
+page 87774 "RR Tree Temp"
 {
     PageType = Worksheet;
     SourceTable = "RR Tree Row";
@@ -120,7 +120,7 @@ page 93930 "RR Tree Temp"
     end;
 }
 
-page 93931 "RR Flat Temp"
+page 87775 "RR Flat Temp"
 {
     PageType = List;
     SourceTable = "RR Tree Row";
@@ -188,7 +188,7 @@ page 93931 "RR Flat Temp"
     end;
 }
 
-page 93932 "RR Tree Stored"
+page 87776 "RR Tree Stored"
 {
     PageType = Worksheet;
     SourceTable = "RR Tree Row";
@@ -238,7 +238,7 @@ page 93932 "RR Tree Stored"
     end;
 }
 
-page 93933 "RR Flat Stored"
+page 87777 "RR Flat Stored"
 {
     PageType = List;
     SourceTable = "RR Tree Row";
@@ -288,7 +288,7 @@ page 93933 "RR Flat Stored"
     end;
 }
 
-page 93934 "RR Tree Card"
+page 87778 "RR Tree Card"
 {
     PageType = Card;
     SourceTable = "RR Tree Row";
@@ -335,7 +335,7 @@ page 93934 "RR Tree Card"
     end;
 }
 
-page 93935 "RR Tree Bare"
+page 87779 "RR Tree Bare"
 {
     PageType = Worksheet;
     SourceTable = "RR Tree Row";
@@ -379,7 +379,7 @@ page 93935 "RR Tree Bare"
     end;
 }
 
-page 93936 "RR Flat Bare"
+page 87780 "RR Flat Bare"
 {
     PageType = List;
     SourceTable = "RR Tree Row";
@@ -421,7 +421,7 @@ page 93936 "RR Flat Bare"
     end;
 }
 
-page 93937 "RR Tree AsList"
+page 87781 "RR Tree AsList"
 {
     PageType = List;
     SourceTable = "RR Tree Row";

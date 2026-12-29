@@ -4,7 +4,7 @@
 // Probe: al-runner issues 12427 and 12428. Pages of the TestPage reread tests (R12427Reread.al). No tests here.
 // BC versions: 27, 28, 29
 
-page 93920 "RR Card"
+page 87770 "RR Card"
 {
     PageType = Card;
     SourceTable = "RR Row";
@@ -106,7 +106,7 @@ page 93920 "RR Card"
     end;
 }
 
-page 93921 "RR Card Bare"
+page 87771 "RR Card Bare"
 {
     PageType = Card;
     SourceTable = "RR Row";
@@ -149,7 +149,7 @@ page 93921 "RR Card Bare"
     }
 }
 
-page 93922 "RR List"
+page 87772 "RR List"
 {
     PageType = List;
     SourceTable = "RR Row";
@@ -228,7 +228,7 @@ page 93922 "RR List"
     end;
 }
 
-page 93923 "RR Card Two"
+page 87773 "RR Card Two"
 {
     PageType = Card;
     SourceTable = "RR Row";

@@ -43,7 +43,7 @@ codeunit 93926 "RR Assist Do"
     end;
 }
 
-page 93940 "RR Assist Modal"
+page 87782 "RR Assist Modal"
 {
     PageType = StandardDialog;
 
@@ -53,7 +53,7 @@ page 93940 "RR Assist Modal"
     }
 }
 
-page 93941 "RR Assist Card"
+page 87783 "RR Assist Card"
 {
     PageType = Card;
     SourceTable = "RR Row";
@@ -114,7 +114,7 @@ page 93941 "RR Assist Card"
     end;
 }
 
-page 93942 "RR Assist List"
+page 87784 "RR Assist List"
 {
     PageType = List;
     SourceTable = "RR Row";
@@ -162,7 +162,7 @@ page 93942 "RR Assist List"
     end;
 }
 
-page 93943 "RR Assist Doc"
+page 87785 "RR Assist Doc"
 {
     PageType = Document;
     SourceTable = "RR Row";
