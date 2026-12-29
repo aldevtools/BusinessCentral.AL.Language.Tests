@@ -1,6 +1,6 @@
 // Worksheet pages over the stored table "PGFF Row" for the second-fill tests: no row trigger, OnAfterGetRecord only,
 // and ShowAsTree without row trigger. The header field Zone refills the table.
-page 65315 "PGFF SF None"
+page 64300 "PGFF SF None"
 {
     PageType = Worksheet;
     SourceTable = "PGFF Row";
@@ -51,7 +51,7 @@ page 65315 "PGFF SF None"
     end;
 }
 
-page 65316 "PGFF SF Agr"
+page 64301 "PGFF SF Agr"
 {
     PageType = Worksheet;
     SourceTable = "PGFF Row";
@@ -98,7 +98,7 @@ page 65316 "PGFF SF Agr"
     end;
 }
 
-page 65317 "PGFF SF Tree None"
+page 64302 "PGFF SF Tree None"
 {
     PageType = Worksheet;
     SourceTable = "PGFF Row";

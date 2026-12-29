@@ -8,7 +8,7 @@
 //   OnValidate inserts two rows, calls FindFirst and CurrPage.Update(false). A = no filter; B = OnOpenPage and the refill
 //   filter "User ID"; C = B with SetCurrentKey in the refill; D = B with ShowAsTree; E = B with a FlowFilter set after the
 //   fill and an OnAfterGetRecord that fills a page variable.
-table 65317 "PGFF Repro Line"
+table 64305 "PGFF Repro Line"
 {
     DataClassification = SystemMetadata;
 
@@ -33,7 +33,7 @@ table 65317 "PGFF Repro Line"
     }
 }
 
-codeunit 65316 "PGFF Repro Fill"
+codeunit 64306 "PGFF Repro Fill"
 {
     procedure Fill()
     var
@@ -52,7 +52,7 @@ codeunit 65316 "PGFF Repro Fill"
     end;
 }
 
-page 65318 "PGFF Repro A"
+page 64303 "PGFF Repro A"
 {
     PageType = Worksheet;
     SourceTable = "PGFF Repro Line";
@@ -88,7 +88,7 @@ page 65318 "PGFF Repro A"
         Preset: Text[80];
 }
 
-page 65319 "PGFF Repro B"
+page 64304 "PGFF Repro B"
 {
     PageType = Worksheet;
     SourceTable = "PGFF Repro Line";
@@ -131,7 +131,7 @@ page 65319 "PGFF Repro B"
         Preset: Text[80];
 }
 
-page 65320 "PGFF Repro C"
+page 64305 "PGFF Repro C"
 {
     PageType = Worksheet;
     SourceTable = "PGFF Repro Line";
@@ -175,7 +175,7 @@ page 65320 "PGFF Repro C"
         Preset: Text[80];
 }
 
-page 65321 "PGFF Repro D"
+page 64306 "PGFF Repro D"
 {
     PageType = Worksheet;
     SourceTable = "PGFF Repro Line";
@@ -220,7 +220,7 @@ page 65321 "PGFF Repro D"
         Preset: Text[80];
 }
 
-page 65322 "PGFF Repro E"
+page 64307 "PGFF Repro E"
 {
     PageType = Worksheet;
     SourceTable = "PGFF Repro Line";
@@ -272,7 +272,7 @@ page 65322 "PGFF Repro E"
         Shown: Integer;
 }
 
-codeunit 65317 "PGFF Page Tests"
+codeunit 64308 "PGFF Page Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

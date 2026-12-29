@@ -1,6 +1,6 @@
 // Fixtures of the PGFF tests: a stored table, its FlowField entries and the SingleInstance harness that
 // refills the table, notes the triggers and builds the compact text the tests assert.
-table 65315 "PGFF Row"
+table 64300 "PGFF Row"
 {
     DataClassification = SystemMetadata;
 
@@ -25,7 +25,7 @@ table 65315 "PGFF Row"
     }
 }
 
-table 65316 "PGFF Entry"
+table 64303 "PGFF Entry"
 {
     DataClassification = SystemMetadata;
 
@@ -54,7 +54,7 @@ table 65316 "PGFF Entry"
 //   h = the table holds the rows U 101 and U 102 at the open
 //   n = the second refill inserts the keys 201.. in place of 101..
 // singleinstance-shared-on-purpose: every test starts with Setup, which resets all of its state.
-codeunit 65315 "PGFF Cfg"
+codeunit 64305 "PGFF Cfg"
 {
     SingleInstance = true;
 

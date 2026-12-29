@@ -14,7 +14,7 @@
 //   CurrPage.Update(true); NoUpd = the second fill calls no CurrPage.Update; AtOnce = no move between the fills; Third =
 //   three fills with CurrPage.Update(false). Act = one fill with CurrPage.Update(true), then an action. E_ = OpenEdit,
 //   V_ = OpenView.
-codeunit 65318 "PGFF UpdT None Tests"
+codeunit 64309 "PGFF UpdT None Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -85,7 +85,7 @@ codeunit 65318 "PGFF UpdT None Tests"
     [Test] procedure Act_UpdT_Change() begin Cell('f', 3, 2, 'SNYVNVFVR', 'Act_UpdT_Change', '{O} S101{T E} N102 Y102{Y102} V102 N103 V103 F101 V101 R101{M101/1}'); end;
 }
 
-codeunit 65319 "PGFF UpdT Agr Tests"
+codeunit 64311 "PGFF UpdT Agr Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -151,7 +151,7 @@ codeunit 65319 "PGFF UpdT Agr Tests"
     [Test] procedure V_More_Third() begin Cell(true, 'f', 5, 1, 'SNSNSVFNNNLV', 'V_More_Third', '{O} S101{T E R101..103 R101} N102 S102{R102 T E R102 R102..105 R102 R101} N103 S103{R103 T E R103 R103..101} V103 F101 N102 N103 N!103 L103 V103 x{R103}'); end;
 }
 
-codeunit 65320 "PGFF UpdT Tree Tests"
+codeunit 64312 "PGFF UpdT Tree Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
