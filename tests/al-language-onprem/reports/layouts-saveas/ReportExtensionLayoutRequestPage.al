@@ -1,10 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-extension-object
 // Scope: in-scope
-// Fixtures used: codeunits 98366-98368, reports 98366-98369 and extensions 98366-98370 below; layout files in ./xlpr.
+// Fixtures used: codeunits 98366-98368, reports 98366-98371 and extensions 98366-98373 below; layout files in ./xlpr.
 // Probe: measured with standalone apps on a local BC 28.5; other BC versions are checked by the corpus CI matrix.
 // Facts: the request page routes of a report that has report extensions: a layout from an extension, and extensions without a layout
 // property of which only the first adds to the request page. In the OnPrem app because the request page file names come from
 // TemporaryPath and the dataset file of SaveAsXml is read with File.
+// Also: an extension of a report of another app (Base Application) adds its layouts, keeps the default kind and its triggers run.
+// Not measured: the other app's own layout rows; a base report in an own app of the corpus.
 // With SaveValues = true the value of a run that ends in ReportUnsupportedFormat is kept, the value of a cancelled run is not.
 // Signature per mode (1 SaveAsXml, 2 Cancel, 3 OK, 4 SaveAsPdf, 5 SaveAsWord, 6 SaveAsExcel): ok or error code, whether the dataset
 // file holds the column of the extension (mode 1), and the trigger log.
@@ -151,6 +153,26 @@ reportextension 98371 "XLP x RPNoProp" extends "XLP RPNoProp"
     trigger OnPostReport() begin M.A('XPost'); end;
     procedure Keep(Value: Integer) begin Kept := Value; end;
     var M: Codeunit "XLP RP Log"; Kept: Integer;
+}
+
+// Extensions of reports of another app (Base Application).
+reportextension 98372 "XLP x Customer - List" extends "Customer - List"
+{
+    RDLCLayout = './reports/layouts-saveas/xlpr/x65.rdlc';
+    WordLayout = './reports/layouts-saveas/xlpr/x65.docx';
+    dataset { modify(Customer) { trigger OnBeforePreDataItem() begin M.A('XItem'); end; } }
+    trigger OnPreReport() begin M.A('XPre'); end;
+    trigger OnPostReport() begin M.A('XPost'); end;
+    var M: Codeunit "XLP RP Log";
+}
+
+reportextension 98373 "XLP x Item GTIN Label" extends "Item GTIN Label"
+{
+    RDLCLayout = './reports/layouts-saveas/xlpr/x60.rdlc';
+    dataset { modify(Items) { trigger OnBeforePreDataItem() begin M.A('XItem'); end; } }
+    trigger OnPreReport() begin M.A('XPre'); end;
+    trigger OnPostReport() begin M.A('XPost'); end;
+    var M: Codeunit "XLP RP Log";
 }
 
 codeunit 98366 "XLP Request Page Tests"
@@ -389,6 +411,114 @@ codeunit 98366 "XLP Request Page Tests"
                     DataFile := NewFile();
                     RequestPage.SaveAsXml(NewFile(), DataFile);
                 end;
+            2:
+                RequestPage.Cancel().Invoke();
+            4:
+                RequestPage.SaveAsPdf(NewFile());
+            5:
+                RequestPage.SaveAsWord(NewFile());
+            6:
+                RequestPage.SaveAsExcel(NewFile());
+        end;
+    end;
+
+    // Reports of another app. Only the layouts of this app are listed: the other app's own layout rows differ between BC versions.
+    [TryFunction]
+    local procedure TryRoute(Id: Integer; Route: Integer)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutS);
+        case Route of
+            2:
+                Report.Execute(Id, '');
+            3:
+                Report.SaveAs(Id, '', ReportFormat::Xml, OutS);
+            4:
+                Report.SaveAs(Id, '', ReportFormat::Pdf, OutS);
+            5:
+                Report.SaveAs(Id, '', ReportFormat::Word, OutS);
+            6:
+                Report.SaveAs(Id, '', ReportFormat::Excel, OutS);
+            7:
+                Report.SaveAs(Id, '', ReportFormat::Html, OutS);
+        end;
+    end;
+
+    local procedure MyLayouts(Id: Integer): Text
+    var
+        Layout: Record "Report Layout List";
+        Me: ModuleInfo;
+        Result: Text;
+    begin
+        NavApp.GetCurrentModuleInfo(Me);
+        Layout.SetRange("Report ID", Id);
+        Layout.SetRange("Application ID", Me.Id);
+        if Layout.FindSet() then
+            repeat
+                Result += Layout.Name.Replace('./reports/layouts-saveas/xlpr/', '') + ':' + Format(Layout."Layout Format") + ';';
+            until Layout.Next() = 0;
+        exit(Result);
+    end;
+
+    // Default kind, the layouts of this app, then per route 2 to 7 (Execute, SaveAs Xml, Pdf, Word, Excel, Html) ok or the
+    // error code and the trigger log.
+    local procedure OtherAppSignature(Id: Integer): Text
+    var
+        Result: Text;
+        Route: Integer;
+    begin
+        Result := Format(Report.DefaultLayout(Id)) + ' [' + MyLayouts(Id) + '] ';
+        Commit();
+        for Route := 2 to 7 do begin
+            ClearLastError();
+            if L.Take() <> '' then;
+            if TryRoute(Id, Route) then
+                Result += 'ok '
+            else
+                Result += GetLastErrorCode() + ' ';
+            Result += L.Take() + ';';
+        end;
+        exit(Result);
+    end;
+
+    [Test]
+    procedure OtherApp_RdlcReport_ExtRdlcAndWord_StaysRdlc()
+    begin
+        Assert.AreEqual(
+          'RDLC [x65.docx:Word;x65.rdlc:RDLC;] ok XPre,XItem,XPost;ok XPre,XItem,XPost;ok XPre,XItem,XPost;ok XPre,XItem,XPost;' +
+          'ok XPre,XItem,XPost;ReportUnsupportedFormat ;',
+          OtherAppSignature(Report::"Customer - List"), 'Customer - List');
+    end;
+
+    [Test]
+    procedure OtherApp_WordReport_ExtRdlc_StaysWord()
+    begin
+        Assert.AreEqual(
+          'Word [x60.rdlc:RDLC;] ok XPre,XItem,XPost;ok XPre,XItem,XPost;ok XPre,XItem,XPost;ok XPre,XItem,XPost;' +
+          'ReportUnsupportedFormat ;ok XPre,XItem,XPost;',
+          OtherAppSignature(Report::"Item GTIN Label"), 'Item GTIN Label');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleCustomerList')]
+    procedure OtherApp_RequestPage_ExtensionTriggersRunOnEverySave()
+    var
+        Id: Integer;
+    begin
+        Id := Report::"Customer - List";
+        Assert.AreEqual(
+          '1:ok XPre,XItem,XPost;2:ok ;4:ok XPre,XItem,XPost;5:ok XPre,XItem,XPost;6:ok XPre,XItem,XPost;',
+          Outcome(Id, 1) + Outcome(Id, 2) + Outcome(Id, 4) + Outcome(Id, 5) + Outcome(Id, 6), 'Customer - List');
+    end;
+
+    [RequestPageHandler]
+    procedure HandleCustomerList(var RequestPage: TestRequestPage "Customer - List")
+    begin
+        case Mode of
+            1:
+                RequestPage.SaveAsXml(NewFile(), NewFile());
             2:
                 RequestPage.Cancel().Invoke();
             4:
