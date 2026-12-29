@@ -6,9 +6,63 @@
 //     validated, and nothing is inserted.
 // A test result is one text: each write and the close with its error or ok, what had run until then, what the page
 // shows after the two writes, and the rows as Id, Name / Other. 'V' plus c (control) or t (table field) plus the field
-// name is the OnValidate; E1, E2 and E10 are the texts that "PTA Rule State".ErrorTag names.
+// name is the OnValidate; E1, E2 and E10 are the texts that "PTA Val State".ErrorTag names.
 // Measured with a standalone app on a local BC before this file was written.
-// Fixtures used: Assert (60021), "PTA Rule State" and "PTA Rule Head" (PageTriggerAnswerRules.al), and the objects below.
+// Fixtures used: Assert (60021), "PTA Rule Head" (PageTriggerAnswerRules.al), and the objects below.
+
+// At names the one OnValidate that acts, What is 'log', 'other' or 'error'.
+codeunit 86028 "PTA Val State"
+{
+    SingleInstance = true;
+
+    var
+        At: Text;
+        What: Text;
+        T: Text;
+
+    procedure Init(NewAt: Text; NewWhat: Text)
+    begin
+        At := NewAt;
+        What := NewWhat;
+        T := '';
+    end;
+
+    procedure Log(Entry: Text)
+    begin
+        T += Entry + ' ';
+    end;
+
+    procedure Trace(): Text
+    begin
+        exit(T.TrimEnd());
+    end;
+
+    // Returns true when the OnValidate that called has to write another field.
+    procedure Validated(Caller: Text): Boolean
+    begin
+        if Caller <> At then
+            exit(false);
+        Log('V' + Caller);
+        if What = 'error' then
+            Error('boom');
+        exit(What = 'other');
+    end;
+
+    procedure ErrorTag(E: Text): Text
+    begin
+        while E.Contains('  ') do
+            E := E.Replace('  ', ' ');
+        case true of
+            E.StartsWith('TestValidation:Validation error for Field: , Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.'):
+                exit('E1');
+            E.StartsWith('MissingUIHandler:Unhandled UI: Message The record that you tried to open is not available. The page will close or show the next record.'):
+                exit('E2');
+            E.StartsWith('TestWrapped:The PTA Val Row does not exist. Identification fields and values: Id=''1'''):
+                exit('E10');
+        end;
+        exit(E);
+    end;
+}
 
 table 86004 "PTA Val Row"
 {
@@ -18,7 +72,7 @@ table 86004 "PTA Val Row"
         {
             trigger OnValidate()
             var
-                S: Codeunit "PTA Rule State";
+                S: Codeunit "PTA Val State";
             begin
                 if S.Validated('tId') then
                     Other := 'o';
@@ -28,7 +82,7 @@ table 86004 "PTA Val Row"
         {
             trigger OnValidate()
             var
-                S: Codeunit "PTA Rule State";
+                S: Codeunit "PTA Val State";
             begin
                 if S.Validated('tName') then
                     Other := 'o';
@@ -43,14 +97,14 @@ table 86004 "PTA Val Row"
 
     trigger OnInsert()
     var
-        S: Codeunit "PTA Rule State";
+        S: Codeunit "PTA Val State";
     begin
         S.Log('Ti');
     end;
 
     trigger OnModify()
     var
-        S: Codeunit "PTA Rule State";
+        S: Codeunit "PTA Val State";
     begin
         S.Log('Tm');
     end;
@@ -101,7 +155,7 @@ page 86014 "PTA Val Card"
     end;
 
     var
-        S: Codeunit "PTA Rule State";
+        S: Codeunit "PTA Val State";
 }
 
 page 86015 "PTA Val List"
@@ -152,7 +206,7 @@ page 86015 "PTA Val List"
     end;
 
     var
-        S: Codeunit "PTA Rule State";
+        S: Codeunit "PTA Val State";
 }
 
 page 86016 "PTA Val Part"
@@ -203,7 +257,7 @@ page 86016 "PTA Val Part"
     end;
 
     var
-        S: Codeunit "PTA Rule State";
+        S: Codeunit "PTA Val State";
 }
 
 page 86017 "PTA Val Host"
@@ -229,7 +283,7 @@ codeunit 86027 "PTA Validate Veto Tests"
 
     var
         Assert: Codeunit Assert;
-        S: Codeunit "PTA Rule State";
+        S: Codeunit "PTA Val State";
         Out: Text;
 
     [Test]
@@ -466,20 +520,20 @@ codeunit 86027 "PTA Validate Veto Tests"
         Assert.AreEqual('k=ok {} n!TestValidation:Validation error for Field: Name, Message = ''boom'' {I VtName} shows 1// C=ok {I VtName}  rows=2a/,', Part('tName', 'error'), '');
     end;
 
-    // Row 2 alone, committed. At is the OnValidate that acts, What is 'log', 'other' or 'error'.
+    // Row 2 alone and one head row for the part's host, committed.
     local procedure Start(At: Text; What: Text)
     var
         Row: Record "PTA Val Row";
+        Head: Record "PTA Rule Head";
     begin
-        S.Init();
-        S.ResetData(false);
         Row.DeleteAll();
         Row.Id := 2;
         Row.Name := 'a';
         Row.Insert();
-        S.SetBody('AT', At);
-        S.SetBody('VAL', What);
-        S.ResetTrace();
+        Head.DeleteAll();
+        Head.Init();
+        Head.Insert();
+        S.Init(At, What);
         Out := '';
         Commit();
         ClearLastError();
