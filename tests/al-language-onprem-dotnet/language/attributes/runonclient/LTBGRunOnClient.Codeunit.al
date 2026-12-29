@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-dotnet-interoperability
 // Scope: in-scope, but ONLY for a Target = OnPrem app (DotNet), AL compiler 18.0 or newer, and an assembly probing path that finds Microsoft.Dynamics.Nav.ClientExtensions
-// Fixtures used: Probe Observer (69160), from the AL Language Coverage Tests app; self-contained codeunit 99490
+// Fixtures used: Probe Observer (69160), from the AL Language Coverage Tests app; self-contained codeunit 99490; the Tour cells also use page 99133 and codeunit 99130 (dotnet/general/AlClientTriggers.al)
 // Probe: RunOnClient DotNet in a test session. The static IsAvailable() of the client feature types (camera, location, barcode scanners, device contacts, user tours, page notifier) and a RunOnClient
 // variable of a type that is not a client feature (System.Text.StringBuilder: its constructor and a static call). Before MsDyn365Bc.On.Linux PR #130 the Linux test runner answered these calls with a null
 // handle (BC 27.5: an uncatchable NullReferenceException; BC 28+: "A call to IsAvailable failed ... Object reference not set to an instance of an object.").
@@ -508,6 +508,7 @@ codeunit 99490 "LT BG RunOnClient"
 
     [Test]
     procedure BG_RunOnClient_Tour_IsAvailable()
+    // CLAIM: what Tour.IsAvailable() answers on a [RunOnClient] variable in a test session.
     var
         Observer: Codeunit "Probe Observer";
         R: Boolean;
@@ -522,6 +523,7 @@ codeunit 99490 "LT BG RunOnClient"
 
     [Test]
     procedure BG_RunOnClient_TourPageWithTriggers_Opens()
+    // CLAIM: whether a page with a [RunOnClient] [WithEvents] Tour and both its triggers opens, and what IsAvailable() answers there.
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT AL Client Log";

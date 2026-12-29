@@ -57,24 +57,17 @@ codeunit 81351 "LT BG Role Center Open"
         Observer.Verify();
     end;
 
-    [TryFunction]
-    local procedure TryOpenChecklistBannerHost()
-    var
-        Host: TestPage "PAG ClientFeat Banner Host";
-    begin
-        Host.OpenView();
-        Host.Close();
-    end;
-
     [Test]
     procedure BG_TestPage_HostOfChecklistBannerPart_Opens()
+    // CLAIM: a TestPage opens and closes a page that holds System Application's "Checklist Banner" part.
     var
         Observer: Codeunit "Probe Observer";
+        Host: TestPage "PAG ClientFeat Banner Host";
     begin
-        if TryOpenChecklistBannerHost() then
-            Observer.Observe('open checklist banner host', 'ok')
-        else
-            Observer.ObserveError('open checklist banner host');
+        // Not in a TryFunction: page 1990's OnOpenPage can insert a row. An error fails the test with BC's text.
+        Host.OpenView();
+        Host.Close();
+        Observer.Observe('open checklist banner host', 'ok');
         Observer.Finish();
     end;
 }
