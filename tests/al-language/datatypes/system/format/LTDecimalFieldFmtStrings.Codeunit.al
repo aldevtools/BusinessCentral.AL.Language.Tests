@@ -8,9 +8,10 @@
 // zero keeps its minus in <Sign> and the standard formats; <Decimals,N> keeps its own width and Length applies to the padded text.
 // Format of a FieldRef and of FieldRef.Value formats the value as it is stored, not rounded.
 // Each row lists the results for 1234.5678, -0.5, 12, 0.001, 0, -1234.5, 0.005, 999.995, 1234567.891, 99999.999999 and -0.001, separated by '|'.
-// Not measured: BC 27 and BC 29 (the corpus CI runs them); the AutoFormatType fields on BC 27 (R6901DecimalFieldFormat shows that BC 27 formats an
-// AutoFormatType 1 field with a format string differently, so that test is compiled for BC 28 and later only); the text of the error that a
-// rejected format string raises; <Sign><Standard Format,1>.
+// A lone <Standard Format,0|1|9>, in any spelling and with a Length, follows the same rule; on BC 27 too, except on an AutoFormatType 1 field, which
+// formats like the stored value there (observed on BC 27.5 and 28.5).
+// Not measured: BC 29 (the corpus CI runs it); strings other than the lone standard formats on an AutoFormatType field on BC 27 (R6901DecimalFieldFormat shows that BC 27 formats an AutoFormatType 1 field with a format string differently, so
+// that test is compiled for BC 28 and later only); the text of the error that a rejected format string raises; <Sign><Standard Format,1>.
 // BC versions: 27, 28, 29
 
 table 95082 "LT Dec Field Fmt Str Row"
@@ -369,6 +370,165 @@ codeunit 95083 "LT Dec Field Fmt Strings"
         Observer.Verify();
     end;
 #endif
+
+    // The tests below list the results for 1234.5678, -0.5, -1234.5, -0.000001, -0.001, 12 and 0. The arguments of LoneRows are the texts of the
+    // fields D02, D25 (AutoFormatType 2 gives the same texts), AFX, AF1 and of a FieldRef. A Length of 20 pads each text on the left, -20 adds nothing.
+    [Test]
+    procedure LoneStandardFormat0_InAnySpelling_TakesTheFewestPlaces()
+    var
+        D02, D25, AFX, AF1, Stored : Text;
+    begin
+        D02 := '1,234.57|-0.5|-1,234.5|-0|-0|12|0';
+        D25 := '1,234.5678|-0.50|-1,234.50|-0.00|-0.001|12.00|0.00';
+        AFX := '1,234.568|-0.500|-1,234.500|-0.000|-0.001|12.000|0.000';
+        AF1 := '1,234.57|-0.50|-1,234.50|-0.00|-0.00|12.00|0.00';
+        Stored := '1,234.5678|-0.5|-1,234.5|-0.000001|-0.001|12|0';
+        LoneRows('0', 0, '<Standard Format,0>', D02, D25, AFX, AF1, Stored);
+        LoneRows('-20', -20, '<Standard Format,0>', D02, D25, AFX, AF1, Stored);
+        LoneRows('lower', 0, '<standard format,0>', D02, D25, AFX, AF1, Stored);
+        LoneRows('20', 20, '<Standard Format,0>', Pad(D02), Pad(D25), Pad(AFX), Pad(AF1), Pad(Stored));
+        LoneRows('lower 20', 20, '<standard format,0>', Pad(D02), Pad(D25), Pad(AFX), Pad(AF1), Pad(Stored));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LoneStandardFormats1And9_InAnySpelling_TakeTheFewestPlaces()
+    var
+        D02, D25, AFX, AF1, Stored : Text;
+    begin
+        D02 := '1234.57|-0.5|-1234.5|-0|-0|12|0';
+        D25 := '1234.5678|-0.50|-1234.50|-0.00|-0.001|12.00|0.00';
+        AFX := '1234.568|-0.500|-1234.500|-0.000|-0.001|12.000|0.000';
+        AF1 := '1234.57|-0.50|-1234.50|-0.00|-0.00|12.00|0.00';
+        Stored := '1234.5678|-0.5|-1234.5|-0.000001|-0.001|12|0';
+        LoneRows('1', 0, '<Standard Format,1>', D02, D25, AFX, AF1, Stored);
+        LoneRows('9', 0, '<Standard Format,9>', D02, D25, AFX, AF1, Stored);
+        LoneRows('upper 9', 0, '<STANDARD FORMAT,9>', D02, D25, AFX, AF1, Stored);
+        LoneRows('9 -20', -20, '<Standard Format,9>', D02, D25, AFX, AF1, Stored);
+        LoneRows('1 20', 20, '<Standard Format,1>', Pad(D02), Pad(D25), Pad(AFX), Pad(AF1), Pad(Stored));
+        LoneRows('9 20', 20, '<Standard Format,9>', Pad(D02), Pad(D25), Pad(AFX), Pad(AF1), Pad(Stored));
+        LoneRows('mixed 1 20', 20, '<Standard format,1>', Pad(D02), Pad(D25), Pad(AFX), Pad(AF1), Pad(Stored));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LoneStandardFormats_ALengthShorterThanTheTextCutsIt()
+    var
+        D25: Text;
+    begin
+        D25 := '1,23|-0.5|-1,2|-0.0|-0.0|12.0|0.00';
+        LoneRows('0', 4, '<Standard Format,0>', '1,23|-0.5|-1,2|  -0|  -0|  12|   0', D25, D25, D25, '1,23|-0.5|-1,2|-0.0|-0.0|  12|   0');
+        D25 := '1234|-0.5|-123|-0.0|-0.0|12.0|0.00';
+        LoneRows('1', 4, '<Standard Format,1>', '1234|-0.5|-123|  -0|  -0|  12|   0', D25, D25, D25, '1234|-0.5|-123|-0.0|-0.0|  12|   0');
+        LoneRows('9', 4, '<Standard Format,9>', '1234|-0.5|-123|  -0|  -0|  12|   0', D25, D25, D25, '1234|-0.5|-123|-0.0|-0.0|  12|   0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldRefOfAnAutoFormatField_IsNotRounded()
+    begin
+        RefRows('width', '<Sign><Integer><Decimals,3><Comma,.>', '1234***|-0.50|-1234.50|-0***|-0***|12.00|0.00');
+        RefRows('std', '<Standard Format,0>', '1,234.5678|-0.5|-1,234.5|-0.000001|-0.001|12|0');
+        RefRows('plain', '<Sign><Integer><Decimals>', '1234.5678|-0.5|-1234.5|-0.000001|-0.001|12|0');
+        Observer.Verify();
+    end;
+
+    local procedure LoneRows(Tag: Text; Len: Integer; Fmt: Text; D02: Text; D25: Text; AFX: Text; AF1: Text; Stored: Text)
+    begin
+        Observer.Observe(Tag + ' 0:2', SevenRow(2, 0, Len, Fmt));
+        Observer.Observe(Tag + ' 2:5', SevenRow(3, 0, Len, Fmt));
+        Observer.Observe(Tag + ' AFX', SevenRow(7, 0, Len, Fmt));
+        Observer.Observe(Tag + ' AF1', SevenRow(8, 0, Len, Fmt));
+        Observer.Observe(Tag + ' AF2', SevenRow(9, 0, Len, Fmt));
+        Observer.Observe(Tag + ' ref 2:5', SevenRow(3, 1, Len, Fmt));
+        Observer.Observe(Tag + ' ref AF2', SevenRow(9, 1, Len, Fmt));
+        Observer.Expect(Tag + ' 0:2', D02);
+        Observer.Expect(Tag + ' 2:5', D25);
+        Observer.Expect(Tag + ' AFX', AFX);
+#if BC28PLUS
+        Observer.Expect(Tag + ' AF1', AF1);
+#else
+        // On BC 27 an AutoFormatType 1 field formats like the stored value.
+        Observer.Expect(Tag + ' AF1', Stored);
+#endif
+        Observer.Expect(Tag + ' AF2', D25);
+        Observer.Expect(Tag + ' ref 2:5', Stored);
+        Observer.Expect(Tag + ' ref AF2', Stored);
+    end;
+
+    local procedure RefRows(Tag: Text; Fmt: Text; Expected: Text)
+    var
+        FieldNo: Integer;
+    begin
+        for FieldNo := 7 to 9 do begin
+            Observer.Observe(Tag + ' ref ' + Format(FieldNo), SevenRow(FieldNo, 1, 0, Fmt));
+            Observer.Observe(Tag + ' value ' + Format(FieldNo), SevenRow(FieldNo, 2, 0, Fmt));
+            Observer.Expect(Tag + ' ref ' + Format(FieldNo), Expected);
+            Observer.Expect(Tag + ' value ' + Format(FieldNo), Expected);
+        end;
+    end;
+
+    local procedure Pad(Row: Text) Result: Text
+    var
+        Cell: Text;
+    begin
+        foreach Cell in Row.Split('|') do
+            Result += '|' + PadStr('', 20 - StrLen(Cell)) + Cell;
+        Result := CopyStr(Result, 2);
+    end;
+
+    // Source: 0 the field, 1 a FieldRef, 2 FieldRef.Value.
+    local procedure SevenRow(FieldNo: Integer; Source: Integer; Len: Integer; Fmt: Text) Result: Text
+    var
+        Rec: Record "LT Dec Field Fmt Str Row";
+        RecRef: RecordRef;
+        FRef: FieldRef;
+        V: Decimal;
+        I: Integer;
+    begin
+        for I := 1 to 7 do begin
+            case I of
+                1:
+                    V := 1234.5678;
+                2:
+                    V := -0.5;
+                3:
+                    V := -1234.5;
+                4:
+                    V := -0.000001;
+                5:
+                    V := -0.001;
+                6:
+                    V := 12;
+                7:
+                    V := 0;
+            end;
+            SetValue(Rec, FieldNo, V);
+            RecRef.GetTable(Rec);
+            FRef := RecRef.Field(FieldNo);
+            if I > 1 then
+                Result += '|';
+            case Source of
+                1:
+                    Result += Format(FRef, Len, Fmt);
+                2:
+                    Result += Format(FRef.Value, Len, Fmt);
+                else
+                    case FieldNo of
+                        2:
+                            Result += Format(Rec.D02, Len, Fmt);
+                        3:
+                            Result += Format(Rec.D25, Len, Fmt);
+                        7:
+                            Result += Format(Rec.AFX, Len, Fmt);
+                        8:
+                            Result += Format(Rec.AF1, Len, Fmt);
+                        9:
+                            Result += Format(Rec.AF2, Len, Fmt);
+                    end;
+            end;
+        end;
+    end;
 
     local procedure Values(var List: List of [Decimal])
     begin
