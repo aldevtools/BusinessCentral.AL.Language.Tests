@@ -23,6 +23,10 @@
 //   SendNotificationHandler raises no error. TestPage.Editable() is No after OpenView and follows CurrPage.Editable after OpenEdit.
 //   On BC 27.5 the first host open of the codeunit ran OnOpenPage twice: the first test takes that open and does not observe the
 //   order.
+// Area 2 (tests EmptyPart_Proc*, pages 87397 to 87399): the reporter's hosts assign CurrPage.Editable in a procedure of the page that
+//   OnOpenPage calls, from the answer of a codeunit, not in OnOpenPage itself. Same matrix on the reporter's form: both triggers,
+//   both triggers and an OnDrillDown with CurrPage.Update(true) on a repeater field (also invoked before the action), and only
+//   OnOpenPage. PREDICTED, no BC answer yet: the same values as the hosts with the direct assignment.
 // BC versions: 27-29
 
 table 76860 "PG EPT Head"
@@ -2360,5 +2364,1154 @@ codeunit 76872 "PG EPT Tests"
         Observer.Expect('editable', 'Yes');
         Observer.Expect('seq', 'hcur | ntf | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcBoth_EditableNoNotify_OpenEdit_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+    begin
+        InitializeThree(true, true);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcBoth_EditableNoNotify_OpenEdit_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(true, true);
+        Host.OpenEdit();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | hcur | pcur=76860/RB/0 | hcur | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcBoth_EditableNoNotify_OpenView_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+    begin
+        InitializeThree(true, true);
+        Host.OpenView();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcBoth_EditableNoNotify_OpenView_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(true, true);
+        Host.OpenView();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | hcur | pcur=76860/RB/0 | hcur | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcBoth_EditableNotify_OpenEdit_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+    begin
+        InitializeThree(true, false);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcBoth_EditableNotify_OpenEdit_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(true, false);
+        Host.OpenEdit();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | hcur | ntf | hnd | pcur=76860/RB/0 | hcur | ntf | hnd | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcBoth_EditableNotify_OpenView_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+    begin
+        InitializeThree(true, false);
+        Host.OpenView();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcBoth_EditableNotify_OpenView_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(true, false);
+        Host.OpenView();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | hcur | ntf | hnd | pcur=76860/RB/0 | hcur | ntf | hnd | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcBoth_NotEditableNoNotify_OpenEdit_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+    begin
+        InitializeThree(false, true);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcBoth_NotEditableNoNotify_OpenEdit_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(false, true);
+        Host.OpenEdit();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | hcur | pcur=76860/RB/0 | hcur | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcBoth_NotEditableNoNotify_OpenView_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+    begin
+        InitializeThree(false, true);
+        Host.OpenView();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcBoth_NotEditableNoNotify_OpenView_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(false, true);
+        Host.OpenView();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | hcur | pcur=76860/RB/0 | hcur | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcBoth_NotEditableNotify_OpenEdit_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+    begin
+        InitializeThree(false, false);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcBoth_NotEditableNotify_OpenEdit_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(false, false);
+        Host.OpenEdit();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | hcur | ntf | hnd | pcur=76860/RB/0 | hcur | ntf | hnd | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcBoth_NotEditableNotify_OpenView_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+    begin
+        InitializeThree(false, false);
+        Host.OpenView();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcBoth_NotEditableNotify_OpenView_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(false, false);
+        Host.OpenView();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | hcur | ntf | hnd | pcur=76860/RB/0 | hcur | ntf | hnd | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcBoth_EditableNotify_OpenEdit_NoHandler_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Both";
+    begin
+        InitializeThree(true, false);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | ntf | hcur | ntf | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_EditableNoNotify_OpenEdit_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(true, true);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_EditableNoNotify_OpenEdit_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(true, true);
+        Host.OpenEdit();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | hcur | pcur=76860/RB/0 | hcur | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_EditableNoNotify_OpenView_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(true, true);
+        Host.OpenView();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_EditableNoNotify_OpenView_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(true, true);
+        Host.OpenView();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | hcur | pcur=76860/RB/0 | hcur | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcDrill_EditableNotify_OpenEdit_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(true, false);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcDrill_EditableNotify_OpenEdit_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(true, false);
+        Host.OpenEdit();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | hcur | ntf | hnd | pcur=76860/RB/0 | hcur | ntf | hnd | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcDrill_EditableNotify_OpenView_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(true, false);
+        Host.OpenView();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcDrill_EditableNotify_OpenView_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(true, false);
+        Host.OpenView();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | hcur | ntf | hnd | pcur=76860/RB/0 | hcur | ntf | hnd | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_NotEditableNoNotify_OpenEdit_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(false, true);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_NotEditableNoNotify_OpenEdit_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(false, true);
+        Host.OpenEdit();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | hcur | pcur=76860/RB/0 | hcur | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_NotEditableNoNotify_OpenView_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(false, true);
+        Host.OpenView();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_NotEditableNoNotify_OpenView_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(false, true);
+        Host.OpenView();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | hcur | pcur=76860/RB/0 | hcur | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcDrill_NotEditableNotify_OpenEdit_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(false, false);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcDrill_NotEditableNotify_OpenEdit_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(false, false);
+        Host.OpenEdit();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | hcur | ntf | hnd | pcur=76860/RB/0 | hcur | ntf | hnd | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcDrill_NotEditableNotify_OpenView_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(false, false);
+        Host.OpenView();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure EmptyPart_ProcDrill_NotEditableNotify_OpenView_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(false, false);
+        Host.OpenView();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | ntf | hnd | hcur | ntf | hnd | pcur=76860/RA/0 | hcur | ntf | hnd | pcur=76860/RB/0 | hcur | ntf | hnd | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_EditableNotify_OpenEdit_NoHandler_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(true, false);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | ntf | hcur | ntf | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_EditableNoNotify_OpenEdit_DrillDownUpdate_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(true, true);
+        Host.OpenEdit();
+        Host.RefCtl.DrillDown();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | dd | hcur | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcDrill_NotEditableNoNotify_OpenEdit_DrillDownUpdate_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc Drill";
+    begin
+        InitializeThree(false, true);
+        Host.OpenEdit();
+        Host.RefCtl.DrillDown();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | hcur | pcur=76860/RA/0 | dd | hcur | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcOpenOnly_Editable_OpenEdit_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc OpenOnly";
+    begin
+        InitializeThree(true, true);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcOpenOnly_Editable_OpenEdit_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc OpenOnly";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(true, true);
+        Host.OpenEdit();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('seq', 'open | pcur=76860/RA/0 | pcur=76860/RB/0 | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcOpenOnly_Editable_OpenView_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc OpenOnly";
+    begin
+        InitializeThree(true, true);
+        Host.OpenView();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcOpenOnly_Editable_OpenView_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc OpenOnly";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(true, true);
+        Host.OpenView();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | pcur=76860/RA/0 | pcur=76860/RB/0 | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcOpenOnly_NotEditable_OpenEdit_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc OpenOnly";
+    begin
+        InitializeThree(false, true);
+        Host.OpenEdit();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcOpenOnly_NotEditable_OpenEdit_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc OpenOnly";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(false, true);
+        Host.OpenEdit();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | pcur=76860/RA/0 | pcur=76860/RB/0 | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcOpenOnly_NotEditable_OpenView_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc OpenOnly";
+    begin
+        InitializeThree(false, true);
+        Host.OpenView();
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RA/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | pcur=76860/RA/0 | act=76860/RA/0/ | pcur=76860/RA/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ProcOpenOnly_NotEditable_OpenView_GoToLastRow_ActionReadsRec()
+    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG EPT Proc OpenOnly";
+        Head: Record "PG EPT Head";
+    begin
+        InitializeThree(false, true);
+        Host.OpenView();
+        Head.Get('C');
+        Host.GoToRecord(Head);
+        Host.Box.ReadRec.Invoke();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Observe('editable', Format(Host.Editable()));
+        Observer.Observe('seq', Log.SeqLog());
+        Host.Close();
+        Observer.Expect('action', 'act=76860/RC/0/');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('seq', 'open | pcur=76860/RA/0 | pcur=76860/RB/0 | pcur=76860/RC/0 | act=76860/RC/0/ | pcur=76860/RC/0');
+        Observer.Verify();
+    end;
+}
+
+// The answer the page procedure of the "PG EPT Proc *" hosts asks for: the Licensed flag of the setup, read in a codeunit.
+codeunit 87396 "PG EPT Answer"
+{
+    procedure IsAllowed(Topic: Integer): Boolean
+    var
+        Setup: Record "PG EPT Setup";
+    begin
+        if Topic = 0 then
+            exit(false);
+        exit(Setup.IsLicensed());
+    end;
+}
+
+// As "PG EPT Rep Both", but OnOpenPage calls a procedure of the page, which keeps the answer of a codeunit in a page variable and
+// assigns it to CurrPage.Editable. The part has no Caption and no UpdatePropagation.
+page 87397 "PG EPT Proc Both"
+{
+    PageType = List;
+    SourceTable = "PG EPT Head";
+    Caption = 'EPT Proc Both';
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Heads)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(RefCtl; Rec."Ref Code") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "PG EPT Part Doc")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Table ID" = const(Database::"PG EPT Head"), "No." = field("Ref Code");
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Setup: Record "PG EPT Setup";
+        Log: Codeunit "PG EPT Log";
+    begin
+        Log.AddSeq('open');
+        SetEditable(1);
+        Setup.ShowDisabledNotification();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Setup: Record "PG EPT Setup";
+        Log: Codeunit "PG EPT Log";
+    begin
+        Log.AddSeq('hcur');
+        Setup.ShowDisabledNotification();
+    end;
+
+    var
+        Answer: Codeunit "PG EPT Answer";
+        IsAllowed: Boolean;
+
+    internal procedure SetEditable(Topic: Integer)
+    begin
+        IsAllowed := Answer.IsAllowed(Topic);
+        CurrPage.Editable := IsAllowed;
+    end;
+}
+
+// As "PG EPT Proc Both" with an OnDrillDown on a field of the repeater that calls CurrPage.Update(true).
+page 87398 "PG EPT Proc Drill"
+{
+    PageType = List;
+    SourceTable = "PG EPT Head";
+    Caption = 'EPT Proc Drill';
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Heads)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(RefCtl; Rec."Ref Code")
+                {
+                    ApplicationArea = All;
+
+                    trigger OnDrillDown()
+                    var
+                        Log: Codeunit "PG EPT Log";
+                    begin
+                        Log.AddSeq('dd');
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "PG EPT Part Doc")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Table ID" = const(Database::"PG EPT Head"), "No." = field("Ref Code");
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Setup: Record "PG EPT Setup";
+        Log: Codeunit "PG EPT Log";
+    begin
+        Log.AddSeq('open');
+        SetEditable(1);
+        Setup.ShowDisabledNotification();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Setup: Record "PG EPT Setup";
+        Log: Codeunit "PG EPT Log";
+    begin
+        Log.AddSeq('hcur');
+        Setup.ShowDisabledNotification();
+    end;
+
+    var
+        Answer: Codeunit "PG EPT Answer";
+        IsAllowed: Boolean;
+
+    internal procedure SetEditable(Topic: Integer)
+    begin
+        IsAllowed := Answer.IsAllowed(Topic);
+        CurrPage.Editable := IsAllowed;
+    end;
+}
+
+// As "PG EPT Proc Both" with only OnOpenPage and no notification.
+page 87399 "PG EPT Proc OpenOnly"
+{
+    PageType = List;
+    SourceTable = "PG EPT Head";
+    Caption = 'EPT Proc OpenOnly';
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Heads)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(RefCtl; Rec."Ref Code") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "PG EPT Part Doc")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Table ID" = const(Database::"PG EPT Head"), "No." = field("Ref Code");
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PG EPT Log";
+    begin
+        Log.AddSeq('open');
+        SetEditable(1);
+    end;
+
+    var
+        Answer: Codeunit "PG EPT Answer";
+        IsAllowed: Boolean;
+
+    internal procedure SetEditable(Topic: Integer)
+    begin
+        IsAllowed := Answer.IsAllowed(Topic);
+        CurrPage.Editable := IsAllowed;
     end;
 }
