@@ -2,7 +2,14 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); table 69354, pages 69354-69361, test codeunit 69354; the "LT RqBlank" enums of EnumBlankRequestPage.al
 // Probe: al-runner issue 12520. A text of spaces typed into an Enum control bound to a page variable, where one member has the
-// caption ' ', on a page without a source table, on a list and on a card without a row. Observed here, not yet asserted.
+// caption ' ', on a page without a source table, on a list and on a card without a row. Measured on BC 27.5, 28.5 and 29.0 with the same values.
+// Result: one, two and ten spaces select the blank member: the control shows ' ', OnValidate runs and reads the member's
+//   ordinal. The member may stand first or later, have ordinal 0, 1, 2 or 1000 and a blank or another name. The page may be a
+//   card, list, StandardDialog (also run modally), CardPart or ListPart without a source table, a list with 0, 1 or 2 rows (also
+//   from a repeater column) or a card whose source table is empty.
+// Not asserted here: OpenNew (on a card without a source table BC refused the open itself with a permission error in the
+//   observe run), the empty text, a text in a
+//   Variant, a control of a page extension.
 // BC versions: 27, 28, 29
 
 table 69354 "LT PvBlank Row"
@@ -390,37 +397,10 @@ page 69361 "LT PvBlank Host"
     {
         area(Content)
         {
-            group(Choices)
-            {
-                field(Ext; ExtVar)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        Seen += 'Ext=' + Format(ExtVar.AsInteger()) + ';';
-                    end;
-                }
-                field(Large; LargeVar)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        Seen += 'Large=' + Format(LargeVar.AsInteger()) + ';';
-                    end;
-                }
-                field(Seen; Seen) { ApplicationArea = All; }
-            }
             part(CardPart; "LT PvBlank Card Part") { ApplicationArea = All; }
             part(ListPart; "LT PvBlank List Part") { ApplicationArea = All; }
         }
     }
-
-    var
-        ExtVar: Enum "LT RqBlank Ext";
-        LargeVar: Enum "LT RqBlank Large";
-        Seen: Text;
 }
 
 codeunit 69354 "LT PvBlank Tests"
@@ -441,20 +421,13 @@ codeunit 69354 "LT PvBlank Tests"
         TP.OpenEdit();
         DriveCardNoSourceOpenEdit(TP);
         Observer.Observe('Seen', TP.Seen.Value());
-        Observer.Finish();
-    end;
-
-    // CLAIM: the same under OpenNew.
-    [Test]
-    procedure CardNoSourceOpenNew()
-    var
-        TP: TestPage "LT PvBlank Card";
-    begin
-        Clear(Observer);
-        TP.OpenNew();
-        DriveCardNoSourceOpenNew(TP);
-        Observer.Observe('Seen', TP.Seen.Value());
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Mid', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Two', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Named', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Mid=0;Mid=1;Mid=0;Mid=1;Mid=0;Mid=1;Two=0;Two=2;Two=0;Two=2;Two=0;Two=2;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;Named=1;Named=0;Named=1;Named=0;Named=1;Named=0;');
+        Observer.Verify();
     end;
 
     // CLAIM: the same on a list without a source table.
@@ -467,7 +440,10 @@ codeunit 69354 "LT PvBlank Tests"
         TP.OpenEdit();
         DriveListNoSource(TP);
         Observer.Observe('Seen', TP.Seen.Value());
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Verify();
     end;
 
     // CLAIM: the same on a list that shows two rows.
@@ -481,7 +457,14 @@ codeunit 69354 "LT PvBlank Tests"
         TP.OpenEdit();
         DriveListTwoRows(TP);
         Observer.Observe('Seen', TP.Seen.Value());
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Mid', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Two', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Named', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Col', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Mid=0;Mid=1;Mid=0;Mid=1;Mid=0;Mid=1;Two=0;Two=2;Two=0;Two=2;Two=0;Two=2;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;Named=1;Named=0;Named=1;Named=0;Named=1;Named=0;Col=1;Col=0;Col=1;Col=0;Col=1;Col=0;');
+        Observer.Verify();
     end;
 
     // CLAIM: the same on a list that shows one row.
@@ -495,7 +478,11 @@ codeunit 69354 "LT PvBlank Tests"
         TP.OpenEdit();
         DriveListOneRow(TP);
         Observer.Observe('Seen', TP.Seen.Value());
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Col', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;Col=1;Col=0;Col=1;Col=0;Col=1;Col=0;');
+        Observer.Verify();
     end;
 
     // CLAIM: the same on a list without rows.
@@ -509,7 +496,11 @@ codeunit 69354 "LT PvBlank Tests"
         TP.OpenEdit();
         DriveListNoRows(TP);
         Observer.Observe('Seen', TP.Seen.Value());
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Col', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;Col=1;Col=0;Col=1;Col=0;Col=1;Col=0;');
+        Observer.Verify();
     end;
 
     // CLAIM: the same on a card whose source table is empty.
@@ -523,7 +514,10 @@ codeunit 69354 "LT PvBlank Tests"
         TP.OpenEdit();
         DriveCardWithoutRow(TP);
         Observer.Observe('Seen', TP.Seen.Value());
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Verify();
     end;
 
     // CLAIM: the same on a StandardDialog without a source table.
@@ -536,7 +530,10 @@ codeunit 69354 "LT PvBlank Tests"
         TP.OpenEdit();
         DriveStandardDialog(TP);
         Observer.Observe('Seen', TP.Seen.Value());
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Verify();
     end;
 
     // CLAIM: the same on a CardPart without a source table.
@@ -549,7 +546,10 @@ codeunit 69354 "LT PvBlank Tests"
         TP.OpenEdit();
         DriveCardPart(TP);
         Observer.Observe('Seen', TP.CardPart.Seen.Value());
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Verify();
     end;
 
     // CLAIM: the same on a ListPart without a source table.
@@ -562,7 +562,10 @@ codeunit 69354 "LT PvBlank Tests"
         TP.OpenEdit();
         DriveListPart(TP);
         Observer.Observe('Seen', TP.ListPart.Seen.Value());
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Verify();
     end;
 
     // CLAIM: the same on a StandardDialog run modally.
@@ -572,7 +575,10 @@ codeunit 69354 "LT PvBlank Tests"
     begin
         Clear(Observer);
         Page.RunModal(Page::"LT PvBlank Dialog");
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
@@ -681,58 +687,6 @@ codeunit 69354 "LT PvBlank Tests"
                 exit(TP.Large.Value());
             5:
                 exit(TP.Named.Value());
-        end;
-    end;
-
-    local procedure DriveCardNoSourceOpenNew(var TP: TestPage "LT PvBlank Card")
-    var
-        Entry: Text;
-        Got: Text;
-    begin
-        Got := '';
-        foreach Entry in Entries() do
-            Got += StepDriveCardNoSourceOpenNew(TP, 1, Entry);
-        Observer.Observe('Ext', Got);
-        Got := '';
-        foreach Entry in Entries() do
-            Got += StepDriveCardNoSourceOpenNew(TP, 2, Entry);
-        Observer.Observe('Large', Got);
-    end;
-
-    local procedure StepDriveCardNoSourceOpenNew(var TP: TestPage "LT PvBlank Card"; Ctl: Integer; Entry: Text) Outcome: Text
-    begin
-        if not TryDriveCardNoSourceOpenNew(TP, Ctl + 100, '') then
-            Outcome := 'reset!' + GetLastErrorText();
-        if TryDriveCardNoSourceOpenNew(TP, Ctl, Entry) then
-            Outcome += 'ok'
-        else
-            Outcome += GetLastErrorText();
-        ClearLastError();
-        exit(Outcome + '[' + ReadDriveCardNoSourceOpenNew(TP, Ctl) + '];');
-    end;
-
-    [TryFunction]
-    local procedure TryDriveCardNoSourceOpenNew(var TP: TestPage "LT PvBlank Card"; Ctl: Integer; Entry: Text)
-    begin
-        case Ctl of
-            1:
-                TP.Ext.SetValue(Entry);
-            101:
-                TP.Ext.SetValue('First');
-            2:
-                TP.Large.SetValue(Entry);
-            102:
-                TP.Large.SetValue('Alpha');
-        end;
-    end;
-
-    local procedure ReadDriveCardNoSourceOpenNew(var TP: TestPage "LT PvBlank Card"; Ctl: Integer): Text
-    begin
-        case Ctl of
-            1:
-                exit(TP.Ext.Value());
-            2:
-                exit(TP.Large.Value());
         end;
     end;
 
