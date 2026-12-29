@@ -4,8 +4,8 @@
 // Probe (al-runner issue 6924): a TestPage sets a header control of a List. Its OnValidate sets a filter in filter group 2 and calls
 //   CurrPage.Update(false). Then an action is invoked, or the control is set a second time, without a move or a typed value in between,
 //   wherever the page then stands: the new line, a row, or no row.
-//   Codeunit 78862 (QV_* cells, list-order/QvUpdateEmptyValidate.al) has the header control alone, from an empty view. ListNoRowUpdate.al has the
-//   action after New().
+//   Codeunit 78862 (QV_* cells in datatypes/testpage/data-type/AiListOrderTests.al, pages in QvUpdateEmptyValidate.al next to it) has the header
+//   control alone, from an empty view. datatypes/page/update/ListNoRowUpdate.al has the action after New().
 // Cells: the test name is Page_Open_Start_Target_Action, plus the place of the page after the last of these steps when it is measured:
 //   NewLine (the blank new line), NoRowShown (no row and no new line) or Row<No.>.
 //   Page: RecNew (OnNewRecord, OnAfterGetRecord), Both (those and OnAfterGetCurrRecord), Curr (OnAfterGetCurrRecord only).
@@ -21,7 +21,7 @@
 //   the table after Close and the triggers of the close.
 // Log: O = OnOpenPage, W:<batch> = OnNewRecord, R:<no> = OnAfterGetRecord, C:<no> = OnAfterGetCurrRecord, V / v = start / end of the control's
 //   OnValidate, A:<no> / a:<no> = start / end of the action with the No. of Rec.
-// Results (the cells that set the control twice and the FromFirstRow cells were first measured on 28.5, the others on 27.5, 28.5 and 29.0):
+// Results (BC 27.5, 28.5 and 29.0 gave the same values):
 //   OpenEdit, from the new line: the page is on a blank new line after the header control and after the action, and Next() answers No.
 //   Header control, OpenEdit, from the new line to a view with rows (pages RecNew and Both): OnAfterGetRecord runs for the rows from the
 //     first one on, and with three rows once more for the first one. Page Both then runs OnAfterGetRecord and OnAfterGetCurrRecord for the
@@ -264,6 +264,7 @@ codeunit 80990 "HFA Tests"
     [Test]
     procedure RecNew_Edit_FromNewLine_OneRow_None_NewLine()
     // CLAIM: page RecNew, OpenEdit, from a view without rows, the header control sets a view with one row: the page is on the blank new line.
+    //   The control cell of the action cells below; QV_Edit_G2_RecNew_One of codeunit 78862 has the same page place, without the triggers of the close.
     begin
         Initialize(0);
         CellRecNew(true, 1, 0, 'None');

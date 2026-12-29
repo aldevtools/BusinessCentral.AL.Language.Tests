@@ -15,6 +15,7 @@
 //   UseRequestPage(false) runs no request page trigger; OnPreReport reads the stored values.
 //   A field value that OnValidate refuses goes back to the value before it, and OK is still possible.
 // Not measured: SaveAs on the report variable, a handler error, more than one extension, a source table on the request page.
+// See also: tests/al-language/objects/report/properties/savevalues/Y42ReportExtRequestPage.al (codeunit 92832), RXR_SaveValues_ExtField_*: OnOpenPage of an extension reads the stored values, and Cancel stores nothing.
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 80242 "RPT SVT Log"
