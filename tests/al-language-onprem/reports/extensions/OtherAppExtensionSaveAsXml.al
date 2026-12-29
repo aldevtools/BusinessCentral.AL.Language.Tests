@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
 // Fixtures used: reports "RXI A .." of tests/al-language-xapp-a/R10582XaReportExtPageLinkOrder.al, their extensions in XApp D
-//   (first extension), XApp C (second, depends on D) and XApp Q (independent of D), codeunit "RXI Log" of XApp A.
+//   (first extension), XApp C (second, depends on D) and XApp Q (independent of D), codeunit "RXI A Log" of XApp A.
 // Area: TestRequestPage.SaveAsXml on the request page of a report with extensions of other apps: every extension takes part,
 //   also one that has no requestpage section (al-runner issue 10582). OnPrem app: the data file is read with the File type.
 // BC versions: values measured on 28.5 with a standalone app (local observation); the corpus CI run confirms all versions.
@@ -15,7 +15,7 @@ codeunit 98307 "RXI Page Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "RXI Log";
+        Log: Codeunit "RXI A Log";
 
     [Test]
     [HandlerFunctions('HLoNN')]
