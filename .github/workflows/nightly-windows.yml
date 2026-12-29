@@ -1234,6 +1234,8 @@ jobs:
 
       - name: Delete the parts
         if: always()
+        # Tidying only: a failed listing or delete (an API rate limit) must not turn the run red.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
