@@ -572,6 +572,66 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Finish();
     end;
 
+    [Test]
+    procedure FlowFieldOnReadTable()
+    var
+        Opened: TestPage "PERM PageOpen FlowUnshown";
+        Opening: Page "PERM PageOpen FlowUnshown";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        if not TryReadFlowUnshown(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FlowFieldOnOtherDenied()
+    var
+        Opened: TestPage "PERM PageOpen FlowOther";
+        Opening: Page "PERM PageOpen FlowOther";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        if not TryReadFlowOther(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FlowFieldOnOtherGranted()
+    var
+        Opened: TestPage "PERM PageOpen FlowOther";
+        Opening: Page "PERM PageOpen FlowOther";
+    begin
+        Initialize(1, 'PERM PO READ2');
+        asserterror begin
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        if not TryReadFlowOther(Opened) then
+            Observer.ObserveError('after')
+        else
+            Observer.Observe('after', 'readable');
+        Observer.Finish();
+    end;
+
     [ModalPageHandler]
     procedure ListHandler(var Opened: TestPage "PERM PageOpen List")
     begin
@@ -589,14 +649,26 @@ codeunit 89128 "PERM PageOpen Read Denial"
     local procedure Initialize(RowCount: Integer; SetName: Code[20])
     var
         Row: Record "PERM PageOpen Row";
+        FlowRow: Record "PERM PageOpen FlowRow";
+        Flow2Row: Record "PERM PageOpen Flow2Row";
         Extra: Record "PERM PageOpen Extra";
+        Extra2: Record "PERM PageOpen Extra2";
         Index: Integer;
     begin
         Row.DeleteAll();
+        FlowRow.DeleteAll();
+        Flow2Row.DeleteAll();
+        Extra2.DeleteAll();
         Extra.DeleteAll();
         for Index := 1 to RowCount do begin
             Row."Code" := 'R' + Format(Index);
             Row.Insert();
+            FlowRow."Code" := Row."Code";
+            FlowRow.Insert();
+            Flow2Row."Code" := Row."Code";
+            Flow2Row.Insert();
+            Extra2."Code" := Row."Code";
+            Extra2.Insert();
             Extra."Code" := Row."Code";
             Extra.Insert();
         end;
@@ -716,12 +788,28 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Value := Opened."Code".Value();
     end;
 
+    [TryFunction]
+    local procedure TryReadFlowUnshown(var Opened: TestPage "PERM PageOpen FlowUnshown")
+    var
+        Value: Text;
+    begin
+        Value := Opened."Code".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadFlowOther(var Opened: TestPage "PERM PageOpen FlowOther")
+    var
+        Value: Text;
+    begin
+        Value := Opened."Code".Value();
+    end;
+
     [Test]
     procedure ExactLocalPageVar()
     var
         Opened: TestPage "PERM PageOpen Exact";
     begin
-        InitializeExact();
+        InitializeExact('PERM PO EXACT');
         asserterror RunExact(Opened);
         Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
         Mock.Stop();
@@ -734,7 +822,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
     var
         Opened: TestPage "PERM PageOpen Exact";
     begin
-        InitializeExact();
+        InitializeExact('PERM PO EXACT');
         asserterror begin
             RunExact(Opened);
             Error('PERM opened');
@@ -751,7 +839,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opened: TestPage "PERM PageOpen Exact";
         Opening: Page "PERM PageOpen Exact";
     begin
-        InitializeExact();
+        InitializeExact('PERM PO EXACT');
         asserterror RunExactWith(Opened, Opening);
         Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
         Mock.Stop();
@@ -759,14 +847,27 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Finish();
     end;
 
-    local procedure InitializeExact()
+    [Test]
+    procedure ExactSetWithOtherPage()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT2');
+        asserterror RunExact(Opened);
+        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Mock.Stop();
+        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Observer.Finish();
+    end;
+
+    local procedure InitializeExact(SetName: Code[20])
     var
         Row: Record "PERM PageOpen ExactRow";
     begin
         Row.DeleteAll();
         Row."Code" := 'R1';
         Row.Insert();
-        Initialize(1, 'PERM PO EXACT');
+        Initialize(1, SetName);
     end;
 
     local procedure RunExact(var Opened: TestPage "PERM PageOpen Exact")
