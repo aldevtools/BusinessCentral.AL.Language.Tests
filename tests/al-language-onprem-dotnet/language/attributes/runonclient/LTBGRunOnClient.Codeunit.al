@@ -17,6 +17,7 @@ dotnet
         type("Microsoft.Dynamics.Nav.Client.Capabilities.DeviceContactProvider"; LtBgDeviceContactProvider) { }
         type("Microsoft.Dynamics.Nav.Client.Capabilities.UserTours"; LtBgUserTours) { }
         type("Microsoft.Dynamics.Nav.Client.PageNotifier"; LtBgPageNotifier) { }
+        type("Microsoft.Dynamics.Nav.Client.Capabilities.Tour"; LtBgTour) { }
     }
     assembly("mscorlib")
     {
@@ -483,5 +484,56 @@ codeunit 99490 "LT BG RunOnClient"
         end;
         Observer.Expect('clear', 'ok [cleared isnull=Yes variant isdotnet=Yes]');
         Observer.Verify();
+    end;
+
+    // AL Runner issue 12430: System Application's page 1990 "Checklist Banner" calls Tour.IsAvailable() in OnOpenPage, on a
+    // global [RunOnClient] [WithEvents] variable. Page "LT AL Tour Page" (99133, dotnet/general/AlClientTriggers.al) has that shape.
+    [TryFunction]
+    local procedure TryTourAvailable(var R: Boolean)
+    var
+        [RunOnClient]
+        Tour: DotNet LtBgTour;
+    begin
+        R := Tour.IsAvailable();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenTourPage()
+    var
+        TourPage: TestPage "LT AL Tour Page";
+    begin
+        TourPage.OpenView();
+        TourPage.Close();
+    end;
+
+    [Test]
+    procedure BG_RunOnClient_Tour_IsAvailable()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Boolean;
+    begin
+        R := true;
+        if TryTourAvailable(R) then
+            Observer.Observe('tour', 'ok ret=' + Format(R))
+        else
+            Observer.ObserveError('tour');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BG_RunOnClient_TourPageWithTriggers_Opens()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT AL Client Log";
+    begin
+        Log.Reset();
+        if TryOpenTourPage() then
+            Observer.Observe('open', 'ok')
+        else
+            Observer.ObserveError('open');
+        // Not the whole log: a page with [WithEvents] client variables can run OnOpenPage twice (corpus issue 775).
+        Observer.Observe('onopen available=No', Format(Log.Joined().Contains('open tour available=No;')));
+        Observer.Observe('tour trigger ran', Format(Log.Joined().Contains('TourEnded')));
+        Observer.Finish();
     end;
 }
