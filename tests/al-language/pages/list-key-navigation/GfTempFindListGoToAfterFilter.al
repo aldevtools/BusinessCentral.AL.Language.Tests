@@ -2,16 +2,19 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage, no UI handlers.
 // Fixtures used: Probe Observer (codeunit 69160); own table 68971, setup codeunit 68972, SH Trace (codeunit 53001), pages 68973, 68974 and 68976, test codeunit 68975
-// Probe (al-runner issue 12431; values from the CI run on BC 27.5, 28.5 and 29.0, the same on all three): TestPage.GoToRecord after TestPage.Filter.SetFilter on a list with a temporary source table that
-//   OnOpenPage fills with ten rows and leaves Rec on the last one, whose OnFindRecord answers Rec.Find(Which) and which has
-//   OnAfterGetRecord. Cells vary which rows the filter leaves (the last two, the first two, two in the middle, one, five), where Rec
-//   stands at the filter and the order of the GoToRecord calls; controls without a filter, OnFindRecord or OnAfterGetRecord.
-// Observed: after the open, after SetFilter and after each GoToRecord, the log (F:<which>=<answer>@<row Rec stands on> for
-//   OnFindRecord, R:<row> for OnAfterGetRecord), the result, the row shown and the variable column that holds the row OnAfterGetRecord read last.
-// Result: with OnFindRecord, SetFilter asks OnFindRecord('-'), stands on the first match and reads the matches forward; the
-//   GoToRecord calls then run no trigger.
-// Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension, a
-//   filter that leaves no row or 20 rows or more, SetCurrentKey and Ascending.
+// Probe (al-runner issue 12431; values from the CI run on BC 27.5, 28.5 and 29.0, the same on all three): TestPage.GoToRecord
+//   after TestPage.Filter.SetFilter on a list with a temporary source table that OnOpenPage fills with ten rows and leaves Rec on
+//   the last one, whose OnFindRecord answers Rec.Find(Which) and which has OnAfterGetRecord. Cells vary which rows the filter
+//   leaves (the last two, the first two, two in the middle, one, five), whether OnOpenPage leaves Rec on the first row instead, a
+//   GoToRecord before the filter and the order of the GoToRecord calls; controls without a filter, OnFindRecord or
+//   OnAfterGetRecord.
+// Observed: after the open, after SetFilter and after each GoToRecord, the log (F:<row Rec stood on><which>=<answer>@<row
+//   after> for OnFindRecord, R:<row> for OnAfterGetRecord), the result, the row shown and the variable column OnAfterGetRecord
+//   sets, as shown for that row.
+// Result: on the pages with OnFindRecord, SetFilter asks OnFindRecord('-') and stands on the first match; with OnAfterGetRecord
+//   it reads the matches forward, and the GoToRecord calls then run neither OnFindRecord nor OnAfterGetRecord.
+// Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension,
+//   a filter that leaves no row or a number of rows other than 1, 2 or 5 of ten, SetCurrentKey and Ascending.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
