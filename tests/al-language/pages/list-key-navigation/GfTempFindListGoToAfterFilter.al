@@ -523,6 +523,126 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         SetBikeFilterRec(P);
     end;
 
+    [Test]
+    procedure FindOpen_30Rows_RecOnRow25_NextThenFirst()
+    var
+        P: TestPage "LT GF Find List";
+    begin
+        Initialize(1, 30);
+        Setup.SetTotal(30);
+        Setup.StandOn(25);
+        P.OpenView();
+        Trace.Take();
+        Observer.Observe('move', Format(P.Next()));
+        Observer.Observe('move-shown', P."Order No.".Value());
+        Observer.Observe('move-log', Trace.Take());
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first-shown', P."Order No.".Value());
+        Observer.Observe('first-log', Trace.Take());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_30Rows_RecOnRow25_PreviousThenFirst()
+    var
+        P: TestPage "LT GF Find List";
+    begin
+        Initialize(1, 30);
+        Setup.SetTotal(30);
+        Setup.StandOn(25);
+        P.OpenView();
+        Trace.Take();
+        Observer.Observe('move', Format(P.Previous()));
+        Observer.Observe('move-shown', P."Order No.".Value());
+        Observer.Observe('move-log', Trace.Take());
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first-shown', P."Order No.".Value());
+        Observer.Observe('first-log', Trace.Take());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FindOpen_30Rows_RecOnRow5_LastThenFirst()
+    var
+        P: TestPage "LT GF Find List";
+    begin
+        Initialize(1, 30);
+        Setup.SetTotal(30);
+        Setup.StandOn(5);
+        P.OpenView();
+        Trace.Take();
+        Observer.Observe('move', Format(P.Last()));
+        Observer.Observe('move-shown', P."Order No.".Value());
+        Observer.Observe('move-log', Trace.Take());
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first-shown', P."Order No.".Value());
+        Observer.Observe('first-log', Trace.Take());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_30Rows_RecOnRow25_NextThenFirst()
+    var
+        P: TestPage "LT GF Plain List";
+    begin
+        Initialize(1, 30);
+        Setup.SetTotal(30);
+        Setup.StandOn(25);
+        P.OpenView();
+        Trace.Take();
+        Observer.Observe('move', Format(P.Next()));
+        Observer.Observe('move-shown', P."Order No.".Value());
+        Observer.Observe('move-log', Trace.Take());
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first-shown', P."Order No.".Value());
+        Observer.Observe('first-log', Trace.Take());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_30Rows_RecOnRow25_PreviousThenFirst()
+    var
+        P: TestPage "LT GF Plain List";
+    begin
+        Initialize(1, 30);
+        Setup.SetTotal(30);
+        Setup.StandOn(25);
+        P.OpenView();
+        Trace.Take();
+        Observer.Observe('move', Format(P.Previous()));
+        Observer.Observe('move-shown', P."Order No.".Value());
+        Observer.Observe('move-log', Trace.Take());
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first-shown', P."Order No.".Value());
+        Observer.Observe('first-log', Trace.Take());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainOpen_30Rows_RecOnRow5_LastThenFirst()
+    var
+        P: TestPage "LT GF Plain List";
+    begin
+        Initialize(1, 30);
+        Setup.SetTotal(30);
+        Setup.StandOn(5);
+        P.OpenView();
+        Trace.Take();
+        Observer.Observe('move', Format(P.Last()));
+        Observer.Observe('move-shown', P."Order No.".Value());
+        Observer.Observe('move-log', Trace.Take());
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first-shown', P."Order No.".Value());
+        Observer.Observe('first-log', Trace.Take());
+        P.Close();
+        Observer.Finish();
+    end;
+
     local procedure OpenCellFind(Total: Integer; StandNo: Integer)
     var
         P: TestPage "LT GF Find List";
