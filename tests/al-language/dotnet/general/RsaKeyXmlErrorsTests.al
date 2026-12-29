@@ -37,7 +37,6 @@
 //     encoding of that parameter. A part that is not Base64: the error of the Base-64 conversion. The text starts with "A call to
 //     System.Security.Cryptography.<class>.FromXmlString failed with this message:", and the code is DotNetInvoke with the name of the exception.
 //   The class is RSAWrapper for codeunit RSA and for the call with a padding, RSACryptoServiceProvider for the others.
-//   Not confirmed by BC yet: the *_RoundTrip_* tests and RsaEncrypt_OtherRoot_*.
 // Not measured: errors with a text of the operating system's crypto library. These are a signature with a public key only, a Modulus that is empty or
 //   three bytes long, a D without the primes, and Decrypt of data that no key encrypted. They need a reading on Windows too.
 // BC versions: 27, 28, 29

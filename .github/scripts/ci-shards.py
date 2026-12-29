@@ -228,6 +228,18 @@ def containers(starts, company_starts, cids):
     return out
 
 
+def run_containers(used, app, major, cids):
+    """containers() of one BC major of a run that used the shards file `used` (parsed), or None when it did not shard the
+    app: unit shards hold the codeunits of their chapters, span shards an id range."""
+    company = used.get('company', {}).get(app, {}).get(major)
+    by_unit = unit_shard_ids(used, app, major, unit_tests(app)) if app in used.get('units', {}) else None
+    if by_unit:
+        out = [functools.partial(lambda ids, i: i in ids and i not in cids, ids) for ids in by_unit[0]]
+        return out + [functools.partial(lambda lo, hi, i: lo <= i <= hi and i in cids, lo, hi) for lo, hi in shard_spans(company or [0])]
+    starts = used.get('apps', {}).get(app, {}).get(major)
+    return containers(starts, company, cids) if starts else None
+
+
 def wall_costs(path, groups=None):
     """{codeunit id: seconds}: time from its start to the next codeunit's start, in run order. For the merged JUnit of a
     sharded run, `groups` are the containers that run used (containers()): the next start is taken within the
@@ -576,7 +588,6 @@ def main(argv=None):
     if a.cmd == 'measure':
         conf = json.load(open(a.file)) if os.path.exists(a.file) else {}
         used = json.load(open(a.sharded_by)) if a.sharded_by else {}
-        used_app, used_comp = used.get('apps', {}).get(a.app, {}), used.get('company', {}).get(a.app, {})
         app, comp = {}, {}
         counts = {k: int(v) for k, _, v in (x.partition('=') for x in a.shards_for)}
         ccounts = {k: int(v) for k, _, v in (x.partition('=') for x in a.company_shards_for)}
@@ -586,7 +597,7 @@ def main(argv=None):
         ckeep = joined({i: f for i, f in files.items() if i in cids})
         for spec in a.junit:
             major, _, path = spec.partition('=')
-            groups = containers(used_app[major], used_comp.get(major), cids) if major in used_app else None
+            groups = run_containers(used, a.app, major, cids)
             cost = wall_costs(path, groups)
             for out, n, mine, start, k in ((app, counts.get(major, a.shards), {i: c for i, c in cost.items() if i not in cids}, a.range_start, keep),
                                            (comp, ccounts.get(major, a.company_shards), {i: c for i, c in cost.items() if i in cids}, 0, ckeep)):
@@ -627,7 +638,6 @@ def main(argv=None):
     elif a.cmd == 'measure-units':
         conf = json.load(open(a.file)) if os.path.exists(a.file) else {}
         used = json.load(open(a.sharded_by)) if a.sharded_by else {}
-        used_app, used_comp = used.get('apps', {}).get(a.app, {}), used.get('company', {}).get(a.app, {})
         cids = set(company_codeunits([a.app]))
         units = unit_tests(a.app)
         of = {i: u for u, ids in units.items() for i in ids}
@@ -635,7 +645,7 @@ def main(argv=None):
         out = {}
         for spec in a.junit:
             major, _, path = spec.partition('=')
-            groups = containers(used_app[major], used_comp.get(major), cids) if major in used_app else None
+            groups = run_containers(used, a.app, major, cids)
             cost = {}
             for i, c in wall_costs(path, groups).items():
                 if i in of and i not in cids:
