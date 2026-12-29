@@ -7,7 +7,7 @@
 // Fact: when the part's procedure fills its one row again inside the host control's OnValidate, BC runs the part's
 //   OnAfterGetRecord on the new row before SetValue returns, with no CurrPage.Update as well as with Update(false), so the next
 //   read shows the figure that trigger computes. With Update(false) the same holds for three rows and for one row filled as
-//   three. A row that is kept is read again with Update(false) and not without CurrPage.Update. With three rows the second
+//   three. A row that is kept and not written is read again with Update(false) and not without CurrPage.Update. With three rows the second
 //   row's OnAfterGetRecord runs again when the page closes.
 // Result: on BC 27.5, 28.5 and 29.0 (CI), the same values and trigger calls on all three.
 // The linked part differs from the plain one in four facts measured as one bundle: SubPageLink, SourceTableView,
@@ -22,7 +22,7 @@
 //   part nothing fills, a fill in OnOpenPage, one row. There too BC runs the part's OnAfterGetRecord on the new row before
 //   SetValue returns: with two Update(false) on both routes; with the page variable also with no Update, after a host action
 //   and at a second change. Those three were not measured with OpenEdit.
-// A kept row the part only modifies, with no CurrPage.Update, is read again too (a row written without a change was not measured).
+// A kept row the part only modifies, with no CurrPage.Update, is read again too (one row read before the change; a row written without a change, or not read before it, was not measured).
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -585,7 +585,7 @@ codeunit 68602 "PAG VR Tests"
         Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=0|nextLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: rows kept and no CurrPage.Update: the part's OnAfterGetRecord does not run again; 101.
+    // CLAIM: rows kept, not modified, and no CurrPage.Update: the part's OnAfterGetRecord does not run again; 101.
     [Test]
     procedure OpenCard_KeptRowsNoUpdate_KeepsTheOldFigure()
     begin
