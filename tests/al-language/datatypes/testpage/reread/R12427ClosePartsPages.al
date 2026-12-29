@@ -29,7 +29,7 @@ table 86621 "RCP Line"
     keys { key(PK; "No.", "Line No.") { } }
 }
 
-codeunit 86620 "RCP State"
+codeunit 86640 "RCP State"
 {
     SingleInstance = true;
 
@@ -92,7 +92,7 @@ codeunit 86620 "RCP State"
     end;
 }
 
-codeunit 86621 "RCP Subscriber"
+codeunit 86641 "RCP Subscriber"
 {
     var
         State: Codeunit "RCP State";
@@ -130,7 +130,7 @@ codeunit 86621 "RCP Subscriber"
     end;
 }
 
-codeunit 86622 "RCP More State"
+codeunit 86642 "RCP More State"
 {
     SingleInstance = true;
 
@@ -163,7 +163,7 @@ codeunit 86622 "RCP More State"
 }
 
 // Logs the AllowClose it is given and answers it unless a fault is set.
-codeunit 86623 "RCP More Subscriber"
+codeunit 86643 "RCP More Subscriber"
 {
     var
         State: Codeunit "RCP State";
