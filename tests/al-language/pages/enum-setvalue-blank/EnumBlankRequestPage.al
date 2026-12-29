@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); enums 69864-69865, enumextension 69864, reports 69864-69865, test codeunit 69864
+// Fixtures used: Probe Observer (69160); enums 69864-69871, enum 69872 (support app), enumextensions 69864-69867, reports 69864-69866, test codeunit 69864
 // Probe: al-runner issue 12433. A text of spaces typed into an Enum control on a request page, bound to a variable of the report,
 // where one member has the caption ' '. Measured on BC 27.5, 28.5 and 29.0 with the same values.
 // Result: one space and two spaces select the blank member, whether it is the first member or not: the control shows ' ',
@@ -117,6 +117,108 @@ report 69865 "LT RqBlank Dataset Report"
         PlainVar: Enum "LT RqBlank Ext";
 }
 
+// local object: the blank member has a name that is not blank
+enum 69866 "LT RqBlank Named"
+{
+    Extensible = true;
+
+    value(0; None) { Caption = ' '; }
+    value(1; Alpha) { Caption = 'Alpha'; }
+}
+
+// local object: the blank member is declared after the other one
+enum 69867 "LT RqBlank After"
+{
+    Extensible = true;
+
+    value(1; Alpha) { Caption = 'Alpha'; }
+    value(0; " ") { Caption = ' '; }
+}
+
+// local object: an enum that is not extensible
+enum 69868 "LT RqBlank Closed"
+{
+    Extensible = false;
+
+    value(0; " ") { Caption = ' '; }
+    value(1; Alpha) { Caption = 'Alpha'; }
+}
+
+// local object: the blank member has ordinal 2
+enum 69869 "LT RqBlank Two"
+{
+    Extensible = true;
+
+    value(0; Alpha) { Caption = 'Alpha'; }
+    value(2; " ") { Caption = ' '; }
+}
+
+// local object: the blank member has ordinal 1000
+enum 69870 "LT RqBlank Large"
+{
+    Extensible = true;
+
+    value(0; Alpha) { Caption = 'Alpha'; }
+    value(1000; " ") { Caption = ' '; }
+}
+
+// local object: an enum whose blank member an extension of the same app adds
+enum 69871 "LT RqBlank Extended"
+{
+    Extensible = true;
+
+    value(0; Alpha) { Caption = 'Alpha'; }
+}
+
+// local object: adds the blank member to the enum above
+enumextension 69866 "LT RqBlank Adds Blank" extends "LT RqBlank Extended"
+{
+    value(69866; " ") { Caption = ' '; }
+}
+
+// local object: adds a blank member to the support app's enum
+enumextension 69867 "LT RqBlank Adds Blank Other" extends "LT RqBlank Other App"
+{
+    value(69867; " ") { Caption = ' '; }
+}
+
+// local object: request page controls over one enum per shape of the blank member
+report 69866 "LT RqBlank Shapes"
+{
+    ProcessingOnly = true;
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(Named; NamedVar) { ApplicationArea = All; }
+                field(After; AfterVar) { ApplicationArea = All; }
+                field(Closed; ClosedVar) { ApplicationArea = All; }
+                field(Two; TwoVar) { ApplicationArea = All; }
+                field(Large; LargeVar) { ApplicationArea = All; }
+                field(Extended; ExtendedVar) { ApplicationArea = All; }
+                field(OtherApp; OtherAppVar) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        NamedVar: Enum "LT RqBlank Named";
+        AfterVar: Enum "LT RqBlank After";
+        ClosedVar: Enum "LT RqBlank Closed";
+        TwoVar: Enum "LT RqBlank Two";
+        LargeVar: Enum "LT RqBlank Large";
+        ExtendedVar: Enum "LT RqBlank Extended";
+        OtherAppVar: Enum "LT RqBlank Other App";
+
+    trigger OnPreReport()
+    begin
+        Message('%1|%2|%3|%4|%5|%6|%7', NamedVar.AsInteger(), AfterVar.AsInteger(), ClosedVar.AsInteger(), TwoVar.AsInteger(), LargeVar.AsInteger(), ExtendedVar.AsInteger(), OtherAppVar.AsInteger());
+    end;
+}
+
 codeunit 69864 "LT RqBlank Tests"
 {
     Subtype = Test;
@@ -227,6 +329,28 @@ codeunit 69864 "LT RqBlank Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: what one space does for each shape of the blank member.
+    [Test]
+    [HandlerFunctions('ShapesHandler,Reads')]
+    procedure BlankMemberShapes()
+    begin
+        Clear(Observer);
+        Mode := 'one';
+        Report.Run(Report::"LT RqBlank Shapes");
+        Observer.Finish();
+    end;
+
+    // CLAIM: what ten spaces do.
+    [Test]
+    [HandlerFunctions('ShapesHandler,Reads')]
+    procedure TenSpaces()
+    begin
+        Clear(Observer);
+        Mode := 'ten';
+        Report.Run(Report::"LT RqBlank Shapes");
+        Observer.Finish();
+    end;
+
     local procedure Run(NewMode: Text)
     begin
         Clear(Observer);
@@ -270,6 +394,78 @@ codeunit 69864 "LT RqBlank Tests"
             Observer.ObserveError('Plain');
         Observer.Observe('after', '[' + Page.Plain.Value() + ']');
         Page.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure ShapesHandler(var Page: TestRequestPage "LT RqBlank Shapes")
+    var
+        Name: Text;
+        Names: List of [Text];
+    begin
+        Names.Add('Named');
+        Names.Add('After');
+        Names.Add('Closed');
+        Names.Add('Two');
+        Names.Add('Large');
+        Names.Add('Extended');
+        Names.Add('OtherApp');
+        foreach Name in Names do
+            if TrySetShape(Page, Name, 'Alpha') then
+                if TrySetShape(Page, Name, PadStr('', SpaceCount())) then
+                    Observer.Observe(Name, '[' + Shape(Page, Name) + ']')
+                else
+                    Observer.ObserveError(Name)
+            else
+                Observer.ObserveError(Name + ' Alpha');
+        Page.OK().Invoke();
+    end;
+
+    local procedure SpaceCount(): Integer
+    begin
+        if Mode = 'ten' then
+            exit(10);
+        exit(1);
+    end;
+
+    [TryFunction]
+    local procedure TrySetShape(var Page: TestRequestPage "LT RqBlank Shapes"; Name: Text; Input: Text)
+    begin
+        case Name of
+            'Named':
+                Page.Named.SetValue(Input);
+            'After':
+                Page.After.SetValue(Input);
+            'Closed':
+                Page.Closed.SetValue(Input);
+            'Two':
+                Page.Two.SetValue(Input);
+            'Large':
+                Page.Large.SetValue(Input);
+            'Extended':
+                Page.Extended.SetValue(Input);
+            'OtherApp':
+                Page.OtherApp.SetValue(Input);
+        end;
+    end;
+
+    local procedure Shape(var Page: TestRequestPage "LT RqBlank Shapes"; Name: Text): Text
+    begin
+        case Name of
+            'Named':
+                exit(Page.Named.Value());
+            'After':
+                exit(Page.After.Value());
+            'Closed':
+                exit(Page.Closed.Value());
+            'Two':
+                exit(Page.Two.Value());
+            'Large':
+                exit(Page.Large.Value());
+            'Extended':
+                exit(Page.Extended.Value());
+            'OtherApp':
+                exit(Page.OtherApp.Value());
+        end;
     end;
 
     [MessageHandler]
