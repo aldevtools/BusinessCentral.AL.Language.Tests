@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, Probe Observer (69160)
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -77,6 +77,11 @@ codeunit 68601 "PAG VR Log"
     procedure ModifiesRows(): Boolean
     begin
         exit(Modifies);
+    end;
+
+    procedure StopAsking()
+    begin
+        Asks := 0;
     end;
 
     procedure Later()
@@ -289,6 +294,15 @@ page 68602 "PAG VR Open Card"
                     Log.Add('/v');
                 end;
             }
+            field(Other; Other)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                begin
+                    Log.Add('o');
+                end;
+            }
             part(Lines; "PAG VR Plain Part") { ApplicationArea = All; }
         }
     }
@@ -306,12 +320,24 @@ page 68602 "PAG VR Open Card"
                     Log.Add('A');
                 end;
             }
+            action(Refill)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('F');
+                    Log.StopAsking();
+                    CurrPage.Lines.Page.Build(7);
+                end;
+            }
         }
     }
 
     var
         Log: Codeunit "PAG VR Log";
         Factor: Integer;
+        Other: Integer;
 
     trigger OnOpenPage()
     begin
@@ -571,6 +597,7 @@ codeunit 68602 "PAG VR Tests"
     var
         Log: Codeunit "PAG VR Log";
         Assert: Codeunit Assert;
+        Observer: Codeunit "Probe Observer";
         Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
@@ -893,6 +920,263 @@ codeunit 68602 "PAG VR Tests"
     local procedure TrySetAgain(var Card: TestPage "PAG VR Open Card")
     begin
         Card.Factor.SetValue(3);
+    end;
+
+    // CLAIM: no row becomes two (observe round).
+    [Test]
+    procedure OpenCard_NoRowBecomesTwo()
+    begin
+        Initialize(0, 2, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: no row becomes twenty-five (observe round).
+    [Test]
+    procedure OpenCard_NoRowBecomesTwentyFive()
+    begin
+        Initialize(0, 25, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // The observe round's text past the error limit.
+    [Test]
+    procedure OpenCard_NoRowBecomesTwentyFive_More1()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: three rows, the TestPage on the third (observe round).
+    [Test]
+    procedure OpenCard_OnThirdRow()
+    begin
+        Initialize(3, 3, 1, false, false);
+        Clear(Observer);
+        RowCard(3);
+        ObserveTrace();
+    end;
+
+    // CLAIM: twenty-five rows, the TestPage on the twenty-second (observe round).
+    [Test]
+    procedure OpenCard_OnRow22()
+    begin
+        Initialize(25, 25, 1, false, false);
+        Clear(Observer);
+        RowCard(22);
+        ObserveTrace();
+    end;
+
+    // The observe round's text past the error limit.
+    [Test]
+    procedure OpenCard_OnRow22_More1()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: on the second of three rows, two remain (observe round).
+    [Test]
+    procedure OpenCard_OnSecondRow_ThreeBecomeTwo()
+    begin
+        Initialize(3, 2, 1, false, false);
+        Clear(Observer);
+        RowCard(2);
+        ObserveTrace();
+    end;
+
+    // CLAIM: on the second of three rows, one remains (observe round).
+    [Test]
+    procedure OpenCard_OnSecondRow_ThreeBecomeOne()
+    begin
+        Initialize(3, 1, 1, false, false);
+        Clear(Observer);
+        RowCard(2);
+        ObserveTrace();
+    end;
+
+    // CLAIM: on the second of three rows, none remain (observe round).
+    [Test]
+    procedure OpenCard_OnSecondRow_ThreeBecomeNone()
+    begin
+        Initialize(3, 0, 1, false, false);
+        Clear(Observer);
+        RowCard(2);
+        ObserveTrace();
+    end;
+
+    // CLAIM: three rows rebuilt with no CurrPage.Update (observe round).
+    [Test]
+    procedure OpenCard_ThreeRowsNoUpdate()
+    begin
+        Initialize(3, 3, 0, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: two Update(true) (observe round).
+    [Test]
+    procedure OpenCard_UpdateTrueTwice()
+    begin
+        Initialize(1, 1, 2, true, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: rows kept and not written, one Update(true) (observe round).
+    [Test]
+    procedure OpenCard_KeptRowsUpdateTrue()
+    begin
+        Initialize(1, 1, 1, true, true);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: a rebuild to three rows, then another control set, then the close (observe round).
+    [Test]
+    procedure OpenCard_RebuildThenOtherSet()
+    begin
+        Initialize(1, 3, 1, false, false);
+        Clear(Observer);
+        ThenClose(false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: a rebuild to three rows, then an action fills the part again with no CurrPage.Update, then the close (observe round).
+    [Test]
+    procedure OpenCard_RebuildThenRefill()
+    begin
+        Initialize(1, 3, 1, false, false);
+        Clear(Observer);
+        ThenClose(true);
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Full card with no CurrPage.Update (observe round).
+    [Test]
+    procedure Full_OpenEdit_NoUpdate()
+    begin
+        InitializeFull(0);
+        Clear(Observer);
+        Full(false, false, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Full card with one Update(false) (observe round).
+    [Test]
+    procedure Full_OpenEdit_OneUpdate()
+    begin
+        InitializeFull(1);
+        Clear(Observer);
+        Full(false, false, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Full card run by a page variable with one Update(false) (observe round).
+    [Test]
+    procedure Full_RunVariable_OneUpdate()
+    begin
+        InitializeFull(1);
+        Clear(Observer);
+        Full(true, false, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: linked part, Page.Run, no CurrPage.Update (observe round).
+    [Test]
+    procedure LinkedCard_Trap_NoUpdate()
+    begin
+        Initialize(1, 1, 0, false, false);
+        Clear(Observer);
+        LinkedCard(true, false, true);
+        ObserveTrace();
+    end;
+
+    // CLAIM: linked part, Page.Run, one Update(false) (observe round).
+    [Test]
+    procedure LinkedCard_Trap_OneUpdate()
+    begin
+        Initialize(1, 1, 1, false, false);
+        Clear(Observer);
+        LinkedCard(true, false, true);
+        ObserveTrace();
+    end;
+
+    local procedure ObserveTrace()
+    var
+        i: Integer;
+    begin
+        for i := 0 to (StrLen(Trace) - 1) div 1200 do
+            Observer.Observe('trace' + Format(i), CopyStr(Trace, i * 1200 + 1, 1200));
+        Observer.Finish();
+    end;
+
+    // The TestPage on row Row of the part at the change.
+    local procedure RowCard(Row: Integer)
+    var
+        Card: TestPage "PAG VR Open Card";
+        i: Integer;
+    begin
+        if not TryOpenOpen(Card) then
+            Note('openError', 'ERROR ' + GetLastErrorText());
+        Note('open', Log.Take());
+        ReadOpen('before', Card, 0);
+        for i := 2 to Row do
+            ReadOpen('to' + Format(i), Card, 1);
+        Note('beforeLog', Log.Take());
+        if not TrySetOpen(Card) then
+            Note('setError', 'ERROR ' + GetLastErrorText());
+        Note('set', Log.Take());
+        ReadOpen('standing', Card, 2);
+        Note('standingLog', Log.Take());
+        ReadOpen('next', Card, 1);
+        Note('nextLog', Log.Take());
+        ReadOpen('first', Card, 0);
+        Note('firstLog', Log.Take());
+        if not TryCloseOpen(Card) then
+            Note('closeError', 'ERROR ' + GetLastErrorText());
+        Note('close', Log.Take());
+    end;
+
+    // A change, then a step that reads nothing of the part, then the close.
+    local procedure ThenClose(Refill: Boolean)
+    var
+        Card: TestPage "PAG VR Open Card";
+    begin
+        if not TryOpenOpen(Card) then
+            Note('openError', 'ERROR ' + GetLastErrorText());
+        Note('open', Log.Take());
+        ReadOpen('before', Card, 0);
+        Note('beforeLog', Log.Take());
+        if not TrySetOpen(Card) then
+            Note('setError', 'ERROR ' + GetLastErrorText());
+        Note('set', Log.Take());
+        if Refill then begin
+            if not TryRefill(Card) then
+                Note('betweenError', 'ERROR ' + GetLastErrorText());
+        end else
+            if not TrySetOther(Card) then
+                Note('betweenError', 'ERROR ' + GetLastErrorText());
+        Note('between', Log.Take());
+        if not TryCloseOpen(Card) then
+            Note('closeError', 'ERROR ' + GetLastErrorText());
+        Note('close', Log.Take());
+    end;
+
+    [TryFunction]
+    local procedure TryRefill(var Card: TestPage "PAG VR Open Card")
+    begin
+        Card.Refill.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TrySetOther(var Card: TestPage "PAG VR Open Card")
+    begin
+        Card.Other.SetValue(5);
     end;
 
     local procedure Note(Name: Text; Value: Text)
