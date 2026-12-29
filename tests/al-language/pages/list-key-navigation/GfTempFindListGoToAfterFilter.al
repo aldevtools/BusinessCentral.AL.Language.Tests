@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotorecord-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage, no UI handlers.
-// Fixtures used: Probe Observer (codeunit 69160); own table 68971, setup codeunit 68972, SH Trace (codeunit 53001), pages 68973, 68974 and 68976, test codeunit 68975
+// Fixtures used: Probe Observer (codeunit 69160); own table 68971, setup codeunit 68972, SH Trace (codeunit 53001), pages 68973, 68974, 68976 and 68977, test codeunit 68975
 // Probe (al-runner issue 12431; values from the CI run on BC 27.5, 28.5 and 29.0, the same on all three): TestPage.GoToRecord
 //   after TestPage.Filter.SetFilter on a list with a temporary source table that OnOpenPage fills with ten rows and leaves Rec on
 //   the last one, whose OnFindRecord answers Rec.Find(Which) and which has OnAfterGetRecord. Cells vary which rows the filter
@@ -15,6 +15,7 @@
 //   it reads the matches forward, and the GoToRecord calls then run neither OnFindRecord nor OnAfterGetRecord.
 // Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension,
 //   a filter that leaves no row or a number of rows other than 1, 2 or 5 of ten, SetCurrentKey and Ascending.
+// Observe round, not yet asserted: the PlainFind_* cells, the same list with OnFindRecord as exit(Rec.Find(Which)).
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
@@ -66,6 +67,66 @@ codeunit 68972 "LT GF Setup"
         exit(OnFirst);
     end;
 }
+page 68977 "LT GF Rec Find List"
+{
+    PageType = List;
+    SourceTable = "LT GF Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Order No."; Rec."Order No.") { ApplicationArea = All; }
+                field("Item No."; Rec."Item No.") { ApplicationArea = All; }
+                field(Seen; Seen) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        No: Integer;
+    begin
+        Rec.Reset();
+        Rec.DeleteAll(false);
+        for No := 1 to 10 do begin
+            Rec.Init();
+            Rec."Order No." := 'O' + Format(100 + No);
+            Rec."Line No." := 10000;
+            if Setup.Matches(No) then
+                Rec."Item No." := 'BIKE'
+            else
+                Rec."Item No." := 'CART';
+            Rec.Insert(false);
+        end;
+        if Setup.StandsOnFirst() then
+            Rec.FindFirst();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Seen := Rec."Order No.";
+        Trace.Add('R:' + Rec."Order No.");
+    end;
+
+    var
+        Setup: Codeunit "LT GF Setup";
+        Trace: Codeunit "SH Trace";
+        Seen: Code[20];
+}
+
+
 page 68973 "LT GF Find List"
 {
     PageType = List;
@@ -359,6 +420,43 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
     local procedure SetBikeFilterNoRead(var P: TestPage "LT GF Find Only List")
     begin
         if TrySetBikeFilterNoRead(P) then
+            Observer.Observe('filter-shown', P."Order No.".Value())
+        else
+            Observer.ObserveError('filter');
+        Observer.Observe('filter-log', Trace.Take());
+    end;
+
+    [TryFunction]
+    local procedure TryGoToRec(var P: TestPage "LT GF Rec Find List"; OrderNo: Code[20]; var Found: Boolean)
+    var
+        TempRow: Record "LT GF Row" temporary;
+    begin
+        TempRow."Order No." := OrderNo;
+        TempRow."Line No." := 10000;
+        Found := P.GoToRecord(TempRow);
+    end;
+
+    local procedure GoToRec(var P: TestPage "LT GF Rec Find List"; OrderNo: Code[20])
+    var
+        Found: Boolean;
+    begin
+        if TryGoToRec(P, OrderNo, Found) then begin
+            Observer.Observe(OrderNo + '-goto', Format(Found));
+            Observer.Observe(OrderNo + '-shown', P."Order No.".Value() + '|' + P.Seen.Value());
+        end else
+            Observer.ObserveError(OrderNo + '-goto');
+        Observer.Observe(OrderNo + '-log', Trace.Take());
+    end;
+
+    [TryFunction]
+    local procedure TrySetBikeFilterRec(var P: TestPage "LT GF Rec Find List")
+    begin
+        P.Filter.SetFilter("Item No.", 'BIKE');
+    end;
+
+    local procedure SetBikeFilterRec(var P: TestPage "LT GF Rec Find List")
+    begin
+        if TrySetBikeFilterRec(P) then
             Observer.Observe('filter-shown', P."Order No.".Value())
         else
             Observer.ObserveError('filter');
@@ -723,5 +821,101 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         Observer.Expect('O110-shown', 'O110|');
         Observer.Expect('O110-log', '');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure PlainFind_LastTwo()
+    // CLAIM: OnFindRecord is exit(Rec.Find(Which)), the last two rows left
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        Initialize(9, 10);
+        P.OpenView();
+        Trace.Take();
+        SetBikeFilterRec(P);
+        GoToRec(P, 'O109');
+        GoToRec(P, 'O110');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_LastTwo_SecondThenFirst()
+    // CLAIM: OnFindRecord is exit(Rec.Find(Which)), the last two rows left, the second first
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        Initialize(9, 10);
+        P.OpenView();
+        Trace.Take();
+        SetBikeFilterRec(P);
+        GoToRec(P, 'O110');
+        GoToRec(P, 'O109');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_FirstTwo()
+    // CLAIM: OnFindRecord is exit(Rec.Find(Which)), the first two rows left
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        Initialize(1, 2);
+        P.OpenView();
+        Trace.Take();
+        SetBikeFilterRec(P);
+        GoToRec(P, 'O101');
+        GoToRec(P, 'O102');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_MiddleTwo()
+    // CLAIM: OnFindRecord is exit(Rec.Find(Which)), two middle rows left
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        Initialize(5, 6);
+        P.OpenView();
+        Trace.Take();
+        SetBikeFilterRec(P);
+        GoToRec(P, 'O105');
+        GoToRec(P, 'O106');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_LastOnly()
+    // CLAIM: OnFindRecord is exit(Rec.Find(Which)), the last row left
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        Initialize(10, 10);
+        P.OpenView();
+        Trace.Take();
+        SetBikeFilterRec(P);
+        GoToRec(P, 'O110');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PlainFind_MiddleFive()
+    // CLAIM: OnFindRecord is exit(Rec.Find(Which)), five middle rows left
+    var
+        P: TestPage "LT GF Rec Find List";
+    begin
+        Initialize(5, 9);
+        P.OpenView();
+        Trace.Take();
+        SetBikeFilterRec(P);
+        GoToRec(P, 'O105');
+        GoToRec(P, 'O109');
+        GoToRec(P, 'O107');
+        P.Close();
+        Observer.Finish();
     end;
 }
