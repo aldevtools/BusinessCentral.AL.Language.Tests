@@ -127,6 +127,30 @@ reportextension 98370 "XLP y RPTwo" extends "XLP RPTwo"
     var M: Codeunit "XLP RP Log";
 }
 
+report 98371 "XLP RPNoProp"
+{
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/layouts-saveas/xlpr/b71.rdlc';
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = filter(1 .. 2)); column(Number; Number) { } trigger OnAfterGetRecord() begin L.A('Row'); end; } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    trigger OnPreReport() begin L.A('Pre' + Format(Opt, 0, 9)); end;
+    trigger OnPostReport() begin L.A('Post'); end;
+    var L: Codeunit "XLP RP Log"; Opt: Integer;
+}
+reportextension 98371 "XLP x RPNoProp" extends "XLP RPNoProp"
+{
+    dataset
+    {
+        add(Row) { column(XCol; Number * 10) { } }
+        modify(Row) { trigger OnAfterAfterGetRecord() begin M.A('XRow' + Format(Kept, 0, 9)); Kept += 1; end; }
+        addlast(Row) { dataitem(Sub; Integer) { DataItemTableView = where(Number = const(7)); column(SubNo; Number) { } trigger OnAfterGetRecord() begin M.A('XSub'); end; } }
+    }
+    trigger OnPreReport() begin M.A('XPre'); end;
+    trigger OnPostReport() begin M.A('XPost'); end;
+    procedure Keep(Value: Integer) begin Kept := Value; end;
+    var M: Codeunit "XLP RP Log"; Kept: Integer;
+}
+
 codeunit 98366 "XLP Request Page Tests"
 {
     Subtype = Test;
@@ -234,6 +258,129 @@ codeunit 98366 "XLP Request Page Tests"
           '5:ok Pre4,XPre8,YPre,Row,XRow,YRow,Row,XRow,YRow,Post,XPost,YPost;' +
           '6:ok Pre5,XPre8,YPre,Row,XRow,YRow,Row,XRow,YRow,Post,XPost,YPost;',
           Outcome(Id, 1) + Outcome(Id, 2) + Outcome(Id, 4) + Outcome(Id, 5) + Outcome(Id, 6), 'RPTwo');
+    end;
+
+    local procedure HasLine(Part: Text): Boolean
+    var
+        DataSet: File;
+        InS: InStream;
+        Line: Text;
+        Found: Boolean;
+    begin
+        DataSet.Open(DataFile, TextEncoding::UTF8);
+        DataSet.CreateInStream(InS);
+        while not InS.EOS() do begin
+            InS.ReadText(Line);
+            if StrPos(Line, Part) > 0 then
+                Found := true;
+        end;
+        DataSet.Close();
+        exit(Found);
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleNoProp')]
+    procedure RequestPage_ExtensionWithoutALayout_ItsColumnsDataItemAndTriggersRun()
+    var
+        Id: Integer;
+    begin
+        Id := Report::"XLP RPNoProp";
+        Assert.AreEqual(
+          '1:ok XCol Pre1,XPre,Row,XRow0,XSub,Row,XRow1,XSub,Post,XPost;',
+          Outcome(Id, 1), 'mode 1');
+        Assert.IsTrue(HasLine('<SubNo>7</SubNo>'), 'the data item of the extension is in the dataset');
+        Assert.AreEqual(
+          '2:ok ;4:ok Pre3,XPre,Row,XRow0,XSub,Row,XRow1,XSub,Post,XPost;' +
+          '5:ok Pre4,XPre,Row,XRow0,XSub,Row,XRow1,XSub,Post,XPost;' +
+          '6:ok Pre5,XPre,Row,XRow0,XSub,Row,XRow1,XSub,Post,XPost;',
+          Outcome(Id, 2) + Outcome(Id, 4) + Outcome(Id, 5) + Outcome(Id, 6), 'modes 2 to 6');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleNoProp')]
+    procedure RequestPage_ExtensionVariableSetBeforeRunModal_IsSeenByItsTrigger()
+    var
+        NoProp: Report "XLP RPNoProp";
+        Result: Text;
+        NewMode: Integer;
+    begin
+        L.SetReport(Report::"XLP RPNoProp");
+        foreach NewMode in ModesOfTheVariableTest() do begin
+            Mode := NewMode;
+            DataFile := '';
+            if L.Take() <> '' then;
+            Commit();
+            Clear(NoProp);
+            NoProp.Keep(5);
+            NoProp.RunModal();
+            Result += L.Take() + ';';
+            if Mode = 1 then
+                Assert.IsTrue(HasLine('<XCol>10</XCol>'), 'the column of the extension is in the dataset');
+        end;
+        Assert.AreEqual(
+          'Pre1,XPre,Row,XRow5,XSub,Row,XRow6,XSub,Post,XPost;;Pre3,XPre,Row,XRow5,XSub,Row,XRow6,XSub,Post,XPost;',
+          Result, 'modes 1, 2, 4');
+    end;
+
+    local procedure ModesOfTheVariableTest() Modes: List of [Integer]
+    begin
+        Modes.Add(1);
+        Modes.Add(2);
+        Modes.Add(4);
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleNoProp')]
+    procedure RunRequestPage_HasNoXmlAction_CancelAndOkRunNoTrigger()
+    var
+        Parameters: Text;
+    begin
+        if L.Take() <> '' then;
+        Commit();
+        Mode := 1;
+        Assert.IsFalse(TryRequestPage(Parameters), 'SaveAsXml in RunRequestPage');
+        Assert.AreEqual('TestActionNotFound', GetLastErrorCode(), 'error code');
+        Assert.ExpectedError('The built-in action = Xml is not found on the page.');
+        Mode := 2;
+        Assert.IsTrue(TryRequestPage(Parameters), 'Cancel');
+        Assert.AreEqual('', Parameters, 'Cancel returns no parameters');
+        Mode := 3;
+        Assert.IsTrue(TryRequestPage(Parameters), 'OK');
+        Assert.AreNotEqual('', Parameters, 'OK returns parameters');
+        Assert.AreEqual('', L.Take(), 'no trigger runs');
+    end;
+
+    [TryFunction]
+    local procedure TryRequestPage(var Parameters: Text)
+    begin
+        Parameters := Report.RunRequestPage(Report::"XLP RPNoProp");
+    end;
+
+    [RequestPageHandler]
+    procedure HandleNoProp(var RequestPage: TestRequestPage "XLP RPNoProp")
+    begin
+        // Opt holds the value of the measuring run: 1, 2, 3 (Pdf), 4 (Word), 5 (Excel).
+        if Mode > 2 then
+            RequestPage.Opt.SetValue(Mode - 1)
+        else
+            RequestPage.Opt.SetValue(Mode);
+        case Mode of
+            1:
+                begin
+                    DataFile := NewFile();
+                    RequestPage.SaveAsXml(NewFile(), DataFile);
+                end;
+            2:
+                RequestPage.Cancel().Invoke();
+            3:
+                RequestPage.OK().Invoke();
+            4:
+                RequestPage.SaveAsPdf(NewFile());
+            5:
+                RequestPage.SaveAsWord(NewFile());
+            6:
+                RequestPage.SaveAsExcel(NewFile());
+        end;
     end;
 
     [RequestPageHandler]
