@@ -7,6 +7,7 @@
 // class. A bare name that X's type has means X.Name, also when the caller has a variable or procedure of that name.
 // X is evaluated at every such reference, and a setter changes the variable itself.
 // Not accepted by the compiler (AL0140), so not testable here: Code, Char, Option, enum variable, enum type, DateFormula.
+// Not here: a File subject (its members are OnPrem only and this app targets Cloud).
 // Not measured: other BC versions; SaaS target; most members of each type; DataTransfer copy run.
 table 86002 "WOBValueRow"
 {
@@ -207,13 +208,12 @@ codeunit 86033 "WOBValues"
     end;
 
     [Test]
-    procedure StreamTextAndFileSubjects()
+    procedure StreamAndBigTextSubjects()
     var
         Rw: Record "WOBValueRow";
         OutS: OutStream;
         InS: InStream;
         Big: BigText;
-        F: File;
         Dlg: Dialog;
         R: Text;
         L: Text;
@@ -241,14 +241,6 @@ codeunit 86033 "WOBValues"
             R := Format(Length());
         end;
         Assert.AreEqual('3/3', R + '/' + Format(Big.Length()), 'T23');
-
-        with F do begin
-            CreateTempFile();
-            Write('abc');
-            R := Format(Len()) + '/' + Format(Pos());
-            Close();
-        end;
-        Assert.AreEqual('4/4', R, 'T37');
 
         // the dialog cell is only that the three calls run
         with Dlg do begin
