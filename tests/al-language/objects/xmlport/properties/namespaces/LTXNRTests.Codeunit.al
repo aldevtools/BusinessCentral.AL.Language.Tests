@@ -832,4 +832,178 @@ codeunit 69522 "LT XNR Tests"
         Import(Observer, 'd', 69587, StrSubstNo('<Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" RA="7"><E>t</E><G><GT>g</GT></G><R><RF>7</RF></R></Root>', Format(69587, 0, 9)), 'OK @RA=7;E=t;GT=g;RF=7;');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure Import_Schema_PrefixReturnsToRoot()
+    var
+        Observer: Codeunit "Probe Observer";
+        Written: Text;
+    begin
+        Start();
+        Written := Export(Observer, 69588, '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root xmlns:z_1="urn:aa" xmlns:a="urn:bb" xmlns:data="urn:cc" xmlns:v="urn:dd" Alpha2="" xmlns="urn:aa">|<a:Lima3>|<z_1:Hotel4 />|</a:Lima3>|</Root>|');
+        Import(Observer, 'own', 69588, Written, '!XmlPortImport:XmlSchema: The ''urn:aa:Hotel4'' element is not declared. @');
+        Import(Observer, 't1', 69588, '<z_1:Root xmlns="urn:cc" xmlns:z_1="urn:aa" xmlns:a="urn:bb" xmlns:data="urn:cc" xmlns:v="urn:dd" Alpha2="7"><a:Lima3><z_1:Hotel4>t</z_1:Hotel4></a:Lima3></z_1:Root>', '!XmlPortImport:XmlSchema: The ''urn:aa:Hotel4'' element is not declared. @');
+        Import(Observer, 't2', 69588, '<z_1:Root xmlns="urn:cc" xmlns:z_1="urn:aa" xmlns:a="urn:bb" xmlns:data="urn:cc" xmlns:v="urn:dd" Alpha2="7"><a:Lima3><z_1:Hotel4>t</z_1:Hotel4></a:Lima3></z_1:Root>', '!XmlPortImport:XmlSchema: The ''urn:aa:Hotel4'' element is not declared. @');
+        Import(Observer, 'empty', 69588, '<z_1:Root xmlns="urn:dflt" xmlns:z_1="urn:aa" xmlns:a="urn:bb" xmlns:data="urn:cc" xmlns:v="urn:dd" Alpha2="7"><a:Lima3><z_1:Hotel4></z_1:Hotel4></a:Lima3></z_1:Root>', '!XmlPortImport:XmlSchema: The ''urn:aa:Hotel4'' element is not declared. @');
+        Import(Observer, 'pos1', 69588, '<z_1:Root xmlns:z_1="urn:aa" xmlns="urn:dflt" xmlns:a="urn:bb" xmlns:data="urn:cc" xmlns:v="urn:dd" Alpha2="7"><a:Lima3><z_1:Hotel4></z_1:Hotel4></a:Lima3></z_1:Root>', '!XmlPortImport:XmlSchema: The ''urn:aa:Hotel4'' element is not declared. @');
+        Import(Observer, 'pos2', 69588, '<z_1:Root xmlns:z_1="urn:aa" xmlns:a="urn:bb" xmlns:data="urn:cc" xmlns="urn:wrong" xmlns:v="urn:dd" Alpha2="7"><a:Lima3><z_1:Hotel4></z_1:Hotel4></a:Lima3></z_1:Root>', '!XmlPortImport:XmlSchema: The ''urn:aa:Hotel4'' element is not declared. @');
+        Import(Observer, 'rebind', 69588, '<z_1:Root xmlns="urn:dflt" xmlns:z_1="urn:aa" xmlns:a="urn:bb" xmlns:data="urn:cc" xmlns:v="urn:dd" Alpha2="7"><a:Lima3><z_1:Hotel4 xmlns:z_1="urn:bb"></z_1:Hotel4></a:Lima3></z_1:Root>', '!XmlPortImport:XmlSchema: The ''urn:aa:Hotel4'' element is not declared. @');
+        Import(Observer, 'local', 69588, '<z_1:Root xmlns="urn:dflt" xmlns:z_1="urn:aa" xmlns:a="urn:bb" xmlns:data="urn:cc" xmlns:v="urn:dd" Alpha2="7"><a:Lima3><z_1:Hotel4></z_1:Hotel4></a:Lima3></z_1:Root>', '!XmlPortImport:XmlSchema: The ''urn:aa:Hotel4'' element is not declared. @');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_Schema_PrefixReturnsToRoot_EqualUris()
+    var
+        Observer: Codeunit "Probe Observer";
+        Written: Text;
+    begin
+        Start();
+        Written := Export(Observer, 69589, '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root xmlns:a="urn:ee" xmlns:xs2="urn:ee" xmlns:data="urn:ee" xmlns:pq="urn:aa" xmlns:Hdr="urn:ee" xmlns="urn:ee">|<xs2:Mike2>|<Hdr:Golf3 Fox4="">|<xs2:Fox5 Fox6="" />|</Hdr:Golf3>|</xs2:Mike2>|</Root>|');
+        Import(Observer, 'own', 69589, Written, '!XmlPortImport:XmlSchema: The ''urn:ee:Fox5'' element is not declared. @');
+        Import(Observer, 't1', 69589, '<xs2:Root xmlns="urn:ee" xmlns:a="urn:ee" xmlns:xs2="urn:ee" xmlns:data="urn:ee" xmlns:pq="urn:aa" xmlns:Hdr="urn:ee"><xs2:Mike2><Hdr:Golf3 Fox4="7"><xs2:Fox5 Fox6="7">t</xs2:Fox5></Hdr:Golf3></xs2:Mike2></xs2:Root>', '!XmlPortImport:XmlSchema: The ''urn:ee:Fox5'' element is not declared. @');
+        Import(Observer, 't2', 69589, '<xs2:Root xmlns="urn:ee" xmlns:a="urn:ee" xmlns:xs2="urn:ee" xmlns:data="urn:ee" xmlns:pq="urn:aa" xmlns:Hdr="urn:ee"><xs2:Mike2><Hdr:Golf3 Fox4="7"><xs2:Fox5 Fox6="7">t</xs2:Fox5></Hdr:Golf3></xs2:Mike2></xs2:Root>', '!XmlPortImport:XmlSchema: The ''urn:ee:Fox5'' element is not declared. @');
+        Import(Observer, 'empty', 69589, '<xs2:Root xmlns:a="urn:ee" xmlns:xs2="urn:ee" xmlns:data="urn:ee" xmlns:pq="urn:aa" xmlns:Hdr="urn:ee"><xs2:Mike2><Hdr:Golf3 Fox4="7"><xs2:Fox5 Fox6="7"></xs2:Fox5></Hdr:Golf3></xs2:Mike2></xs2:Root>', '!XmlPortImport:XmlSchema: The ''urn:ee:Fox5'' element is not declared. @');
+        Import(Observer, 'pos1', 69589, '<xs2:Root xmlns="urn:ee" xmlns:a="urn:ee" xmlns:xs2="urn:ee" xmlns:data="urn:ee" xmlns:pq="urn:aa" xmlns:Hdr="urn:ee"><xs2:Mike2><Hdr:Golf3 Fox4="7"><xs2:Fox5 Fox6="7">t</xs2:Fox5></Hdr:Golf3></xs2:Mike2></xs2:Root>', '!XmlPortImport:XmlSchema: The ''urn:ee:Fox5'' element is not declared. @');
+        Import(Observer, 'pos2', 69589, '<xs2:Root xmlns:a="urn:ee" xmlns="urn:ee" xmlns:xs2="urn:ee" xmlns:data="urn:ee" xmlns:pq="urn:aa" xmlns:Hdr="urn:ee"><xs2:Mike2><Hdr:Golf3 Fox4="7"><xs2:Fox5 Fox6="7">t</xs2:Fox5></Hdr:Golf3></xs2:Mike2></xs2:Root>', '!XmlPortImport:XmlSchema: The ''urn:ee:Fox5'' element is not declared. @');
+        Import(Observer, 'rebind', 69589, '<xs2:Root xmlns:a="urn:ee" xmlns:xs2="urn:ee" xmlns:data="urn:ee" xmlns:pq="urn:aa" xmlns:Hdr="urn:ee"><xs2:Mike2 xmlns:xs2="urn:ee"><Hdr:Golf3 Fox4="7"><xs2:Fox5 Fox6="7">t</xs2:Fox5></Hdr:Golf3></xs2:Mike2></xs2:Root>', '!XmlPortImport:XmlSchema: The ''urn:ee:Fox5'' element is not declared. @');
+        Import(Observer, 'local', 69589, '<xs2:Root xmlns="urn:ee" xmlns:a="urn:ee" xmlns:xs2="urn:ee" xmlns:data="urn:ee" xmlns:pq="urn:aa" xmlns:Hdr="urn:ee"><xs2:Mike2><Hdr:Golf3 Fox4="7"><xs2:Fox5 Fox6="7">t</xs2:Fox5></Hdr:Golf3></xs2:Mike2></xs2:Root>', '!XmlPortImport:XmlSchema: The ''urn:ee:Fox5'' element is not declared. @');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_Schema_PrefixReturnsBelowRoot()
+    var
+        Observer: Codeunit "Probe Observer";
+        Written: Text;
+    begin
+        Start();
+        Written := Export(Observer, 69590, '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Item:Root xmlns:Item="urn:aa" xmlns:data="urn:bb" xmlns:Hdr="urn:cc">|<Hdr:Cargo2 />|<data:Delta3 Alpha4="">|<data:Cargo5>7</data:Cargo5>|<Hdr:Cargo6 />|</data:Delta3>|<Hdr:Mike7>|<data:Hotel8 Delta9="">|<Hdr:Fox10 />|</data:Hotel8>|</Hdr:Mike7>|</Item:Root>|');
+        Import(Observer, 'own', 69590, Written, '!XmlPortImport:XmlSchema: The ''urn:cc:Fox10'' element is not declared. @');
+        Import(Observer, 't1', 69590, '<Item:Root xmlns="urn:bb" xmlns:Item="urn:aa" xmlns:data="urn:bb" xmlns:Hdr="urn:cc"><Hdr:Cargo2>t</Hdr:Cargo2><data:Delta3 Alpha4="7"><data:Cargo5>7</data:Cargo5><Hdr:Cargo6>t</Hdr:Cargo6></data:Delta3><Hdr:Mike7><data:Hotel8 Delta9="7"><Hdr:Fox10>t</Hdr:Fox10></data:Hotel8></Hdr:Mike7></Item:Root>', '!XmlPortImport:XmlSchema: The ''urn:cc:Fox10'' element is not declared. @');
+        Import(Observer, 't2', 69590, '<Item:Root xmlns="urn:wrong" xmlns:Item="urn:aa" xmlns:data="urn:bb" xmlns:Hdr="urn:cc"><Hdr:Cargo2>t</Hdr:Cargo2><data:Delta3 Alpha4="7"><data:Cargo5>7</data:Cargo5><Hdr:Cargo6>t</Hdr:Cargo6></data:Delta3><Hdr:Mike7><data:Hotel8 Delta9="7"><Hdr:Fox10>t</Hdr:Fox10></data:Hotel8></Hdr:Mike7></Item:Root>', '!XmlPortImport:XmlSchema: The ''urn:cc:Fox10'' element is not declared. @');
+        Import(Observer, 'empty', 69590, '<Item:Root xmlns:Item="urn:aa" xmlns:data="urn:bb" xmlns:Hdr="urn:cc"><Hdr:Cargo2></Hdr:Cargo2><data:Delta3 Alpha4="7"><data:Cargo5>7</data:Cargo5><Hdr:Cargo6></Hdr:Cargo6></data:Delta3><Hdr:Mike7><data:Hotel8 Delta9="7"><Hdr:Fox10></Hdr:Fox10></data:Hotel8></Hdr:Mike7></Item:Root>', '!XmlPortImport:XmlSchema: The ''urn:cc:Fox10'' element is not declared. @');
+        Import(Observer, 'pos1', 69590, '<Item:Root xmlns:Item="urn:aa" xmlns:data="urn:bb" xmlns="urn:wrong" xmlns:Hdr="urn:cc"><Hdr:Cargo2>t</Hdr:Cargo2><data:Delta3 Alpha4="7"><data:Cargo5>7</data:Cargo5><Hdr:Cargo6></Hdr:Cargo6></data:Delta3><Hdr:Mike7><data:Hotel8 Delta9="7"><Hdr:Fox10>t</Hdr:Fox10></data:Hotel8></Hdr:Mike7></Item:Root>', '!XmlPortImport:XmlSchema: The ''urn:cc:Fox10'' element is not declared. @');
+        Import(Observer, 'pos2', 69590, '<Item:Root xmlns="urn:wrong" xmlns:Item="urn:aa" xmlns:data="urn:bb" xmlns:Hdr="urn:cc"><Hdr:Cargo2>t</Hdr:Cargo2><data:Delta3 Alpha4="7"><data:Cargo5>7</data:Cargo5><Hdr:Cargo6></Hdr:Cargo6></data:Delta3><Hdr:Mike7><data:Hotel8 Delta9="7"><Hdr:Fox10>t</Hdr:Fox10></data:Hotel8></Hdr:Mike7></Item:Root>', '!XmlPortImport:XmlSchema: The ''urn:cc:Fox10'' element is not declared. @');
+        Import(Observer, 'rebindroot', 69590, '<Item:Root xmlns:Item="urn:aa" xmlns="urn:wrong" xmlns:data="urn:bb" xmlns:Hdr="urn:cc"><Hdr:Cargo2>t</Hdr:Cargo2><data:Delta3 Alpha4="7"><data:Cargo5>7</data:Cargo5><Hdr:Cargo6></Hdr:Cargo6></data:Delta3><Hdr:Mike7><data:Hotel8 Delta9="7"><Hdr:Fox10>t</Hdr:Fox10></data:Hotel8></Hdr:Mike7></Item:Root>', '!XmlPortImport:XmlSchema: The ''urn:cc:Fox10'' element is not declared. @');
+        Import(Observer, 'rebind', 69590, '<Item:Root xmlns:Item="urn:aa" xmlns:data="urn:bb" xmlns:Hdr="urn:cc"><Hdr:Cargo2 xmlns:Hdr="urn:cc">t</Hdr:Cargo2><data:Delta3 Alpha4="7"><data:Cargo5>7</data:Cargo5><Hdr:Cargo6></Hdr:Cargo6></data:Delta3><Hdr:Mike7><data:Hotel8 Delta9="7"><Hdr:Fox10>t</Hdr:Fox10></data:Hotel8></Hdr:Mike7></Item:Root>', '!XmlPortImport:XmlSchema: The ''urn:cc:Fox10'' element is not declared. @');
+        Import(Observer, 'local', 69590, '<Item:Root xmlns:Item="urn:aa" xmlns:data="urn:bb" xmlns:Hdr="urn:cc"><Hdr:Cargo2>t</Hdr:Cargo2><data:Delta3 Alpha4="7"><data:Cargo5>7</data:Cargo5><Hdr:Cargo6></Hdr:Cargo6></data:Delta3><Hdr:Mike7><data:Hotel8 Delta9="7"><Hdr:Fox10>t</Hdr:Fox10></data:Hotel8></Hdr:Mike7></Item:Root>', '!XmlPortImport:XmlSchema: The ''urn:cc:Fox10'' element is not declared. @');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_Schema_BlankChildOfNamedRoot()
+    var
+        Observer: Codeunit "Probe Observer";
+        Written: Text;
+    begin
+        Start();
+        Written := Export(Observer, 69591, '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root xmlns:data="urn:dflt" xmlns:xs2="urn:cc" xmlns:z_1="urn:dflt" xmlns="urn:dflt">|<xs2:Mike2>|<z_1:Kilo3 />|</xs2:Mike2>|<z_1:Cargo4 />|</Root>|');
+        Import(Observer, 'own', 69591, Written, '!XmlPortElementNotFound: The element <Root> cannot be found in the object description. @');
+        Import(Observer, 'best', 69591, '<z_1:Root xmlns="urn:dflt" xmlns:data="urn:dflt" xmlns:xs2="urn:cc" xmlns:z_1="urn:dflt"><xs2:Mike2><data:Kilo3>t</data:Kilo3></xs2:Mike2><Cargo4>t</Cargo4></z_1:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The element ''Root'' in namespace ''urn:dflt'' has invalid child element ''Cargo4'' in namespace ''urn:dflt''. List of possible elements expected: ''Mike2'' in namespace ''urn:cc'' as well as ''Cargo4'' in namespace ''urn:ee''. @Kilo3=t;Mike2=;');
+        Import(Observer, 'base', 69591, '<z_1:Root xmlns="urn:dflt" xmlns:data="urn:dflt" xmlns:xs2="urn:cc" xmlns:z_1="urn:dflt"><xs2:Mike2><data:Kilo3>t</data:Kilo3></xs2:Mike2><Cargo4>t</Cargo4></z_1:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The element ''Root'' in namespace ''urn:dflt'' has invalid child element ''Cargo4'' in namespace ''urn:dflt''. List of possible elements expected: ''Mike2'' in namespace ''urn:cc'' as well as ''Cargo4'' in namespace ''urn:ee''. @Kilo3=t;Mike2=;');
+        Import(Observer, 'late', 69591, '<z_1:Root xmlns:data="urn:dflt" xmlns="urn:dflt" xmlns:xs2="urn:cc" xmlns:z_1="urn:dflt"><xs2:Mike2><data:Kilo3>t</data:Kilo3></xs2:Mike2><Cargo4>t</Cargo4></z_1:Root>', '!XmlPortUnexpectedAttribute: The Attribute <xmlns> is unexpected. @');
+        Import(Observer, 'r0', 69591, '<z_1:Root xmlns="urn:dflt" xmlns:data="urn:dflt" xmlns:xs2="urn:cc" xmlns:z_1="urn:dflt"><xs2:Mike2><data:Kilo3>t</data:Kilo3></xs2:Mike2><Cargo4>t</Cargo4></z_1:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The element ''Root'' in namespace ''urn:dflt'' has invalid child element ''Cargo4'' in namespace ''urn:dflt''. List of possible elements expected: ''Mike2'' in namespace ''urn:cc'' as well as ''Cargo4'' in namespace ''urn:ee''. @Kilo3=t;Mike2=;');
+        Import(Observer, 'r1', 69591, '<z_1:Root xmlns:data="urn:dflt" xmlns:xs2="urn:cc" xmlns:z_1="urn:dflt"><xs2:Mike2><data:Kilo3>t</data:Kilo3></xs2:Mike2><Cargo4>t</Cargo4></z_1:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The element ''Root'' in namespace ''urn:dflt'' has invalid child element ''Cargo4''. List of possible elements expected: ''Mike2'' in namespace ''urn:cc'' as well as ''Cargo4'' in namespace ''urn:ee''. @Kilo3=t;Mike2=;');
+        Import(Observer, 'r2', 69591, '<z_1:Root xmlns:data="urn:dflt" xmlns:xs2="urn:cc" xmlns:z_1="urn:dflt"><xs2:Mike2><data:Kilo3>t</data:Kilo3></xs2:Mike2><Cargo4>t</Cargo4></z_1:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The element ''Root'' in namespace ''urn:dflt'' has invalid child element ''Cargo4''. List of possible elements expected: ''Mike2'' in namespace ''urn:cc'' as well as ''Cargo4'' in namespace ''urn:ee''. @Kilo3=t;Mike2=;');
+        Import(Observer, 'other', 69591, '<z_1:Root xmlns="urn:dflt" xmlns:data="urn:dflt" xmlns:xs2="urn:cc" xmlns:z_1="urn:dflt" xmlns:yy="urn:dflt"><yy:Mike2><data:Kilo3>t</data:Kilo3></yy:Mike2><Cargo4>t</Cargo4></z_1:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The element ''Root'' in namespace ''urn:dflt'' has invalid child element ''Mike2'' in namespace ''urn:dflt''. List of possible elements expected: ''Mike2'' in namespace ''urn:cc''. @');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_Schema_BlankChildInDeclaredUri()
+    var
+        Observer: Codeunit "Probe Observer";
+        Written: Text;
+    begin
+        Start();
+        Written := Export(Observer, 69592, StrSubstNo('<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root xmlns:Hdr="urn:aa" xmlns:xs2="urn:bb" xmlns:pq="urn:cc" Delta2="" xmlns="urn:cc">|<pq:Alpha3 Echo4="7">|<Delta5 xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" />|<pq:India6 />|</pq:Alpha3>|</Root>|', Format(69592, 0, 9)));
+        Import(Observer, 'own', 69592, Written, '!XmlPortElementNotFound: The element <Root> cannot be found in the object description. @');
+        Import(Observer, 't1', 69592, StrSubstNo('<pq:Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:Hdr="urn:aa" xmlns:xs2="urn:bb" xmlns:pq="urn:cc" Delta2="7"><pq:Alpha3 Echo4="7"><Delta5>t</Delta5><pq:India6>t</pq:India6></pq:Alpha3></pq:Root>', Format(69592, 0, 9)), 'OK @Delta2=7;Echo4=7;Delta5=t;Root=;');
+        Import(Observer, 't2', 69592, '<pq:Root xmlns="urn:cc" xmlns:Hdr="urn:aa" xmlns:xs2="urn:bb" xmlns:pq="urn:cc" Delta2="7"><pq:Alpha3 Echo4="7"><Delta5>t</Delta5><pq:India6>t</pq:India6></pq:Alpha3></pq:Root>', 'OK @Delta2=7;Echo4=7;Delta5=t;Root=;');
+        Import(Observer, 'empty', 69592, '<pq:Root xmlns="urn:ee" xmlns:Hdr="urn:aa" xmlns:xs2="urn:bb" xmlns:pq="urn:cc" Delta2="7"><pq:Alpha3 Echo4="7"><Delta5></Delta5><pq:India6></pq:India6></pq:Alpha3></pq:Root>', 'OK @Delta2=7;Echo4=7;Delta5=;Root=;');
+        Import(Observer, 'pos1', 69592, StrSubstNo('<pq:Root xmlns:Hdr="urn:aa" xmlns:xs2="urn:bb" xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:pq="urn:cc" Delta2="7"><pq:Alpha3 Echo4="7"><Delta5>t</Delta5><pq:India6></pq:India6></pq:Alpha3></pq:Root>', Format(69592, 0, 9)), 'OK @Delta2=7;Echo4=7;Delta5=t;Root=;');
+        Import(Observer, 'pos2', 69592, StrSubstNo('<pq:Root xmlns:Hdr="urn:aa" xmlns:xs2="urn:bb" xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:pq="urn:cc" Delta2="7"><pq:Alpha3 Echo4="7"><Delta5>t</Delta5><pq:India6></pq:India6></pq:Alpha3></pq:Root>', Format(69592, 0, 9)), 'OK @Delta2=7;Echo4=7;Delta5=t;Root=;');
+        Import(Observer, 'rebind', 69592, '<pq:Root xmlns="urn:bb" xmlns:Hdr="urn:aa" xmlns:xs2="urn:bb" xmlns:pq="urn:cc" Delta2="7"><pq:Alpha3 Echo4="7"><Delta5>t</Delta5><pq:India6 xmlns:pq="urn:aa"></pq:India6></pq:Alpha3></pq:Root>', 'OK @Delta2=7;Echo4=7;Delta5=t;Root=;');
+        Import(Observer, 'local', 69592, '<pq:Root xmlns="urn:ee" xmlns:Hdr="urn:aa" xmlns:xs2="urn:bb" xmlns:pq="urn:cc" Delta2="7"><pq:Alpha3 Echo4="7"><Delta5 xmlns="urn:ee">t</Delta5><pq:India6></pq:India6></pq:Alpha3></pq:Root>', 'OK @Delta2=7;Echo4=7;Delta5=t;Root=;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_Schema_ChildrenCheckedBelowUnknownRoot()
+    var
+        Observer: Codeunit "Probe Observer";
+        Written: Text;
+    begin
+        Start();
+        Written := Export(Observer, 69593, '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root xmlns:z_1="urn:aa" xmlns:data="urn:bb" xmlns="urn:bb">|<data:Cargo2 Bravo3="">|<Lima4 xmlns="urn:dflt">|<z_1:Mike5 />|<Cargo6 />|</Lima4>|</data:Cargo2>|<z_1:Echo7 Echo8="" />|<data:Golf9 Delta10="7">|<data:Fox11>7</data:Fox11>|</data:Golf9>|</Root>|');
+        Import(Observer, 'own', 69593, Written, '!XmlPortElementNotFound: The element <Root> cannot be found in the object description. @');
+        Import(Observer, 't1', 69593, '<data:Root xmlns="urn:dflt" xmlns:z_1="urn:aa" xmlns:data="urn:bb"><data:Cargo2 Bravo3="7"><Lima4><z_1:Mike5>t</z_1:Mike5><Cargo6>t</Cargo6></Lima4></data:Cargo2><z_1:Echo7 Echo8="7">t</z_1:Echo7><data:Golf9 Delta10="7"><data:Fox11>7</data:Fox11></data:Golf9></data:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The element cannot contain text. Content model is empty. @Bravo3=7;Mike5=t;Cargo6=t;Lima4=;Cargo2=;Echo8=7;');
+        Import(Observer, 't2', 69593, '<data:Root xmlns="urn:wrong" xmlns:z_1="urn:aa" xmlns:data="urn:bb"><data:Cargo2 Bravo3="7"><Lima4><z_1:Mike5>t</z_1:Mike5><Cargo6>t</Cargo6></Lima4></data:Cargo2><z_1:Echo7 Echo8="7">t</z_1:Echo7><data:Golf9 Delta10="7"><data:Fox11>7</data:Fox11></data:Golf9></data:Root>', '!XmlPortMetadata: The Element <Lima4> is expected by Min Occurs value: Once. Element received: <data:Cargo2>. @Bravo3=7;');
+        Import(Observer, 'empty', 69593, '<data:Root xmlns="urn:bb" xmlns:z_1="urn:aa" xmlns:data="urn:bb"><data:Cargo2 Bravo3="7"><Lima4><z_1:Mike5></z_1:Mike5><Cargo6></Cargo6></Lima4></data:Cargo2><z_1:Echo7 Echo8="7"></z_1:Echo7><data:Golf9 Delta10="7"><data:Fox11>7</data:Fox11></data:Golf9></data:Root>', 'OK @Bravo3=7;Mike5=;Cargo6=;Lima4=;Cargo2=;Echo8=7;Delta10=7;Fox11=7;Root=;');
+        Import(Observer, 'pos1', 69593, '<data:Root xmlns="urn:dflt" xmlns:z_1="urn:aa" xmlns:data="urn:bb"><data:Cargo2 Bravo3="7"><Lima4><z_1:Mike5>t</z_1:Mike5><Cargo6>t</Cargo6></Lima4></data:Cargo2><z_1:Echo7 Echo8="7"></z_1:Echo7><data:Golf9 Delta10="7"><data:Fox11>7</data:Fox11></data:Golf9></data:Root>', 'OK @Bravo3=7;Mike5=t;Cargo6=t;Lima4=;Cargo2=;Echo8=7;Delta10=7;Fox11=7;Root=;');
+        Import(Observer, 'pos2', 69593, '<data:Root xmlns:z_1="urn:aa" xmlns:data="urn:bb" xmlns="urn:dflt"><data:Cargo2 Bravo3="7"><Lima4><z_1:Mike5>t</z_1:Mike5><Cargo6>t</Cargo6></Lima4></data:Cargo2><z_1:Echo7 Echo8="7"></z_1:Echo7><data:Golf9 Delta10="7"><data:Fox11>7</data:Fox11></data:Golf9></data:Root>', 'OK @Bravo3=7;Mike5=t;Cargo6=t;Lima4=;Cargo2=;Echo8=7;Delta10=7;Fox11=7;Root=;');
+        Import(Observer, 'rebind', 69593, '<data:Root xmlns="urn:dflt" xmlns:z_1="urn:aa" xmlns:data="urn:bb"><data:Cargo2 Bravo3="7"><Lima4><z_1:Mike5>t</z_1:Mike5><Cargo6>t</Cargo6></Lima4></data:Cargo2><z_1:Echo7 Echo8="7"></z_1:Echo7><data:Golf9 xmlns:data="urn:bb" Delta10="7"><data:Fox11>7</data:Fox11></data:Golf9></data:Root>', 'OK @Bravo3=7;Mike5=t;Cargo6=t;Lima4=;Cargo2=;Echo8=7;Delta10=7;Fox11=7;Root=;');
+        Import(Observer, 'local', 69593, '<data:Root xmlns="urn:dflt" xmlns:z_1="urn:aa" xmlns:data="urn:bb"><data:Cargo2 Bravo3="7"><Lima4><z_1:Mike5>t</z_1:Mike5><Cargo6 xmlns="urn:bb">t</Cargo6></Lima4></data:Cargo2><z_1:Echo7 Echo8="7"></z_1:Echo7><data:Golf9 Delta10="7"><data:Fox11>7</data:Fox11></data:Golf9></data:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The element ''Lima4'' in namespace ''urn:dflt'' has invalid child element ''Cargo6'' in namespace ''urn:bb''. List of possible elements expected: ''Mike5'' in namespace ''urn:aa'' as well as ''Cargo6'' in namespace ''urn:dflt''. @Bravo3=7;Mike5=t;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_Schema_XmlnsPosition()
+    var
+        Observer: Codeunit "Probe Observer";
+        Written: Text;
+    begin
+        Start();
+        Written := Export(Observer, 69594, '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root xmlns:data="urn:aa" xmlns:v="urn:bb" xmlns:Item="urn:cc" xmlns="urn:cc">|<data:Fox2>7</data:Fox2>|</Root>|');
+        Import(Observer, 'own', 69594, Written, '!XmlPortElementNotFound: The element <Root> cannot be found in the object description. @');
+        Import(Observer, 't1', 69594, '<Item:Root xmlns="urn:dflt" xmlns:data="urn:aa" xmlns:v="urn:bb" xmlns:Item="urn:cc"><data:Fox2>7</data:Fox2></Item:Root>', 'OK @Fox2=7;');
+        Import(Observer, 't2', 69594, '<Item:Root xmlns="urn:aa" xmlns:data="urn:aa" xmlns:v="urn:bb" xmlns:Item="urn:cc"><data:Fox2>7</data:Fox2></Item:Root>', 'OK @Fox2=7;');
+        Import(Observer, 'empty', 69594, '<Item:Root xmlns="urn:dflt" xmlns:data="urn:aa" xmlns:v="urn:bb" xmlns:Item="urn:cc"><data:Fox2>7</data:Fox2></Item:Root>', 'OK @Fox2=7;');
+        Import(Observer, 'pos1', 69594, '<Item:Root xmlns="urn:cc" xmlns:data="urn:aa" xmlns:v="urn:bb" xmlns:Item="urn:cc"><data:Fox2>7</data:Fox2></Item:Root>', 'OK @Fox2=7;');
+        Import(Observer, 'pos2', 69594, '<Item:Root xmlns:data="urn:aa" xmlns:v="urn:bb" xmlns:Item="urn:cc" xmlns="urn:dflt"><data:Fox2>7</data:Fox2></Item:Root>', '!XmlPortUnexpectedAttribute: The Attribute <xmlns> is unexpected. @');
+        Import(Observer, 'rebindroot', 69594, '<Item:Root xmlns:Item="urn:wrong" xmlns="urn:dflt" xmlns:data="urn:aa" xmlns:v="urn:bb"><data:Fox2>7</data:Fox2></Item:Root>', '!XmlPortElementNotFound: The element <Root> cannot be found in the object description. @');
+        Import(Observer, 'rebind', 69594, '<Item:Root xmlns="urn:dflt" xmlns:data="urn:aa" xmlns:v="urn:bb" xmlns:Item="urn:cc"><data:Fox2 xmlns:data="urn:wrong">7</data:Fox2></Item:Root>', '!XmlPortMetadata: The Element <Fox2> is expected by Min Occurs value: Once. Element received: <Item:Root>. @');
+        Import(Observer, 'local', 69594, '<Item:Root xmlns="urn:dflt" xmlns:data="urn:aa" xmlns:v="urn:bb" xmlns:Item="urn:cc"><data:Fox2>7</data:Fox2></Item:Root>', 'OK @Fox2=7;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_Schema_EqualUris_RootRebound()
+    var
+        Observer: Codeunit "Probe Observer";
+        Written: Text;
+    begin
+        Start();
+        Written := Export(Observer, 69595, '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root xmlns:Hdr="urn:bb" xmlns:data="urn:bb" xmlns:pq="urn:bb" xmlns="urn:bb">|<pq:Delta2>7</pq:Delta2>|<pq:Lima3>7</pq:Lima3>|</Root>|');
+        Import(Observer, 'own', 69595, Written, '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The ''urn:bb:Root'' element is not declared. @');
+        Import(Observer, 't1', 69595, StrSubstNo('<Hdr:Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:Hdr="urn:bb" xmlns:data="urn:bb" xmlns:pq="urn:bb"><data:Delta2>7</data:Delta2><Hdr:Lima3>7</Hdr:Lima3></Hdr:Root>', Format(69595, 0, 9)), '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The ''urn:bb:Root'' element is not declared. @');
+        Import(Observer, 't2', 69595, '<Hdr:Root xmlns="urn:bb" xmlns:Hdr="urn:bb" xmlns:data="urn:bb" xmlns:pq="urn:bb"><data:Delta2>7</data:Delta2><Hdr:Lima3>7</Hdr:Lima3></Hdr:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The ''urn:bb:Root'' element is not declared. @');
+        Import(Observer, 'empty', 69595, '<Hdr:Root xmlns="urn:bb" xmlns:Hdr="urn:bb" xmlns:data="urn:bb" xmlns:pq="urn:bb"><data:Delta2>7</data:Delta2><Hdr:Lima3>7</Hdr:Lima3></Hdr:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The ''urn:bb:Root'' element is not declared. @');
+        Import(Observer, 'pos1', 69595, StrSubstNo('<Hdr:Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:Hdr="urn:bb" xmlns:data="urn:bb" xmlns:pq="urn:bb"><data:Delta2>7</data:Delta2><Hdr:Lima3>7</Hdr:Lima3></Hdr:Root>', Format(69595, 0, 9)), '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The ''urn:bb:Root'' element is not declared. @');
+        Import(Observer, 'pos2', 69595, '<Hdr:Root xmlns="urn:bb" xmlns:Hdr="urn:bb" xmlns:data="urn:bb" xmlns:pq="urn:bb"><data:Delta2>7</data:Delta2><Hdr:Lima3>7</Hdr:Lima3></Hdr:Root>', '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The ''urn:bb:Root'' element is not declared. @');
+        Import(Observer, 'rebindroot', 69595, StrSubstNo('<Hdr:Root xmlns:Hdr="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:data="urn:bb" xmlns:pq="urn:bb"><data:Delta2>7</data:Delta2><Hdr:Lima3>7</Hdr:Lima3></Hdr:Root>', Format(69595, 0, 9)), 'OK @Delta2=7;Lima3=7;');
+        Import(Observer, 'rebind', 69595, StrSubstNo('<Hdr:Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:Hdr="urn:bb" xmlns:data="urn:bb" xmlns:pq="urn:bb"><data:Delta2 xmlns:data="urn:microsoft-dynamics-nav/xmlports/x%1">7</data:Delta2><Hdr:Lima3>7</Hdr:Lima3></Hdr:Root>', Format(69595, 0, 9)), '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The ''urn:bb:Root'' element is not declared. @');
+        Import(Observer, 'local', 69595, StrSubstNo('<Hdr:Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:Hdr="urn:bb" xmlns:data="urn:bb" xmlns:pq="urn:bb"><data:Delta2>7</data:Delta2><Hdr:Lima3>7</Hdr:Lima3></Hdr:Root>', Format(69595, 0, 9)), '!XmlPortInvalidXml: Imported XML cannot validate with the schema: The ''urn:bb:Root'' element is not declared. @');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_Schema_SameGlobalNameTwice()
+    var
+        Observer: Codeunit "Probe Observer";
+        Written: Text;
+    begin
+        Start();
+        Written := Export(Observer, 69596, StrSubstNo('<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root xmlns:Hdr="urn:aa" xmlns:a="urn:bb" Cargo2="" xmlns="urn:bb">|<Root Mike4="" xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" />|<a:Bravo5 Cargo6="" />|</Root>|', Format(69596, 0, 9)));
+        Import(Observer, 'own', 69596, Written, StrSubstNo('!XmlPortImport:XmlSchema: The global element ''urn:microsoft-dynamics-nav/xmlports/x%1:Root'' has already been declared. @', Format(69596, 0, 9)));
+        Import(Observer, 't1', 69596, StrSubstNo('<a:Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:Hdr="urn:aa" xmlns:a="urn:bb" Cargo2="7"><Root Mike4="7">t</Root><a:Bravo5 Cargo6="7">t</a:Bravo5></a:Root>', Format(69596, 0, 9)), StrSubstNo('!XmlPortImport:XmlSchema: The global element ''urn:microsoft-dynamics-nav/xmlports/x%1:Root'' has already been declared. @', Format(69596, 0, 9)));
+        Import(Observer, 't2', 69596, '<a:Root xmlns="urn:bb" xmlns:Hdr="urn:aa" xmlns:a="urn:bb" Cargo2="7"><Root Mike4="7">t</Root><a:Bravo5 Cargo6="7">t</a:Bravo5></a:Root>', StrSubstNo('!XmlPortImport:XmlSchema: The global element ''urn:microsoft-dynamics-nav/xmlports/x%1:Root'' has already been declared. @', Format(69596, 0, 9)));
+        Import(Observer, 'empty', 69596, StrSubstNo('<a:Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:Hdr="urn:aa" xmlns:a="urn:bb" Cargo2="7"><Root Mike4="7"></Root><a:Bravo5 Cargo6="7"></a:Bravo5></a:Root>', Format(69596, 0, 9)), StrSubstNo('!XmlPortImport:XmlSchema: The global element ''urn:microsoft-dynamics-nav/xmlports/x%1:Root'' has already been declared. @', Format(69596, 0, 9)));
+        Import(Observer, 'pos1', 69596, StrSubstNo('<a:Root xmlns:Hdr="urn:aa" xmlns:a="urn:bb" xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" Cargo2="7"><Root Mike4="7">t</Root><a:Bravo5 Cargo6="7">t</a:Bravo5></a:Root>', Format(69596, 0, 9)), StrSubstNo('!XmlPortImport:XmlSchema: The global element ''urn:microsoft-dynamics-nav/xmlports/x%1:Root'' has already been declared. @', Format(69596, 0, 9)));
+        Import(Observer, 'pos2', 69596, StrSubstNo('<a:Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:Hdr="urn:aa" xmlns:a="urn:bb" Cargo2="7"><Root Mike4="7">t</Root><a:Bravo5 Cargo6="7">t</a:Bravo5></a:Root>', Format(69596, 0, 9)), StrSubstNo('!XmlPortImport:XmlSchema: The global element ''urn:microsoft-dynamics-nav/xmlports/x%1:Root'' has already been declared. @', Format(69596, 0, 9)));
+        Import(Observer, 'rebind', 69596, StrSubstNo('<a:Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:Hdr="urn:aa" xmlns:a="urn:bb" Cargo2="7"><Root Mike4="7">t</Root><a:Bravo5 xmlns:a="urn:microsoft-dynamics-nav/xmlports/x%1" Cargo6="7">t</a:Bravo5></a:Root>', Format(69596, 0, 9)), StrSubstNo('!XmlPortImport:XmlSchema: The global element ''urn:microsoft-dynamics-nav/xmlports/x%1:Root'' has already been declared. @', Format(69596, 0, 9)));
+        Import(Observer, 'local', 69596, StrSubstNo('<a:Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" xmlns:Hdr="urn:aa" xmlns:a="urn:bb" Cargo2="7"><Root xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" Mike4="7">t</Root><a:Bravo5 Cargo6="7">t</a:Bravo5></a:Root>', Format(69596, 0, 9)), StrSubstNo('!XmlPortImport:XmlSchema: The global element ''urn:microsoft-dynamics-nav/xmlports/x%1:Root'' has already been declared. @', Format(69596, 0, 9)));
+        Observer.Verify();
+    end;
 }
