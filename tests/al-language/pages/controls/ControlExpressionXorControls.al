@@ -4,6 +4,9 @@
 //   89782 of ControlExpressionXor.al, test codeunit 67364
 // Probe (al-runner issue 12409): whether a Visible, Enabled or HideValue written with `xor` raises on other page shapes,
 //   on an action's or a group's property, over a temporary table and in a part.
+// Result: opening raises Expression:Parse for an Enabled or Editable on every shape here, and for a Visible before BC 29;
+//   reading a HideValue raises it. From BC 29 a Visible opens and reads Yes, except on OpenNew of a card with no source
+//   table, which fails with DB:ClientInsertDenied.
 // See also: ControlExpressionXor.al (codeunit 89785), the first card shape; ControlExpressionXorShapes.al (codeunit
 //   89940), Editable on the other shapes.
 // local object: the shape of the page is what is under test.
@@ -973,7 +976,13 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67365p67365VarA xor p67365p67365VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1003,7 +1012,13 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67366p67366VarA xor p67366p67366VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1033,7 +1048,13 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67367p67367VarA xor p67367p67367VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1063,7 +1084,13 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67368p67368VarA xor p67368p67368VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1093,7 +1120,13 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67369p67369VarA xor p67369p67369VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1123,7 +1156,13 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89780p89780VarA xor p89780p89780VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1139,7 +1178,8 @@ codeunit 67364 "PGC XorCtl Tests"
     end;
 
     [Test]
-    // CLAIM: A card opened with OpenNew: a Visible written with xor fails the open before BC 29 and reads Yes from BC 29.
+    // CLAIM: on OpenNew of a card with no source table a Visible written with xor fails the open before BC 29; from BC 29
+    // the page compiles and the open fails on the insert it may not do.
     procedure XorCtl_OpenNewVisible_Open()
     var
         P: TestPage "PGC XorExpr Visible";
@@ -1153,7 +1193,14 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open|text', 'Sorry, the current permissions prevented the action. (Page 89780 PGC XorExpr Visible Insert: AL Language Coverage Tests)');
+        Observer.Expect('open|code', 'DB:ClientInsertDenied');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89780p89780VarA xor p89780p89780VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1183,7 +1230,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67398p67398VarA xor p67398p67398VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1213,7 +1262,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67399p67399VarA xor p67399p67399VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1243,7 +1294,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67413p67413VarA xor p67413p67413VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1273,7 +1326,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67416p67416VarA xor p67416p67416VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1303,7 +1358,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67417p67417VarA xor p67417p67417VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1333,7 +1390,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89782p89782VarA xor p89782p89782VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1363,7 +1422,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p89782p89782VarA xor p89782p89782VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1393,7 +1454,13 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67418p67418VarA xor p67418p67418VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1423,7 +1490,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67419p67419VarA xor p67419p67419VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1453,7 +1522,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67424p67424VarA xor p67424p67424VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1483,7 +1554,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67466p67466VarA xor p67466p67466VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1513,7 +1586,13 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67467p67467VarA xor p67467p67467VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1543,7 +1622,13 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67468p67468VarA xor p67468p67468VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1573,7 +1658,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67469p67469VarA xor p67469p67469VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1603,7 +1690,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67471p67471VarA xor p67471p67471VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1633,7 +1722,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('read|text', 'Error compiling dynamic control expression: ''p67472p67472VarA xor p67472p67472VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('read|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1663,7 +1754,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('read|text', 'Error compiling dynamic control expression: ''p67473p67473VarA xor p67473p67473VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('read|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1693,7 +1786,13 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+#if BC29PLUS // BC 29 compiles a Visible written with xor
+        Observer.Expect('open', 'Yes');
+#else
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67474p67474VarA xor p67474p67474VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+#endif
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1723,7 +1822,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67476p67476VarA xor p67476p67476VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1753,7 +1854,9 @@ codeunit 67364 "PGC XorCtl Tests"
             else
                 P.Close();
         end;
-        Observer.Finish();
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''p67478p67478VarA xor p67478p67478VarB'' at index ''17''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
     end;
 
     [TryFunction]
