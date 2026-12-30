@@ -1,13 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-generate-pdf-attachments
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: PATFixtures.al (96430..96437), ALT Fixture Cleanup
+// Fixtures used: PATFixtures.al (97140..97142), ALT Fixture Cleanup
 // BC versions: 27.5+
 // Probe (al-runner issue 12551): files that OnPreRendering adds to the RenderingPayload of a PDF, read back with "PDF Document".
 // Measured on a local BC 28.5; the corpus CI runs the other versions.
 // Cells: number of files, listing order, trigger route (report, report extension, both), call form, repeated and nested runs,
 // relationship, description, MIME type, primary document and save format, and the payloads BC refuses.
 // Not measured: a protected PDF, additionalDocuments, a Word layout, a layout-less report, SaveAs to a file, a request page save.
-codeunit 96438 "PAT Pdf Attachment Tests"
+codeunit 97143 "PAT Pdf Attachment Tests"
 {
     Subtype = Test;
 

@@ -1,6 +1,6 @@
 // Fixtures of PATPdfAttachmentTests.Codeunit.al: attachments that OnPreRendering puts into the RenderingPayload of a PDF.
 // local object: the reports, report extensions, the payload builder and the reader below are what the tests check.
-codeunit 96430 "PAT State"
+codeunit 97140 "PAT State"
 {
     SingleInstance = true;
 
@@ -60,7 +60,7 @@ codeunit 96430 "PAT State"
 }
 
 // Builds the payload of one scenario. 'pre(<scenario>,<n>)' in the log says how many attachments the payload held on entry.
-codeunit 96431 "PAT Payload"
+codeunit 97141 "PAT Payload"
 {
     procedure Content(Name: Text): Text
     begin
@@ -275,7 +275,7 @@ codeunit 96431 "PAT Payload"
     end;
 }
 
-report 96432 "PAT Own Trigger"
+report 97140 "PAT Own Trigger"
 {
     DefaultLayout = RDLC;
     RDLCLayout = './reports/pdf-attachments/PATReport.rdl';
@@ -317,7 +317,7 @@ report 96432 "PAT Own Trigger"
     end;
 }
 
-report 96433 "PAT Plain"
+report 97141 "PAT Plain"
 {
     DefaultLayout = RDLC;
     RDLCLayout = './reports/pdf-attachments/PATReport.rdl';
@@ -332,7 +332,7 @@ report 96433 "PAT Plain"
     }
 }
 
-reportextension 96434 "PAT Plain Ext" extends "PAT Plain"
+reportextension 97140 "PAT Plain Ext" extends "PAT Plain"
 {
     trigger OnPreRendering(var RenderingPayload: JsonObject)
     var
@@ -343,7 +343,7 @@ reportextension 96434 "PAT Plain Ext" extends "PAT Plain"
     end;
 }
 
-report 96435 "PAT Both"
+report 97142 "PAT Both"
 {
     DefaultLayout = RDLC;
     RDLCLayout = './reports/pdf-attachments/PATReport.rdl';
@@ -367,7 +367,7 @@ report 96435 "PAT Both"
     end;
 }
 
-reportextension 96436 "PAT Both Ext" extends "PAT Both"
+reportextension 97141 "PAT Both Ext" extends "PAT Both"
 {
     trigger OnPreRendering(var RenderingPayload: JsonObject)
     var
@@ -380,7 +380,7 @@ reportextension 96436 "PAT Both Ext" extends "PAT Both"
 }
 
 // Saves a report as PDF and reads the result back with "PDF Document", and the PDF objects from its bytes.
-codeunit 96437 "PAT Reader"
+codeunit 97142 "PAT Reader"
 {
     var
         Blob: Codeunit "Temp Blob";
