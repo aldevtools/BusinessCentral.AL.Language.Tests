@@ -562,7 +562,6 @@ pageextension 68605 "PAG VR Ext Part Ext" extends "PAG VR Ext Part"
         Note: Text;
 }
 
-// The linked part with its extension, a second part nothing fills, and an action that does nothing.
 // A card part with OnFindRecord and OnAfterGetCurrRecord, logging only in the cells that ask it.
 page 68607 "PAG VR Info Part"
 {
@@ -609,6 +608,7 @@ page 68607 "PAG VR Info Part"
     end;
 }
 
+// The linked part with its extension, a second part nothing fills, and an action that does nothing.
 page 68606 "PAG VR Full Card"
 {
     PageType = Card;
