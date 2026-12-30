@@ -1,5 +1,5 @@
 // Fixtures of TestReportReadyMatrix.al. The reports log their triggers in "LT ReadyMx Log"; two dataset rows each.
-codeunit 52389 "LT ReadyMx Log"
+codeunit 52393 "LT ReadyMx Log"
 {
     SingleInstance = true;
 
