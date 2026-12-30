@@ -49,8 +49,9 @@ codeunit 79901 "LT ORZ Log"
         RunFrom: Integer;
         RunTo: Integer;
         InRun: Boolean;
-        Kinds: array[2] of Integer;
+        Kinds: array[3] of Integer;
         Expr: Text;
+        Expr2: Text;
         Flags: List of [Text];
         OpenRow: Integer;
         OpenDoc: Code[20];
@@ -62,13 +63,16 @@ codeunit 79901 "LT ORZ Log"
         InRun := false;
         Kinds[1] := 0;
         Kinds[2] := 0;
+        Kinds[3] := 0;
         Expr := '';
+        Expr2 := '';
         Clear(Flags);
         OpenRow := 0;
         Filters := '';
     end;
 
-    // the filter of step n: 0 none, 1 SetFilter(Tag, Expr), 2 SetRange("Document No.", 'D2'), 3 SetRange(Tag, 'B', 'O')
+    // the filter of step n: 0 none, 1 SetFilter(Tag, Expr), 2 SetRange("Document No.", 'D2'), 3 SetRange(Tag, 'B', 'O'),
+    // 4 SetFilter(Tag, Expr2), 5 SetRange(Tag)
     procedure SetKind(Step: Integer; Kind: Integer)
     begin
         Kinds[Step] := Kind;
@@ -87,6 +91,16 @@ codeunit 79901 "LT ORZ Log"
     procedure FilterExpr(): Text
     begin
         exit(Expr);
+    end;
+
+    procedure SetExpr2(NewExpr: Text)
+    begin
+        Expr2 := NewExpr;
+    end;
+
+    procedure FilterExpr2(): Text
+    begin
+        exit(Expr2);
     end;
 
     // EDIT, PRE, UPDATE, SAVE, BLOB, DEST
@@ -198,6 +212,10 @@ page 79900 "LT ORZ Sheet"
                                 Rec.SetRange("Document No.", 'D2');
                             3:
                                 Rec.SetRange(Tag, 'B', 'O');
+                            4:
+                                Rec.SetFilter(Tag, Log.FilterExpr2());
+                            5:
+                                Rec.SetRange(Tag);
                         end;
                         CurrPage.Update(false);
                         Log.Add('v' + Format(Rec."Line No.") + 'x' + Format(xRec."Line No."));
@@ -297,6 +315,10 @@ page 79901 "LT ORZ List"
                                 Rec.SetRange("Document No.", 'D2');
                             3:
                                 Rec.SetRange(Tag, 'B', 'O');
+                            4:
+                                Rec.SetFilter(Tag, Log.FilterExpr2());
+                            5:
+                                Rec.SetRange(Tag);
                         end;
                         if Log.IsOn('SAVE') then
                             CurrPage.SaveRecord();
