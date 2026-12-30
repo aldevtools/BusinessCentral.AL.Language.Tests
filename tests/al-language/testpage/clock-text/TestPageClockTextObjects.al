@@ -68,7 +68,7 @@ codeunit 92341 "CTX Clock Log"
     end;
 }
 
-page 92342 "CTX Clock Card"
+page 92347 "CTX Clock Card"
 {
     PageType = Card;
     SourceTable = "CTX Clock";
