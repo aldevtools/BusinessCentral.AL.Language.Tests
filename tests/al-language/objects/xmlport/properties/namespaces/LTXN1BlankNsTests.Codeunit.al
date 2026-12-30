@@ -1,10 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-namespaceprefix-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); objects of XpBlankNsSettingPorts.al, XpBlankNsEntryPorts.al, XpBlankNsRootTablePorts.al,
-// XpBlankNsImportPorts.al and XpBlankNsPrefixPorts.al
+// XpBlankNsImportPorts.al, XpBlankNsPrefixPorts.al, XpBlankNsCountPorts.al, XpBlankNsBodyPorts.al and LTXN1Buf.Table.al
 // Probe: NamespacePrefix = '' under the namespace settings of a port (aldevtools/BusinessCentral.AL.Runner#12531). Line breaks of the exported text are shown as |.
 // PB/PO = root 'ns1', every node below with NamespacePrefix '' / without the property; RB/RO = the root '' / without too; TB/TO = table element root.
-// Not measured: Direction = Both under the settings, import of table and field elements under a setting, UTF16.
+// Ports 69320-69386 are named after their id: 1 to 4 named prefixes, own text of containers, imports of Direction = Both and Import.
+// Not measured: UTF16.
 // BC versions: 27-29
 
 codeunit 69221 "LT XN1 Blank Ns Tests"
@@ -424,6 +425,242 @@ codeunit 69221 "LT XN1 Blank Ns Tests"
             Import(Observer, Format(Id) + ' xmlns', Id, '<Root xmlns="urn:lt-xn"><C>x</C></Root>', RootNotFound());
             Import(Observer, Format(Id) + ' prefixed', Id, '<ns1:Root xmlns:ns1="urn:lt-xn"><C>x</C></ns1:Root>', RootNotFound());
         end;
+        Observer.Verify();
+    end;
+
+    // The exports below name their cells after the port id. Body is the exported text after the XML declaration.
+    local procedure Cell(var Observer: Codeunit "Probe Observer"; XmlPortId: Integer; Body: Text)
+    begin
+        Export(Observer, Format(XmlPortId, 0, 9), XmlPortId, '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|' + Body);
+    end;
+
+    // Ports with several named prefixes, a "" entry and the root '' or omitted.
+    local procedure BlankRootCells(var Observer: Codeunit "Probe Observer")
+    var
+        ThreeWithGroup: Text;
+    begin
+        ThreeWithGroup := '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn3" xmlns="urn:lt-xn-e">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B />|  <O />|  <ns2:G>|    <ns3:GN />|    <GB />|    <GO />|  </ns2:G>|</Root>|';
+        Cell(Observer, 69322, ThreeWithGroup);
+        Cell(Observer, 69323, ThreeWithGroup);
+        Cell(Observer, 69326, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn2" xmlns:ns4="urn:lt-xn4" xmlns="urn:lt-xn-e">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <ns4:N4 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69329, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns="urn:lt-xn-e">|  <ns1:N1 />|  <ns2:N2 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69330, '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn-e">|  <ns1:N1 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69332, '<Root xmlns:ns1="urn:lt-xn-e" xmlns="urn:lt-xn-e">|  <ns1:N1 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69335, '<Root xmlns:ns1="urn:lt-xn-e" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn-e" xmlns="urn:lt-xn-e">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69338, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn3" xmlns="urn:lt-xn-e">|  <ns1:F1>1</ns1:F1>|  <ns3:F3>1</ns3:F3>|  <FB>1</FB>|  <FO>1</FO>|</Root>|');
+    end;
+
+    [Test]
+    procedure XpNs_EmptyPrefixEntry_FourNamedPrefixes_RootLosesPrefix_ChildrenKeepTheirs()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 69320, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn3" xmlns="urn:lt-xn">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B />|  <O />|  <ns2:G>|    <ns3:GN />|    <GB />|    <GO />|  </ns2:G>|</Root>|');
+        Cell(Observer, 69321, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn3" xmlns="urn:lt-xn3">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69324, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn" xmlns:ns4="urn:lt-xn4" xmlns="urn:lt-xn">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <ns4:N4 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69325, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn2" xmlns:ns4="urn:lt-xn4" xmlns="urn:lt-xn4">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <ns4:N4 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69327, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns="urn:lt-xn">|  <ns1:N1 />|  <ns2:N2 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69328, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn" xmlns="urn:lt-xn">|  <ns1:N1 />|  <ns2:N2 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69331, '<Root xmlns:ns1="urn:lt-xn-e" xmlns="urn:lt-xn-e">|  <ns1:N1 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69333, '<Root xmlns:ns1="urn:lt-xn-e" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn-e" xmlns="urn:lt-xn-e">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69334, '<Root xmlns:ns1="urn:lt-xn-e" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn-e" xmlns="urn:lt-xn2">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B />|  <O />|</Root>|');
+        BlankRootCells(Observer);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_EmptyPrefixEntry_SeveralPrefixes_BlankRoot_DeclaresEntryNamespace()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        BlankRootCells(Observer);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_EmptyPrefixEntry_NamedTableElement_KeepsPrefix()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 69336, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn3" xmlns="urn:lt-xn">|  <ns2:RN K="1">|    <ns1:F1>1</ns1:F1>|    <ns3:F3>1</ns3:F3>|    <FB>1</FB>|    <FO>1</FO>|  </ns2:RN>|  <RB>|    <ns2:BN>2</ns2:BN>|    <BB>2</BB>|  </RB>|</Root>|');
+        Cell(Observer, 69351, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns="urn:lt-xn">|  <ns2:RN>|    <ns1:F1>1</ns1:F1>|    <FB xmlns="urn:lt-xn-d">1</FB>|    <FO xmlns="urn:lt-xn-d">1</FO>|  </ns2:RN>|  <RB xmlns="urn:lt-xn-d">|    <ns2:BN>2</ns2:BN>|    <BB>2</BB>|  </RB>|</Root>|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_EmptyPrefixEntry_TableRootWithPrefix_WrittenWithoutPrefix()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 69337, '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn">|  <ns1:FN>1</ns1:FN>|  <FB>1</FB>|  <FO>1</FO>|</Root>|');
+        // No "" entry here: the DefaultNamespace is in use.
+        Cell(Observer, 69352, '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn">|  <ns1:FN>1</ns1:FN>|  <FB xmlns="urn:lt-xn-d">1</FB>|  <FO xmlns="urn:lt-xn-d">1</FO>|</Root>|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_SeveralPrefixes_NoEmptyEntry_DefaultNamespaceNotInUse_RootKeepsPrefix()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 69340, '<ns3:Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn3">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B />|  <O />|</ns3:Root>|');
+        Cell(Observer, 69341, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69342, '<ns1:Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2">|  <ns1:N1 />|  <ns2:N2 />|  <B />|  <O />|</ns1:Root>|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_EmptyPrefixEntry_UnusedDefaultNamespace_SeveralPrefixes_AsEntryAlone()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 69346, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns="urn:lt-xn">|  <ns1:N1 />|  <ns2:N2 />|  <B />|  <O />|</Root>|');
+        Cell(Observer, 69347, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns="urn:lt-xn-e">|  <ns1:N1 />|  <ns2:N2 />|  <B />|  <O />|</Root>|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_UsedDefaultNamespace_NamedChildren_KeepTheirPrefix()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 69348, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn3" xmlns="urn:lt-xn">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B xmlns="urn:lt-xn-d" />|  <O xmlns="urn:lt-xn-d" />|  <ns2:G>|    <ns3:GN />|    <GB xmlns="urn:lt-xn-d" />|    <GO xmlns="urn:lt-xn-d" />|  </ns2:G>|</Root>|');
+        Cell(Observer, 69350, '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn">|  <ns1:N1 />|  <B xmlns="urn:lt-xn-d" />|  <O xmlns="urn:lt-xn-d" />|</Root>|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_NamespaceInUse_SeveralPrefixes_RootLosesPrefix_UnprefixedChildrenGetDefault()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // 69343: DefaultNamespace in use, no "" entry. 69345: UseDefaultNamespace alone. 69349: root '' with a "" entry.
+        Cell(Observer, 69343, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn3" xmlns="urn:lt-xn">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B xmlns="urn:lt-xn-d" />|  <O xmlns="urn:lt-xn-d" />|  <ns2:G>|    <ns3:GN />|    <GB xmlns="urn:lt-xn-d" />|    <GO xmlns="urn:lt-xn-d" />|  </ns2:G>|</Root>|');
+        Cell(Observer, 69345, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns="urn:lt-xn">|  <ns1:N1 />|  <ns2:N2 />|  <B xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" />|  <O xmlns="urn:microsoft-dynamics-nav/xmlports/x%1" />|</Root>|');
+        Cell(Observer, 69349, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn2" xmlns:ns3="urn:lt-xn3" xmlns="urn:lt-xn-d">|  <ns1:N1 />|  <ns2:N2 />|  <ns3:N3 />|  <B />|  <O />|  <ns2:G>|    <ns3:GN />|    <GB />|    <GO />|  </ns2:G>|</Root>|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_UsedDefaultNamespace_TwoPrefixesWithOneUri_BlankRoot_ChildWrittenWithOtherPrefix()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 69344, '<Root xmlns:ns1="urn:lt-xn" xmlns:ns2="urn:lt-xn" xmlns="urn:lt-xn-d">|  <ns2:N1 />|  <ns2:N2 />|  <B />|  <O />|</Root>|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_ContainerOwnText_BelowRewrittenRoot_FollowsLastChild()
+    var
+        Observer: Codeunit "Probe Observer";
+        Below: Text;
+    begin
+        Below := '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn">|  <G xmlns="urn:lt-xn-d">|    <C>c</C>own</G>|</Root>|';
+        Cell(Observer, 69380, Below);
+        Cell(Observer, 69381, Below);
+        Cell(Observer, 69382, '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn-d">|  <G>|    <C>c</C>own</G>|</Root>|');
+        Cell(Observer, 69383, '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn">|  <ns1:G>|    <C xmlns="urn:lt-xn-d">c</C>own</ns1:G>|</Root>|');
+        Cell(Observer, 69384, '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn">|  <G xmlns="urn:lt-xn-d">|    <H>|      <C>c</C>in&amp;ner</H>own</G>|</Root>|');
+        Cell(Observer, 69385, '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn">|  <C xmlns="urn:lt-xn-d">c</C>own</Root>|');
+        Cell(Observer, 69386, '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn">|  <G>|    <C>c</C>own</G>|</Root>|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_DirectionBoth_EmptyPrefixEntry_ExportWritesNoPrefix()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 69372, '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn">|  <C>c</C>|</Root>|');
+        Observer.Verify();
+    end;
+
+    local procedure NotDeclared(Uri: Text): Text
+    begin
+        exit('XmlPortInvalidXml: Imported XML cannot validate with the schema: The ''' + Uri + ':Root'' element is not declared.');
+    end;
+
+    // One port, six documents: Root without xmlns, in the uri of ns1, of ns2, with the prefix ns1, in the DefaultNamespace uri
+    // and in the "" entry uri. Inner is the content of Root.
+    local procedure SixDocuments(var Observer: Codeunit "Probe Observer"; XmlPortId: Integer; Inner: Text; NoXmlns: Text; Ns1: Text; Ns2: Text; Prefixed: Text; DefaultUri: Text; EntryUri: Text)
+    var
+        Name: Text;
+    begin
+        Name := Format(XmlPortId, 0, 9);
+        Import(Observer, Name + ' none', XmlPortId, '<Root>' + Inner + '</Root>', NoXmlns);
+        Import(Observer, Name + ' ns1', XmlPortId, '<Root xmlns="urn:lt-xn">' + Inner + '</Root>', Ns1);
+        Import(Observer, Name + ' ns2', XmlPortId, '<Root xmlns="urn:lt-xn2">' + Inner + '</Root>', Ns2);
+        Import(Observer, Name + ' prefixed', XmlPortId, '<ns1:Root xmlns:ns1="urn:lt-xn">' + Inner + '</ns1:Root>', Prefixed);
+        Import(Observer, Name + ' d', XmlPortId, '<Root xmlns="urn:lt-xn-d">' + Inner + '</Root>', DefaultUri);
+        Import(Observer, Name + ' e', XmlPortId, '<Root xmlns="urn:lt-xn-e">' + Inner + '</Root>', EntryUri);
+    end;
+
+    // The documents in the uri of a declared, unused prefix are not declared; other foreign or missing uris are not found.
+    local procedure UnusedPrefixDocuments(var Observer: Codeunit "Probe Observer"; XmlPortId: Integer; Inner: Text; DefaultUri: Text)
+    begin
+        SixDocuments(Observer, XmlPortId, Inner, RootNotFound(), RootNotDeclared(), RootNotFound(), RootNotDeclared(), DefaultUri, RootNotFound());
+    end;
+
+    [Test]
+    procedure XpNs_DirectionBoth_UseDefaultNamespace_ImportOfNamedNamespaceNotDeclared()
+    var
+        Observer: Codeunit "Probe Observer";
+        Written: Text;
+        TextNode: Text;
+        Row: Text;
+        Id: Integer;
+    begin
+        // 69360-69363 are Direction = Both: their exports.
+        Written := '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:lt-xn-d">|  <C>c</C>|</Root>|';
+        Cell(Observer, 69360, Written);
+        Cell(Observer, 69361, Written);
+        Written := '<Root xmlns:ns1="urn:lt-xn" xmlns="urn:microsoft-dynamics-nav/xmlports/x%1">|  <C>c</C>|</Root>|';
+        Cell(Observer, 69362, Written);
+        Cell(Observer, 69363, Written);
+
+        TextNode := '<C>x</C>';
+        Row := '<Row><F>7</F></Row>';
+        // DefaultNamespace in use (69360, 69361, 69364-69366) or UseDefaultNamespace alone (69362, 69363, 69367, 69368).
+        for Id := 69360 to 69361 do
+            UnusedPrefixDocuments(Observer, Id, TextNode, 'got x');
+        for Id := 69362 to 69363 do
+            UnusedPrefixDocuments(Observer, Id, TextNode, RootNotFound());
+        for Id := 69364 to 69366 do
+            UnusedPrefixDocuments(Observer, Id, Row, 'got 7');
+        for Id := 69367 to 69368 do
+            UnusedPrefixDocuments(Observer, Id, Row, RootNotFound());
+        // Two declared prefixes.
+        SixDocuments(Observer, 69369, TextNode,RootNotFound(), RootNotDeclared(), NotDeclared('urn:lt-xn2'), RootNotDeclared(), 'got x', RootNotFound());
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_UsedDefaultNamespace_TableRootPort_ImportOfNamedNamespaceNotDeclared()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        UnusedPrefixDocuments(Observer, 69370, '<F>7</F>', 'got 7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_UsedDefaultNamespace_NamedRootBlankChild_ImportFailsForEveryDocument()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        SixDocuments(Observer, 69371, '<C>x</C>', PrefixNotDefined(), PrefixNotDefined(), PrefixNotDefined(), PrefixNotDefined(), PrefixNotDefined(), PrefixNotDefined());
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XpNs_DirectionBoth_EmptyPrefixEntry_ImportReadsNoDocument()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        SixDocuments(Observer, 69372, '<C>x</C>', RootNotFound(), RootNotFound(), RootNotFound(),
+            'XmlPortInvalidXml: Imported XML cannot validate with the schema: The element ''Root'' in namespace ''urn:lt-xn'' has invalid child element ''C''. List of possible elements expected: ''C'' in namespace ''urn:lt-xn-e''.',
+            RootNotFound(), NotDeclared('urn:lt-xn-e'));
         Observer.Verify();
     end;
 }
