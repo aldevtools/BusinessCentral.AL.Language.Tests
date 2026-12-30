@@ -1,7 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-on-database-objects
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); PageOpenReadDenialObjects.al (89126-89140); Permissions Mock (131006) from the dependency.
-// Probe (al-runner 12432): what a page open raises when OnAfterGetRecord reads a table the assigned sets do not grant Read on.
+// Fixtures used: Probe Observer (69160); PageOpenReadDenialObjects.al (89126-89149); Permissions Mock (131006) from the dependency.
+// Facts (BC 27.5, 28.5, 29.0), a page open whose OnAfterGetRecord reads a table without Read:
+// - With the asserterror in the frame that opens the page (Page.Run, a page variable's Run, OpenView, OpenEdit) the error is the
+//   read denial, DB:ClientReadDenied.
+// - With the asserterror above the procedure that opens the page (also two calls above, a procedure of another codeunit, OnRun
+//   through Codeunit.Run) it is "Page <caption> has to close.", FormAbort:Permission, and no close trigger runs.
+// - RunModal gives the denial text with ClientPageAbort:FormAbort in either place.
+// Not measured: a TryFunction or a Codeunit.Run whose result is used as the catcher (a TryFunction failed the test with
+// FormAbortException in the observe run), OpenNew, a page handler, a record handed to the page, another trigger, page type or
+// page extension.
 // BC versions: 27, 28, 29
 
 codeunit 89128 "PERM PageOpen Read Denial"
@@ -14,193 +22,402 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Mock: Codeunit "Permissions Mock";
         Log: Codeunit "PERM PageOpen Log";
 
+    // CLAIM: a page variable Run in the frame of the asserterror raises the read denial (DB:ClientReadDenied).
     [Test]
-    procedure ListPageRun()
+    procedure SameFrameVarRunReadsTheDenial()
     var
-        Opened: TestPage "PERM PageOpen List";
-        Value: Text;
+        Opened: TestPage "PERM PageOpen Exact";
+        Opening: Page "PERM PageOpen Exact";
     begin
-        Initialize(1, 'PERM PO DENY');
+        InitializeExact('PERM PO EXACT');
         asserterror begin
             Opened.Trap();
-            Page.Run(Page::"PERM PageOpen List");
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
+            Opening.Run();
         end;
         Finally();
-        if not TryReadList(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | DB:ClientReadDenied');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: Page.Run in the frame of the asserterror raises the read denial.
     [Test]
-    procedure ListOpenView()
+    procedure SameFrameStaticRunReadsTheDenial()
     var
-        Opened: TestPage "PERM PageOpen List";
-        Value: Text;
+        Opened: TestPage "PERM PageOpen Exact";
     begin
-        Initialize(1, 'PERM PO DENY');
+        InitializeExact('PERM PO EXACT');
         asserterror begin
-            Opened.OpenView();
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadList(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ListOpenEdit()
-    var
-        Opened: TestPage "PERM PageOpen List";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO DENY');
-        asserterror begin
-            Opened.OpenEdit();
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadList(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('ListHandler')]
-    procedure ListRunModal()
-    begin
-        Initialize(1, 'PERM PO DENY');
-        asserterror begin
-            Page.RunModal(Page::"PERM PageOpen List");
+            Opened.Trap();
+            Page.Run(Page::"PERM PageOpen Exact");
             Error('PERM opened');
         end;
         Finally();
-        Observer.Finish();
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | DB:ClientReadDenied');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: OpenView in the frame of the asserterror raises the read denial.
     [Test]
-    procedure CardPageRun()
+    procedure SameFrameOpenViewReadsTheDenial()
     var
-        Opened: TestPage "PERM PageOpen Card";
-        Value: Text;
+        Opened: TestPage "PERM PageOpen Exact";
     begin
-        Initialize(1, 'PERM PO DENY');
-        asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen Card");
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadCard(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardOpenView()
-    var
-        Opened: TestPage "PERM PageOpen Card";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO DENY');
+        InitializeExact('PERM PO EXACT');
         asserterror begin
             Opened.OpenView();
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
+            Error('PERM opened');
         end;
         Finally();
-        if not TryReadCard(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | DB:ClientReadDenied');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: OpenEdit in the frame of the asserterror raises the read denial.
     [Test]
-    procedure CardOpenEdit()
+    procedure SameFrameOpenEditReadsTheDenial()
     var
-        Opened: TestPage "PERM PageOpen Card";
-        Value: Text;
+        Opened: TestPage "PERM PageOpen Exact";
     begin
-        Initialize(1, 'PERM PO DENY');
+        InitializeExact('PERM PO EXACT');
         asserterror begin
             Opened.OpenEdit();
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
+            Error('PERM opened');
         end;
         Finally();
-        if not TryReadCard(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | DB:ClientReadDenied');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: Trap() before the asserterror changes nothing: the Run it guards raises the read denial.
     [Test]
-    procedure CaptionPageRun()
+    procedure TrapBeforeSameFrameRunReadsTheDenial()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+        Opening: Page "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        Opened.Trap();
+        asserterror Opening.Run();
+        Finally();
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | DB:ClientReadDenied');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: an asserterror inside the procedure that opens the page raises the read denial.
+    [Test]
+    procedure AsserterrorInTheOpeningProcedureReadsTheDenial()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        AssertRunInside(Opened);
+        Finally();
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | DB:ClientReadDenied');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: Run of the caller page variable from a called procedure closes the page (FormAbort:Permission).
+    [Test]
+    procedure ProcedureRunOfOuterPageVarClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+        Opening: Page "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror RunExactWith(Opened, Opening);
+        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Mock.Stop();
+        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Observer.Expect('before stop', 'Page PERM PageOpen Exact has to close. | FormAbort:Permission');
+        Observer.Expect('after stop', 'Page PERM PageOpen Exact has to close. | FormAbort:Permission');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a procedure that only calls Run, after Trap() in the test method, closes the page.
+    [Test]
+    procedure ProcedureThatOnlyRunsClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+        Opening: Page "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        Opened.Trap();
+        asserterror RunOnly(Opening);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Exact has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: Page.Run from a called procedure closes the page.
+    [Test]
+    procedure ProcedureStaticRunClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror StaticRunExact(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Exact has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: OpenView from a called procedure closes the page.
+    [Test]
+    procedure ProcedureOpenViewClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror OpenViewExact(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Exact has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: OpenEdit from a called procedure closes the page.
+    [Test]
+    procedure ProcedureOpenEditClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror OpenEditExact(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Exact has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a Run two calls below the asserterror closes the page.
+    [Test]
+    procedure NestedProcedureRunClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Exact";
+    begin
+        InitializeExact('PERM PO EXACT');
+        asserterror OuterRunExact(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Exact has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a Run in a procedure of another codeunit closes the page.
+    [Test]
+    procedure CodeunitProcedureRunClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+        Opener: Codeunit "PERM PageOpen Opener";
+    begin
+        Initialize(1, 'PERM PO READ');
+        Opened.Trap();
+        asserterror begin
+            Opener.RunPlain();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Plain has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a Run in OnRun of a codeunit started by Codeunit.Run closes the page.
+    [Test]
+    procedure CodeunitOnRunRunClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        Opened.Trap();
+        asserterror begin
+            Codeunit.Run(Codeunit::"PERM PageOpen Opener");
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Plain has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the close error names the page Caption.
+    [Test]
+    procedure ClosedPageTextShowsTheCaption()
     var
         Opened: TestPage "PERM PageOpen Caption";
-        Value: Text;
     begin
-        Initialize(1, 'PERM PO DENY');
+        Initialize(1, 'PERM PO READ');
         asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen Caption");
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
+            RunCaption(Opened);
+            Error('PERM opened');
         end;
         Finally();
-        if not TryReadCaption(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
+        Observer.Expect('open', 'Page PERM PageOpen Shown Caption has to close. | FormAbort:Permission');
+        Observer.Expect('log', 'get;');
+        Observer.Verify();
     end;
 
+    // CLAIM: Get with its result unused closes the page.
     [Test]
-    procedure ListPageRunTwoRows()
+    procedure GetStatementDenialClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Stmt";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            RunStmt(Opened);
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Stmt has to close. | FormAbort:Permission');
+        Observer.Expect('log', 'get;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a read by a codeunit the trigger calls closes the page.
+    [Test]
+    procedure CodeunitReadDenialClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Unit";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            RunUnit(Opened);
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Unit has to close. | FormAbort:Permission');
+        Observer.Expect('log', 'get;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: CalcFields over the denied table closes the page.
+    [Test]
+    procedure CalcFieldsDenialClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Calc";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            RunCalc(Opened);
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Calc has to close. | FormAbort:Permission');
+        Observer.Expect('log', 'get;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: FindSet on the denied table closes the page.
+    [Test]
+    procedure FindSetDenialClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen FindSet";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            RunFindSet(Opened);
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen FindSet has to close. | FormAbort:Permission');
+        Observer.Expect('log', 'get;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: IsEmpty on the denied table closes the page.
+    [Test]
+    procedure IsEmptyDenialClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen IsEmpty";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            RunIsEmpty(Opened);
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen IsEmpty has to close. | FormAbort:Permission');
+        Observer.Expect('log', 'get;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page closed at its open runs neither OnQueryClosePage nor OnClosePage.
+    [Test]
+    procedure ClosedPageRunsNoCloseTriggers()
     var
         Opened: TestPage "PERM PageOpen List";
-        Value: Text;
     begin
-        Initialize(2, 'PERM PO DENY');
+        Initialize(1, 'PERM PO READ');
         asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen List");
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
+            RunList(Opened);
+            Error('PERM opened');
         end;
         Finally();
-        if not TryReadList(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
+        Observer.Expect('open', 'Page PERM PageOpen List has to close. | FormAbort:Permission');
+        Observer.Expect('log', 'get;');
+        Observer.Verify();
     end;
 
+    // CLAIM: a List of two rows closes the page as one row does.
     [Test]
-    procedure ListPageRunNoRows()
+    procedure TwoRowsClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(2, 'PERM PO READ');
+        asserterror begin
+            RunPlain(Opened);
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Plain has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a Card closes as a List does.
+    [Test]
+    procedure CardClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen PlainCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunPlainCard(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen PlainCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: with Read on the table the same procedure opens the page.
+    [Test]
+    procedure GrantedReadOpensThePage()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO GRANT');
+        asserterror begin
+            RunPlain(Opened);
+            Error('PERM opened [' + Opened."Code".Value() + ']');
+        end;
+        Finally();
+        Observer.Expect('open', 'PERM opened [R1] | Dialog');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: with no rows the trigger does not run and the page opens.
+    [Test]
+    procedure NoRowsOpensThePage()
     var
         Opened: TestPage "PERM PageOpen List";
         Value: Text;
@@ -218,267 +435,32 @@ codeunit 89128 "PERM PageOpen Read Denial"
             Observer.ObserveError('after')
         else
             Observer.Observe('after', 'readable');
-        Observer.Finish();
+        Observer.Expect('open', 'PERM opened [] | Dialog');
+        Observer.Expect('log', 'query close;close;');
+        Observer.Expect('after|text', 'The TestPage is not open.');
+        Observer.Expect('after|code', 'TestPageNotOpened');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure ListPageRunGranted()
-    var
-        Opened: TestPage "PERM PageOpen List";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO GRANT');
-        asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen List");
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadList(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure StatementGetPageRun()
-    var
-        Opened: TestPage "PERM PageOpen Stmt";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO DENY');
-        asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen Stmt");
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadStmt(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CodeunitGetPageRun()
-    var
-        Opened: TestPage "PERM PageOpen Unit";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO DENY');
-        asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen Unit");
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadUnit(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CalcFieldsPageRun()
-    var
-        Opened: TestPage "PERM PageOpen Calc";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO DENY');
-        asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen Calc");
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadCalc(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure FindSetPageRun()
-    var
-        Opened: TestPage "PERM PageOpen FindSet";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO DENY');
-        asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen FindSet");
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadFindSet(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure IsEmptyPageRun()
-    var
-        Opened: TestPage "PERM PageOpen IsEmpty";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO DENY');
-        asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen IsEmpty");
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadIsEmpty(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PlainVarRun()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-        Opening: Page "PERM PageOpen Plain";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.Trap();
-            Opening.Run();
-            Error('PERM opened');
-        end;
-        Finally();
-        if not TryReadPlain(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PlainStaticRun()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen Plain");
-            Error('PERM opened');
-        end;
-        Finally();
-        if not TryReadPlain(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PlainVarRunFullSet()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-        Opening: Page "PERM PageOpen Plain";
-    begin
-        Initialize(1, 'PERM PO DENY');
-        asserterror begin
-            Opened.Trap();
-            Opening.Run();
-            Error('PERM opened');
-        end;
-        Finally();
-        if not TryReadPlain(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PlainVarRunThenRead()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-        Opening: Page "PERM PageOpen Plain";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.Trap();
-            Opening.Run();
-            Value := Opened."Code".Value();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadPlain(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PlainOpenView()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.OpenView();
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadPlain(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PlainOpenEdit()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.OpenEdit();
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadPlain(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
+    // CLAIM: RunModal from a called procedure raises the denial text with ClientPageAbort:FormAbort.
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure PlainVarRunModal()
+    procedure ProcedureRunModalIsAPageAbort()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunModalPlain();
+        Finally();
+        // The denied open raises before the handler runs; this granted open runs it.
+        Page.RunModal(Page::"PERM PageOpen Plain");
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RunModal in the frame of the asserterror raises the same ClientPageAbort:FormAbort.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure SameFrameRunModalIsAPageAbort()
     var
         Opening: Page "PERM PageOpen Plain";
     begin
@@ -488,155 +470,11 @@ codeunit 89128 "PERM PageOpen Read Denial"
             Error('PERM opened');
         end;
         Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PlainCardVarRun()
-    var
-        Opened: TestPage "PERM PageOpen PlainCard";
-        Opening: Page "PERM PageOpen PlainCard";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.Trap();
-            Opening.Run();
-            Error('PERM opened');
-        end;
-        Finally();
-        if not TryReadPlainCard(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PlainCardOpenView()
-    var
-        Opened: TestPage "PERM PageOpen PlainCard";
-        Value: Text;
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.OpenView();
-            Value := Opened."Code".Value();
-            Opened.Close();
-            Error('PERM opened [' + Value + ']');
-        end;
-        Finally();
-        if not TryReadPlainCard(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure LoggedVarRun()
-    var
-        Opened: TestPage "PERM PageOpen Logged";
-        Opening: Page "PERM PageOpen Logged";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.Trap();
-            Opening.Run();
-            Error('PERM opened');
-        end;
-        Finally();
-        if not TryReadLogged(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ClosersVarRun()
-    var
-        Opened: TestPage "PERM PageOpen Closers";
-        Opening: Page "PERM PageOpen Closers";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.Trap();
-            Opening.Run();
-            Error('PERM opened');
-        end;
-        Finally();
-        if not TryReadClosers(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure FlowFieldOnReadTable()
-    var
-        Opened: TestPage "PERM PageOpen FlowUnshown";
-        Opening: Page "PERM PageOpen FlowUnshown";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.Trap();
-            Opening.Run();
-            Error('PERM opened');
-        end;
-        Finally();
-        if not TryReadFlowUnshown(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure FlowFieldOnOtherDenied()
-    var
-        Opened: TestPage "PERM PageOpen FlowOther";
-        Opening: Page "PERM PageOpen FlowOther";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            Opened.Trap();
-            Opening.Run();
-            Error('PERM opened');
-        end;
-        Finally();
-        if not TryReadFlowOther(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure FlowFieldOnOtherGranted()
-    var
-        Opened: TestPage "PERM PageOpen FlowOther";
-        Opening: Page "PERM PageOpen FlowOther";
-    begin
-        Initialize(1, 'PERM PO READ2');
-        asserterror begin
-            Opened.Trap();
-            Opening.Run();
-            Error('PERM opened');
-        end;
-        Finally();
-        if not TryReadFlowOther(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
-        Observer.Finish();
-    end;
-
-    [ModalPageHandler]
-    procedure ListHandler(var Opened: TestPage "PERM PageOpen List")
-    begin
-        Log.Add('handler ' + Opened."Code".Value());
-        Opened.OK().Invoke();
+        // The denied open raises before the handler runs; this granted open runs it.
+        Page.RunModal(Page::"PERM PageOpen Plain");
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
@@ -650,25 +488,17 @@ codeunit 89128 "PERM PageOpen Read Denial"
     var
         Row: Record "PERM PageOpen Row";
         FlowRow: Record "PERM PageOpen FlowRow";
-        Flow2Row: Record "PERM PageOpen Flow2Row";
         Extra: Record "PERM PageOpen Extra";
-        Extra2: Record "PERM PageOpen Extra2";
         Index: Integer;
     begin
         Row.DeleteAll();
         FlowRow.DeleteAll();
-        Flow2Row.DeleteAll();
-        Extra2.DeleteAll();
         Extra.DeleteAll();
         for Index := 1 to RowCount do begin
             Row."Code" := 'R' + Format(Index);
             Row.Insert();
             FlowRow."Code" := Row."Code";
             FlowRow.Insert();
-            Flow2Row."Code" := Row."Code";
-            Flow2Row.Insert();
-            Extra2."Code" := Row."Code";
-            Extra2.Insert();
             Extra."Code" := Row."Code";
             Extra.Insert();
         end;
@@ -700,179 +530,6 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Value := Opened."Code".Value();
     end;
 
-    [TryFunction]
-    local procedure TryReadCard(var Opened: TestPage "PERM PageOpen Card")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadCaption(var Opened: TestPage "PERM PageOpen Caption")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadStmt(var Opened: TestPage "PERM PageOpen Stmt")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadUnit(var Opened: TestPage "PERM PageOpen Unit")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadCalc(var Opened: TestPage "PERM PageOpen Calc")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadFindSet(var Opened: TestPage "PERM PageOpen FindSet")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadIsEmpty(var Opened: TestPage "PERM PageOpen IsEmpty")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadPlain(var Opened: TestPage "PERM PageOpen Plain")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadPlainCard(var Opened: TestPage "PERM PageOpen PlainCard")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadLogged(var Opened: TestPage "PERM PageOpen Logged")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadClosers(var Opened: TestPage "PERM PageOpen Closers")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadFlowUnshown(var Opened: TestPage "PERM PageOpen FlowUnshown")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadFlowOther(var Opened: TestPage "PERM PageOpen FlowOther")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
-    end;
-
-    [Test]
-    procedure ExactLocalPageVar()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror RunExact(Opened);
-        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
-        Mock.Stop();
-        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ExactLocalPageVarThenError()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror begin
-            RunExact(Opened);
-            Error('PERM opened');
-        end;
-        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
-        Mock.Stop();
-        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ExactOuterPageVar()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-        Opening: Page "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror RunExactWith(Opened, Opening);
-        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
-        Mock.Stop();
-        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ExactSetWithOtherPage()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT2');
-        asserterror RunExact(Opened);
-        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
-        Mock.Stop();
-        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ExactSetWithFlowFieldTable()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT3');
-        asserterror RunExact(Opened);
-        Observer.Observe('before stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
-        Mock.Stop();
-        Observer.Observe('after stop', GetLastErrorText() + ' | ' + GetLastErrorCode());
-        Observer.Finish();
-    end;
-
     local procedure InitializeExact(SetName: Code[20])
     var
         Row: Record "PERM PageOpen ExactRow";
@@ -895,195 +552,6 @@ codeunit 89128 "PERM PageOpen Read Denial"
     begin
         Opened.Trap();
         Opening.Run();
-    end;
-
-    [Test]
-    procedure InlineRunExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-        Opening: Page "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror begin
-            Opened.Trap();
-            Opening.Run();
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TrapOutsideRunExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-        Opening: Page "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        Opened.Trap();
-        asserterror Opening.Run();
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RunOnlyProcExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-        Opening: Page "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        Opened.Trap();
-        asserterror RunOnly(Opening);
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcRunPlain()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror RunPlain(Opened);
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcStaticRunExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror StaticRunExact(Opened);
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcOpenViewExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror OpenViewExact(Opened);
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcOpenEditExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror OpenEditExact(Opened);
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure InlineOpenViewExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror begin
-            Opened.OpenView();
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure InlineOpenEditExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror begin
-            Opened.OpenEdit();
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure InlineStaticRunExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror begin
-            Opened.Trap();
-            Page.Run(Page::"PERM PageOpen Exact");
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TrapOutsideBlockRunExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-        Opening: Page "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        Opened.Trap();
-        asserterror begin
-            Opening.Run();
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandler')]
-    procedure ProcRunModalPlain()
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror RunModalPlain();
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcRunPlainCard()
-    var
-        Opened: TestPage "PERM PageOpen PlainCard";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror RunPlainCard(Opened);
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TwoProcRunExact()
-    var
-        Opened: TestPage "PERM PageOpen Exact";
-    begin
-        InitializeExact('PERM PO EXACT');
-        asserterror OuterRunExact(Opened);
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcRunGrantedPlain()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-    begin
-        Initialize(1, 'PERM PO GRANT');
-        asserterror begin
-            RunPlain(Opened);
-            Error('PERM opened [' + Opened."Code".Value() + ']');
-        end;
-        Finally();
-        Observer.Finish();
     end;
 
     local procedure RunOnly(var Opening: Page "PERM PageOpen Exact")
@@ -1133,202 +601,6 @@ codeunit 89128 "PERM PageOpen Read Denial"
     local procedure OuterRunExact(var Opened: TestPage "PERM PageOpen Exact")
     begin
         RunExact(Opened);
-    end;
-
-    [Test]
-    procedure ProcCaption()
-    var
-        Opened: TestPage "PERM PageOpen Caption";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            RunCaption(Opened);
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcStmt()
-    var
-        Opened: TestPage "PERM PageOpen Stmt";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            RunStmt(Opened);
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcUnit()
-    var
-        Opened: TestPage "PERM PageOpen Unit";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            RunUnit(Opened);
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcCalc()
-    var
-        Opened: TestPage "PERM PageOpen Calc";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            RunCalc(Opened);
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcFindSet()
-    var
-        Opened: TestPage "PERM PageOpen FindSet";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            RunFindSet(Opened);
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcIsEmpty()
-    var
-        Opened: TestPage "PERM PageOpen IsEmpty";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            RunIsEmpty(Opened);
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcList()
-    var
-        Opened: TestPage "PERM PageOpen List";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            RunList(Opened);
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcLogged()
-    var
-        Opened: TestPage "PERM PageOpen Logged";
-    begin
-        Initialize(1, 'PERM PO READ');
-        asserterror begin
-            RunLogged(Opened);
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcTwoRows()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-    begin
-        Initialize(2, 'PERM PO READ');
-        asserterror begin
-            RunPlain(Opened);
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcAsserterrorInside()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-    begin
-        Initialize(1, 'PERM PO READ');
-        AssertRunInside(Opened);
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CodeunitProcRun()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-        Opener: Codeunit "PERM PageOpen Opener";
-    begin
-        Initialize(1, 'PERM PO READ');
-        Opened.Trap();
-        asserterror begin
-            Opener.RunPlain();
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CodeunitOnRunRun()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-    begin
-        Initialize(1, 'PERM PO READ');
-        Opened.Trap();
-        asserterror begin
-            Codeunit.Run(Codeunit::"PERM PageOpen Opener");
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TryFunctionRun()
-    var
-        Opened: TestPage "PERM PageOpen Plain";
-    begin
-        Initialize(1, 'PERM PO READ');
-        if TryRunPlainPage(Opened) then
-            Observer.Observe('try', 'true')
-        else
-            Observer.Observe('try', 'false');
-        Finally();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ProcListTwoRows()
-    var
-        Opened: TestPage "PERM PageOpen List";
-    begin
-        Initialize(2, 'PERM PO READ');
-        asserterror begin
-            RunList(Opened);
-            Error('PERM opened');
-        end;
-        Finally();
-        Observer.Finish();
     end;
 
     local procedure RunCaption(var Opened: TestPage "PERM PageOpen Caption")
@@ -1387,14 +659,6 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opening.Run();
     end;
 
-    local procedure RunLogged(var Opened: TestPage "PERM PageOpen Logged")
-    var
-        Opening: Page "PERM PageOpen Logged";
-    begin
-        Opened.Trap();
-        Opening.Run();
-    end;
-
     local procedure AssertRunInside(var Opened: TestPage "PERM PageOpen Plain")
     var
         Opening: Page "PERM PageOpen Plain";
@@ -1404,14 +668,5 @@ codeunit 89128 "PERM PageOpen Read Denial"
             Opening.Run();
             Error('PERM opened');
         end;
-    end;
-
-    [TryFunction]
-    local procedure TryRunPlainPage(var Opened: TestPage "PERM PageOpen Plain")
-    var
-        Opening: Page "PERM PageOpen Plain";
-    begin
-        Opened.Trap();
-        Opening.Run();
     end;
 }
