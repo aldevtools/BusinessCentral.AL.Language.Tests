@@ -6,9 +6,9 @@
 // Probe (al-runner 6924): the standard document reports set CurrReport.Language and then CurrReport.FormatRegion in OnAfterGetRecord of the
 //   document, from the language code and the format region of the customer. BDRegionTests.Codeunit.al measures pairs such as 1043 with nl-NL,
 //   set once in OnPreReport; ReportLanguageNotRunFormats.al measures 2067 with nl-BE in a SaveAs only. This file measures:
-//   Pair_<language>_<region>_<start>: one pair set in OnPreReport, for the languages and regions of Belgium and Switzerland, a language with
+//   Pair_<language>_<region>_<start>_<result>: one pair set in OnPreReport, for the languages and regions of Belgium and Switzerland, a language with
 //     the region of another country, and 1033 with nl-BE. Starts: SaveAs to Xml, Run, and RunModal of a variable for the two Belgian pairs.
-//   Docs_<sequence>_<start>: one to three documents in one report, the pair set in OnAfterGetRecord of each document: the same pair, another pair
+//   Docs_<sequence>_<start>_<result>: one to three documents in one report, the pair set in OnAfterGetRecord of each document: the same pair, another pair
 //     in the next document, a document that sets nothing after one that did, only a language, only a region, the region before the language.
 //   Each trigger gives CurrReport.Language, CurrReport.FormatRegion and the Format texts of a Decimal, Date, DateTime, Time, Boolean, Option and
 //   Enum; the SaveAs tests also give the header, the DataItem tags and the columns of the dataset. The session language is 1033.
@@ -309,18 +309,12 @@ codeunit 87494 "LT RBR Tests"
         Log.Configure(Pairs);
         ClearLastError();
         case Way of
-            'SaveAs', 'Dataset':
+            'SaveAs':
                 Ok := TrySaveAs(Xml);
             'Run':
                 Ok := TryRun();
             'RunModal':
                 Ok := TryRunModal(Rpt);
-        end;
-        if Way = 'Dataset' then begin
-            Observer.Observe('items', DataItems(Xml));
-            Observer.Observe('columns', Columns(Xml));
-            GlobalLanguage(Before);
-            exit;
         end;
         Observer.Observe('ok', Format(Ok, 0, 9));
         if not Ok then
@@ -813,8 +807,14 @@ codeunit 87494 "LT RBR Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Start(Observer, '#2067|nl-BE;2067|nl-BE', 'Dataset');
-        Observer.Finish();
+        Start(Observer, '#2067|nl-BE;2067|nl-BE', 'SaveAs');
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="en-US formatRegion="en-US">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>en-US</Language>|<FormatRegion>en-US</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="nl-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|<DataItem language="nl-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -849,8 +849,14 @@ codeunit 87494 "LT RBR Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Start(Observer, '#2067|nl-BE;2060|fr-BE;1033|en-US', 'Dataset');
-        Observer.Finish();
+        Start(Observer, '#2067|nl-BE;2060|fr-BE;1033|en-US', 'SaveAs');
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;line 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc3 before 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc3 after 1033 [en-US] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;line 1033 [en-US] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;post 1033 [en-US] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="en-US formatRegion="en-US">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>en-US</Language>|<FormatRegion>en-US</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="nl-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|<DataItem language="fr-BE formatRegion="fr-BE name="Doc">|<DataItem name="Line">|<DataItem language="en-US formatRegion="en-US name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;DecC[decimalformatter:#,##0.00=1234.5;DateC=3/5/2024;TimeC=2:30:15 PM;StampC=3/5/2024 2:30:15 PM;BoolC=True;KindC=Invoice;TextC=1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;LineDecC[decimalformatter:#,##0.00=-1234567.891;LineDateC=3/5/2024;LineTextC=1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -885,8 +891,14 @@ codeunit 87494 "LT RBR Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Start(Observer, '#2067|nl-BE;', 'Dataset');
-        Observer.Finish();
+        Start(Observer, '#2067|nl-BE;', 'SaveAs');
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="en-US formatRegion="en-US">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>en-US</Language>|<FormatRegion>en-US</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="nl-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|<DataItem language="nl-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -921,8 +933,14 @@ codeunit 87494 "LT RBR Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Start(Observer, '#2067|nl-BE;2060|', 'Dataset');
-        Observer.Finish();
+        Start(Observer, '#2067|nl-BE;2060|', 'SaveAs');
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;line 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;post 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="en-US formatRegion="en-US">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>en-US</Language>|<FormatRegion>en-US</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="nl-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|<DataItem language="fr-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
