@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert (60021); table 88800, state codeunit 88801 and pages 88803-88812 below.
+// Fixtures used: Assert (60021); table 89560, state codeunit 89561 and pages 89563-89572 below.
 // local object: the hosts and source-less parts are under test.
 // Facts: CurrPage.Update in a page part without a source table adds no trigger and changes no value. The host asks the part to run
 // it. Every test runs the same steps twice, with the Update and without it, and both traces are the same. That holds for a hidden
@@ -12,7 +12,7 @@
 // a procedure; parts below the part; a modified host record when the host asks.
 // BC versions: 27, 28, 29
 
-table 88800 "USP Row"
+table 89560 "USP Row"
 {
     fields
     {
@@ -27,7 +27,7 @@ table 88800 "USP Row"
 // Target: 1 card part (Visible = variable), 2 literal false, 3 in a hidden group, 4 list part, 5 two parts, 6 part without triggers.
 // UpdateKind: 0 no Update, 1 Update(false), 2 Update(true), 3 Update().
 // Site: 0 none, 1 the host's OnAfterGetRecord asks, 2 the host's OnAfterGetCurrRecord asks.
-codeunit 88801 "USP State"
+codeunit 89561 "USP State"
 {
     SingleInstance = true;
 
@@ -83,7 +83,7 @@ codeunit 88801 "USP State"
     end;
 }
 
-page 88803 "USP Card Part"
+page 89563"USP Card Part"
 {
     PageType = CardPart;
     layout
@@ -144,7 +144,7 @@ page 88803 "USP Card Part"
     end;
 }
 
-page 88804 "USP List Part"
+page 89564"USP List Part"
 {
     PageType = ListPart;
     layout
@@ -195,7 +195,7 @@ page 88804 "USP List Part"
     end;
 }
 
-page 88805 "USP Bare Part"
+page 89565"USP Bare Part"
 {
     PageType = CardPart;
     layout
@@ -231,7 +231,7 @@ page 88805 "USP Bare Part"
     end;
 }
 
-page 88806 "USP Card"
+page 89566"USP Card"
 {
     PageType = Card;
     SourceTable = "USP Row";
@@ -370,7 +370,7 @@ page 88806 "USP Card"
     end;
 }
 
-page 88807 "USP Card NoSrc"
+page 89567"USP Card NoSrc"
 {
     PageType = Card;
     layout
@@ -418,7 +418,7 @@ page 88807 "USP Card NoSrc"
         ShowPart: Boolean;
 }
 
-page 88808 "USP Doc"
+page 89568"USP Doc"
 {
     PageType = Document;
     SourceTable = "USP Row";
@@ -467,7 +467,7 @@ page 88808 "USP Doc"
         ShowPart: Boolean;
 }
 
-page 88809 "USP List"
+page 89569"USP List"
 {
     PageType = List;
     SourceTable = "USP Row";
@@ -522,7 +522,7 @@ page 88809 "USP List"
         ShowPart: Boolean;
 }
 
-page 88810 "USP List NoSrc"
+page 89570"USP List NoSrc"
 {
     PageType = List;
     layout
@@ -573,7 +573,7 @@ page 88810 "USP List NoSrc"
         ShowPart: Boolean;
 }
 
-page 88811 "USP Wksh"
+page 89571"USP Wksh"
 {
     PageType = Worksheet;
     SourceTable = "USP Row";
@@ -625,7 +625,7 @@ page 88811 "USP Wksh"
         ShowPart: Boolean;
 }
 
-page 88812 "USP Wksh NoSrc"
+page 89572"USP Wksh NoSrc"
 {
     PageType = Worksheet;
     layout
@@ -673,7 +673,7 @@ page 88812 "USP Wksh NoSrc"
         ShowPart: Boolean;
 }
 
-codeunit 88802 "USP Source-less Part Tests"
+codeunit 89562 "USP Source-less Part Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
