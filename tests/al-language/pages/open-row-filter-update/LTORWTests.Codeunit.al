@@ -15,7 +15,7 @@
 //   OnNewRecord and OnAfterGetCurrRecord on these pages.
 // BC versions: 27 - 29
 
-codeunit 79760 "LT ORW Tests"
+codeunit 79678 "LT ORW Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

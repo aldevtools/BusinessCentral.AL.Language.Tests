@@ -1,4 +1,4 @@
-// Fixtures of "LT ORW Tests" (79760): a header control filters on the second field of a three field key, or on a date
+// Fixtures of "LT ORW Tests" (79678): a header control filters on the second field of a three field key, or on a date
 // outside the key, and calls CurrPage.Update(false). The pages: a modal Worksheet over a temporary table (without and
 // with a Blob field) and a List over a database table. The log is this test codeunit's own. `R4-7` =
 // OnAfterGetRecord of the lines 4 to 7 in turn.
@@ -40,7 +40,7 @@ table 79761 "LT ORW LineB"
     }
 }
 
-codeunit 79761 "LT ORW Log"
+codeunit 79679 "LT ORW Log"
 {
     SingleInstance = true;
 
