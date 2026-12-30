@@ -25,7 +25,8 @@
 //   M1 F: a test under TransactionModel::AutoRollback inserts a row. The next test: Commit(), Next.
 // In M1 F the tests are named A (the AutoRollback test), B (the draw), C and D (the reads); the log calls the draw a and the reads b and c.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it.
-// NOT MEASURED YET: every expected value is a prediction, that no number is undone, also none that the report, its run or its inner report took.
+// Measured by CI run 52822958243 on BC 27.5, 28.5 and 29.0, the same on all three: no number is undone, also none that the report, its run or its
+//   inner report took.
 // Not in this file: a report with a request page; SaveAs as Pdf, Word or Excel; a run or a trapped error inside the codeunit that the report runs.
 // Object ids: table 56361, reports 56361-56367, codeunits 56361-56365 and 56376 (helpers) and 56366-56375 (the cells, in the order above).
 // BC versions: 27.5, 28.5 and 29.0 by CI

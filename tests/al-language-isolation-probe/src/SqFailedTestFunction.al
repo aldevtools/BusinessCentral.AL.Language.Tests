@@ -36,7 +36,8 @@
 //   G2 F: A: a row, then fails. B: Commit(), Next.
 //   H1 C: A: Range(3). B: fails and never touches the sequence.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it. nostart = no number is drawn yet.
-// NOT MEASURED YET: every expected value is a prediction, that a test that fails undoes no number, and that the end of every test undoes its rows.
+// Measured by CI run 52822958243 on BC 27.5, 28.5 and 29.0, the same on all three: a test that fails undoes no number, and the end of every test
+//   undoes its rows.
 // Not in this file: a test that fails under another TransactionModel; Restart and Delete; a sequence that a test makes itself; a TestPage (cells M2
 //   and M5 of SqBesideShapesFunction.al); another isolation than Function.
 // Object ids: codeunits 56332-56355, the cells in the order above.
