@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-extension-object
 // Scope: in-scope
-// Fixtures used: codeunits 98354-98356, reports 97600-97616, 98372, 98373 and 98377-98398 and their extensions below, report 87971
+// Fixtures used: codeunits 98354-98356, reports 97600-97632, 98372, 98373 and 98377-98398 and their extensions below, report 87971
 // "XLP PS H2" from ReportExtensionLayoutPreviewShapes.al; layout files in ./xlpv.
 // Facts, part 3: an extension's rendering layout without a layout property counts as a layout of its kind: RDLC alone shows Preview,
 // Word or Excel does not, and next to an own layout the report's default layout decides. Preview is enabled even when hidden.
@@ -16,8 +16,9 @@
 // 7 and 8 are routes 1 and 2 with Preview instead of Print on the request page): ok and whether the stream has data, or the
 // error (RUO = ReportUnsupportedOperation, RUF = ReportUnsupportedFormat, each with its text), then the trigger log.
 // local object: the report and report extension definitions are under test.
-// Not measured: two layout kinds at once (an extension's RDLC with an extension's Word layout, an own Word layout with an
-// extension's RDLC layout, own RDLC and Word layouts with DefaultLayout = Word); extensions from two apps.
+// A DefaultLayout property without its file alone is no layout: Preview is shown only when the default kind is RDLC and an RDLC
+// layout property or rendering layout exists on the report or an extension.
+// Not measured: own RDLC and Word layout properties with DefaultLayout = Word; extensions from two apps.
 
 // Part 1.
 
@@ -1228,6 +1229,504 @@ codeunit 98354 "XLP Preview Tests"
         Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
         P.Cancel().Invoke();
     end;
+
+    // Part 3, a default layout property without its file, and more than one layout kind.
+
+    [Test]
+    [HandlerFunctions('Q03Handler')]
+    procedure DefaultRdlcNoFile_ExtRenderingWord_VarRun()
+    var
+        Rep: Report "XLP PV Q03";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultRdlcNoFile_ExtRenderingWord_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q03Handler')]
+    procedure DefaultRdlcNoFile_ExtRenderingWord_VarRunModal()
+    var
+        Rep: Report "XLP PV Q03";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultRdlcNoFile_ExtRenderingWord_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q04Handler')]
+    procedure DefaultRdlcNoFile_ExtRenderingExcel_VarRun()
+    var
+        Rep: Report "XLP PV Q04";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultRdlcNoFile_ExtRenderingExcel_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q04Handler')]
+    procedure DefaultRdlcNoFile_ExtRenderingExcel_VarRunModal()
+    var
+        Rep: Report "XLP PV Q04";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultRdlcNoFile_ExtRenderingExcel_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q07Handler')]
+    procedure DefaultWordNoFile_ExtRenderingWord_VarRun()
+    var
+        Rep: Report "XLP PV Q07";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_ExtRenderingWord_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q07Handler')]
+    procedure DefaultWordNoFile_ExtRenderingWord_VarRunModal()
+    var
+        Rep: Report "XLP PV Q07";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_ExtRenderingWord_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q08Handler')]
+    procedure DefaultWordNoFile_ExtRenderingExcel_VarRun()
+    var
+        Rep: Report "XLP PV Q08";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_ExtRenderingExcel_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q08Handler')]
+    procedure DefaultWordNoFile_ExtRenderingExcel_VarRunModal()
+    var
+        Rep: Report "XLP PV Q08";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_ExtRenderingExcel_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q11Handler')]
+    procedure DefaultRdlcNoFile_ExtRenderingRdlc_VarRun()
+    var
+        Rep: Report "XLP PV Q11";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=true enabled=true', Seen, 'DefaultRdlcNoFile_ExtRenderingRdlc_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q11Handler')]
+    procedure DefaultRdlcNoFile_ExtRenderingRdlc_VarRunModal()
+    var
+        Rep: Report "XLP PV Q11";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=true enabled=true', Seen, 'DefaultRdlcNoFile_ExtRenderingRdlc_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q12Handler')]
+    procedure DefaultWordNoFile_ExtRenderingRdlc_VarRun()
+    var
+        Rep: Report "XLP PV Q12";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_ExtRenderingRdlc_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q12Handler')]
+    procedure DefaultWordNoFile_ExtRenderingRdlc_VarRunModal()
+    var
+        Rep: Report "XLP PV Q12";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_ExtRenderingRdlc_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q14Handler')]
+    procedure WordLayoutOnly_ExtRenderingRdlc_VarRun()
+    var
+        Rep: Report "XLP PV Q14";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=true enabled=true', Seen, 'WordLayoutOnly_ExtRenderingRdlc_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q14Handler')]
+    procedure WordLayoutOnly_ExtRenderingRdlc_VarRunModal()
+    var
+        Rep: Report "XLP PV Q14";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=true enabled=true', Seen, 'WordLayoutOnly_ExtRenderingRdlc_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q15Handler')]
+    procedure DefaultRdlcWordLayout_ExtRenderingRdlc_VarRun()
+    var
+        Rep: Report "XLP PV Q15";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=true enabled=true', Seen, 'DefaultRdlcWordLayout_ExtRenderingRdlc_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q15Handler')]
+    procedure DefaultRdlcWordLayout_ExtRenderingRdlc_VarRunModal()
+    var
+        Rep: Report "XLP PV Q15";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=true enabled=true', Seen, 'DefaultRdlcWordLayout_ExtRenderingRdlc_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q16Handler')]
+    procedure NoLayout_ExtRenderingRdlcAndWord_VarRun()
+    var
+        Rep: Report "XLP PV Q16";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=true enabled=true', Seen, 'NoLayout_ExtRenderingRdlcAndWord_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q16Handler')]
+    procedure NoLayout_ExtRenderingRdlcAndWord_VarRunModal()
+    var
+        Rep: Report "XLP PV Q16";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=true enabled=true', Seen, 'NoLayout_ExtRenderingRdlcAndWord_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q21Handler')]
+    procedure DefaultRdlcNoFile_NoExtension_VarRun()
+    var
+        Rep: Report "XLP PV Q21";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultRdlcNoFile_NoExtension_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q21Handler')]
+    procedure DefaultRdlcNoFile_NoExtension_VarRunModal()
+    var
+        Rep: Report "XLP PV Q21";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultRdlcNoFile_NoExtension_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q22Handler')]
+    procedure DefaultWordNoFile_NoExtension_VarRun()
+    var
+        Rep: Report "XLP PV Q22";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_NoExtension_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q22Handler')]
+    procedure DefaultWordNoFile_NoExtension_VarRunModal()
+    var
+        Rep: Report "XLP PV Q22";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_NoExtension_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q37Handler')]
+    procedure DefaultRdlcNoFile_ExtPropertyRdlc_VarRun()
+    var
+        Rep: Report "XLP PV Q37";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=true enabled=true', Seen, 'DefaultRdlcNoFile_ExtPropertyRdlc_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q37Handler')]
+    procedure DefaultRdlcNoFile_ExtPropertyRdlc_VarRunModal()
+    var
+        Rep: Report "XLP PV Q37";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=true enabled=true', Seen, 'DefaultRdlcNoFile_ExtPropertyRdlc_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q38Handler')]
+    procedure DefaultRdlcNoFile_ExtPropertyWord_VarRun()
+    var
+        Rep: Report "XLP PV Q38";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultRdlcNoFile_ExtPropertyWord_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q38Handler')]
+    procedure DefaultRdlcNoFile_ExtPropertyWord_VarRunModal()
+    var
+        Rep: Report "XLP PV Q38";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultRdlcNoFile_ExtPropertyWord_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q39Handler')]
+    procedure DefaultRdlcNoFile_ExtPropertyExcel_VarRun()
+    var
+        Rep: Report "XLP PV Q39";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultRdlcNoFile_ExtPropertyExcel_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q39Handler')]
+    procedure DefaultRdlcNoFile_ExtPropertyExcel_VarRunModal()
+    var
+        Rep: Report "XLP PV Q39";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultRdlcNoFile_ExtPropertyExcel_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q43Handler')]
+    procedure DefaultWordNoFile_ExtPropertyWord_VarRun()
+    var
+        Rep: Report "XLP PV Q43";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_ExtPropertyWord_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q43Handler')]
+    procedure DefaultWordNoFile_ExtPropertyWord_VarRunModal()
+    var
+        Rep: Report "XLP PV Q43";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_ExtPropertyWord_VarRunModal');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q44Handler')]
+    procedure DefaultWordNoFile_ExtPropertyExcel_VarRun()
+    var
+        Rep: Report "XLP PV Q44";
+    begin
+        Seen := '';
+        Commit();
+        Rep.Run();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_ExtPropertyExcel_VarRun');
+    end;
+
+    [Test]
+    [HandlerFunctions('Q44Handler')]
+    procedure DefaultWordNoFile_ExtPropertyExcel_VarRunModal()
+    var
+        Rep: Report "XLP PV Q44";
+    begin
+        Seen := '';
+        Commit();
+        Rep.RunModal();
+        Assert.AreEqual('visible=false enabled=true', Seen, 'DefaultWordNoFile_ExtPropertyExcel_VarRunModal');
+    end;
+
+    [RequestPageHandler]
+    procedure Q03Handler(var P: TestRequestPage "XLP PV Q03")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q04Handler(var P: TestRequestPage "XLP PV Q04")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q07Handler(var P: TestRequestPage "XLP PV Q07")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q08Handler(var P: TestRequestPage "XLP PV Q08")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q11Handler(var P: TestRequestPage "XLP PV Q11")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q12Handler(var P: TestRequestPage "XLP PV Q12")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q14Handler(var P: TestRequestPage "XLP PV Q14")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q15Handler(var P: TestRequestPage "XLP PV Q15")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q16Handler(var P: TestRequestPage "XLP PV Q16")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q21Handler(var P: TestRequestPage "XLP PV Q21")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q22Handler(var P: TestRequestPage "XLP PV Q22")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q37Handler(var P: TestRequestPage "XLP PV Q37")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q38Handler(var P: TestRequestPage "XLP PV Q38")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q39Handler(var P: TestRequestPage "XLP PV Q39")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q43Handler(var P: TestRequestPage "XLP PV Q43")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure Q44Handler(var P: TestRequestPage "XLP PV Q44")
+    begin
+        Seen := PreviewState(P.Preview().Visible(), P.Preview().Enabled());
+        P.Cancel().Invoke();
+    end;
 }
 
 report 97613 "XLP PV N1"
@@ -1283,6 +1782,210 @@ report 97616 "XLP PV N4"
 reportextension 97614 "XLP PV x N4" extends "XLP PV N4"
 {
     rendering { layout(ExtN4) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
+}
+
+// Part 3, a default layout property without its file, and more than one layout kind. Q numbers are the probe's cell numbers.
+
+report 97617 "XLP PV Q03"
+{
+    DefaultLayout = RDLC;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97615 "XLP PV x Q03" extends "XLP PV Q03"
+{
+    rendering { layout(ExtQ03) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
+}
+
+report 97618 "XLP PV Q04"
+{
+    DefaultLayout = RDLC;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97616 "XLP PV x Q04" extends "XLP PV Q04"
+{
+    rendering { layout(ExtQ04) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/a6.xlsx'; } }
+}
+
+report 97619 "XLP PV Q07"
+{
+    DefaultLayout = Word;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97617 "XLP PV x Q07" extends "XLP PV Q07"
+{
+    rendering { layout(ExtQ07) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; } }
+}
+
+report 97620 "XLP PV Q08"
+{
+    DefaultLayout = Word;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97618 "XLP PV x Q08" extends "XLP PV Q08"
+{
+    rendering { layout(ExtQ08) { Type = Excel; LayoutFile = './reports/layouts-saveas/xlpv/a6.xlsx'; } }
+}
+
+report 97621 "XLP PV Q11"
+{
+    DefaultLayout = RDLC;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97619 "XLP PV x Q11" extends "XLP PV Q11"
+{
+    rendering { layout(ExtQ11) { Type = RDLC; LayoutFile = './reports/layouts-saveas/xlpv/a1.rdlc'; } }
+}
+
+report 97622 "XLP PV Q12"
+{
+    DefaultLayout = Word;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97620 "XLP PV x Q12" extends "XLP PV Q12"
+{
+    rendering { layout(ExtQ12) { Type = RDLC; LayoutFile = './reports/layouts-saveas/xlpv/a1.rdlc'; } }
+}
+
+report 97623 "XLP PV Q14"
+{
+    WordLayout = './reports/layouts-saveas/xlpv/c2.docx';
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97621 "XLP PV x Q14" extends "XLP PV Q14"
+{
+    rendering { layout(ExtQ14) { Type = RDLC; LayoutFile = './reports/layouts-saveas/xlpv/a1.rdlc'; } }
+}
+
+report 97624 "XLP PV Q15"
+{
+    DefaultLayout = RDLC;
+    WordLayout = './reports/layouts-saveas/xlpv/c2.docx';
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97622 "XLP PV x Q15" extends "XLP PV Q15"
+{
+    rendering { layout(ExtQ15) { Type = RDLC; LayoutFile = './reports/layouts-saveas/xlpv/a1.rdlc'; } }
+}
+
+report 97625 "XLP PV Q16"
+{
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97623 "XLP PV x Q16" extends "XLP PV Q16"
+{
+    rendering
+    {
+        layout(ExtQ16R) { Type = RDLC; LayoutFile = './reports/layouts-saveas/xlpv/a1.rdlc'; }
+        layout(ExtQ16W) { Type = Word; LayoutFile = './reports/layouts-saveas/xlpv/a5.docx'; }
+    }
+}
+
+report 97626 "XLP PV Q21"
+{
+    DefaultLayout = RDLC;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+report 97627 "XLP PV Q22"
+{
+    DefaultLayout = Word;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+report 97628 "XLP PV Q37"
+{
+    DefaultLayout = RDLC;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97624 "XLP PV x Q37" extends "XLP PV Q37"
+{
+    RDLCLayout = './reports/layouts-saveas/xlpv/a1.rdlc';
+}
+
+report 97629 "XLP PV Q38"
+{
+    DefaultLayout = RDLC;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97625 "XLP PV x Q38" extends "XLP PV Q38"
+{
+    WordLayout = './reports/layouts-saveas/xlpv/a5.docx';
+}
+
+report 97630 "XLP PV Q39"
+{
+    DefaultLayout = RDLC;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97626 "XLP PV x Q39" extends "XLP PV Q39"
+{
+    ExcelLayout = './reports/layouts-saveas/xlpv/a6.xlsx';
+}
+
+report 97631 "XLP PV Q43"
+{
+    DefaultLayout = Word;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97627 "XLP PV x Q43" extends "XLP PV Q43"
+{
+    WordLayout = './reports/layouts-saveas/xlpv/a5.docx';
+}
+
+report 97632 "XLP PV Q44"
+{
+    DefaultLayout = Word;
+    dataset { dataitem(Row; Integer) { DataItemTableView = where(Number = const(1)); column(Number; Number) { } } }
+    requestpage { layout { area(Content) { field(Opt; Opt) { ApplicationArea = All; } } } }
+    var Opt: Integer;
+}
+
+reportextension 97628 "XLP PV x Q44" extends "XLP PV Q44"
+{
+    ExcelLayout = './reports/layouts-saveas/xlpv/a6.xlsx';
 }
 
 // Part 2: F = no request page, T = request page; A = no OnInitReport and request page, B = no OnInitReport and none.
