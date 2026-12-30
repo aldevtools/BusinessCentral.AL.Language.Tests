@@ -130,7 +130,7 @@ codeunit 52338 "Test Report Language Scope"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         Log: Codeunit "LT RepLang Log";
         Xml: Text;
 

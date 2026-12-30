@@ -10,7 +10,7 @@ codeunit 52328 "Test Report Document Ready"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         Log: Codeunit "LT DocReady Log";
         Output: Codeunit "Temp Blob";
         Saved: Boolean;
