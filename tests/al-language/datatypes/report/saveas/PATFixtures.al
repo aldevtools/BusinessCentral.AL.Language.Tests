@@ -444,7 +444,20 @@ codeunit 97142 "PAT Reader"
         end;
     end;
 
+    // Saves into an emptied Blob.
     procedure Observe(ReportId: Integer; UseVariable: Boolean): Text
+    begin
+        Clear(Blob);
+        exit(ObserveOverEarlierContent(ReportId, UseVariable));
+    end;
+
+    procedure BlobLength(): Integer
+    begin
+        exit(Blob.Length());
+    end;
+
+    // Saves into the Blob as it is: it still holds what the save before wrote.
+    procedure ObserveOverEarlierContent(ReportId: Integer; UseVariable: Boolean): Text
     begin
         Out := '';
         if not TrySave(ReportId, UseVariable) then

@@ -6,6 +6,7 @@
 // Measured on a local BC 28.5; the corpus CI runs the other versions.
 // Cells: number of files, listing order, trigger route (report, report extension, both), call form, repeated and nested runs,
 // relationship, description, MIME type, primary document and save format, and the payloads BC refuses.
+// Also a second save into a Blob that is not emptied: a shorter file, and a refused save. All other tests empty the Blob first.
 // Not measured: a protected PDF, additionalDocuments, a Word layout, a layout-less report, SaveAs to a file, a request page save.
 codeunit 97143 "PAT Pdf Attachment Tests"
 {
@@ -562,6 +563,43 @@ codeunit 97143 "PAT Pdf Attachment Tests"
     procedure Report_SaveAsPdf_NoName_IsRefused()
     begin
         CheckOwn('NONAME', 'save=ERR{Object reference not set to an instance of an object.}code=ReportSaveAs|hasvalue=false');
+    end;
+
+    // ── a second save into the same Blob ─────────────────────────────────
+
+    [Test]
+    procedure Report_SaveAsPdf_OverALongerBlob_KeepsTheEarlierBytesAfterTheNewFile()
+    var
+        Length: Integer;
+    begin
+        CheckOwn('REL', 'save=ok|count=5|names=[rel0.xml][rel1.xml][rel2.xml][rel3.xml][rel4.xml]' + MultipleLbl);
+        Length := Reader.BlobLength();
+
+        State.Reset();
+        State.SetOwn('NONE');
+        Assert.AreEqual(NoneLbl, Reader.ObserveOverEarlierContent(Report::"PAT Own Trigger", false), 'the new file is read');
+        Assert.AreEqual(Length, Reader.BlobLength(), 'the Blob keeps its length');
+        Assert.IsTrue(
+            StrPos(Reader.PdfFacts(), '[desc=desc of rel4.xml rel=Unspecified]') > 0, 'the bytes of the longer file are still there');
+    end;
+
+    [Test]
+    procedure Report_SaveAsPdf_RefusedSave_LeavesTheEarlierBlobContent()
+    var
+        Length: Integer;
+        Facts: Text;
+    begin
+        CheckOwn('ONE', Single('factur-x.xml'));
+        Length := Reader.BlobLength();
+        Facts := Reader.PdfFacts();
+
+        State.Reset();
+        State.SetOwn('PRIMOTHER');
+        Assert.AreEqual(
+            'save=ERR{An electronic invoice requires exactly one invoice attachment named ''factur-x.xml'' or ''xrechnung.xml''. The primary document must match this attachment.}code=ReportSaveAs|hasvalue=true',
+            Reader.ObserveOverEarlierContent(Report::"PAT Own Trigger", false), 'refused save');
+        Assert.AreEqual(Length, Reader.BlobLength(), 'the Blob keeps its length');
+        Assert.AreEqual(Facts, Reader.PdfFacts(), 'the Blob keeps the earlier file');
     end;
 
     local procedure Initialize()
