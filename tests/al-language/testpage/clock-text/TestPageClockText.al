@@ -14,7 +14,7 @@
 //   - FieldRef.Value and FieldRef.Validate do not read a clock text: they raise the conversion error of the BC version.
 // Each observation is one cell: the refusal (empty when accepted), S = the stored value of the table field, V = what the validate trigger saw
 // and C = the text of the control. A page variable stores nothing, so S stays the value the test put into the table.
-// Not measured: other session languages; a list or repeater control; a request page.
+// Not measured here: other session languages. List, repeater and request page controls are in TestPageClockRoute.al.
 // Probe: written against BC 28.5; the values were observed on BC, never guessed.
 // BC versions: 27.5+
 
@@ -181,7 +181,8 @@ codeunit 92346 "CTX TestPage Clock Text Tests"
     var
         Language: Integer;
     begin
-        Language := GlobalLanguage(1033);
+        Language := GlobalLanguage();
+        GlobalLanguage(1033);
         Route := NewRoute;
         IsDT := false;
         Accepted('12.34', '12:34:00', '12:34:00', '12:34:00 PM');
@@ -214,7 +215,8 @@ codeunit 92346 "CTX TestPage Clock Text Tests"
     var
         Language: Integer;
     begin
-        Language := GlobalLanguage(1033);
+        Language := GlobalLanguage();
+        GlobalLanguage(1033);
         Route := NewRoute;
         IsDT := false;
         NotATime('930');
@@ -231,7 +233,8 @@ codeunit 92346 "CTX TestPage Clock Text Tests"
     var
         Language: Integer;
     begin
-        Language := GlobalLanguage(1033);
+        Language := GlobalLanguage();
+        GlobalLanguage(1033);
         Route := NewRoute;
         IsDT := true;
         Accepted('03/05/25 12.34', '2025-03-05 12:34:00', '2025-03-05 12:34:00', '3/5/2025 12:34 PM');
@@ -354,7 +357,8 @@ codeunit 92346 "CTX TestPage Clock Text Tests"
         Txt: Text;
         Language: Integer;
     begin
-        Language := GlobalLanguage(1033);
+        Language := GlobalLanguage();
+        GlobalLanguage(1033);
         Txt := '12.34';
         Write('12.34', 2, false, Txt, 'Text', 'Time');
         Write('12.34', 2, true, Txt, 'Text', 'Time');
