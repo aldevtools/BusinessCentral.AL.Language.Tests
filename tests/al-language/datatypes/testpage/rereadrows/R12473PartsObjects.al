@@ -1,7 +1,7 @@
 // Fixtures for R12473PartsTests.Codeunit.al: Lists with ListPart parts whose current row is gone at the next View or Edit.
 // Parts 1 to 4 show RVQ P Line (another table than the List). Parts U and V show RVQ P Head (the List's own table).
 // A List declares its parts in the order shown here; the part number is not the position.
-codeunit 87531 "RVQ P Log"
+codeunit 87580 "RVQ P Log"
 {
     SingleInstance = true;
 
