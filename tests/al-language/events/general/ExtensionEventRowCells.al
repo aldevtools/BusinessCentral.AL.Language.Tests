@@ -16,8 +16,8 @@
 //   types Document and ListPart with the Skip flags (true,false), (false,true), (true,true) and a plain and a SingleInstance
 //   subscriber codeunit; a subscriber that writes ObjectType::Codeunit with a Report:: constant.
 // Results: observed on BC 28.5 in runs of standalone copies of these objects. The second round's copy held all of them in one app.
-// Not measured: a report extension, business events, a subscriber with fewer parameters, a SingleInstance or manual subscriber on
-// Card, List and table publishers.
+// Report extensions, business events, and SingleInstance and manual subscribers on Card, List and table publishers are in
+// ExtensionEventRowMatrix.al (codeunit 60355). Not measured: a subscriber with fewer parameters.
 // BC versions: 27, 28, 29
 
 codeunit 60354 "EVT EVR Row Tests"
