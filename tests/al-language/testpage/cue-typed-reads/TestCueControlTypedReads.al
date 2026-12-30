@@ -508,7 +508,8 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Pg.Close();
     end;
 
-    // AssertEquals of the Integer 0 on a Date, a Time, a DateTime and a Guid.
+    // AssertEquals of the Integer 0 on a Date, a Time, a DateTime and a Guid. BC 28.0 and later raise an Evaluate error;
+    // BC 27.5 raises a conversion error that names the .NET types (the Date and the Time name System.DateTime too).
     [Test]
     procedure Card_AssertEquals_IntegerOnTemporalOrGuid()
     var
@@ -517,10 +518,17 @@ codeunit 97782 "LT CTR Cue Typed Reads"
         Initialize(true);
         Pg.OpenView();
         CheckCard(Pg, 167, 'DayValue|AtValue|StampValue|GuidValue',
+#if BC28PLUS
             'error Evaluate:Conversion: The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.|' +
             'error Evaluate:Conversion: The value "0" can''t be evaluated into type Time.|' +
             'error Evaluate:Conversion: The value "0" can''t be evaluated into type DateTime.|' +
             'error Evaluate:Argument: The value "0" can''t be evaluated into type GUID.');
+#else
+            'error Conversion: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.|' +
+            'error Conversion: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.|' +
+            'error Conversion: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.|' +
+            'error Argument: Invalid Conversion. Source: NavInteger, Destination: NavGuid.');
+#endif
         Pg.Close();
     end;
 
