@@ -109,7 +109,7 @@ codeunit 52389 "LT ReadyMx Log"
     end;
 }
 
-codeunit 52390 "LT ReadyMx Subscriber"
+codeunit 52392 "LT ReadyMx Subscriber"
 {
     EventSubscriberInstance = Manual;
 
@@ -337,7 +337,7 @@ report 52392 "LT ReadyMx Region Word"
         Log: Codeunit "LT ReadyMx Log";
 }
 
-report 52393 "LT ReadyMx Ext Rdlc"
+report 52395 "LT ReadyMx Ext Rdlc"
 {
     UsageCategory = None;
     UseRequestPage = false;
