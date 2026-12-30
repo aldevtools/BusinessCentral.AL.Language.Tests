@@ -3,7 +3,7 @@
 // Fixtures of FilterOrderSystemFieldTests.al.
 // local object: the field classes, the field numbers and the place of each field in the declaration are what is under test.
 
-table 87470 "GFS Row"
+table 88901 "GFS Row"
 {
     DataClassification = SystemMetadata;
 
@@ -25,7 +25,7 @@ table 87470 "GFS Row"
     }
 }
 
-tableextension 87470 "GFS Row Ext" extends "GFS Row"
+tableextension 88900 "GFS Row Ext" extends "GFS Row"
 {
     fields
     {
@@ -39,7 +39,7 @@ tableextension 87470 "GFS Row Ext" extends "GFS Row"
     }
 }
 
-table 87471 "GFS Line"
+table 88902 "GFS Line"
 {
     DataClassification = SystemMetadata;
 
@@ -56,7 +56,7 @@ table 87471 "GFS Line"
 }
 
 // FlowFields without a CalcFormula, declared before and after the stored field, the FlowFilter and the FlowField with a formula.
-table 87472 "GFS Bare"
+table 88903 "GFS Bare"
 {
     DataClassification = SystemMetadata;
 

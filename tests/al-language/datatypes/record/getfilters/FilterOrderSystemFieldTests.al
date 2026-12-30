@@ -16,7 +16,7 @@
 //   CalcFormula with Count, IsEmpty, FindSet, FindLast or Next; MarkedOnly with marked rows that the filter excludes.
 // BC versions: system field cells 27.5, 28.5 and 29.0; FlowField-without-CalcFormula and MarkedOnly cells 28.5.
 
-codeunit 87470 "GFS System Field Order Tests"
+codeunit 88900 "GFS System Field Order Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -397,7 +397,7 @@ codeunit 87470 "GFS System Field Order Tests"
     end;
 }
 
-codeunit 87471 "GFS Bare FlowField Tests"
+codeunit 88901 "GFS Bare FlowField Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -482,7 +482,7 @@ codeunit 87471 "GFS Bare FlowField Tests"
     end;
 }
 
-codeunit 87472 "GFS Marked Find Error Tests"
+codeunit 88903 "GFS Marked Find Error Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
