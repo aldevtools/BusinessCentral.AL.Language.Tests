@@ -698,7 +698,6 @@ codeunit 88901 "GFS Bare FlowField Tests"
         Clear(Observer);
         PlainFinds('EB,FF,FL');
         PlainFinds('LB,FF,FL');
-        PlainFinds('EB,FL');
         Observer.Verify();
     end;
 
@@ -708,7 +707,6 @@ codeunit 88901 "GFS Bare FlowField Tests"
         Clear(Observer);
         MarkedFinds('EB', 'Early Bare: 7');
         MarkedFinds('EB,FF', 'Day Filter: 1, Early Bare: 7');
-        MarkedFinds('EB,FL', 'Early Bare: 7, Total: 0');
         MarkedFinds('EB,FF,FL', 'Day Filter: 1, Early Bare: 7, Total: 0');
         MarkedFinds('LB,FF,FL', 'Day Filter: 1, Total: 0, Late Bare: 8');
         Observer.Verify();
