@@ -22,6 +22,9 @@
 //   X6 C: A: Range(3), and Next of a second sequence. B: reads the second sequence only, then fails.
 //   X7 C: A: a guarded Codeunit.Run that inserts a row and ends well, Range(3), then fails.
 //   X7U F: A: Range(3), an unguarded Codeunit.Run that inserts a row, then fails.
+//   X7A C: A: a row, an unguarded Codeunit.Run that inserts a row, then fails, without a draw. B: Commit(), Next.
+//   X7B F: A: as X7A C. B: Range(3), Next, a row, without a Commit().
+//   X7W C: A: a row, an unguarded Codeunit.Run that inserts a row, Range(3), then fails.
 //   X8 C: A: Range(3), a trapped Error (asserterror), then fails.
 //   X8R F: A: Range(3), a guarded Codeunit.Run that inserts a row, commits and fails, then fails itself.
 //   X9 C: A: Range(3), a processing-only report, then fails.
@@ -36,7 +39,7 @@
 // NOT MEASURED YET: every expected value is a prediction, that a test that fails undoes no number, and that the end of every test undoes its rows.
 // Not in this file: a test that fails under another TransactionModel; Restart and Delete; a sequence that a test makes itself; a TestPage (cells M2
 //   and M5 of SqBesideShapesFunction.al); another isolation than Function.
-// Object ids: codeunits 56332-56352, the cells in the order above.
+// Object ids: codeunits 56332-56355, the cells in the order above.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // X1 C: A: Range(3), then fails. B: Commit(), Range(3), Next, and passes.
@@ -142,9 +145,9 @@ codeunit 56333 "LT SQFT X1 F"
     [Test]
     procedure Z_Report()
     // CLAIM: the cell reads a: Range(3) starts at S+0, Current is S+2; b: Current is S+2, Next gives S+3, Current is S+3; c: Current is S+3, Next
-    //   gives S+4; d: Current is S+4, Next gives S+5; z: Current is S+5; rows a=0 b=0 c=0 d=0 z=0.
+    //   gives S+4; d: Current is S+4, Next gives S+5; z: Current is S+5; rows a=0 b=1 c=0 d=0 z=0.
     begin
-        Cell.VerifyCell('FTX1F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3;cur=S+3; | c:cur=S+3;next=S+4; | d:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 d=0 z=0');
+        Cell.VerifyCell('FTX1F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3;cur=S+3; | c:cur=S+3;next=S+4; | d:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=1 c=0 d=0 z=0');
     end;
 }
 
@@ -608,8 +611,169 @@ codeunit 56342 "LT SQFT X7U F"
     end;
 }
 
+// X7A C: A: a row, an unguarded Codeunit.Run that inserts a row, then fails, without a draw. B: Commit(), Next.
+codeunit 56343 "LT SQFT X7A C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        Errors: Codeunit "LT SQTE Errors";
+        Runs: Codeunit "LT SQPR Runs";
+
+    trigger OnRun()
+    begin
+        Cell.Make('FTX7AC');
+    end;
+
+    [Test]
+    procedure A_RunThenFail_FailsOnPurpose()
+    begin
+        Cell.Open('FTX7AC', 'a');
+        Cell.InsertRow();
+        Runs.Unguarded('FTX7AC');
+        Cell.CloseDraw();
+        Error(Errors.OnPurpose());
+    end;
+
+    [Test]
+    procedure B_Draw()
+    begin
+        Cell.Open('FTX7AC', 'b');
+        Commit();
+        Cell.TakeNext();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('FTX7AC', 'c');
+    end;
+
+    [Test]
+    procedure D_ReadAndNext()
+    begin
+        Cell.ReadThenNext('FTX7AC', 'd');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    // CLAIM: the cell reads a: no number drawn yet; b: Next gives S+0, Current is S+0; c: Current is S+0, Next gives S+1; d: Current is S+1, Next
+    //   gives S+2; z: Current is S+2; rows a=2 b=0 c=0 d=0 z=0.
+    begin
+        Cell.VerifyCell('FTX7AC', 'a:nostart; | b:next=S+0;cur=S+0; | c:cur=S+0;next=S+1; | d:cur=S+1;next=S+2; | z:cur=S+2; # a=2 b=0 c=0 d=0 z=0');
+    end;
+}
+
+// X7B F: A: as X7A C. B: Range(3), Next, a row, without a Commit().
+codeunit 56344 "LT SQFT X7B F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        Errors: Codeunit "LT SQTE Errors";
+        Runs: Codeunit "LT SQPR Runs";
+
+    trigger OnRun()
+    begin
+        Cell.Make('FTX7BF');
+    end;
+
+    [Test]
+    procedure A_RunThenFail_FailsOnPurpose()
+    begin
+        Cell.Open('FTX7BF', 'a');
+        Cell.InsertRow();
+        Runs.Unguarded('FTX7BF');
+        Cell.CloseDraw();
+        Error(Errors.OnPurpose());
+    end;
+
+    [Test]
+    procedure B_Draw()
+    begin
+        Cell.Open('FTX7BF', 'b');
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('FTX7BF', 'c');
+    end;
+
+    [Test]
+    procedure D_ReadAndNext()
+    begin
+        Cell.ReadThenNext('FTX7BF', 'd');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    // CLAIM: the cell reads a: no number drawn yet; b: Range(3) starts at S+0, Next gives S+3, Current is S+3; c: Current is S+3, Next gives S+4; d:
+    //   Current is S+4, Next gives S+5; z: Current is S+5; rows a=2 b=1 c=0 d=0 z=0.
+    begin
+        Cell.VerifyCell('FTX7BF', 'a:nostart; | b:range(3)=S+0;next=S+3;cur=S+3; | c:cur=S+3;next=S+4; | d:cur=S+4;next=S+5; | z:cur=S+5; # a=2 b=1 c=0 d=0 z=0');
+    end;
+}
+
+// X7W C: A: a row, an unguarded Codeunit.Run that inserts a row, Range(3), then fails.
+codeunit 56345 "LT SQFT X7W C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        Errors: Codeunit "LT SQTE Errors";
+        Runs: Codeunit "LT SQPR Runs";
+
+    trigger OnRun()
+    begin
+        Cell.Make('FTX7WC');
+    end;
+
+    [Test]
+    procedure A_DrawThenFail_FailsOnPurpose()
+    begin
+        Cell.Open('FTX7WC', 'a');
+        Cell.InsertRow();
+        Runs.Unguarded('FTX7WC');
+        Cell.TakeRange(3);
+        Cell.CloseDraw();
+        Error(Errors.OnPurpose());
+    end;
+
+    [Test]
+    procedure B_ReadAndNext()
+    begin
+        Cell.ReadThenNext('FTX7WC', 'b');
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('FTX7WC', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    // CLAIM: the cell reads a: Range(3) starts at S+0, Current is S+2; b: Current is S+2, Next gives S+3; c: Current is S+3, Next gives S+4; z:
+    //   Current is S+4; rows a=2 b=0 c=0 z=0.
+    begin
+        Cell.VerifyCell('FTX7WC', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
 // X8 C: A: Range(3), a trapped Error (asserterror), then fails.
-codeunit 56343 "LT SQFT X8 C"
+codeunit 56346 "LT SQFT X8 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -656,7 +820,7 @@ codeunit 56343 "LT SQFT X8 C"
 }
 
 // X8R F: A: Range(3), a guarded Codeunit.Run that inserts a row, commits and fails, then fails itself.
-codeunit 56344 "LT SQFT X8R F"
+codeunit 56347 "LT SQFT X8R F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -703,7 +867,7 @@ codeunit 56344 "LT SQFT X8R F"
 }
 
 // X9 C: A: Range(3), a processing-only report, then fails.
-codeunit 56345 "LT SQFT X9 C"
+codeunit 56348 "LT SQFT X9 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -749,7 +913,7 @@ codeunit 56345 "LT SQFT X9 C"
 }
 
 // X9S F: A: Range(3), a report saved as Xml, then fails.
-codeunit 56346 "LT SQFT X9S F"
+codeunit 56349 "LT SQFT X9S F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -796,7 +960,7 @@ codeunit 56346 "LT SQFT X9S F"
 }
 
 // F1 C: A: Next, then fails.
-codeunit 56347 "LT SQFT F1 C"
+codeunit 56350 "LT SQFT F1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -841,7 +1005,7 @@ codeunit 56347 "LT SQFT F1 C"
 }
 
 // F2 F: A: Commit(), Next, Commit(), Next, then fails.
-codeunit 56348 "LT SQFT F2 F"
+codeunit 56351 "LT SQFT F2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -889,7 +1053,7 @@ codeunit 56348 "LT SQFT F2 F"
 }
 
 // F3 C: A: a row, Next, a row, then fails.
-codeunit 56349 "LT SQFT F3 C"
+codeunit 56352 "LT SQFT F3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -936,7 +1100,7 @@ codeunit 56349 "LT SQFT F3 C"
 }
 
 // G1 C: A: fails. B: Commit(), Next.
-codeunit 56350 "LT SQFT G1 C"
+codeunit 56353 "LT SQFT G1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -989,7 +1153,7 @@ codeunit 56350 "LT SQFT G1 C"
 }
 
 // G2 F: A: a row, then fails. B: Commit(), Next.
-codeunit 56351 "LT SQFT G2 F"
+codeunit 56354 "LT SQFT G2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1043,7 +1207,7 @@ codeunit 56351 "LT SQFT G2 F"
 }
 
 // H1 C: A: Range(3). B: fails and never touches the sequence.
-codeunit 56352 "LT SQFT H1 C"
+codeunit 56355 "LT SQFT H1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
