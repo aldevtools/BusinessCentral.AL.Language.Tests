@@ -1,0 +1,211 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setautocalcfields-method
+// Scope: in-scope
+// local object: tables 69145 "RRA Head", 69146 "RRA Child", codeunits 69147 "RRA Log", 69148 "RRA Export",
+// 69149 "RRA Calls", report 69149 "RRA Report" (RraObjects.al)
+//
+// What SetAutoCalcFields of a Blob and of a FlowField does after the record is handed over. The source
+// record filters Name<>first and stands on B. HasValue is true for stored Blob content with or without
+// a calculation, so the Blob text shows whether the Blob was calculated.
+
+codeunit 69150 "RRA AutoCalc Handoff Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Assert: Codeunit Assert;
+        Calls: Codeunit "RRA Calls";
+
+    local procedure Check(Expected: Text; AutoSet: Integer; Path: Integer)
+    begin
+        Assert.AreEqual(Expected, Calls.Run(AutoSet, Path), 'record after the hand-over');
+    end;
+
+    local procedure Filtered(): Text
+    begin
+        exit('F=Name: <>first V=VERSION(1) SORTING(Field1) WHERE(Field2=1(<>first))');
+    end;
+
+    local procedure Bare(): Text
+    begin
+        exit('F= V=VERSION(1) SORTING(Field1)');
+    end;
+
+    // After a by-value hand-over FindFirst and Next calculate nothing.
+    local procedure BareWalk(): Text
+    begin
+        exit(Bare() + ' first[A h=1/1 t=/ e=0 s=0] next[B h=1/1 t=/ e=0 s=0]');
+    end;
+
+    [Test]
+    procedure SameVariableCalculatesBlobOnEveryFind()
+    begin
+        Check('[B h=1/1 t=note B/ e=0 s=0]' + Filtered() + ' first[B h=1/1 t=note B/ e=0 s=0] next[C h=1/1 t=note C/ e=0 s=0]', 1, 0);
+    end;
+
+    [Test]
+    procedure ByValueWithoutAutoCalcFields()
+    begin
+        Check('[B h=1/1 t=/ e=0 s=0]' + BareWalk(), 0, 1);
+    end;
+
+    [Test]
+    procedure ByValueKeepsBlobBufferAndDropsAutoCalc()
+    begin
+        Check('[B h=1/1 t=note B/ e=0 s=0]' + BareWalk(), 1, 1);
+    end;
+
+    [Test]
+    procedure ByValueKeepsFlowFieldBufferAndDropsAutoCalc()
+    begin
+        Check('[B h=1/1 t=/ e=2 s=0]' + BareWalk(), 2, 1);
+    end;
+
+    [Test]
+    procedure ByValueKeepsTwoBlobsAndTwoFlowFields()
+    begin
+        Check('[B h=1/1 t=note B/two B e=2 s=20]' + BareWalk(), 4, 1);
+    end;
+
+    [Test]
+    procedure ThreeByValueHopsKeepTheBuffer()
+    begin
+        Check('[B h=1/1 t=note B/ e=2 s=0]' + BareWalk(), 3, 2);
+    end;
+
+    [Test]
+    procedure VariantSetTableCalculatesBlob()
+    begin
+        Check('[B h=1/1 t=note B/ e=0 s=0]' + Filtered() + ' first[B h=1/1 t=note B/ e=0 s=0] next[C h=1/1 t=note C/ e=0 s=0]', 1, 3);
+    end;
+
+    [Test]
+    procedure VariantSetTableCalculatesFlowField()
+    begin
+        Check('[B h=1/1 t=/ e=2 s=0]' + Filtered() + ' first[B h=1/1 t=/ e=2 s=0] next[C h=1/1 t=/ e=3 s=0]', 2, 3);
+    end;
+
+    [Test]
+    procedure VariantSetTableCalculatesBlobAndFlowField()
+    begin
+        Check('[B h=1/1 t=note B/ e=2 s=0]' + Filtered() + ' first[B h=1/1 t=note B/ e=2 s=0] next[C h=1/1 t=note C/ e=3 s=0]', 3, 3);
+    end;
+
+    [Test]
+    procedure VariantAfterThreeByValueHopsHasNoAutoCalc()
+    begin
+        Check('[B h=1/1 t=note B/ e=2 s=0]' + BareWalk(), 3, 4);
+    end;
+
+    [Test]
+    procedure RecordRefOfAVariantKeepsFiltersAndAutoCalc()
+    begin
+        Check('[B h=1 e=2]' + Filtered() + ' first[B h=1 e=2] next[C h=1 e=3]', 4, 5);
+    end;
+
+    [Test]
+    procedure VarRecordGetTableSetTableCalculatesBlob()
+    begin
+        Check('[B h=1/1 t=note B/ e=0 s=0]' + Filtered() + ' first[B h=1/1 t=note B/ e=0 s=0] next[C h=1/1 t=note C/ e=0 s=0]', 1, 6);
+    end;
+
+    [Test]
+    procedure AssignmentDropsAutoCalc()
+    begin
+        Check('[B h=1/1 t=note B/ e=0 s=0]' + BareWalk(), 1, 7);
+    end;
+
+    [Test]
+    procedure CopyKeepsAutoCalc()
+    begin
+        Check('[B h=1/1 t=note B/ e=0 s=0]' + Filtered() + ' first[B h=1/1 t=note B/ e=0 s=0] next[C h=1/1 t=note C/ e=0 s=0]', 1, 8);
+    end;
+
+    [Test]
+    procedure ReportDataItemWithoutAutoCalcFields()
+    begin
+        Check('direct[B h=1/1 t=/ e=0 s=0]' + BareWalk() + ' var[B h=1/1 t=/ e=0 s=0]' + Filtered() +
+          ' first[B h=1/1 t=/ e=0 s=0] next[C h=1/1 t=/ e=0 s=0]', 0, 9);
+    end;
+
+    [Test]
+    procedure ReportDataItemHandsOverBlobAutoCalc()
+    begin
+        Check('direct[B h=1/1 t=note B/ e=0 s=0]' + BareWalk() + ' var[B h=1/1 t=note B/ e=0 s=0]' + Filtered() +
+          ' first[B h=1/1 t=note B/ e=0 s=0] next[C h=1/1 t=note C/ e=0 s=0]', 1, 9);
+    end;
+
+    [Test]
+    procedure ReportDataItemHandsOverFlowFieldAutoCalc()
+    begin
+        Check('direct[B h=1/1 t=/ e=2 s=0]' + BareWalk() + ' var[B h=1/1 t=/ e=2 s=0]' + Filtered() +
+          ' first[B h=1/1 t=/ e=2 s=0] next[C h=1/1 t=/ e=3 s=0]', 2, 9);
+    end;
+
+    [Test]
+    procedure ByValueDropsCallerKeyAndDirection()
+    begin
+        Check('[C h=1/1 t=note C/ e=0 s=0]' + BareWalk(), 1, 10);
+    end;
+
+    [Test]
+    procedure VariantSetTableKeepsCallerKeyAndDirection()
+    begin
+        Check('[C h=1/1 t=note C/ e=0 s=0]F=Name: <>first V=VERSION(1) SORTING(Field2) ORDER(1) WHERE(Field2=1(<>first))' +
+          ' first[C h=1/1 t=note C/ e=0 s=0] next[B h=1/1 t=note B/ e=0 s=0]', 1, 11);
+    end;
+
+    [Test]
+    procedure ByValueCopyKeepsUnsavedBlobUntilFind()
+    begin
+        Check('[B h=1/1 t=unsaved/ e=0 s=0]' + BareWalk(), 1, 12);
+    end;
+
+    [Test]
+    procedure VariantSetTableKeepsUnsavedBlobUntilFind()
+    begin
+        Check('[B h=1/1 t=unsaved/ e=0 s=0]' + Filtered() + ' first[B h=1/1 t=note B/ e=0 s=0] next[C h=1/1 t=note C/ e=0 s=0]', 1, 13);
+    end;
+
+    [Test]
+    procedure ByValueDropsMarkedOnly()
+    begin
+        Check('[B h=1/1 t=note B/ e=0 s=0]' + BareWalk(), 1, 14);
+    end;
+
+    [Test]
+    procedure RecordFromAVariantDropsAutoCalc()
+    begin
+        Check('[B h=1/1 t=note B/two B e=2 s=20]' + BareWalk(), 4, 15);
+    end;
+
+    [Test]
+    procedure GetTableSetTableAfterByValueHopHasNoAutoCalc()
+    begin
+        Check('[B h=1/1 t=note B/two B e=2 s=20]' + BareWalk(), 4, 16);
+    end;
+
+    [Test]
+    procedure SetTableReplacesTargetAutoCalcWithNone()
+    begin
+        Check('[B h=1/1 t=/ e=0 s=0]' + Filtered() + ' first[B h=1/1 t=/ e=0 s=0] next[C h=1/1 t=/ e=0 s=0]', 0, 17);
+    end;
+
+    [Test]
+    procedure SetTableReplacesTargetAutoCalcWithSourceBlob()
+    begin
+        Check('[B h=1/1 t=note B/ e=0 s=0]' + Filtered() + ' first[B h=1/1 t=note B/ e=0 s=0] next[C h=1/1 t=note C/ e=0 s=0]', 1, 17);
+    end;
+
+    [Test]
+    procedure TemporaryRecordByValueAfterAutoCalcNone()
+    begin
+        Check('[B h=0/0 t=/ e=2 s=20]' + BareWalk(), 0, 18);
+    end;
+
+    [Test]
+    procedure TemporaryRecordByValueDropsAutoCalc()
+    begin
+        Check('[B h=1/1 t=note B/two B e=2 s=20]' + BareWalk(), 4, 18);
+    end;
+}
