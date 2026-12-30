@@ -123,6 +123,91 @@ codeunit 87530 "RVQ H Tests"
         ActSetClose(9, false, HeldNoSet());
     end;
 
+    // A request page handler or report handler is bound, and the saving trigger reaches the report only
+    // through Codeunit.Run.
+
+    [Test]
+    [HandlerFunctions('CancelRequest')]
+    procedure CodeunitRunOfRunModal_RequestPageHandlerBound_SavedOnce()
+    begin
+        ActCloseBehind(4, HandledOnce('request page'));
+    end;
+
+    [Test]
+    [HandlerFunctions('CancelRequest')]
+    procedure CodeunitRunOfReportRun_RequestPageHandlerBound_SavedOnce()
+    begin
+        ActCloseBehind(3, HandledOnce('request page'));
+    end;
+
+    [Test]
+    [HandlerFunctions('TakeReport')]
+    procedure CodeunitRunOfRunModal_ReportHandlerBound_SavedOnce()
+    begin
+        ActCloseBehind(4, HandledOnce('report handler'));
+    end;
+
+    [Test]
+    [HandlerFunctions('TakeReport')]
+    procedure CodeunitRunOfReportRun_ReportHandlerBound_SavedOnce()
+    begin
+        ActCloseBehind(3, HandledOnce('report handler'));
+    end;
+
+    [RequestPageHandler]
+    procedure CancelRequest(var RequestPage: TestRequestPage "RVQ H Report")
+    begin
+        Log.Step('request page');
+        RequestPage.Cancel().Invoke();
+    end;
+
+    [ReportHandler]
+    procedure TakeReport(var Rep: Report "RVQ H Report")
+    begin
+        Log.Step('report handler');
+    end;
+
+    local procedure HandledOnce(Handler: Text): Text
+    begin
+        exit(Handler + '; act modify=1 acted=1 vec=0 stored=typed; closed modify=1 acted=1 stored=typed; ' +
+            'err=NOERR end modify=1 acted=1 after=a');
+    end;
+
+    local procedure ActCloseBehind(Kind: Integer; Expected: Text)
+    var
+        Row: Record "RVQ H Behind Rec";
+        Card: TestPage "RVQ H Behind Card";
+        Other: TestPage "RVQ H Other Card";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Txt := 'a';
+        Row.Insert();
+        Commit();
+        Log.Disarm();
+        Other.OpenEdit();
+        Card.OpenEdit();
+        Card.GoToKey(1);
+        Card.TxtF.SetValue('typed');
+        Log.Arm(Kind, 1, true, false, true);
+        ClearLastError();
+        asserterror
+        begin
+            Other.Ping.Invoke();
+            Row.Get(1);
+            Log.Step(StrSubstNo('act %1 vec=%2 stored=%3', Log.Counts(), Card.ValidationErrorCount(), Row.Txt));
+            Card.Close();
+            Row.Get(1);
+            Log.Step(StrSubstNo('closed %1 stored=%2', Log.Counts(), Row.Txt));
+            Error('NOERR');
+        end;
+        Row.Get(1);
+        Assert.AreEqual(
+            Expected,
+            StrSubstNo('%1err=%2 end %3 after=%4', Log.AllSteps(), GetLastErrorText(), Log.Counts(), Row.Txt),
+            'handler bound');
+    end;
+
     local procedure HeldOnce(): Text
     begin
         exit('act1: modify=1 acted=1 vec=1 stored=a; closed(stored=a) close:NOERR modify=1 acted=1 after=a');

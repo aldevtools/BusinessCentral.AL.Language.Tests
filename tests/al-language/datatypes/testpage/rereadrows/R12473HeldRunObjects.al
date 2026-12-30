@@ -68,6 +68,22 @@ codeunit 87523 "RVQ H Log"
         end;
     end;
 
+    // For "RVQ H Behind Rec": the saving trigger reaches a report only through Codeunit.Run.
+    procedure ModifyBehindCu()
+    begin
+        if Kind = 0 then
+            exit;
+        Modifies += 1;
+        if not On then
+            exit;
+        case Kind of
+            3:
+                Codeunit.Run(Codeunit::"RVQ H Run");
+            4:
+                Codeunit.Run(Codeunit::"RVQ H RunModal");
+        end;
+    end;
+
     procedure Act()
     var
         Flag: Record "RVQ H Flag";
@@ -184,6 +200,42 @@ table 87523 "RVQ H Rec"
     begin
         Log.Modify(1);
     end;
+}
+
+// Used while a request page handler or report handler is bound.
+table 87526 "RVQ H Behind Rec"
+{
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Txt; Text[30]) { }
+    }
+    keys
+    {
+        key(PK; Id) { }
+    }
+
+    trigger OnModify()
+    var
+        Log: Codeunit "RVQ H Log";
+    begin
+        Log.ModifyBehindCu();
+    end;
+}
+
+page 87525 "RVQ H Behind Card"
+{
+    PageType = Card;
+    SourceTable = "RVQ H Behind Rec";
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdF; Rec.Id) { ApplicationArea = All; }
+            field(TxtF; Rec.Txt) { ApplicationArea = All; }
+        }
+    }
 }
 
 table 87524 "RVQ H Flag"
