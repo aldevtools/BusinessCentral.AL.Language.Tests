@@ -18,7 +18,7 @@
 //   - Delete of the last row: the page reads the view again and stays where it was, on the blank new line (39 rows) or on K001 (40 rows or more).
 //     With 40 rows 39 remain, and the page still stays on K001.
 //   - Delete of K001: the page stays on the blank new line (39 rows), or moves from K001 to K002 (40 rows or more).
-// Measured elsewhere: actions that only read or insert, without Commit() (corpus pull request 3052).
+// Measured elsewhere: actions that only read or insert, without Commit(): codeunit 87403 "HLV Action Tests" (HeaderFilterLongViewActionTests.al).
 // Not measured: Rename, ModifyAll, DeleteAll, a write through Rec itself, OpenView, a start from a row, other page types.
 // BC versions: 27.5, 28.5, 29.0
 
