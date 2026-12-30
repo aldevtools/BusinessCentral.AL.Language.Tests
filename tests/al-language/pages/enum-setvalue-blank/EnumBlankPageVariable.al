@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 69354, pages 69354-69361, test codeunit 69354; the "LT RqBlank" enums of EnumBlankRequestPage.al
+// Fixtures used: Probe Observer (69160); table 69354, pages 69354-69362, test codeunit 69354; the "LT RqBlank" enums of EnumBlankRequestPage.al
 // Probe: al-runner issue 12520. A text of spaces typed into an Enum control bound to a page variable, where one member has the
 // caption ' ', on a page without a source table, on a list and on a card without a row. Measured on BC 27.5, 28.5 and 29.0 with the same values.
 // Result: one, two and ten spaces select the blank member: the control shows ' ', OnValidate runs and reads the member's
@@ -403,6 +403,48 @@ page 69361 "LT PvBlank Host"
     }
 }
 
+page 69362 "LT PvBlank Origin"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Extended; ExtendedVar)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                begin
+                    Seen += 'Extended=' + Format(ExtendedVar.AsInteger()) + ';';
+                end;
+            }
+            field(OtherApp; OtherAppVar)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                begin
+                    Seen += 'OtherApp=' + Format(OtherAppVar.AsInteger()) + ';';
+                end;
+            }
+            field(Large; LargeVar) { ApplicationArea = All; }
+            field(Opt; OptVar) { ApplicationArea = All; }
+            field(Seen; Seen) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        ExtendedVar: Enum "LT RqBlank Extended";
+        OtherAppVar: Enum "LT RqBlank Other App";
+        LargeVar: Enum "LT RqBlank Large";
+        OptVar: Option " ",A,B;
+        Seen: Text;
+}
+
 codeunit 69354 "LT PvBlank Tests"
 {
     Subtype = Test;
@@ -587,6 +629,142 @@ codeunit 69354 "LT PvBlank Tests"
         DriveModal(TP);
         Observer.Observe('Seen', TP.Seen.Value());
         TP.OK().Invoke();
+    end;
+
+    // CLAIM: a blank member added by an enumextension, of this app or another app's enum, is selected on a page.
+    [Test]
+    procedure BlankFromExtension()
+    var
+        TP: TestPage "LT PvBlank Origin";
+    begin
+        Clear(Observer);
+        TP.OpenEdit();
+        Spaces(TP);
+        Observer.Finish();
+    end;
+
+    // CLAIM: Integers that are no member, negative or in a gap, on a card without a source table.
+    [Test]
+    procedure IntegersNoMember()
+    var
+        TP: TestPage "LT PvBlank Origin";
+    begin
+        Clear(Observer);
+        TP.OpenEdit();
+        Integers(TP);
+        Observer.Finish();
+    end;
+
+    // CLAIM: spaces on the same card run modally.
+    [Test]
+    [HandlerFunctions('SpacesHandler')]
+    procedure ModalCardSpaces()
+    begin
+        Clear(Observer);
+        Page.RunModal(Page::"LT PvBlank Origin");
+        Observer.Finish();
+    end;
+
+    [ModalPageHandler]
+    procedure SpacesHandler(var TP: TestPage "LT PvBlank Origin")
+    begin
+        Spaces(TP);
+    end;
+
+    // CLAIM: the same Integers on the card run modally.
+    [Test]
+    [HandlerFunctions('IntegersHandler')]
+    procedure ModalCardIntegers()
+    begin
+        Clear(Observer);
+        Page.RunModal(Page::"LT PvBlank Origin");
+        Observer.Finish();
+    end;
+
+    [ModalPageHandler]
+    procedure IntegersHandler(var TP: TestPage "LT PvBlank Origin")
+    begin
+        Integers(TP);
+    end;
+
+    local procedure Spaces(var TP: TestPage "LT PvBlank Origin")
+    var
+        Entry: Text;
+        Extended: Text;
+        OtherApp: Text;
+    begin
+        foreach Entry in Entries() do begin
+            if not TrySetOrigin(TP, 1, 'Alpha') then
+                Extended += 'reset!';
+            if not TrySetOrigin(TP, 2, 'Alpha') then
+                OtherApp += 'reset!';
+            if TrySetOrigin(TP, 1, Entry) then
+                Extended += 'ok'
+            else
+                Extended += GetLastErrorText();
+            Extended += '[' + TP.Extended.Value() + '];';
+            if TrySetOrigin(TP, 2, Entry) then
+                OtherApp += 'ok'
+            else
+                OtherApp += GetLastErrorText();
+            OtherApp += '[' + TP.OtherApp.Value() + '];';
+        end;
+        Observer.Observe('Extended', Extended);
+        Observer.Observe('OtherApp', OtherApp);
+        Observer.Observe('Seen', TP.Seen.Value());
+    end;
+
+    local procedure Integers(var TP: TestPage "LT PvBlank Origin")
+    begin
+        One(TP, 3, -1, 'Large -1');
+        One(TP, 3, 5, 'Large 5');
+        One(TP, 4, -1, 'Opt -1');
+        One(TP, 4, 5, 'Opt 5');
+    end;
+
+    local procedure One(var TP: TestPage "LT PvBlank Origin"; Ctl: Integer; Number: Integer; Name: Text)
+    var
+        Outcome: Text;
+    begin
+        if Ctl = 3 then begin
+            if not TrySetOrigin(TP, 3, 'Alpha') then
+                Outcome := 'reset!';
+        end else
+            if not TrySetOrigin(TP, 4, 'B') then
+                Outcome := 'reset!';
+        ClearLastError();
+        if TrySetNumber(TP, Ctl, Number) then
+            Outcome += 'ok'
+        else
+            Outcome += GetLastErrorCode() + ': ' + GetLastErrorText();
+        if Ctl = 3 then
+            Observer.Observe(Name, Outcome + '[' + TP.Large.Value() + ']')
+        else
+            Observer.Observe(Name, Outcome + '[' + TP.Opt.Value() + ']');
+    end;
+
+    [TryFunction]
+    local procedure TrySetOrigin(var TP: TestPage "LT PvBlank Origin"; Ctl: Integer; Entry: Text)
+    begin
+        case Ctl of
+            1:
+                TP.Extended.SetValue(Entry);
+            2:
+                TP.OtherApp.SetValue(Entry);
+            3:
+                TP.Large.SetValue(Entry);
+            4:
+                TP.Opt.SetValue(Entry);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TrySetNumber(var TP: TestPage "LT PvBlank Origin"; Ctl: Integer; Number: Integer)
+    begin
+        if Ctl = 3 then
+            TP.Large.SetValue(Number)
+        else
+            TP.Opt.SetValue(Number);
     end;
 
     local procedure Entries() Result: List of [Text]
