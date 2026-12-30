@@ -14,9 +14,9 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `../datatypes/page/data-type/`: page methods called without CurrPage (2 AL files).
 - `../datatypes/page/data-type/`, `../datatypes/testpage/data-type/`: client-only features seen in a test session (role centers, camera) (1 AL file).
 - `close-errors/`: where an error is raised when a page closes (OnQueryClosePage, OnClosePage, OnModifyRecord, table triggers, handlers, an unhandled Confirm) crossed with how the page closes and the page shape.
-- `controls/`: page controls and their properties (7 AL files).
+- `controls/`: page controls and their properties (11 AL files).
 - `../objects/page/properties/visible/`: visibility of cues (1 AL file).
-- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (106 AL files).
+- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (26 AL files).
 - `delegated-validation/`: saving a new Document before variable validation delegates a stored-header lookup.
 - `../datatypes/page/update/`: a page that is open when its rows are deleted (1 AL file).
 - `../datatypes/testpage/data-type/`: moving through a page after its rows are deleted (1 AL file).

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: Probe Observer (codeunit 69160); own tables 84919 to 84922, own table extensions 84924 and 84925; test codeunit 84926
-// Probe (al-runner issue 6924): streams/TempBlobEmptyInsertShare.al measures temporary rows inserted while their one Blob field is empty, after which
+// Probe (al-runner issue 6924): TempBlobEmptyInsertShare.al in this folder measures temporary rows inserted while their one Blob field is empty, after which
 //   the same record variable moves to a new key, writes its Blob and inserts again. Here the table has a second Blob field: of the table itself or of a
 //   table extension, live or with ObsoleteState = Removed (AL code cannot read that one). 1, 2 and 8 empty rows; with and without Clear; without the
 //   second Insert; the second Blob written alone, together with Data, or on the earlier row.
