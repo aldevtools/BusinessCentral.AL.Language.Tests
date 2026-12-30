@@ -6,7 +6,9 @@
 // Result: one, two and ten spaces select the blank member: the control shows ' ', OnValidate runs and reads the member's
 //   ordinal. The member may stand first or later, have ordinal 0, 1, 2 or 1000 and a blank or another name. The page may be a
 //   card, list, StandardDialog (also run modally), CardPart or ListPart without a source table, a list with 0, 1 or 2 rows (also
-//   from a repeater column) or a card whose source table is empty.
+//   from a repeater column) or a card whose source table is empty. An enumextension of the same or another app may add the
+//   blank member. On a card without a source table, also run modally, an Integer that is no member (-1, or 5 between or past
+//   the ordinals) raises TestValidation naming the held ordinal, for an Enum and an Option.
 // Not asserted here: OpenNew (on a card without a source table BC refused the open itself with a permission error in the
 //   observe run), the empty text, a text in a
 //   Variant, a control of a page extension.
@@ -640,7 +642,10 @@ codeunit 69354 "LT PvBlank Tests"
         Clear(Observer);
         TP.OpenEdit();
         Spaces(TP);
-        Observer.Finish();
+        Observer.Expect('Extended', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('OtherApp', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Extended=0;OtherApp=0;Extended=69866;OtherApp=69867;Extended=0;OtherApp=0;Extended=69866;OtherApp=69867;Extended=0;OtherApp=0;Extended=69866;OtherApp=69867;');
+        Observer.Verify();
     end;
 
     // CLAIM: Integers that are no member, negative or in a gap, on a card without a source table.
@@ -652,7 +657,11 @@ codeunit 69354 "LT PvBlank Tests"
         Clear(Observer);
         TP.OpenEdit();
         Integers(TP);
-        Observer.Finish();
+        Observer.Expect('Large -1', 'TestValidation: Validation error for Field: Large,  Message = ''Your entry of ''0'' is not an acceptable value for ''Large''.''[0]');
+        Observer.Expect('Large 5', 'TestValidation: Validation error for Field: Large,  Message = ''Your entry of ''0'' is not an acceptable value for ''Large''.''[0]');
+        Observer.Expect('Opt -1', 'TestValidation: Validation error for Field: Opt,  Message = ''Your entry of ''2'' is not an acceptable value for ''Opt''.''[2]');
+        Observer.Expect('Opt 5', 'TestValidation: Validation error for Field: Opt,  Message = ''Your entry of ''2'' is not an acceptable value for ''Opt''.''[2]');
+        Observer.Verify();
     end;
 
     // CLAIM: spaces on the same card run modally.
@@ -662,7 +671,10 @@ codeunit 69354 "LT PvBlank Tests"
     begin
         Clear(Observer);
         Page.RunModal(Page::"LT PvBlank Origin");
-        Observer.Finish();
+        Observer.Expect('Extended', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('OtherApp', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Extended=0;OtherApp=0;Extended=69866;OtherApp=69867;Extended=0;OtherApp=0;Extended=69866;OtherApp=69867;Extended=0;OtherApp=0;Extended=69866;OtherApp=69867;');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
@@ -678,7 +690,11 @@ codeunit 69354 "LT PvBlank Tests"
     begin
         Clear(Observer);
         Page.RunModal(Page::"LT PvBlank Origin");
-        Observer.Finish();
+        Observer.Expect('Large -1', 'TestValidation: Validation error for Field: Large,  Message = ''Your entry of ''0'' is not an acceptable value for ''Large''.''[0]');
+        Observer.Expect('Large 5', 'TestValidation: Validation error for Field: Large,  Message = ''Your entry of ''0'' is not an acceptable value for ''Large''.''[0]');
+        Observer.Expect('Opt -1', 'TestValidation: Validation error for Field: Opt,  Message = ''Your entry of ''2'' is not an acceptable value for ''Opt''.''[2]');
+        Observer.Expect('Opt 5', 'TestValidation: Validation error for Field: Opt,  Message = ''Your entry of ''2'' is not an acceptable value for ''Opt''.''[2]');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
