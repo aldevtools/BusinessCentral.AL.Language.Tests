@@ -19,7 +19,7 @@
 //   Trap_* tests: the same question for a host that OTHER CODE opened and the test caught with Trap(): the View or Edit action of its
 //   list (CardPageId), View and then New(), an action with Page.Run, Page.Run in the test, Run() of a Page variable. Ends: left open,
 //   closed with TestPage.Close() (then reached again in the same test), left open after the list closed. Host 80659 has its part
-//   hidden by a Visible expression; its tests read TestPart.Visible() before the end of the test (visible=No in a.open; predicted, not measured yet).
+//   hidden by a Visible expression; its tests read TestPart.Visible() before the end of the test (visible=No in a.open).
 //   Result of the Trap_* tests: the same as with OpenView. The host closes at the end of the test (or at Close()), and its part still
 //   answers a call through the held page. BC gave the same values on 27.5, 28.5 and 29.0.
 // Observed: a.open (log of the first test), a.end (what ran between the end of the first test and the start of the second),
