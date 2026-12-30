@@ -8,7 +8,8 @@
 //   "=No,line,fact" = what the list shows, Q = OnQueryClosePage.
 // Not asserted: View on a card with a part of page type Card or Worksheet raised "Server page is already open." on the
 //   measuring server; those pages stay as fixtures.
-// Not measured: temporary list; list with OnFindRecord; last row deleted; page event subscriber of another app.
+// Not measured: a gone row on a temporary list or on a list with OnFindRecord; page event subscriber of another app.
+//   The last row deleted is in R12473GoneTests.
 // Measured on BC 28.5.
 // BC versions: 27, 28, 29
 
