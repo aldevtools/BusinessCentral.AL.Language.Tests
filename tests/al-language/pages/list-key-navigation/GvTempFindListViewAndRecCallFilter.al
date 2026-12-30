@@ -320,7 +320,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_TwoRows_SetFilterThenGoToRecord()
-    // CLAIM: on the list with a SourceTableView, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list with a SourceTableView, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV View List";
     begin
@@ -351,7 +351,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_OneRow_SetFilterThenGoToRecord()
-    // CLAIM: on the list with a SourceTableView, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list with a SourceTableView, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV View List";
     begin
@@ -382,7 +382,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_TwentyFiveRows_SetFilterThenGoToRecord()
-    // CLAIM: on the list with a SourceTableView, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list with a SourceTableView, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last, reading rows O119 to O125 for the last
     var
         P: TestPage "LT GV View List";
     begin
@@ -436,7 +436,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_TwoRows_SetFilterThenGoToRecord()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Call List";
     begin
@@ -467,7 +467,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_OneRow_SetFilterThenGoToRecord()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Call List";
     begin
@@ -498,7 +498,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_TwentyFiveRows_SetFilterThenGoToRecord()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last, reading rows O119 to O125 for the last
     var
         P: TestPage "LT GV Call List";
     begin
@@ -552,7 +552,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_TwoRows_SetFilterThenGoToRecord()
-    // CLAIM: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Both List";
     begin
@@ -583,7 +583,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_OneRow_SetFilterThenGoToRecord()
-    // CLAIM: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Both List";
     begin
@@ -614,7 +614,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_TwentyFiveRows_SetFilterThenGoToRecord()
-    // CLAIM: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last, reading rows O119 to O125 for the last
     var
         P: TestPage "LT GV Both List";
     begin
@@ -668,7 +668,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Log_TwoRows_SetFilterThenGoToRecord()
-    // CLAIM: on the list of the same kind that logs OnFindRecord, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list of the same kind that logs OnFindRecord, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Log List";
     begin
@@ -699,7 +699,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Log_OneRow_SetFilterThenGoToRecord()
-    // CLAIM: on the list of the same kind that logs OnFindRecord, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list of the same kind that logs OnFindRecord, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Log List";
     begin
@@ -730,7 +730,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Log_TwentyFiveRows_SetFilterThenGoToRecord()
-    // CLAIM: on the list of the same kind that logs OnFindRecord, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
+    // CLAIM: on the list of the same kind that logs OnFindRecord, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last, reading rows O119 to O125 for the last
     var
         P: TestPage "LT GV Log List";
     begin
