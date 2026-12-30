@@ -1,6 +1,7 @@
 // Fixtures of "LT ORP Tests" (77017): the pages of the header filter update with one page setting changed, an action
 // that writes or filters again, and a modal Worksheet over a temporary table that does not allow inserting. The table is
 // "LT ORF Row"; the log is this test codeunit's own. `R_` = OnAfterGetRecord with a blank key.
+// "LT ORP Group" and "LT ORP Group Modal" set their filters in the filter groups the log is started with.
 
 codeunit 77016"LT ORP Log"
 {
@@ -12,6 +13,61 @@ codeunit 77016"LT ORP Log"
         RunFrom: Integer;
         RunTo: Integer;
         RunStep: Integer;
+        OpenGroup: Integer;
+        ValGroup: Integer;
+        KeyHeader: Boolean;
+        SaveOnUpdate: Boolean;
+
+    // Start, plus the settings of pages "LT ORP Group" and "LT ORP Group Modal": the filter group of OnOpenPage and of
+    // OnValidate, the header filter on the key field or on Batch, and CurrPage.Update() or Update(false)
+    procedure StartGroups(NewRows: Integer; NewOpenGroup: Integer; NewValGroup: Integer; OnKey: Boolean; Save: Boolean)
+    begin
+        Start(NewRows);
+        OpenGroup := NewOpenGroup;
+        ValGroup := NewValGroup;
+        KeyHeader := OnKey;
+        SaveOnUpdate := Save;
+    end;
+
+    procedure SaveFlag(): Boolean
+    begin
+        exit(SaveOnUpdate);
+    end;
+
+    procedure ApplyOpen(var R: Record "LT ORF Row")
+    begin
+        R.FilterGroup(OpenGroup);
+        Header(R, 1);
+        R.FilterGroup(0);
+    end;
+
+    procedure ApplyVal(var R: Record "LT ORF Row"; Sel: Integer)
+    begin
+        R.FilterGroup(ValGroup);
+        Header(R, Sel);
+        R.FilterGroup(0);
+    end;
+
+    // Sel as in Apply; with OnKey the same views are filters on "No."
+    local procedure Header(var R: Record "LT ORF Row"; Sel: Integer)
+    begin
+        if not KeyHeader then begin
+            Apply(R, Sel);
+            exit;
+        end;
+        case Sel of
+            1:
+                R.SetFilter("No.", 'K*');
+            2:
+                R.SetFilter("No.", 'K*|A*');
+            3:
+                R.SetFilter("No.", 'P*');
+            4:
+                R.SetFilter("No.", 'A*');
+            else
+                R.SetRange("No.", 'Z');
+        end;
+    end;
 
     // NewRows K rows (batch 1), then three rows each of A (4), B (5), P (3) and Q (5)
     procedure Start(NewRows: Integer)
@@ -502,6 +558,162 @@ page 77026"LT ORP Sheet"
     begin
         Sel := 1;
         Log.Add('O');
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('N');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Row(Rec."No.");
+    end;
+}
+
+page 77027"LT ORP Group"
+{
+    PageType = List;
+    SourceTable = "LT ORF Row";
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Header)
+            {
+                field(SelCtl; Sel)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('V');
+                        Log.ApplyVal(Rec, Sel);
+                        if Log.SaveFlag() then
+                            CurrPage.Update()
+                        else
+                            CurrPage.Update(false);
+                        Log.Add('v');
+                    end;
+                }
+            }
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(BatchCtl; Rec.Batch) { ApplicationArea = All; }
+            }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(Noop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('A' + Rec."No.");
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "LT ORP Log";
+        Sel: Integer;
+
+    trigger OnOpenPage()
+    begin
+        Sel := 1;
+        Log.Add('O');
+        Log.ApplyOpen(Rec);
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('N');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Row(Rec."No.");
+    end;
+}
+
+page 77028"LT ORP Group Modal"
+{
+    PageType = Worksheet;
+    SourceTable = "LT ORF Row";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Header)
+            {
+                field(SelCtl; Sel)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('V');
+                        Log.ApplyVal(Rec, Sel);
+                        if Log.SaveFlag() then
+                            CurrPage.Update()
+                        else
+                            CurrPage.Update(false);
+                        Log.Add('v');
+                    end;
+                }
+            }
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(BatchCtl; Rec.Batch) { ApplicationArea = All; }
+            }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(Noop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('A' + Rec."No.");
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "LT ORP Log";
+        Sel: Integer;
+
+    procedure Share(var Source: Record "LT ORF Row" temporary)
+    begin
+        Rec.Copy(Source, true);
+    end;
+
+    trigger OnOpenPage()
+    begin
+        Sel := 1;
+        Log.Add('O');
+        Log.ApplyOpen(Rec);
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)

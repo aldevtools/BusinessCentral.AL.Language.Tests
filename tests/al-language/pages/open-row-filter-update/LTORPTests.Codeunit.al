@@ -9,6 +9,10 @@
 // Each text: `o=` open, `m=` the move, `x=` the action, `b=` back to the opening view; each part is
 //   `<triggers up to the value read>|<No.>/<Batch>`. Mod and Refilter start at `m=`, and `x=true:` there is the fixed
 //   marker of an action that ran.
+//   `Group...` and `Save...` tests add `c=` (triggers at Close): the filters of OnOpenPage and OnValidate in filter group
+//   2, 4, 10, or in 0 and 2 (`BothGroups`), and CurrPage.Update() instead of Update(false) (`Save`).
+// Not measured: Update() on a Worksheet page over a database table here; group 1; groups 3, 5 to 9 and -1; a header
+//   filter without an OnOpenPage filter; FilterGroup left at 2 after the trigger; InsertAllowed = false on a database table.
 // BC versions: 27 - 29
 
 codeunit 77017"LT ORP Tests"
@@ -517,5 +521,243 @@ codeunit 77017"LT ORP Tests"
     procedure SheetFirst03_EmptyBack()
     begin
         SheetFirst(91, 'o=O;K1-3;K1;|K001/1 m=V;v;N;V;v;K3-1;|K003/1 x=K3;K3;AK003;K3;K3-1;|K003/1');
+    end;
+
+    // The filter groups of OnOpenPage and OnValidate, a header filter on Batch or on "No.", Save = CurrPage.Update().
+    // `c=` = the triggers that run at Close.
+    local procedure Group(Rows: Integer; OpenGroup: Integer; ValGroup: Integer; OnKey: Boolean; Save: Boolean; Move: Integer; Expected: Text)
+    var
+        P: TestPage "LT ORP Group";
+        R: Text;
+    begin
+        Log.StartGroups(Rows, OpenGroup, ValGroup, OnKey, Save);
+        P.OpenEdit();
+        R := 'o=' + Part(P.NoCtl.Value(), P.BatchCtl.Value());
+        if Move = 91 then begin
+            P.SelCtl.SetValue(9);
+            P.NoCtl.Value();
+            P.SelCtl.SetValue(1);
+        end else
+            P.SelCtl.SetValue(Move);
+        R += ' m=' + Part(P.NoCtl.Value(), P.BatchCtl.Value());
+        P.Noop.Invoke();
+        R += ' x=' + Part(P.NoCtl.Value(), P.BatchCtl.Value());
+        P.Close();
+        R += ' c=' + Log.Take();
+        Assert.AreEqual(Expected, R, 'triggers and rows');
+    end;
+
+    // As Group, on a modal page over a temporary copy of the rows that opens on K002
+    local procedure GroupModal(Rows: Integer; OpenGroup: Integer; ValGroup: Integer; OnKey: Boolean; Save: Boolean; Move: Integer; Expected: Text)
+    var
+        Row: Record "LT ORF Row";
+        TempRow: Record "LT ORF Row" temporary;
+        Modal: Page "LT ORP Group Modal";
+    begin
+        Log.StartGroups(Rows, OpenGroup, ValGroup, OnKey, Save);
+        Row.FindSet();
+        repeat
+            TempRow := Row;
+            TempRow.Insert();
+        until Row.Next() = 0;
+        TempRow.Get('K002');
+        SheetMove := Move;
+        SheetResult := '';
+        Modal.Share(TempRow);
+        Modal.RunModal();
+        SheetResult += ' c=' + Log.Take();
+        Assert.AreEqual(Expected, SheetResult, 'triggers and rows');
+    end;
+
+    [ModalPageHandler]
+    procedure GroupModalHandler(var P: TestPage "LT ORP Group Modal")
+    begin
+        SheetResult := 'o=' + Part(P.NoCtl.Value(), P.BatchCtl.Value());
+        if SheetMove = 91 then begin
+            P.SelCtl.SetValue(9);
+            P.NoCtl.Value();
+            P.SelCtl.SetValue(1);
+        end else
+            P.SelCtl.SetValue(SheetMove);
+        SheetResult += ' m=' + Part(P.NoCtl.Value(), P.BatchCtl.Value());
+        P.Noop.Invoke();
+        SheetResult += ' x=' + Part(P.NoCtl.Value(), P.BatchCtl.Value());
+    end;
+
+    [Test]
+    procedure Group2List03_RowKept()
+    begin
+        Group(3, 2, 2, false, false, 2, 'o=O;K1-3;K1;|K001/1 m=V;v;K1-3;K1;A3-1;|K001/1 x=K1;K1;AK001;K1;K1-3;K1;A3-1;|K001/1 c=K1;');
+    end;
+
+    [Test]
+    procedure Group2List03_RowsBelow()
+    begin
+        Group(3, 2, 2, false, false, 3, 'o=O;K1-3;K1;|K001/1 m=V;v;P1-3;P1;|P001/3 x=P1;AP001;P1;P1-3;P1;|P001/3 c=');
+    end;
+
+    [Test]
+    procedure Group2List03_RowsAbove()
+    begin
+        Group(3, 2, 2, false, false, 4, 'o=O;K1-3;K1;|K001/1 m=V;v;A3-1;|A003/4 x=A3;A3;AA003;A3;A3-1;|A003/4 c=A3;');
+    end;
+
+    [Test]
+    procedure Group2List03_Empty()
+    begin
+        Group(3, 2, 2, false, false, 9, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;|/0 x=A;N;N;|/0 c=');
+    end;
+
+    [Test]
+    procedure Group2List03_EmptyBack()
+    begin
+        Group(3, 2, 2, false, false, 91, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;V;v;K1;K1-3;K1;N;|/0 x=R_;A;K1;K1-3;K1;N;|/0 c=');
+    end;
+
+    [Test]
+    procedure Group2List41_EmptyBack()
+    begin
+        Group(41, 2, 2, false, false, 91, 'o=O;K1-20;K1;|K001/1 m=V;v;N;N;V;v;K1;K1-20;K1;K20-40;|K001/1 x=K1;K1;AK001;K1;K1-20;K1;K20-40;|K001/1 c=K1;');
+    end;
+
+    [Test]
+    [HandlerFunctions('GroupModalHandler')]
+    procedure Group2Modal03_RowKept()
+    begin
+        GroupModal(3, 2, 2, false, false, 2, 'o=O;K2-3;K2-1;|K002/1 m=K2;V;v;K2-3;K2-1;A3-1;|K002/1 x=K2;K2;AK002;K2;K2-3;K2-1;A3-1;|K002/1 c=K2;');
+    end;
+
+    [Test]
+    [HandlerFunctions('GroupModalHandler')]
+    procedure Group2Modal03_RowsBelow()
+    begin
+        GroupModal(3, 2, 2, false, false, 3, 'o=O;K2-3;K2-1;|K002/1 m=K2;V;v;P1-3;P1;|P001/3 x=P1;AP001;P1;P1-3;P1;|P001/3 c=');
+    end;
+
+    [Test]
+    [HandlerFunctions('GroupModalHandler')]
+    procedure Group2Modal03_RowsAbove()
+    begin
+        GroupModal(3, 2, 2, false, false, 4, 'o=O;K2-3;K2-1;|K002/1 m=K2;V;v;A3-1;|A003/4 x=A3;A3;AA003;A3;A3-1;|A003/4 c=A3;');
+    end;
+
+    [Test]
+    [HandlerFunctions('GroupModalHandler')]
+    procedure Group2Modal03_Empty()
+    begin
+        GroupModal(3, 2, 2, false, false, 9, 'o=O;K2-3;K2-1;|K002/1 m=K2;V;v;N;|/ x=A;N;|/ c=');
+    end;
+
+    [Test]
+    [HandlerFunctions('GroupModalHandler')]
+    procedure Group2Modal03_EmptyBack()
+    begin
+        GroupModal(3, 2, 2, false, false, 91, 'o=O;K2-3;K2-1;|K002/1 m=K2;V;v;N;V;v;K1-3;K1;|K001/1 x=K1;AK001;K1;K1-3;K1;|K001/1 c=');
+    end;
+
+    [Test]
+    procedure SaveList03_EmptyBack()
+    begin
+        Group(3, 0, 0, false, true, 91, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;V;v;K1-3;K1;|K001/1 x=K1;AK001;K1;K1-3;K1;|K001/1 c=');
+    end;
+
+    [Test]
+    procedure SaveList41_EmptyBack()
+    begin
+        Group(41, 0, 0, false, true, 91, 'o=O;K1-20;K1;|K001/1 m=V;v;N;N;V;v;K1-20;K1;K20-40;|K001/1 x=K1;K1;AK001;K1;K1-20;K1;K20-40;|K001/1 c=K1;');
+    end;
+
+    [Test]
+    procedure SaveKeyList03_EmptyBack()
+    begin
+        Group(3, 0, 0, true, true, 91, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;V;v;K3-1;|K003/1 x=K3;K3;AK003;K3;K3-1;|K003/1 c=K3;');
+    end;
+
+    [Test]
+    procedure SaveKeyList41_EmptyBack()
+    begin
+        Group(41, 0, 0, true, true, 91, 'o=O;K1-20;K1;|K001/1 m=V;v;N;N;V;v;K41-21;K41;K21-1;|K041/1 x=K41;K41;AK041;K41;K41-21;K41;K21-1;K41;K1;|K041/1 c=');
+    end;
+
+    [Test]
+    procedure Group2SaveList03_EmptyBack()
+    begin
+        Group(3, 2, 2, false, true, 91, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;V;v;K1-3;K1;|K001/1 x=K1;AK001;K1;K1-3;K1;|K001/1 c=');
+    end;
+
+    [Test]
+    procedure Group2SaveList41_EmptyBack()
+    begin
+        Group(41, 2, 2, false, true, 91, 'o=O;K1-20;K1;|K001/1 m=V;v;N;N;V;v;K1-20;K1;K20-40;|K001/1 x=K1;K1;AK001;K1;K1-20;K1;K20-40;|K001/1 c=K1;');
+    end;
+
+    [Test]
+    procedure Group2SaveKeyList03_EmptyBack()
+    begin
+        Group(3, 2, 2, true, true, 91, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;V;v;K3-1;|K003/1 x=K3;K3;AK003;K3;K3-1;|K003/1 c=K3;');
+    end;
+
+    [Test]
+    procedure Group2SaveKeyList41_EmptyBack()
+    begin
+        Group(41, 2, 2, true, true, 91, 'o=O;K1-20;K1;|K001/1 m=V;v;N;N;V;v;K41-21;K41;K21-1;|K041/1 x=K41;K41;AK041;K41;K41-21;K41;K21-1;K41;K1;|K041/1 c=');
+    end;
+
+    [Test]
+    [HandlerFunctions('GroupModalHandler')]
+    procedure Group2SaveModal03_EmptyBack()
+    begin
+        GroupModal(3, 2, 2, false, true, 91, 'o=O;K2-3;K2-1;|K002/1 m=K2;V;v;N;V;v;K1-3;K1;|K001/1 x=K1;AK001;K1;K1-3;K1;|K001/1 c=');
+    end;
+
+    [Test]
+    [HandlerFunctions('GroupModalHandler')]
+    procedure Group2SaveModal41_EmptyBack()
+    begin
+        GroupModal(41, 2, 2, false, true, 91, 'o=O;K2-21;K2-1;|K002/1 m=K2;V;v;N;V;v;K1-20;K1;|K001/1 x=K1;AK001;K1;K1-20;K1;|K001/1 c=');
+    end;
+
+    [Test]
+    [HandlerFunctions('GroupModalHandler')]
+    procedure Group2SaveKeyModal03_EmptyBack()
+    begin
+        GroupModal(3, 2, 2, true, true, 91, 'o=O;K2-3;K2-1;|K002/1 m=K2;V;v;N;V;v;K3-1;|K003/1 x=K3;K3;AK003;K3;K3-1;|K003/1 c=K3;');
+    end;
+
+    [Test]
+    [HandlerFunctions('GroupModalHandler')]
+    procedure Group2SaveKeyModal41_EmptyBack()
+    begin
+        GroupModal(41, 2, 2, true, true, 91, 'o=O;K2-21;K2-1;|K002/1 m=K2;V;v;N;V;v;K41-21;|K041/1 x=K41;K41;AK041;K41;K41-21;|K041/1 c=K41;');
+    end;
+
+    [Test]
+    procedure BothGroupsList03_RowsBelow()
+    begin
+        Group(3, 0, 2, false, false, 3, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;|/0 x=A;N;N;|/0 c=');
+    end;
+
+    [Test]
+    procedure BothGroupsList41_RowsBelow()
+    begin
+        Group(41, 0, 2, false, false, 3, 'o=O;K1-20;K1;|K001/1 m=V;v;N;N;|/0 x=A;N;N;|/0 c=');
+    end;
+
+    [Test]
+    procedure BothGroupsKeyList03_RowsBelow()
+    begin
+        Group(3, 0, 2, true, false, 3, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;|/0 x=A;N;N;|/0 c=');
+    end;
+
+    [Test]
+    procedure Group4List03_EmptyBack()
+    begin
+        Group(3, 4, 4, false, false, 91, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;V;v;K1;K1-3;K1;N;|/0 x=R_;A;K1;K1-3;K1;N;|/0 c=');
+    end;
+
+    [Test]
+    procedure Group10List03_EmptyBack()
+    begin
+        Group(3, 10, 10, false, false, 91, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;V;v;K1;K1-3;K1;N;|/0 x=R_;A;K1;K1-3;K1;N;|/0 c=');
     end;
 }
