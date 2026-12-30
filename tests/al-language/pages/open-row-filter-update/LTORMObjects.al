@@ -25,7 +25,7 @@ table 79690 "LT ORM Row"
     }
 }
 
-codeunit 79691"LT ORM Log"
+codeunit 79691 "LT ORM Log"
 {
     SingleInstance = true;
 
@@ -150,7 +150,7 @@ codeunit 79691"LT ORM Log"
     end;
 }
 
-page 79692"LT ORM Base"
+page 79692 "LT ORM Base"
 {
     PageType = List;
     SourceTable = "LT ORM Row";
