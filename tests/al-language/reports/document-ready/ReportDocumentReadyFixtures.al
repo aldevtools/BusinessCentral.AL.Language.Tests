@@ -2,8 +2,21 @@
 // Scope: in-scope
 // Fixtures used: used by test codeunit 52328 "Test Report Document Ready"
 // Facts: a manually bound subscriber of codeunit ReportManagement, event OnAfterDocumentReady, records what the event passes and, by mode,
-//   writes to TargetStream or sets Success. The reports differ only in their layout.
-// local object: the subscriber and its reports belong to this topic only.
+//   writes to TargetStream, sets Success or raises an error. The reports differ in their layout, in whether their dataset has a row
+//   (table "LT DocReady Row" is never filled) and in whether a report trigger raises an error.
+// local object: the subscriber, its reports and their table belong to this topic only.
+
+table 52343 "LT DocReady Row"
+{
+    fields
+    {
+        field(1; Id; Integer) { }
+    }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
 
 codeunit 52326 "LT DocReady Log"
 {
@@ -15,9 +28,22 @@ codeunit 52326 "LT DocReady Log"
         SuccessOnEntry: Boolean;
         DocType: Text;
         Document: Text;
+        SkipRead: Boolean;
+
+    // The subscriber then records the call without reading DocumentStream.
+    procedure SkipStreamRead()
+    begin
+        SkipRead := true;
+    end;
+
+    procedure ReadsStream(): Boolean
+    begin
+        exit(not SkipRead);
+    end;
 
     procedure Reset(NewMode: Integer)
     begin
+        SkipRead := false;
         CallCount := 0;
         Mode := NewMode;
         SuccessOnEntry := false;
@@ -97,20 +123,135 @@ codeunit 52327 "LT DocReady Subscriber"
         DocType: Text;
         SuccessOnEntry: Boolean;
     begin
-        if not (ObjectId in [52329 .. 52333]) then
+        if not (ObjectId in [52329 .. 52333, 52339 .. 52342]) then
             exit;
         SuccessOnEntry := Success;
         if ObjectPayload.Get('documenttype', Token) then
             DocType := Token.AsValue().AsText();
-        TempBlob.CreateOutStream(Copy);
-        CopyStream(Copy, DocumentStream);
-        Log.Add(DocType, SuccessOnEntry, Log.Describe(TempBlob));
-        if Log.GetMode() in [1, 3, 4] then
+        if Log.ReadsStream() then begin
+            TempBlob.CreateOutStream(Copy);
+            CopyStream(Copy, DocumentStream);
+            Log.Add(DocType, SuccessOnEntry, Log.Describe(TempBlob));
+        end else
+            Log.Add(DocType, SuccessOnEntry, 'not read');
+        // 1 write, 2 Success, 3 write and Success, 4 write and Success false, 5 error, 6 write, Success and error
+        if Log.GetMode() in [1, 3, 4, 6] then
             TargetStream.WriteText('SUB');
-        if Log.GetMode() in [2, 3] then
+        if Log.GetMode() in [2, 3, 6] then
             Success := true;
         if Log.GetMode() = 4 then
             Success := false;
+        if Log.GetMode() in [5, 6] then
+            Error('SUBERR');
+    end;
+}
+
+report 52339 "LT DocReady Rows Rdlc"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultRenderingLayout = ReadyRowsRdlc;
+
+    dataset
+    {
+        dataitem(Row; "LT DocReady Row")
+        {
+            column(TextC; Id) { }
+        }
+    }
+
+    rendering
+    {
+        layout(ReadyRowsRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/document-ready/LtDocReadyRowsRdlc.rdlc';
+        }
+    }
+}
+
+report 52340 "LT DocReady Rows Excel"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultRenderingLayout = ReadyRowsExcel;
+
+    dataset
+    {
+        dataitem(Row; "LT DocReady Row")
+        {
+            column(TextC; Id) { }
+            column(Number; Id) { }
+        }
+    }
+
+    rendering
+    {
+        layout(ReadyRowsExcel)
+        {
+            Type = Excel;
+            LayoutFile = './reports/document-ready/LtDocReadyRowsExcel.xlsx';
+        }
+    }
+}
+
+report 52341 "LT DocReady Post Error"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultRenderingLayout = ReadyPostError;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+            column(TextC; 'v') { }
+        }
+    }
+
+    rendering
+    {
+        layout(ReadyPostError)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/document-ready/LtDocReadyPostError.rdlc';
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Error('POSTERR');
+    end;
+}
+
+report 52342 "LT DocReady Pre Error"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultRenderingLayout = ReadyPreError;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+            column(TextC; 'v') { }
+        }
+    }
+
+    rendering
+    {
+        layout(ReadyPreError)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/document-ready/LtDocReadyPreError.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Error('PREERR');
     end;
 }
 
