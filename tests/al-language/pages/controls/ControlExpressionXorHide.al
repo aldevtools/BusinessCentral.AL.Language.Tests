@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-hidevalue-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own table 67483, pages 67526, 67527, 67528, 67529, 67563, test codeunit 67484
-// Probe (al-runner issue 12409): whether reading a HideValue written with `xor` raises whatever the action count, the rows,
-//   the current row and the way to the page mode.
+// Probe (al-runner issue 12409): whether reading a HideValue written with `xor` raises with no action or one action, and with
+//   other row counts, another current row and other ways to the page mode. Two or more actions are not measured.
 // See also: ControlExpressionXor.al (codeunit 89785), the same read on a card with no source table and no action.
 // local object: the shape of the page is what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
