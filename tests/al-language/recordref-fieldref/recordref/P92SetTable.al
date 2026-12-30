@@ -2028,6 +2028,243 @@ codeunit 72213 "LT P92 SetTable"
         Relay.Expect('Rec=4/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=4/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
     end;
 
+    [Test]
+    procedure RecordRef_SetTable_FindFirstCountedTwice_KeepsBothRows()
+    // CLAIM: After FindFirst(), Next(1) and Next(1), the pair keeps key 6, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PrepareForwardRows(Row, 3);
+        Row.FindFirst();
+        if Row.Next(1) <> 1 then
+            Error('Expected to advance by one row.');
+        if Row.Next(1) <> 1 then
+            Error('Expected to advance by one row.');
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=6/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=6/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_FindFirstCountedThenPlain_KeepsBothRows()
+    // CLAIM: After FindFirst(), Next(1) and Next(), the pair keeps key 6, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PrepareForwardRows(Row, 3);
+        Row.FindFirst();
+        if Row.Next(1) <> 1 then
+            Error('Expected to advance by one row.');
+        if Row.Next() <> 1 then
+            Error('Expected to advance by one row.');
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=6/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=6/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_FindSetCountedTwice_KeepsBothRows()
+    // CLAIM: After FindSet(), Next(1) and Next(1), the pair keeps key 6, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PrepareForwardRows(Row, 3);
+        Row.FindSet();
+        if Row.Next(1) <> 1 then
+            Error('Expected to advance by one row.');
+        if Row.Next(1) <> 1 then
+            Error('Expected to advance by one row.');
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=6/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=6/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_FindSetCountedThenPlain_KeepsBothRows()
+    // CLAIM: After FindSet(), Next(1) and Next(), the pair keeps key 6, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PrepareForwardRows(Row, 3);
+        Row.FindSet();
+        if Row.Next(1) <> 1 then
+            Error('Expected to advance by one row.');
+        if Row.Next() <> 1 then
+            Error('Expected to advance by one row.');
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=6/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=6/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_ThreeMoves_KeepsBothRows()
+    // CLAIM: After FindFirst(), Next(1), Next() and Next(1), the pair keeps key 7, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PrepareForwardRows(Row, 3);
+        Row.FindFirst();
+        if Row.Next(1) <> 1 then
+            Error('Expected to advance by one row.');
+        if Row.Next() <> 1 then
+            Error('Expected to advance by one row.');
+        if Row.Next(1) <> 1 then
+            Error('Expected to advance by one row.');
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=7/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=7/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_RenameTwice_KeepsBothRows()
+    // CLAIM: After two Rename calls, the pair keeps key 7, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PreparePair(Row);
+        Row.Rename(6, 'A', 'B', 3.5);
+        Row.Rename(7, 'A', 'B', 3.5);
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=7/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=7/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_EqualThenRename_KeepsBothRows()
+    // CLAIM: After Find('=') and Rename, the pair keeps key 6, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PreparePair(Row);
+        Row.Find('=');
+        Row.Rename(6, 'A', 'B', 3.5);
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=6/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=6/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_CountedThenRename_KeepsBothRows()
+    // CLAIM: After FindFirst(), Next(1) and Rename, the pair keeps key 8, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PrepareForwardRows(Row, 3);
+        Row.FindFirst();
+        if Row.Next(1) <> 1 then
+            Error('Expected to advance by one row.');
+        Row.Rename(8, 'A', 'B', 3.5);
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=8/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=8/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_EqualThenTransfer_KeepsBothRows()
+    // CLAIM: After Find('=') and TransferFields, the pair keeps key 4, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Source: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PreparePair(Source);
+        Source.Find('=');
+        Row.TransferFields(Source);
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=4/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=4/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_CountedThenTransfer_KeepsBothRows()
+    // CLAIM: After FindFirst(), Next(1) and TransferFields, the pair keeps key 5, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Source: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PrepareForwardRows(Source, 3);
+        Source.FindFirst();
+        if Source.Next(1) <> 1 then
+            Error('Expected to advance by one row.');
+        Row.TransferFields(Source);
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=5/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=5/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_RenameThenTransfer_KeepsBothRows()
+    // CLAIM: After Rename and TransferFields, the pair keeps key 6, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Source: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PreparePair(Source);
+        Source.Rename(6, 'A', 'B', 3.5);
+        Row.TransferFields(Source);
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=6/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=6/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_TransferThenTransfer_KeepsBothRows()
+    // CLAIM: After two TransferFields calls, the pair keeps key 4, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Source: Record "REC SetTable Pair Row";
+        Seed: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PreparePair(Seed);
+        Source.TransferFields(Seed);
+        Row.TransferFields(Source);
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=4/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=4/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_TransferTwiceThenRename_KeepsBothRows()
+    // CLAIM: After two TransferFields calls and Rename, the pair keeps key 8, Units 23 and 12 and fresh views.
+    var
+        Row: Record "REC SetTable Pair Row";
+        Source: Record "REC SetTable Pair Row";
+        Seed: Record "REC SetTable Pair Row";
+        Relay: Codeunit "REC SetTable Relay";
+    begin
+        Initialize();
+        PreparePair(Seed);
+        Source.TransferFields(Seed);
+        Row.TransferFields(Source);
+        Row.Rename(8, 'A', 'B', 3.5);
+        Row.SetRange(GroupKey, 'A');
+        Row.Validate(Units, 23);
+        Relay.Expect('Rec=8/A/B/3.5/23/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;xRec=8/A/B/3.5/12/2.5/X/OLD/PRIOR/7/13/4.5/BEFORE;');
+    end;
+
     local procedure PrepareForwardRows(var Row: Record "REC SetTable Pair Row"; ExtraRows: Integer)
     var
         Offset: Integer;
