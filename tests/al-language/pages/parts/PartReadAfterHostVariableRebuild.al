@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, Probe Observer (69160)
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -44,6 +44,8 @@ codeunit 68601 "PAG VR Log"
         Keeps: Boolean;
         Modifies: Boolean;
         Rewrites: Boolean;
+        OtherAsked: Boolean;
+        OtherFilled: Boolean;
 
     // The rows of the first build, the rows of a later one, the CurrPage.Update calls of a build, and whether a later build
     // leaves the rows as they are.
@@ -57,6 +59,25 @@ codeunit 68601 "PAG VR Log"
         Keeps := NewKeeps;
         Modifies := false;
         Rewrites := false;
+        OtherAsked := false;
+        OtherFilled := false;
+    end;
+
+    // The control's OnValidate asks the second part's update and writes nothing in it; Filled: the open fills that part.
+    procedure AskOtherPart(Filled: Boolean)
+    begin
+        OtherAsked := true;
+        OtherFilled := Filled;
+    end;
+
+    procedure AsksOtherPart(): Boolean
+    begin
+        exit(OtherAsked);
+    end;
+
+    procedure FillsOtherPart(): Boolean
+    begin
+        exit(OtherFilled);
     end;
 
     // A build that leaves the rows as they are (the first build too) reads the row it stands on again and modifies it unchanged.
@@ -183,6 +204,12 @@ page 68600 "PAG VR Plain Part"
     begin
         Rec.Figure := Factor * 100 + Rec."Line No.";
         Log.Add('R' + Format(Rec."Line No.") + '=' + Format(Rec.Figure));
+    end;
+
+    procedure Ask()
+    begin
+        Log.Add('k');
+        CurrPage.Update(false);
     end;
 
     procedure Build(NewFactor: Integer)
@@ -543,6 +570,8 @@ page 68606 "PAG VR Full Card"
                     Log.Add('v');
                     Log.Later();
                     CurrPage.Lines.Page.Build(Factor);
+                    if Log.AsksOtherPart() then
+                        CurrPage.Other.Page.Ask();
                     Log.Add('/v');
                 end;
             }
@@ -588,6 +617,8 @@ page 68606 "PAG VR Full Card"
     begin
         Factor := 1;
         CurrPage.Lines.Page.Build(Factor);
+        if Log.FillsOtherPart() then
+            CurrPage.Other.Page.Build(7);
     end;
 }
 
@@ -599,6 +630,7 @@ codeunit 68602 "PAG VR Tests"
     var
         Log: Codeunit "PAG VR Log";
         Assert: Codeunit Assert;
+        Observer: Codeunit "Probe Observer";
         Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
@@ -1138,6 +1170,71 @@ codeunit 68602 "PAG VR Tests"
     local procedure TrySetOther(var Card: TestPage "PAG VR Open Card")
     begin
         Card.Other.SetValue(5);
+    end;
+
+    // CLAIM: the Full card, its empty second part asked to update and not written (observe round).
+    [Test]
+    procedure Full_EmptyOtherPartAsked()
+    begin
+        InitializeFull(2);
+        Log.AskOtherPart(false);
+        Clear(Observer);
+        FullOther();
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Full card, its filled second part asked to update and not written (observe round).
+    [Test]
+    procedure Full_FilledOtherPartAsked()
+    begin
+        InitializeFull(2);
+        Log.AskOtherPart(true);
+        Clear(Observer);
+        FullOther();
+        ObserveTrace();
+    end;
+
+    local procedure ObserveTrace()
+    var
+        i: Integer;
+    begin
+        for i := 0 to (StrLen(Trace) - 1) div 1200 do
+            Observer.Observe('trace' + Format(i), CopyStr(Trace, i * 1200 + 1, 1200));
+        Observer.Finish();
+    end;
+
+    // The change on the Full card, then what each part shows.
+    local procedure FullOther()
+    var
+        Card: TestPage "PAG VR Full Card";
+        Value: Text;
+    begin
+        if not TryOpen(Card, false) then
+            Note('openError', 'ERROR ' + GetLastErrorText());
+        Note('open', Log.Take());
+        Read('before', Card);
+        Note('beforeLog', Log.Take());
+        if not TrySet(Card, 2) then
+            Note('setError', 'ERROR ' + GetLastErrorText());
+        Note('set', Log.Take());
+        Read('first', Card);
+        Note('firstLog', Log.Take());
+        if TryReadOther(Card, Value) then
+            Note('other', Value)
+        else
+            Note('other', 'ERROR ' + GetLastErrorText());
+        Note('otherLog', Log.Take());
+        if not TryClose(Card) then
+            Note('closeError', 'ERROR ' + GetLastErrorText());
+        Note('close', Log.Take());
+    end;
+
+    [TryFunction]
+    local procedure TryReadOther(var Card: TestPage "PAG VR Full Card"; var Value: Text)
+    begin
+        Value := 'none';
+        if Card.Other.First() then
+            Value := Card.Other.Figure.Value();
     end;
 
     local procedure Note(Name: Text; Value: Text)
