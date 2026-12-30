@@ -184,10 +184,39 @@ report 69148 "RRP Sorting Only"
     }
 }
 
+report 69150 "RRP View Layout"
+{
+    DefaultLayout = RDLC;
+    RDLCLayout = './datatypes/report/saveas/recref-params/RrpLayout.rdlc';
+
+    dataset
+    {
+        dataitem(Line; "RRP Line")
+        {
+            DataItemTableView = sorting(Amt) order(descending) where(Grp = const('X'));
+            column(LineCode; "Code") { }
+
+            trigger OnPreDataItem()
+            var
+                Log: Codeunit "RRP Log";
+            begin
+                Log.Open(Line);
+            end;
+
+            trigger OnAfterGetRecord()
+            var
+                Log: Codeunit "RRP Log";
+            begin
+                Log.Add("Code");
+            end;
+        }
+    }
+}
+
 // Run(Call, State, Par):
 // Call 1 Report.SaveAs Xml, 2 variable SaveAs Xml, 3 variable Execute, 4 Report.Execute;
 //      5/6 variable/static Execute of "RRP Sorting And Where", 7/8 of "RRP Where Only",
-//      9/10 of "RRP Sorting Only".
+//      9/10 of "RRP Sorting Only", 11/12 Report.SaveAs/variable SaveAs of "RRP View Layout".
 // State: the RecordRef handed in (see State below).
 // Par: 0 no parameters, 1 filter Code=B|C, 2 sorting without filter, 3 other sorting and filter.
 codeunit 69145 "RRP Calls"
@@ -202,6 +231,7 @@ codeunit 69145 "RRP Calls"
         Both: Report "RRP Sorting And Where";
         WhereOnly: Report "RRP Where Only";
         SortOnly: Report "RRP Sorting Only";
+        ViewLayout: Report "RRP View Layout";
         OutS: OutStream;
     begin
         Data();
@@ -229,6 +259,10 @@ codeunit 69145 "RRP Calls"
                 SortOnly.Execute(Par(ParNo, 'RRP Sorting Only', 69148), RecRef);
             10:
                 Report.Execute(Report::"RRP Sorting Only", Par(ParNo, 'RRP Sorting Only', 69148), RecRef);
+            11:
+                Report.SaveAs(Report::"RRP View Layout", Par(ParNo, 'RRP View Layout', 69150), ReportFormat::Xml, OutS, RecRef);
+            12:
+                ViewLayout.SaveAs(Par(ParNo, 'RRP View Layout', 69150), ReportFormat::Xml, OutS, RecRef);
         end;
         exit(Log.Result());
     end;
@@ -306,6 +340,19 @@ codeunit 69145 "RRP Calls"
                     TempLine.Insert();
                     RecRef.GetTable(TempLine);
                     exit;
+                end;
+            12:
+                begin
+                    Line.FilterGroup(2);
+                    Line.SetFilter(Code, 'A|B|D');
+                    Line.FilterGroup(0);
+                end;
+            14:
+                begin
+                    Line.FilterGroup(2);
+                    Line.SetFilter(Code, 'A|B|D');
+                    Line.SetRange(Grp, 'Y');
+                    Line.FilterGroup(0);
                 end;
         end;
         RecRef.GetTable(Line);

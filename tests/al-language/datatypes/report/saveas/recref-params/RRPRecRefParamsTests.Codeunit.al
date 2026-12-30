@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-execute-method
 // Scope: in-scope
-// local object: table 69144 "RRP Line", codeunit 69144 "RRP Log", codeunit 69145 "RRP Calls", reports 69144-69148 (RrpObjects.al)
+// local object: table 69144 "RRP Line", codeunit 69144 "RRP Log", codeunit 69145 "RRP Calls",
+// reports 69144-69148 and 69150 (RrpObjects.al)
 //
 // A report call that gets BOTH a parameters string and a RecordRef reads with the RecordRef's view.
 // Filters and sorting of the parameters string have no effect. What the data item declares in
@@ -241,5 +242,106 @@ codeunit 69146 "RRP RecRef Params Tests"
     procedure VarExecuteTableViewSortingWithoutWhereWinsOverDescendingRecRef()
     begin
         Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=}DACB', 9, 4, 1);
+    end;
+
+    // DataItemTableView = sorting(Amt) order(descending) where(Grp = const('X')) again. The RecordRef
+    // holds a filter group 2 filter on Code (state 12), or on Code and on Grp = Y (state 14).
+
+    [Test]
+    procedure VarExecuteRecRefGroup2OtherFieldJoinsTableViewWhere()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Code: A|B|D, Grp: X}A', 5, 12, 1);
+    end;
+
+    [Test]
+    procedure VarExecuteRecRefGroup2BothFieldsKeepTableViewWhere()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Code: A|B|D, Grp: X}A', 5, 14, 1);
+    end;
+
+    [Test]
+    procedure StaticExecuteRecRefGroup2OtherFieldJoinsTableViewWhere()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Code: A|B|D, Grp: X}A', 6, 12, 1);
+    end;
+
+    [Test]
+    procedure StaticExecuteRecRefGroup2BothFieldsKeepTableViewWhere()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Code: A|B|D, Grp: X}A', 6, 14, 1);
+    end;
+
+    // SaveAs of a report with the same DataItemTableView.
+
+    [Test]
+    procedure StaticSaveAsUnfilteredRecRefKeepsTableView()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Grp: X}AC', 11, 0, 1);
+    end;
+
+    [Test]
+    procedure StaticSaveAsRecRefFilterAndTableViewWhereBothApply()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) WHERE(Field2=1(Y)) g2=Grp: X}', 11, 2, 1);
+    end;
+
+    [Test]
+    procedure StaticSaveAsTableViewSortingWinsOverDescendingRecRef()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Grp: X}AC', 11, 4, 1);
+    end;
+
+    [Test]
+    procedure StaticSaveAsTableViewWhereWinsOverRecRefGroup2()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Grp: X}AC', 11, 8, 1);
+    end;
+
+    [Test]
+    procedure StaticSaveAsRecRefGroup2OtherFieldJoinsTableViewWhere()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Code: A|B|D, Grp: X}A', 11, 12, 1);
+    end;
+
+    [Test]
+    procedure StaticSaveAsRecRefGroup2BothFieldsKeepTableViewWhere()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Code: A|B|D, Grp: X}A', 11, 14, 1);
+    end;
+
+    [Test]
+    procedure VarSaveAsUnfilteredRecRefKeepsTableView()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Grp: X}AC', 12, 0, 1);
+    end;
+
+    [Test]
+    procedure VarSaveAsRecRefFilterAndTableViewWhereBothApply()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) WHERE(Field2=1(Y)) g2=Grp: X}', 12, 2, 1);
+    end;
+
+    [Test]
+    procedure VarSaveAsTableViewSortingWinsOverDescendingRecRef()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Grp: X}AC', 12, 4, 1);
+    end;
+
+    [Test]
+    procedure VarSaveAsTableViewWhereWinsOverRecRefGroup2()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Grp: X}AC', 12, 8, 1);
+    end;
+
+    [Test]
+    procedure VarSaveAsRecRefGroup2OtherFieldJoinsTableViewWhere()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Code: A|B|D, Grp: X}A', 12, 12, 1);
+    end;
+
+    [Test]
+    procedure VarSaveAsRecRefGroup2BothFieldsKeepTableViewWhere()
+    begin
+        Check('{VERSION(1) SORTING(Field3) ORDER(1) g2=Code: A|B|D, Grp: X}A', 12, 14, 1);
     end;
 }

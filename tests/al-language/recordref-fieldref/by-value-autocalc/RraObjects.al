@@ -231,6 +231,61 @@ report 69149 "RRA Report"
         Out: Text;
 }
 
+// The report's own procedure takes the record by value. Setup(AutoSet, State): State 0 no filter,
+// 2 Name<>first, 3 Name<>first with the found record marked and MarkedOnly.
+report 69150 "RRA Own Proc"
+{
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(Child; "RRA Child")
+        {
+            DataItemTableView = where(Head = const('NONE'));
+        }
+    }
+
+    trigger OnPostReport()
+    var
+        Head: Record "RRA Head";
+        Log: Codeunit "RRA Log";
+    begin
+        if State in [2, 3] then
+            Head.SetFilter(Name, '<>first');
+        case AutoSet of
+            1:
+                Head.SetAutoCalcFields(Note);
+            2:
+                Head.SetAutoCalcFields(Entries);
+            4:
+                Head.SetAutoCalcFields(Note, Note2, Entries, Total);
+        end;
+        Head.FindFirst();
+        if State = 3 then begin
+            Head.Mark(true);
+            Head.MarkedOnly(true);
+        end;
+        Log.Set(Own(Head));
+    end;
+
+    local procedure Own(Head: Record "RRA Head"): Text
+    var
+        Export: Codeunit "RRA Export";
+    begin
+        exit(Export.Walk(Head));
+    end;
+
+    procedure Setup(NewAutoSet: Integer; NewState: Integer)
+    begin
+        AutoSet := NewAutoSet;
+        State := NewState;
+    end;
+
+    var
+        AutoSet: Integer;
+        State: Integer;
+}
+
 // Run(AutoSet, Path). AutoSet: the SetAutoCalcFields of the source record. 0 none, 1 Note (Blob),
 // 2 Entries (FlowField), 3 Note and Entries, 4 Note, Note2, Entries, Total.
 // Path: how the record is handed over (the case list below).
@@ -319,6 +374,97 @@ codeunit 69149 "RRA Calls"
                     exit(Export.OneHop(TempHead));
                 end;
         end;
+    end;
+
+    procedure OwnProc(AutoSet: Integer; State: Integer): Text
+    var
+        Log: Codeunit "RRA Log";
+        Own: Report "RRA Own Proc";
+    begin
+        Data();
+        Log.Set('');
+        Own.UseRequestPage(false);
+        Own.Setup(AutoSet, State);
+        Own.Run();
+        exit(Log.Get());
+    end;
+
+    // Side: 1 temporary source, 2 temporary target, 3 both. OwnAutoCalc: the target had
+    // SetAutoCalcFields(Note2) before SetTable.
+    procedure SetTableTemporary(Side: Integer; AutoSet: Integer; OwnAutoCalc: Boolean): Text
+    var
+        Source: Record "RRA Head";
+        TempSource: Record "RRA Head" temporary;
+        Target: Record "RRA Head";
+        TempTarget: Record "RRA Head" temporary;
+        Export: Codeunit "RRA Export";
+        RecRef: RecordRef;
+    begin
+        Data();
+        if Side in [1, 3] then begin
+            FillTemp(TempSource);
+            Auto(TempSource, AutoSet);
+            TempSource.FindFirst();
+            RecRef.GetTable(TempSource);
+        end else begin
+            Auto(Source, AutoSet);
+            Source.FindFirst();
+            RecRef.GetTable(Source);
+        end;
+        if Side in [2, 3] then begin
+            FillTemp(TempTarget);
+            if OwnAutoCalc then
+                TempTarget.SetAutoCalcFields(Note2);
+            RecRef.SetTable(TempTarget);
+            exit(Export.Walk(TempTarget));
+        end;
+        if OwnAutoCalc then
+            Target.SetAutoCalcFields(Note2);
+        RecRef.SetTable(Target);
+        exit(Export.Walk(Target));
+    end;
+
+    // A temporary caller with a filter, a descending field, the found record marked and MarkedOnly.
+    procedure TemporaryMarkedByValue(AutoSet: Integer): Text
+    var
+        TempHead: Record "RRA Head" temporary;
+        Export: Codeunit "RRA Export";
+    begin
+        Data();
+        FillTemp(TempHead);
+        TempHead.SetFilter(Name, '<>first');
+        TempHead.SetCurrentKey(Name);
+        TempHead.SetAscending(Name, false);
+        Auto(TempHead, AutoSet);
+        TempHead.FindFirst();
+        TempHead.Mark(true);
+        TempHead.MarkedOnly(true);
+        exit(Export.OneHop(TempHead));
+    end;
+
+    local procedure Auto(var Head: Record "RRA Head"; AutoSet: Integer)
+    begin
+        case AutoSet of
+            1:
+                Head.SetAutoCalcFields(Note);
+            2:
+                Head.SetAutoCalcFields(Entries);
+            4:
+                Head.SetAutoCalcFields(Note, Note2, Entries, Total);
+        end;
+    end;
+
+    local procedure FillTemp(var TempHead: Record "RRA Head" temporary)
+    var
+        Head: Record "RRA Head";
+    begin
+        Head.FindSet();
+        repeat
+            Head.CalcFields(Note, Note2);
+            TempHead := Head;
+            TempHead.Insert();
+        until Head.Next() = 0;
+        TempHead.Reset();
     end;
 
     local procedure Change(var Head: Record "RRA Head")
