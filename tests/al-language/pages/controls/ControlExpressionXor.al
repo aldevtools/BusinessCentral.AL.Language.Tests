@@ -6,7 +6,8 @@
 //   Expression:Parse on BC 27.5, 28.5 and 29.0; with HideValue the page opens and reading HideValue() raises the same text; with
 //   Visible, opening raises on BC 27.5 and 28.5, and on BC 29.0 the page opens and Visible() reads Yes while the expression is true
 //   and after it turns false. With `or` the page opens; Visible stays Yes and Editable follows the expression.
-// Not measured: a page with a source table, repeaters, parts, actions, groups, `xor` with a record field, a Visible whose `xor` is false at open.
+// Not measured: parts, `Visible`, `Enabled` and `HideValue` on other page shapes, `xor` with a record field, a Visible whose `xor` is false at open.
+// See also: ControlExpressionXorShapes.al (codeunit 89940), Editable on other page shapes and an action's Enabled.
 // local object: the control properties of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 

@@ -9,6 +9,7 @@ Session, Company, User, NavApp, IsolatedStorage, TaskScheduler, StartSession and
 - `callstack/`: SessionInformation.Callstack read in triggers, procedures and events of every object type (7 AL files, CallstackFullText.al reads the whole text including the frames below the test procedure, CallstackRunnerFrames.al pins every frame of Microsoft's test runner below it).
 - `company/`: Company and CompanyName (6 AL files).
 - `../datatypes/isolatedstorage/data-type/`, `../datatypes/isolatedstorage/get/`, `../datatypes/codeunit/run/`, `../datatypes/system/deleteencryptionkey/`, `../datatypes/system/encryptionenabled/`, `../datatypes/integer/data-type/`, `../datatypes/system/decrypt/`: IsolatedStorage and encryption (9 AL files).
+- `navapp/`: what ModuleInfo answers for the links an app states in its manifest (1 AL file).
 - `session/`: Session, User and system functions (11 AL files).
 - `transaction-type/`: Database.CurrentTransactionType across a Commit, a test method, a rollback and an Update report, in the states beside the cells of the area folder (1 AL file).
 - `system-application/`: System Application codeunits used from tests (2 AL files).
