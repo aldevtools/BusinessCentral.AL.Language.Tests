@@ -3,12 +3,15 @@
 // Fixtures used: the log, subscriber, tables and reports of ReportReadyTriggersFixtures.al, table and Excel report of
 //   ReportDocumentReadyFixtures.al
 // Facts: codeunit ReportManagement raises OnAfterDocumentReady when a report gets past its items and has a document to deliver, in
-//   a run and in a save alike. An error or Quit in OnPreReport or OnAfterGetRecord ends the report without the event. An error in
-//   OnPostReport raises after the document is delivered. A cancel by MaximumDatasetSize delivers nothing, and the next SaveAs of
-//   another report answers false once with the cancel text. The inputs of a run (record, view, parameters, layout selection, report
-//   extension) do not change whether the event is raised.
-// Not measured: request page actions other than Cancel on a layout report, a cancel followed by a run instead of a SaveAs, the
-//   leaked cancel without a bound subscriber.
+//   a run and in a save alike. The event comes after the data item triggers and before OnPostReport. With a report extension the
+//   extension's OnPreReport and OnPostReport run after those of the report, and its data item triggers run around them. An error or
+//   Quit in OnPreReport or OnAfterGetRecord ends the report without the event. An error in OnPostReport raises after the document is
+//   delivered; an error in the report's OnPostReport keeps the extension's OnPostReport from running. A cancel by
+//   MaximumDatasetSize delivers nothing. The inputs of a run (record, view, parameters, layout selection, report extension) do not
+//   change whether the event is raised.
+// Not measured: request page actions other than Cancel on a layout report; what the report started after a cancel does (it
+//   differs from run to run); a report extension with its own layout; two extensions of one report; an error or Quit in another
+//   trigger of an extension.
 
 codeunit 52348 "Test Report Ready Triggers"
 {
@@ -215,25 +218,104 @@ codeunit 52348 "Test Report Ready Triggers"
     end;
 
     [Test]
-    procedure MaxDataset_NextSaveOfAnotherReport_FailsOnce()
-    var
-        OutStr: OutStream;
-        Answered: Boolean;
+    procedure Order_Run_EventBeforePostReport()
     begin
         SetupRows(1);
         Start(0, 0);
-        Output.CreateOutStream(OutStr);
-        asserterror Report.SaveAs(Report::"LT ReadyTrig Max", '', ReportFormat::Xml, OutStr);
-        AssertCancelled();
-        ClearLastError();
+        Report.Run(Report::"LT ReadyTrig Mode", false);
+        AssertSteps(PlainSteps());
+    end;
 
-        Answered := SaveAnswer(0, Report::"LT ReadyTrig Mode", ReportFormat::Xml);
-        Assert.IsFalse(Answered, 'first SaveAs after the cancel');
-        Assert.ExpectedError(CancelText());
-        ClearLastError();
+    [Test]
+    procedure Order_SaveAs_Xml_EventBeforePostReport()
+    begin
+        SetupRows(1);
+        AssertSaveOrder(Report::"LT ReadyTrig Mode", ReportFormat::Xml, PlainSteps());
+    end;
 
-        Answered := SaveAnswer(0, Report::"LT ReadyTrig Mode", ReportFormat::Xml);
-        Assert.IsTrue(Answered, 'second SaveAs after the cancel');
+    [Test]
+    procedure Order_SaveAs_Pdf_EventBeforePostReport()
+    begin
+        SetupRows(1);
+        AssertSaveOrder(Report::"LT ReadyTrig Mode", ReportFormat::Pdf, PlainSteps());
+    end;
+
+    [Test]
+    procedure Order_SaveAs_Word_RdlcLayout_EventBeforePostReport()
+    begin
+        SetupRows(1);
+        AssertSaveOrder(Report::"LT ReadyTrig Mode", ReportFormat::Word, PlainSteps());
+        AssertEvent(1, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    end;
+
+    [Test]
+    procedure Order_ExtendedReport_Run()
+    begin
+        SetupRows(0);
+        Start(0, 0);
+        Report.Run(Report::"LT ReadyTrig Extended", false);
+        AssertSteps(ExtendedSteps());
+    end;
+
+    [Test]
+    procedure Order_ExtendedReport_SaveAs_Xml()
+    begin
+        SetupRows(0);
+        AssertSaveOrder(Report::"LT ReadyTrig Extended", ReportFormat::Xml, ExtendedSteps());
+    end;
+
+    [Test]
+    procedure Order_ExtendedReport_SaveAs_Pdf()
+    begin
+        SetupRows(0);
+        AssertSaveOrder(Report::"LT ReadyTrig Extended", ReportFormat::Pdf, ExtendedSteps());
+    end;
+
+    [Test]
+    procedure Order_ExtendedReport_SaveAs_Word()
+    begin
+        SetupRows(0);
+        AssertSaveOrder(Report::"LT ReadyTrig Extended", ReportFormat::Word, ExtendedSteps());
+    end;
+
+    [Test]
+    procedure ExtendedReport_PostReportError_SkipsExtensionPostReport()
+    begin
+        SetupRows(0);
+        AssertExtendedError(ReportFormat::Xml, 3, 'POSTERR', StepsToPostReport());
+        AssertExtendedError(ReportFormat::Pdf, 3, 'POSTERR', StepsToPostReport());
+        AssertExtendedError(ReportFormat::Word, 3, 'POSTERR', StepsToPostReport());
+    end;
+
+    [Test]
+    procedure ExtendedReport_ExtensionPostReportError_RaisesAfterBoth()
+    begin
+        SetupRows(0);
+        AssertExtendedError(ReportFormat::Xml, 4, 'EXTPOSTERR', ExtendedSteps());
+        AssertExtendedError(ReportFormat::Pdf, 4, 'EXTPOSTERR', ExtendedSteps());
+        AssertExtendedError(ReportFormat::Word, 4, 'EXTPOSTERR', ExtendedSteps());
+    end;
+
+    [Test]
+    procedure ExtendedReport_PostReportError_SaveAs_Xml_AnswersFalse()
+    begin
+        SetupRows(0);
+        Start(3, 1);
+        Assert.IsFalse(SaveAnswer(0, Report::"LT ReadyTrig Extended", ReportFormat::Xml), 'SaveAs result');
+        Assert.ExpectedError('POSTERR');
+        Assert.IsTrue(Output.HasValue(), 'SaveAs output');
+        AssertSteps(StepsToPostReport());
+    end;
+
+    [Test]
+    procedure ExtendedReport_ExtensionPostReportError_SaveAs_Xml_AnswersFalse()
+    begin
+        SetupRows(0);
+        Start(4, 1);
+        Assert.IsFalse(SaveAnswer(0, Report::"LT ReadyTrig Extended", ReportFormat::Xml), 'SaveAs result');
+        Assert.ExpectedError('EXTPOSTERR');
+        Assert.IsTrue(Output.HasValue(), 'SaveAs output');
+        AssertSteps(ExtendedSteps());
     end;
 
     [Test]
@@ -592,12 +674,56 @@ codeunit 52348 "Test Report Ready Triggers"
         Assert.AreEqual('AL:OperationCanceled', GetLastErrorCode(), 'error code');
     end;
 
-    // The next SaveAs of another report after a cancel fails once. This save takes that failure.
+    // The report started after a cancel fails in some runs and not in others. This save takes that failure when it comes.
     local procedure ConsumeCancel()
     begin
         Start(0, 0);
         if SaveAnswer(0, Report::"LT ReadyTrig Mode", ReportFormat::Xml) then;
         ClearLastError();
+    end;
+
+    local procedure PlainSteps(): Text
+    begin
+        exit('PreReport,PreDataItem,AfterGetRecord,PostDataItem,Ready,PostReport,');
+    end;
+
+    // The extended report up to the report's OnPostReport; the extension's OnPostReport follows.
+    local procedure StepsToPostReport(): Text
+    begin
+        exit('PreReport,ExtPreReport,ExtBeforePreDataItem,PreDataItem,ExtAfterPreDataItem,' +
+          'ExtBeforeAfterGetRecord,AfterGetRecord,ExtAfterAfterGetRecord,' +
+          'AddedPreDataItem,AddedAfterGetRecord,AddedPostDataItem,' +
+          'ExtBeforePostDataItem,PostDataItem,ExtAfterPostDataItem,Ready,PostReport,');
+    end;
+
+    local procedure ExtendedSteps(): Text
+    begin
+        exit(StepsToPostReport() + 'ExtPostReport,');
+    end;
+
+    local procedure AssertSteps(Expected: Text)
+    begin
+        Assert.AreEqual(Expected, Log.GetSteps(), 'order of the triggers and the event');
+    end;
+
+    local procedure AssertSaveOrder(ReportId: Integer; Format1: ReportFormat; Expected: Text)
+    begin
+        Start(0, 0);
+        SaveStatement(0, ReportId, Format1);
+        AssertSteps(Expected);
+
+        Start(0, 0);
+        Assert.IsTrue(SaveAnswer(0, ReportId, Format1), 'SaveAs result');
+        AssertSteps(Expected);
+    end;
+
+    local procedure AssertExtendedError(Format1: ReportFormat; Stage: Integer; ErrorText: Text; Expected: Text)
+    begin
+        Start(Stage, 1);
+        asserterror SaveStatement(0, Report::"LT ReadyTrig Extended", Format1);
+        Assert.ExpectedError(ErrorText);
+        Assert.IsTrue(Output.HasValue(), 'SaveAs output');
+        AssertSteps(Expected);
     end;
 
     local procedure AssertMaxSave(Format1: ReportFormat)

@@ -26,6 +26,7 @@ codeunit 52349 "LT ReadyTrig Log"
         Stage: Integer;
         Kind: Integer;
         DocType: Text;
+        Steps: Text;
 
     procedure Reset(NewStage: Integer; NewKind: Integer)
     begin
@@ -33,12 +34,25 @@ codeunit 52349 "LT ReadyTrig Log"
         Stage := NewStage;
         Kind := NewKind;
         DocType := '';
+        Steps := '';
     end;
 
     procedure Add(NewDocType: Text)
     begin
         CallCount += 1;
         DocType := NewDocType;
+        Step('Ready');
+    end;
+
+    // The triggers and the event, in the order they ran.
+    procedure Step(Name: Text)
+    begin
+        Steps += Name + ',';
+    end;
+
+    procedure GetSteps(): Text
+    begin
+        exit(Steps);
     end;
 
     procedure Calls(): Integer
@@ -88,14 +102,25 @@ report 52351 "LT ReadyTrig Mode"
         {
             column(TextC; Id) { }
 
+            trigger OnPreDataItem()
+            begin
+                Log.Step('PreDataItem');
+            end;
+
             trigger OnAfterGetRecord()
             begin
+                Log.Step('AfterGetRecord');
                 case Log.KindAt(2) of
                     1:
                         Error('AGRERR');
                     2:
                         CurrReport.Quit();
                 end;
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Step('PostDataItem');
             end;
         }
     }
@@ -111,6 +136,7 @@ report 52351 "LT ReadyTrig Mode"
 
     trigger OnPreReport()
     begin
+        Log.Step('PreReport');
         case Log.KindAt(1) of
             1:
                 Error('PREERR');
@@ -121,6 +147,7 @@ report 52351 "LT ReadyTrig Mode"
 
     trigger OnPostReport()
     begin
+        Log.Step('PostReport');
         case Log.KindAt(3) of
             1:
                 Error('POSTERR');
@@ -248,8 +275,38 @@ report 52357 "LT ReadyTrig Extended"
         {
             DataItemTableView = sorting(Number) where(Number = const(1));
             column(TextC; 'v') { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Step('PreDataItem');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Step('AfterGetRecord');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Step('PostDataItem');
+            end;
         }
     }
+
+    trigger OnPreReport()
+    begin
+        Log.Step('PreReport');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Step('PostReport');
+        if Log.KindAt(3) = 1 then
+            Error('POSTERR');
+    end;
+
+    var
+        Log: Codeunit "LT ReadyTrig Log";
 }
 
 reportextension 52348 "LT ReadyTrig Extension" extends "LT ReadyTrig Extended"
@@ -260,5 +317,75 @@ reportextension 52348 "LT ReadyTrig Extension" extends "LT ReadyTrig Extended"
         {
             column(Extra; 'x') { }
         }
+        modify(Row)
+        {
+            trigger OnBeforePreDataItem()
+            begin
+                ExtensionLog.Step('ExtBeforePreDataItem');
+            end;
+
+            trigger OnAfterPreDataItem()
+            begin
+                ExtensionLog.Step('ExtAfterPreDataItem');
+            end;
+
+            trigger OnBeforeAfterGetRecord()
+            begin
+                ExtensionLog.Step('ExtBeforeAfterGetRecord');
+            end;
+
+            trigger OnAfterAfterGetRecord()
+            begin
+                ExtensionLog.Step('ExtAfterAfterGetRecord');
+            end;
+
+            trigger OnBeforePostDataItem()
+            begin
+                ExtensionLog.Step('ExtBeforePostDataItem');
+            end;
+
+            trigger OnAfterPostDataItem()
+            begin
+                ExtensionLog.Step('ExtAfterPostDataItem');
+            end;
+        }
+        addlast(Row)
+        {
+            dataitem(Added; Integer)
+            {
+                DataItemTableView = sorting(Number) where(Number = const(1));
+                column(AddedC; 'y') { }
+
+                trigger OnPreDataItem()
+                begin
+                    ExtensionLog.Step('AddedPreDataItem');
+                end;
+
+                trigger OnAfterGetRecord()
+                begin
+                    ExtensionLog.Step('AddedAfterGetRecord');
+                end;
+
+                trigger OnPostDataItem()
+                begin
+                    ExtensionLog.Step('AddedPostDataItem');
+                end;
+            }
+        }
     }
+
+    trigger OnPreReport()
+    begin
+        ExtensionLog.Step('ExtPreReport');
+    end;
+
+    trigger OnPostReport()
+    begin
+        ExtensionLog.Step('ExtPostReport');
+        if ExtensionLog.KindAt(4) = 1 then
+            Error('EXTPOSTERR');
+    end;
+
+    var
+        ExtensionLog: Codeunit "LT ReadyTrig Log";
 }
