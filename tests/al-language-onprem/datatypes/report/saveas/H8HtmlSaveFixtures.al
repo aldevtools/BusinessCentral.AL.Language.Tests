@@ -1,8 +1,8 @@
-// Fixtures of codeunit 98800 "H8 Html Save Tests" (al-runner issue 8074): one report per cell of the matrix, so that each
+// Fixtures of codeunit 98950"H8 Html Save Tests" (al-runner issue 8074): one report per cell of the matrix, so that each
 // report differs from "H8 Rdlc" in one fact. Every trigger writes its name, and in some reports CurrReport.TargetFormat(),
 // to the log. A report extension cannot declare OnInitReport (compiler error AL0162), so "H8 Ext" has OnPreReport and OnPostReport.
 
-codeunit 98801 "H8 Log"
+codeunit 98951 "H8 Log"
 {
     SingleInstance = true;
 
@@ -24,7 +24,7 @@ codeunit 98801 "H8 Log"
     end;
 }
 
-table 98800 "H8 Row"
+table 98950 "H8 Row"
 {
     fields
     {
@@ -37,7 +37,7 @@ table 98800 "H8 Row"
     }
 }
 
-report 98800 "H8 Rdlc"
+report 98950 "H8 Rdlc"
 {
     UseRequestPage = false;
     DefaultRenderingLayout = R;
@@ -99,7 +99,7 @@ report 98800 "H8 Rdlc"
         Log: Codeunit "H8 Log";
 }
 
-report 98801 "H8 Legacy"
+report 98951 "H8 Legacy"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
@@ -133,7 +133,7 @@ report 98801 "H8 Legacy"
         Log: Codeunit "H8 Log";
 }
 
-report 98802 "H8 RdlcWord"
+report 98952 "H8 RdlcWord"
 {
     UseRequestPage = false;
     DefaultRenderingLayout = R;
@@ -180,7 +180,7 @@ report 98802 "H8 RdlcWord"
         Log: Codeunit "H8 Log";
 }
 
-report 98803 "H8 InitError"
+report 98953 "H8 InitError"
 {
     UseRequestPage = false;
     DefaultRenderingLayout = R;
@@ -223,7 +223,7 @@ report 98803 "H8 InitError"
         Log: Codeunit "H8 Log";
 }
 
-report 98804 "H8 InitQuit"
+report 98954 "H8 InitQuit"
 {
     UseRequestPage = false;
     DefaultRenderingLayout = R;
@@ -266,7 +266,7 @@ report 98804 "H8 InitQuit"
         Log: Codeunit "H8 Log";
 }
 
-report 98805 "H8 InitWrite"
+report 98955 "H8 InitWrite"
 {
     UseRequestPage = false;
     DefaultRenderingLayout = R;
@@ -312,7 +312,7 @@ report 98805 "H8 InitWrite"
         Log: Codeunit "H8 Log";
 }
 
-report 98806 "H8 NoLayout"
+report 98956 "H8 NoLayout"
 {
     UseRequestPage = false;
 
@@ -344,7 +344,7 @@ report 98806 "H8 NoLayout"
         Log: Codeunit "H8 Log";
 }
 
-report 98807 "H8 Word"
+report 98957 "H8 Word"
 {
     UseRequestPage = false;
     DefaultRenderingLayout = W;
@@ -396,7 +396,7 @@ report 98807 "H8 Word"
         Log: Codeunit "H8 Log";
 }
 
-report 98808 "H8 Excel"
+report 98958 "H8 Excel"
 {
     UseRequestPage = false;
     DefaultRenderingLayout = E;
@@ -448,7 +448,7 @@ report 98808 "H8 Excel"
         Log: Codeunit "H8 Log";
 }
 
-report 98809 "H8 ExtBase"
+report 98959 "H8 ExtBase"
 {
     UseRequestPage = false;
     DefaultRenderingLayout = R;
@@ -490,7 +490,7 @@ report 98809 "H8 ExtBase"
         Log: Codeunit "H8 Log";
 }
 
-reportextension 98800 "H8 Ext" extends "H8 ExtBase"
+reportextension 98950 "H8 Ext" extends "H8 ExtBase"
 {
     trigger OnPreReport()
     begin
