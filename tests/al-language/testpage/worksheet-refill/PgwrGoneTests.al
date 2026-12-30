@@ -10,19 +10,20 @@
 //   OnAfterGetRecord, OnAfterGetCurrRecord, both, neither, and both without OnOpenPage. Log: O = OnOpenPage, R<key> =
 //   OnAfterGetRecord, C<key> = OnAfterGetCurrRecord, T / E = start / end of the trigger that refills.
 // Result (BC 27.5, 28.5, 29.0 alike): in every cell the page shows the row Rec is on when the trigger ends and lists exactly
-//   the new rows. One exception: a header field that puts back the same keys (Fld, Kept) keeps the page on the row the client was on. Cells that differ only in the CurrPage.Update call (false, true, none) or in OpenView against OpenEdit record the same values; no Find records what FindLast does.
+//   the new rows. Exception: a header field that puts back the same keys, modifies the rows in place or touches none (Fld, Kept, Touched,
+//   NoRefill) keeps the page on the row the client was on. After Update(true) such a field reads one row fewer than after Update(false) or none. Otherwise, cells that differ only in the CurrPage.Update call (false, true, none) or in OpenView against OpenEdit record the same values; no Find records what FindLast does.
 //   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row; with only
 //   OnAfterGetRecord they end with the rows read. The order of the reads is in each test.
 // Names: E_ = empty at the open, G_ = the page held rows. Fld / Act = the header field or the action refills. View / Edit = OpenView /
 //   OpenEdit. Page: AGR = only OnAfterGetRecord, AGCR = only OnAfterGetCurrRecord, BOTH, NONE, BARE = both and no OnOpenPage.
 //   N<n> = n rows after. H<h>_S<s> = h rows held, the client on row s; then All<n> = n new keys, ShownGone / OneOtherGone /
 //   OthersGone = the shown row, one other row, or every other row is gone, Kept = no row changes; NoRefill = the trigger runs and touches nothing, Touched = it modifies
-//   each row and FindFirst. NoFind / First / Last / Get102 =
+//   each row. NoFind / First / Last / Get102 =
 //   the Find the refill ends with. NoUpd / UpdF / UpdT = no CurrPage.Update, Update(false), Update(true).
 // Not measured: OpenNew, a table with another key or a filter, a part or a modal page, a page with OnFindRecord or OnNextRecord,
 //   more than 45 rows, a page that held rows and ends with none, a second refill.
 
-// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has (a header field that puts back the same keys keeps the client's row); each test adds the order of the row triggers (AGR page).
+// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has (a header field that puts back the same keys or modifies the rows in place keeps the client's row); each test adds the order of the row triggers (AGR page).
 codeunit 94492 "PGWR Gone AGR Tests"
 {
     Subtype = Test;
@@ -1995,8 +1996,9 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_AGR_H2_S2_Kept_First_NoUpd()
+    procedure G_Fld_Edit_AGR_H2_S2_Kept_First_NoUpd_Shows20Of2Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -2016,11 +2018,19 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('drive log', 'R20;T;E;R20;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'No|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_AGR_H2_S2_Kept_First_UpdT()
+    procedure G_Fld_Edit_AGR_H2_S2_Kept_First_UpdT_Shows20Of2Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -2040,11 +2050,19 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('drive log', 'R20;T;E;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'No|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
+    // CLAIM: the header field modifies every row in place; the page shows 20 and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_AGR_H2_S2_Touched_First_UpdF()
+    procedure G_Fld_Edit_AGR_H2_S2_Touched_First_UpdF_Shows20Of2Rows()
     var
         Ws: TestPage "PGWR Row Trigger";
         Observer: Codeunit "Probe Observer";
@@ -2063,7 +2081,14 @@ codeunit 94492 "PGWR Gone AGR Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;');
+        Observer.Expect('drive log', 'R20;T;E;R20;R20;R10;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'No|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', '');
+        Observer.Verify();
     end;
 
     // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 3 rows.
@@ -2162,7 +2187,7 @@ codeunit 94492 "PGWR Gone AGR Tests"
     end;
 }
 
-// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has (a header field that puts back the same keys keeps the client's row); each test adds the order of the row triggers (AGCR page).
+// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has (a header field that puts back the same keys or modifies the rows in place keeps the client's row); each test adds the order of the row triggers (AGCR page).
 codeunit 94493 "PGWR Gone AGCR Tests"
 {
     Subtype = Test;
@@ -3380,7 +3405,7 @@ codeunit 94493 "PGWR Gone AGCR Tests"
     end;
 }
 
-// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has (a header field that puts back the same keys keeps the client's row); each test adds the order of the row triggers (BOTH page).
+// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has (a header field that puts back the same keys or modifies the rows in place keeps the client's row); each test adds the order of the row triggers (BOTH page).
 codeunit 94494 "PGWR Gone BOTH Tests"
 {
     Subtype = Test;
@@ -5353,8 +5378,9 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_BOTH_H2_S2_Kept_First_NoUpd()
+    procedure G_Fld_Edit_BOTH_H2_S2_Kept_First_NoUpd_Shows20Of2Rows()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -5374,11 +5400,19 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;R10;C10;R20;R20;C20;');
+        Observer.Expect('drive log', 'T;E;R20;R20;R10;R20;R20;C20;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'No|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', 'R10;R10;C10;R20;R20;C20;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_BOTH_H2_S2_Kept_First_UpdT()
+    procedure G_Fld_Edit_BOTH_H2_S2_Kept_First_UpdT_Shows20Of2Rows()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -5398,11 +5432,19 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;R10;C10;R20;R20;C20;');
+        Observer.Expect('drive log', 'T;E;R20;R10;R20;R20;C20;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'No|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', 'R10;R10;C10;R20;R20;C20;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the header field modifies every row in place; the page shows 20 and lists the 2 rows.
     [Test]
-    procedure G_Fld_Edit_BOTH_H2_S2_Touched_First_UpdF()
+    procedure G_Fld_Edit_BOTH_H2_S2_Touched_First_UpdF_Shows20Of2Rows()
     var
         Ws: TestPage "PGWR Both Triggers";
         Observer: Codeunit "Probe Observer";
@@ -5421,7 +5463,14 @@ codeunit 94494 "PGWR Gone BOTH Tests"
         Observer.Observe('rows', Walk(Ws));
         Observer.Observe('walk log', Log.Take());
         Ws.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'O;R10;R20;R10;R10;C10;R20;R20;C20;');
+        Observer.Expect('drive log', 'T;E;R20;R20;R10;R20;R20;C20;');
+        Observer.Expect('shown', '20');
+        Observer.Expect('next', 'No|20');
+        Observer.Expect('next log', '');
+        Observer.Expect('rows', '10 20 ');
+        Observer.Expect('walk log', 'R10;R10;C10;R20;R20;C20;');
+        Observer.Verify();
     end;
 
     // CLAIM: the header field puts back the same keys; the page shows 20 and lists the 3 rows.
@@ -5520,7 +5569,7 @@ codeunit 94494 "PGWR Gone BOTH Tests"
     end;
 }
 
-// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has (a header field that puts back the same keys keeps the client's row); the page has no row triggers (NONE page).
+// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has (a header field that puts back the same keys or modifies the rows in place keeps the client's row); the page has no row triggers (NONE page).
 codeunit 94495 "PGWR Gone NONE Tests"
 {
     Subtype = Test;
