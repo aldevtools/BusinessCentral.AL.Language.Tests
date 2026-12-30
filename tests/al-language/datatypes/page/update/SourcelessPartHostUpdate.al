@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert (60021); table 93870, state codeunit 93871 and pages 89563-89568, 89570-89572 and 93873 below.
+// Fixtures used: Assert (60021); table 94860, state codeunit 94861 and pages 89563-89568, 89570-89572 and 94863 below.
 // local object: the hosts and source-less parts are under test.
 // Facts: CurrPage.Update in a page part without a source table adds no trigger and changes no value. The host asks the part to run
 // it. Every test runs the same steps twice, with the Update and without it, and both traces are the same. That holds for a hidden
@@ -12,7 +12,7 @@
 // a procedure; parts below the part; a modified host record when the host asks.
 // BC versions: 27, 28, 29
 
-table 93870 "USP Row"
+table 94860 "USP Row"
 {
     fields
     {
@@ -27,7 +27,7 @@ table 93870 "USP Row"
 // Target: 1 card part (Visible = variable), 2 literal false, 3 in a hidden group, 4 list part, 5 two parts, 6 part without triggers.
 // UpdateKind: 0 no Update, 1 Update(false), 2 Update(true), 3 Update().
 // Site: 0 none, 1 the host's OnAfterGetRecord asks, 2 the host's OnAfterGetCurrRecord asks.
-codeunit 93871 "USP State"
+codeunit 94861 "USP State"
 {
     SingleInstance = true;
 
@@ -467,7 +467,7 @@ page 89568 "USP Doc"
         ShowPart: Boolean;
 }
 
-page 93873 "USP List"
+page 94863 "USP List"
 {
     PageType = List;
     SourceTable = "USP Row";
@@ -673,7 +673,7 @@ page 89572 "USP Wksh NoSrc"
         ShowPart: Boolean;
 }
 
-codeunit 93872 "USP Source-less Part Tests"
+codeunit 94862 "USP Source-less Part Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
