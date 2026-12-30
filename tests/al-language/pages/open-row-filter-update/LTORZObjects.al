@@ -3,7 +3,7 @@
 // `R4-7` = OnAfterGetRecord of the lines 4 to 7 in turn (`R7-4` downwards), `N` = OnNewRecord, `C3` =
 // OnAfterGetCurrRecord on line 3.
 
-table 79900 "LT ORZ Line"
+table 79762 "LT ORZ Line"
 {
     DataClassification = SystemMetadata;
 
@@ -21,7 +21,7 @@ table 79900 "LT ORZ Line"
     }
 }
 
-table 79901 "LT ORZ LineB"
+table 79763 "LT ORZ LineB"
 {
     DataClassification = SystemMetadata;
 
