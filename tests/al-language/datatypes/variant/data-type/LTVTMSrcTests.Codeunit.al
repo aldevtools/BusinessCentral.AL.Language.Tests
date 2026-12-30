@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: LTVTMSrcObjects.al, LTVTMSrcRec.al, LTVTMSrcShare.al
+// Fixtures used: LTVTMSrcObjects.al, LTVTMSrcRec.al, LTVTMSrcShare.al, LTVTMSrcImpl.al
 // Probe: the expected texts are what a local BC 28.5 did with the same code; the other BC versions are checked by the corpus CI matrix.
 // Facts (al-runner issue 12399): `V := <temporary record>` shares the record's table when the record is the object's own
 //   Rec or xRec (table and table extension code, page, page part, codeunit OnRun), also through a var parameter bound to Rec.
@@ -19,6 +19,10 @@ codeunit 96982 "LT VTM Src Tests"
 
     var
         Assert: Codeunit Assert;
+        GV: Variant;
+        GTmp: Record "LT VTM Src Row" temporary;
+        GA: Record "LT VTM Src Row" temporary;
+        GB: Record "LT VTM Src Row" temporary;
 
     local procedure All(Source: Integer; State: Integer) T: Text
     var
@@ -463,4 +467,268 @@ codeunit 96982 "LT VTM Src Tests"
     procedure RecordFilledFromResultVariant_0() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) v=0 src=0', 16, 0); end;
     [Test]
     procedure RecordFilledFromResultVariant_1() begin Pinned('v0=0 x0=0 insX(v=0 x=1) insV(v=1 x=1) v=0 src=1', 16, 1); end;
+
+    // Record results and "assigned" Variants used directly, without `:=` to another Variant.
+    // Vector "a,b,c": a = rows the holder sees when it takes the value; b = rows the source sees after an insert through
+    // the holder; c = rows the holder sees after an insert through the source.
+
+    local procedure N(var V: Variant): Integer
+    var
+        R: RecordRef;
+    begin
+        R.GetTable(V);
+        exit(R.Count());
+    end;
+
+    local procedure Ins(var V: Variant; Id: Integer)
+    var
+        R: RecordRef;
+        F: FieldRef;
+    begin
+        R.GetTable(V);
+        F := R.Field(1);
+        F.Value := Id;
+        R.Insert();
+    end;
+
+    local procedure Put(var T: Record "LT VTM Src Row" temporary; Id: Integer)
+    begin
+        T.Id := Id;
+        T.Insert();
+    end;
+
+    local procedure InParam(V: Variant; var Impl: Codeunit "LT VTM Src Impl"): Text
+    var
+        a: Integer;
+        b: Integer;
+    begin
+        a := N(V);
+        Ins(V, 2);
+        b := Impl.Cnt();
+        Impl.Put(3);
+        exit(StrSubstNo('%1,%2,%3', a, b, N(V)));
+    end;
+
+    local procedure IfaceParam(Before: Boolean): Text
+    var
+        Impl: Codeunit "LT VTM Src Impl";
+        I: Interface "LT VTM Src Source";
+    begin
+        if Before then
+            Impl.Put(1);
+        I := Impl;
+        exit(InParam(I.Buffer(), Impl));
+    end;
+
+    local procedure FA(): Record "LT VTM Src Row" temporary
+    begin
+        exit(GA);
+    end;
+
+    local procedure FB(): Record "LT VTM Src Row" temporary
+    begin
+        exit(GB);
+    end;
+
+    local procedure InParamGA(V: Variant): Text
+    var
+        a: Integer;
+        b: Integer;
+    begin
+        a := N(V);
+        Ins(V, 2);
+        b := GA.Count();
+        Put(GA, 3);
+        exit(StrSubstNo('%1,%2,%3', a, b, N(V)));
+    end;
+
+    // Ret is an "assigned" Variant; Fill decides whether a row goes in inside the function
+    local procedure NamedVar(Fill: Boolean; UseExit: Boolean) Ret: Variant
+    begin
+        Ret := GTmp;
+        if Fill then
+            Ins(Ret, 5);
+        if UseExit then
+            exit(Ret);
+    end;
+
+    // rows seen through the RecordRef, rows in it after an insert through it, rows in the record variable
+    local procedure NamedVarDirect(Fill: Boolean; UseExit: Boolean): Text
+    var
+        R: RecordRef;
+        F: FieldRef;
+        a: Integer;
+    begin
+        R.GetTable(NamedVar(Fill, UseExit));
+        a := R.Count();
+        F := R.Field(1);
+        F.Value := 2;
+        R.Insert();
+        exit(StrSubstNo('GetTable=%1,%2 G=%3', a, R.Count(), GTmp.Count()));
+    end;
+
+    local procedure CountIn(V: Variant): Text
+    var
+        a: Integer;
+    begin
+        a := N(V);
+        Ins(V, 2);
+        exit(StrSubstNo('param=%1,%2', a, N(V)));
+    end;
+
+    local procedure NamedFromVariant() Ret: Variant
+    begin
+        GV := GTmp;
+        Ret := GV;
+        Ins(Ret, 5);
+    end;
+
+    local procedure Hit(var V: Variant; Id: Integer): Text
+    var
+        K: Record "LT VTM Src Row" temporary;
+        R: RecordRef;
+        F: FieldRef;
+        g: Boolean;
+        f1: Boolean;
+    begin
+        K.Id := Id;
+        R.GetTable(V);
+        g := R.Get(K.RecordId());
+        F := R.Field(1);
+        F.Value := Id;
+        f1 := R.Find('=');
+        exit(StrSubstNo('%1/%2', g, f1));
+    end;
+
+    local procedure HitT(var T: Record "LT VTM Src Row" temporary; Id: Integer): Text
+    var
+        g: Boolean;
+    begin
+        g := T.Get(Id);
+        T.Id := Id;
+        exit(StrSubstNo('%1/%2', g, T.Find('=')));
+    end;
+
+    local procedure GetFind(var V: Variant; var T: Record "LT VTM Src Row" temporary): Text
+    var
+        x: Text;
+    begin
+        Ins(V, 2);
+        Put(T, 3);
+        x := 'rec sees V row ' + HitT(T, 2);
+        x += ' rec miss ' + HitT(T, 9);
+        x += ' V sees rec row ' + Hit(V, 3);
+        x += ' V miss ' + Hit(V, 9);
+        exit(x);
+    end;
+
+    [Test]
+    procedure ProcResult_Param_Filled()
+    begin
+        GA.DeleteAll();
+        Put(GA, 1);
+        Assert.AreEqual('0,1,1', InParamGA(FA()), 'procedure record result as a Variant argument');
+    end;
+
+    [Test]
+    procedure CodeunitResult_Param_Filled()
+    var
+        Impl: Codeunit "LT VTM Src Impl";
+    begin
+        Impl.Put(1);
+        Assert.AreEqual('0,1,1', InParam(Impl.Buffer(), Impl), 'codeunit record result as a Variant argument');
+    end;
+
+    [Test]
+    procedure CodeunitCallee_ProcResult_Filled()
+    var
+        Impl: Codeunit "LT VTM Src Impl";
+    begin
+        GA.DeleteAll();
+        Put(GA, 1);
+        Assert.AreEqual('rows=0', Impl.Take(FA()), 'record result passed to another codeunit');
+    end;
+
+    [Test]
+    procedure IfaceParam_Empty()
+    begin
+        Assert.AreEqual('0,0,1', IfaceParam(false), 'interface record result as a Variant argument, no rows');
+    end;
+
+    [Test]
+    procedure IfaceParam_Filled()
+    begin
+        Assert.AreEqual('0,1,1', IfaceParam(true), 'interface record result as a Variant argument, one row');
+    end;
+
+    [Test]
+    procedure TernaryResults_Param_Filled()
+    var
+        Pick: Boolean;
+    begin
+        GA.DeleteAll();
+        Put(GA, 1);
+        Pick := true;
+        Assert.AreEqual('0,1,1', InParamGA(Pick ? FA() : FB()), 'ternary of record results as a Variant argument');
+    end;
+
+    [Test]
+    procedure TernaryRecords_Param_Filled()
+    var
+        Pick: Boolean;
+    begin
+        GA.DeleteAll();
+        Put(GA, 1);
+        Pick := true;
+        Assert.AreEqual('1,2,3', InParamGA(Pick ? GA : GB), 'ternary of record variables as a Variant argument');
+    end;
+
+    [Test]
+    procedure NamedVar_GetTable_NoExit_Filled()
+    begin
+        Assert.AreEqual('GetTable=1,2 G=0', NamedVarDirect(true, false), 'Variant return value without exit');
+    end;
+
+    [Test]
+    procedure NamedVar_GetTable_Exit_Filled()
+    begin
+        Assert.AreEqual('GetTable=1,2 G=0', NamedVarDirect(true, true), 'Variant return value with exit');
+    end;
+
+    [Test]
+    procedure NamedVar_ByValueParam_NoExit_Filled()
+    begin
+        Assert.AreEqual('param=0,1', CountIn(NamedVar(true, false)), 'Variant return value as a by-value Variant argument');
+    end;
+
+    [Test]
+    procedure NamedFromVariant_GetTable_Filled()
+    var
+        R: RecordRef;
+    begin
+        R.GetTable(NamedFromVariant());
+        Assert.AreEqual('GetTable=1 G=0', StrSubstNo('GetTable=%1 G=%2', R.Count(), N(GV)), 'return value assigned from a Variant');
+    end;
+
+    [Test]
+    procedure GetFind_OwnRec()
+    var
+        T: Record "LT VTM Src Row" temporary;
+        V: Variant;
+    begin
+        T.MoveRec(V);
+        Assert.AreEqual(
+            'rec sees V row Yes/Yes rec miss No/No V sees rec row Yes/Yes V miss No/No', GetFind(V, T), 'V := Rec');
+    end;
+
+    [Test]
+    procedure GetFind_Variable()
+    var
+        T: Record "LT VTM Src Row" temporary;
+        V: Variant;
+    begin
+        V := T;
+        Assert.AreEqual(
+            'rec sees V row No/No rec miss No/No V sees rec row No/No V miss No/No', GetFind(V, T), 'V := record variable');
+    end;
 }

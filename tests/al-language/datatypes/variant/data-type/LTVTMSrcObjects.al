@@ -48,6 +48,11 @@ table 96980 "LT VTM Src Row"
         V := Rec;
         exit(Run.Steps(V, Rec, true, Taker, State));
     end;
+
+    procedure MoveRec(var V: Variant)
+    begin
+        V := Rec;
+    end;
 }
 
 codeunit 96980 "LT VTM Src Log"
