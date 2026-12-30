@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, page 68607, Probe Observer (69160)
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, page 68607
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -562,6 +562,7 @@ pageextension 68605 "PAG VR Ext Part Ext" extends "PAG VR Ext Part"
         Note: Text;
 }
 
+// The linked part with its extension, a second part nothing fills, and an action that does nothing.
 // A card part with OnFindRecord and OnAfterGetCurrRecord, logging only in the cells that ask it.
 page 68607 "PAG VR Info Part"
 {
@@ -608,7 +609,6 @@ page 68607 "PAG VR Info Part"
     end;
 }
 
-// The linked part with its extension, a second part nothing fills, and an action that does nothing.
 page 68606 "PAG VR Full Card"
 {
     PageType = Card;
@@ -701,7 +701,6 @@ codeunit 68602 "PAG VR Tests"
     var
         Log: Codeunit "PAG VR Log";
         Assert: Codeunit Assert;
-        Observer: Codeunit "Probe Observer";
         Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
@@ -1281,32 +1280,24 @@ codeunit 68602 "PAG VR Tests"
         Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|to2=102|to3=103|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R1=201;|standing=201|standingLog=|next=202|nextLog=|first=201|firstLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the Full card, its empty card part with OnFindRecord and OnAfterGetCurrRecord asked to update (observe round).
+    // CLAIM: the Full card, its empty card part with OnFindRecord and OnAfterGetCurrRecord asked to update; BC reads it again after the rebuilt part.
     [Test]
-    procedure Full_EmptyInfoPartAsked()
+    procedure Full_EmptyInfoPartAsked_ReadsBothParts()
     begin
         InitializeFull(2);
         Log.AskInfoPart(false);
-        Clear(Observer);
         Full(false, false, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;F=><;C0;C0;|before=101|beforeLog=|set=v;B2;b;i;/v;R1=201;F=><;C0;C0;|standing=201|standingLog=|first=201|firstLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the Full card, its filled card part with OnFindRecord and OnAfterGetCurrRecord asked to update (observe round).
+    // CLAIM: the Full card, its filled card part with OnFindRecord and OnAfterGetCurrRecord asked to update; BC reads it again after the rebuilt part.
     [Test]
-    procedure Full_FilledInfoPartAsked()
+    procedure Full_FilledInfoPartAsked_ReadsBothParts()
     begin
         InitializeFull(2);
         Log.AskInfoPart(true);
-        Clear(Observer);
         Full(false, false, false);
-        ObserveTrace();
-    end;
-
-    local procedure ObserveTrace()
-    begin
-        Observer.Observe('trace', Trace);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;F=;C1;|before=101|beforeLog=|set=v;B2;b;i;/v;R1=201;F=;C1;|standing=201|standingLog=|first=201|firstLog=|close=|', Trace, 'values and trigger calls');
     end;
 
     // The change on the Full card, then what each part shows.
