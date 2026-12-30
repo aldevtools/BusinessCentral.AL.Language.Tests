@@ -13,8 +13,8 @@ codeunit 55208 "Test Part Narrow View Update"
 
     local procedure Init()
     var
-        Head: Record "LT PNVHead";
-        Line: Record "LT PNVLine";
+        Head: Record "LT PNV-Head";
+        Line: Record "LT PNV-Line";
     begin
         Head.DeleteAll();
         Line.DeleteAll();
@@ -27,7 +27,7 @@ codeunit 55208 "Test Part Narrow View Update"
 
     local procedure AddLine(LineNo: Integer; Tag: Code[10])
     var
-        Line: Record "LT PNVLine";
+        Line: Record "LT PNV-Line";
     begin
         Line."Head Code" := 'N';
         Line."Line No." := LineNo;
@@ -39,7 +39,7 @@ codeunit 55208 "Test Part Narrow View Update"
     // How: 1 field validation with Update(false), 2 field validation with Update(true), 3 host action.
     local procedure Linked(Value: Code[10]; Read: Integer; ReadBefore: Boolean; How: Integer): Text
     var
-        Card: TestPage "LT PNVCard";
+        Card: TestPage "LT PNV-Card";
         Before: Text;
         After: Text;
     begin
@@ -60,7 +60,7 @@ codeunit 55208 "Test Part Narrow View Update"
         exit(StrSubstNo('before=%1 after=%2 again=%3', Before, After, Rows(Card, 1)));
     end;
 
-    local procedure Rows(var Card: TestPage "LT PNVCard"; Read: Integer) Result: Text
+    local procedure Rows(var Card: TestPage "LT PNV-Card"; Read: Integer) Result: Text
     var
         Found: Boolean;
     begin
@@ -103,7 +103,7 @@ codeunit 55208 "Test Part Narrow View Update"
 
     local procedure NoLink(Value: Code[10]; ReadBefore: Boolean): Text
     var
-        Card: TestPage "LT PNVCard NoLink";
+        Card: TestPage "LT PNV-Card NoLink";
         Before: Text;
         After: Text;
     begin
@@ -128,7 +128,7 @@ codeunit 55208 "Test Part Narrow View Update"
 
     local procedure Temp(Value: Code[10]; ReadBefore: Boolean): Text
     var
-        Card: TestPage "LT PNVCard Temp";
+        Card: TestPage "LT PNV-Card Temp";
         Before: Text;
         After: Text;
     begin
