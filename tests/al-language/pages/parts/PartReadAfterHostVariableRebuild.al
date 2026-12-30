@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, pages 68607 and 68608
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, pages 68607 and 68608, Probe Observer (69160)
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -54,6 +54,7 @@ codeunit 68601 "PAG VR Log"
         InfoFilled: Boolean;
         Order: Text;
         TwoRows: Boolean;
+        FurtherCount: Integer;
 
     // The rows of the first build, the rows of a later one, the CurrPage.Update calls of a build, and whether a later build
     // leaves the rows as they are.
@@ -73,6 +74,7 @@ codeunit 68601 "PAG VR Log"
         InfoFilled := false;
         Order := '';
         TwoRows := false;
+        FurtherCount := 0;
     end;
 
     // The further parts the control's OnValidate asks, in this order: B is declared before Lines, 1 to 3 after it.
@@ -83,6 +85,12 @@ codeunit 68601 "PAG VR Log"
         TwoRows := Two;
     end;
 
+    // Part 1 holds this many rows.
+    procedure FurtherRows(Count: Integer)
+    begin
+        FurtherCount := Count;
+    end;
+
     procedure Further(): Text
     begin
         exit(Order);
@@ -91,10 +99,11 @@ codeunit 68601 "PAG VR Log"
     // The open builds one further part with its own number of rows.
     procedure BuildsFurther(Part: Text)
     begin
+        RowCount := 1;
         if (Part = '1') and TwoRows then
-            RowCount := 2
-        else
-            RowCount := 1;
+            RowCount := 2;
+        if (Part = '1') and (FurtherCount > 0) then
+            RowCount := FurtherCount;
     end;
 
     procedure Built()
@@ -868,6 +877,7 @@ codeunit 68602 "PAG VR Tests"
 
     var
         Log: Codeunit "PAG VR Log";
+        Observer: Codeunit "Probe Observer";
         Assert: Codeunit Assert;
         Trace: Text;
 
@@ -1576,6 +1586,48 @@ codeunit 68602 "PAG VR Tests"
         if not TryCloseOpen(Card) then
             Note('closeError', 'ERROR ' + GetLastErrorText());
         Note('close', Log.Take());
+    end;
+
+    // CLAIM: the Many card, a further part with 3 rows asked: what that part reads.
+    [Test]
+    procedure Many_ThreeRowFurtherPartAsked()
+    begin
+        InitializeFull(2);
+        Log.AskFurther('1', false);
+        Log.FurtherRows(3);
+        Clear(Observer);
+        ManyOther();
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Many card, a further part with 20 rows asked: what that part reads.
+    [Test]
+    procedure Many_TwentyRowFurtherPartAsked()
+    begin
+        InitializeFull(2);
+        Log.AskFurther('1', false);
+        Log.FurtherRows(20);
+        Clear(Observer);
+        ManyOther();
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Many card, a further part with 21 rows asked: what that part reads.
+    [Test]
+    procedure Many_TwentyOneRowFurtherPartAsked()
+    begin
+        InitializeFull(2);
+        Log.AskFurther('1', false);
+        Log.FurtherRows(21);
+        Clear(Observer);
+        ManyOther();
+        ObserveTrace();
+    end;
+
+    local procedure ObserveTrace()
+    begin
+        Observer.Observe('trace', Trace);
+        Observer.Finish();
     end;
 
     // CLAIM: the Full card, its empty second part asked to update and not written: only the rebuilt part is read; 201.
