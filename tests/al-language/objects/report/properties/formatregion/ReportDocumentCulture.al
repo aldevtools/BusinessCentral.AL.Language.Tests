@@ -15,8 +15,11 @@
 // Result (27.5, 28.5 and 29.0): the pair that was set last holds in every trigger after it, also in the next document, until another one is set.
 //   A language and a region are kept apart: a document that sets only one of them keeps the other. The language gives the names of months and
 //   days, Yes and the Enum caption; the region gives the separators and the order of a date, also in the date, time and decimal columns of the
-//   dataset. SaveAs, Run and RunModal give the same texts. After the report the session has its own language and formats again. Region de-BE is refused
-//   (ReportFormatCultureNotFound). The one difference: the group separator of fr-FR is U+202F on 27.5 and 28.5, and U+00A0 on 29.0.
+//   dataset. SaveAs, Run and RunModal give the same texts. After the report the session has its own language and formats again.
+//   Region de-BE is refused (ReportFormatCultureNotFound, "not supported by the current platform"). That is measured on the CI hosts only, which
+//   run BC on Linux; whether BC on Windows accepts it is not measured.
+//   Between the versions one value differs: the group separator of fr-FR is U+202F on 27.5 and 28.5, and U+00A0 on 29.0. For fr-CH it is U+00A0 on all
+//   three, also from the CI hosts; the note in BDRegionTests.Codeunit.al on fr-CH gives older readings, and BC 29 on Windows is not measured.
 // BC versions: 27-29
 
 enum 87497 "LT RBR Kind"
@@ -607,6 +610,7 @@ codeunit 87494 "LT RBR Tests"
         Start(Observer, '1036|fr-FR#', 'SaveAs');
         Observer.Expect('ok', 'true');
 #if BC29PLUS
+        // The group separator of fr-FR is U+00A0 from BC 29 on, and U+202F before.
         Observer.Expect('log', 'pre 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 before 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 after 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;line 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;post 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
 #else
         Observer.Expect('log', 'pre 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 before 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 after 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;line 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;post 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
@@ -615,6 +619,7 @@ codeunit 87494 "LT RBR Tests"
         Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="fr-FR formatRegion="fr-FR">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>fr-FR</Language>|<FormatRegion>fr-FR</FormatRegion>|');
         Observer.Expect('items', '<DataItem language="fr-FR formatRegion="fr-FR name="Doc">|<DataItem name="Line">|');
 #if BC29PLUS
+        // The group separator of fr-FR is U+00A0 from BC 29 on, and U+202F before.
         Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=05/03/2024;TimeC=14:30:15;StampC=05/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=05/03/2024;LineTextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
 #else
         Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=05/03/2024;TimeC=14:30:15;StampC=05/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=05/03/2024;LineTextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
@@ -631,6 +636,7 @@ codeunit 87494 "LT RBR Tests"
         Start(Observer, '1036|fr-FR#', 'Run');
         Observer.Expect('ok', 'true');
 #if BC29PLUS
+        // The group separator of fr-FR is U+00A0 from BC 29 on, and U+202F before.
         Observer.Expect('log', 'pre 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 before 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 after 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;line 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;post 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
 #else
         Observer.Expect('log', 'pre 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 before 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 after 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;line 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;post 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
@@ -641,7 +647,7 @@ codeunit 87494 "LT RBR Tests"
 
     [Test]
     procedure Pair_1031_deBE_SaveAs_CultureNotFound()
-    // CLAIM: OnPreReport sets language 1031, then region de-BE; one document that sets nothing. Result: the start fails, because BC does not know the culture de-BE.
+    // CLAIM: OnPreReport sets language 1031, then region de-BE; one document that sets nothing. Result: the start fails on the CI hosts (BC on Linux), because the platform does not know the culture de-BE; not measured on Windows.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -659,7 +665,7 @@ codeunit 87494 "LT RBR Tests"
 
     [Test]
     procedure Pair_1031_deBE_Run_CultureNotFound()
-    // CLAIM: OnPreReport sets language 1031, then region de-BE; one document that sets nothing. Result: the start fails, because BC does not know the culture de-BE.
+    // CLAIM: OnPreReport sets language 1031, then region de-BE; one document that sets nothing. Result: the start fails on the CI hosts (BC on Linux), because the platform does not know the culture de-BE; not measured on Windows.
     var
         Observer: Codeunit "Probe Observer";
     begin
