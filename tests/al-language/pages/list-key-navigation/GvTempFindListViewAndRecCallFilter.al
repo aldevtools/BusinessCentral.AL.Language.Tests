@@ -5,7 +5,7 @@
 //   pages 68996 to 68999, test codeunit 68996
 // Probe (al-runner issue 12431): TestPage.Filter.SetFilter, then TestPage.GoToRecord, on a list over a temporary table with
 //   OnFindRecord and OnAfterGetRecord that also has a SourceTableView on the primary key, or whose OnAfterGetRecord passes Rec
-//   by var to another codeunit, or both with a systempart and a codeunit call in OnFindRecord. Page 68999 logs OnFindRecord.
+//   by value to another codeunit, or both with a systempart and a codeunit call in OnFindRecord. Page 68999 logs OnFindRecord.
 //   Cells leave no, one, two or 25 rows in the filter.
 // Result (BC 27.5, 28.5, 29.0 alike): SetFilter asks OnFindRecord('-'), stands on the first match and reads the matches
 //   forward, 20 at most; GoToRecord to a held match runs neither trigger, and to a match past them reads up to it.
@@ -70,7 +70,7 @@ codeunit 68995 "LT GV Calc"
     begin
     end;
 
-    procedure IsBike(var Row: Record "LT GV Row" temporary): Boolean
+    procedure IsBike(Row: Record "LT GV Row" temporary): Boolean
     begin
         Trace.Add('R:' + Row."No.");
         exit(Row.Item = 'BIKE');
