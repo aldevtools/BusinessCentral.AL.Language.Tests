@@ -11,8 +11,13 @@
 //     ListPart: own app on A and on B; friend on A; third on B.
 //   Table: protected events of a table extension in B of a table in A, and the eight events of a table extension in B of Base Application table
 //   Item Journal Line (friend and third app subscribers).
-// Results: observed on BC 28.5 in one run of a standalone copy of these objects.
-// Not measured: a report extension, a SingleInstance or manual subscriber, business events, a subscriber with fewer parameters.
+//   Second round (own app subscribers on pages of B, events local with IncludeSender and public without): page types RoleCenter,
+//   ConfirmationDialog and HeadlinePart with a plain, a SingleInstance and a manual subscriber codeunit (bound and unbound); page
+//   types Document and ListPart with the Skip flags (true,false), (false,true), (true,true) and a plain and a SingleInstance
+//   subscriber codeunit; a subscriber that writes ObjectType::Codeunit with a Report:: constant.
+// Results: observed on BC 28.5 in runs of standalone copies of these objects. The second round's copy held all of them in one app.
+// Not measured: a report extension, business events, a subscriber with fewer parameters, a SingleInstance or manual subscriber on
+// Card, List and table publishers.
 // BC versions: 27, 28, 29
 
 codeunit 60354 "EVT EVR Row Tests"
@@ -447,6 +452,235 @@ codeunit 60354 "EVT EVR Row Tests"
         Observer.Expect('friend', '34');
         Observer.Expect('third', '34');
         Observer.Expect('ownbase', '16');
+        Observer.Verify();
+    end;
+
+    // The two cells of one subscriber codeunit and name prefix: the local event with IncludeSender, then the public one without.
+    local procedure TwoCells(SubscriberId: Integer; Kind: Text; App: Text; Log: Text): Text
+    begin
+        exit(CellOf(SubscriberId, Kind + '_OnLocalSender', App + Kind + '_OnLocalSender', Log) + CellOf(SubscriberId, Kind + '_OnPublic', App + Kind + '_OnPublic', Log));
+    end;
+
+    [Test]
+    procedure EventRow_RoleCenter_PlainSingleManualSubscriber()
+    // CLAIM: events of a page extension on a RoleCenter page fire plain, SingleInstance and bound manual subscribers, each listed as an active row; an unbound manual subscriber keeps its row and is silent.
+    var
+        Observer: Codeunit "Probe Observer";
+        Manual: Codeunit "XB EVR2 Manual Subs";
+        P: Page "XB EVR2 RC";
+        Log: Text;
+    begin
+        Initialize();
+        BindSubscription(Manual);
+        P.RaiseAll(Log);
+        Observer.Observe('plain', TwoCells(Codeunit::"XB EVR2 Plain Subs", 'RC', 'plain.', Log));
+        Observer.Observe('single', TwoCells(Codeunit::"XB EVR2 Single Subs", 'RC', 'single.', Log));
+        Observer.Observe('manual', TwoCells(Codeunit::"XB EVR2 Manual Subs", 'RC', 'manual.', Log));
+        UnbindSubscription(Manual);
+        Log := '';
+        P.RaiseAll(Log);
+        Observer.Observe('unbound', TwoCells(Codeunit::"XB EVR2 Manual Subs", 'RC', 'manual.', Log));
+        Observer.Expect('plain',
+            'fired,Integration,Page,54080,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54080,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('single',
+            'fired,Integration,Page,54080,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54080,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('manual',
+            'fired,Integration,Page,54080,OnLocalSender,Yes,,Manual,1,AL Language XApp B;' +
+            'fired,Integration,Page,54080,OnPublic,Yes,,Manual,1,AL Language XApp B;');
+        Observer.Expect('unbound',
+            'silent,Integration,Page,54080,OnLocalSender,Yes,,Manual,0,AL Language XApp B;' +
+            'silent,Integration,Page,54080,OnPublic,Yes,,Manual,0,AL Language XApp B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EventRow_ConfirmationDialog_PlainSingleManualSubscriber()
+    // CLAIM: events of a page extension on a ConfirmationDialog page fire plain, SingleInstance and bound manual subscribers, each listed as an active row; an unbound manual subscriber keeps its row and is silent.
+    var
+        Observer: Codeunit "Probe Observer";
+        Manual: Codeunit "XB EVR2 Manual Subs";
+        P: Page "XB EVR2 CD";
+        Log: Text;
+    begin
+        Initialize();
+        BindSubscription(Manual);
+        P.RaiseAll(Log);
+        Observer.Observe('plain', TwoCells(Codeunit::"XB EVR2 Plain Subs", 'CD', 'plain.', Log));
+        Observer.Observe('single', TwoCells(Codeunit::"XB EVR2 Single Subs", 'CD', 'single.', Log));
+        Observer.Observe('manual', TwoCells(Codeunit::"XB EVR2 Manual Subs", 'CD', 'manual.', Log));
+        UnbindSubscription(Manual);
+        Log := '';
+        P.RaiseAll(Log);
+        Observer.Observe('unbound', TwoCells(Codeunit::"XB EVR2 Manual Subs", 'CD', 'manual.', Log));
+        Observer.Expect('plain',
+            'fired,Integration,Page,54081,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54081,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('single',
+            'fired,Integration,Page,54081,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54081,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('manual',
+            'fired,Integration,Page,54081,OnLocalSender,Yes,,Manual,1,AL Language XApp B;' +
+            'fired,Integration,Page,54081,OnPublic,Yes,,Manual,1,AL Language XApp B;');
+        Observer.Expect('unbound',
+            'silent,Integration,Page,54081,OnLocalSender,Yes,,Manual,0,AL Language XApp B;' +
+            'silent,Integration,Page,54081,OnPublic,Yes,,Manual,0,AL Language XApp B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EventRow_HeadlinePart_PlainSingleManualSubscriber()
+    // CLAIM: events of a page extension on a HeadlinePart page fire plain, SingleInstance and bound manual subscribers, each listed as an active row; an unbound manual subscriber keeps its row and is silent.
+    var
+        Observer: Codeunit "Probe Observer";
+        Manual: Codeunit "XB EVR2 Manual Subs";
+        P: Page "XB EVR2 HP";
+        Log: Text;
+    begin
+        Initialize();
+        BindSubscription(Manual);
+        P.RaiseAll(Log);
+        Observer.Observe('plain', TwoCells(Codeunit::"XB EVR2 Plain Subs", 'HP', 'plain.', Log));
+        Observer.Observe('single', TwoCells(Codeunit::"XB EVR2 Single Subs", 'HP', 'single.', Log));
+        Observer.Observe('manual', TwoCells(Codeunit::"XB EVR2 Manual Subs", 'HP', 'manual.', Log));
+        UnbindSubscription(Manual);
+        Log := '';
+        P.RaiseAll(Log);
+        Observer.Observe('unbound', TwoCells(Codeunit::"XB EVR2 Manual Subs", 'HP', 'manual.', Log));
+        Observer.Expect('plain',
+            'fired,Integration,Page,54085,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54085,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('single',
+            'fired,Integration,Page,54085,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54085,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('manual',
+            'fired,Integration,Page,54085,OnLocalSender,Yes,,Manual,1,AL Language XApp B;' +
+            'fired,Integration,Page,54085,OnPublic,Yes,,Manual,1,AL Language XApp B;');
+        Observer.Expect('unbound',
+            'silent,Integration,Page,54085,OnLocalSender,Yes,,Manual,0,AL Language XApp B;' +
+            'silent,Integration,Page,54085,OnPublic,Yes,,Manual,0,AL Language XApp B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EventRow_Document_SkipFlags_PlainSubscriber()
+    // CLAIM: any pair of Skip flags leaves the subscriber of a Document page extension event firing and listed as an active row; plain subscriber codeunit.
+    var
+        Observer: Codeunit "Probe Observer";
+        P: Page "XB EVR2 Doc";
+        Log: Text;
+    begin
+        Initialize();
+        P.RaiseAll(Log);
+        Observer.Observe('tf', TwoCells(Codeunit::"XB EVR2 Skip Plain Subs", 'Doc_TF', 'plain.', Log));
+        Observer.Observe('ft', TwoCells(Codeunit::"XB EVR2 Skip Plain Subs", 'Doc_FT', 'plain.', Log));
+        Observer.Observe('tt', TwoCells(Codeunit::"XB EVR2 Skip Plain Subs", 'Doc_TT', 'plain.', Log));
+        Observer.Expect('tf',
+            'fired,Integration,Page,54086,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54086,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('ft',
+            'fired,Integration,Page,54086,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54086,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('tt',
+            'fired,Integration,Page,54086,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54086,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EventRow_Document_SkipFlags_SingleInstanceSubscriber()
+    // CLAIM: any pair of Skip flags leaves the subscriber of a Document page extension event firing and listed as an active row; SingleInstance subscriber codeunit.
+    var
+        Observer: Codeunit "Probe Observer";
+        P: Page "XB EVR2 Doc";
+        Log: Text;
+    begin
+        Initialize();
+        P.RaiseAll(Log);
+        Observer.Observe('tf', TwoCells(Codeunit::"XB EVR2 Skip Single Subs", 'Doc_TF', 'single.', Log));
+        Observer.Observe('ft', TwoCells(Codeunit::"XB EVR2 Skip Single Subs", 'Doc_FT', 'single.', Log));
+        Observer.Observe('tt', TwoCells(Codeunit::"XB EVR2 Skip Single Subs", 'Doc_TT', 'single.', Log));
+        Observer.Expect('tf',
+            'fired,Integration,Page,54086,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54086,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('ft',
+            'fired,Integration,Page,54086,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54086,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('tt',
+            'fired,Integration,Page,54086,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54086,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EventRow_ListPart_SkipFlags_PlainSubscriber()
+    // CLAIM: any pair of Skip flags leaves the subscriber of a ListPart page extension event firing and listed as an active row; plain subscriber codeunit.
+    var
+        Observer: Codeunit "Probe Observer";
+        P: Page "XB EVR2 Part";
+        Log: Text;
+    begin
+        Initialize();
+        P.RaiseAll(Log);
+        Observer.Observe('tf', TwoCells(Codeunit::"XB EVR2 Skip Plain Subs", 'Part_TF', 'plain.', Log));
+        Observer.Observe('ft', TwoCells(Codeunit::"XB EVR2 Skip Plain Subs", 'Part_FT', 'plain.', Log));
+        Observer.Observe('tt', TwoCells(Codeunit::"XB EVR2 Skip Plain Subs", 'Part_TT', 'plain.', Log));
+        Observer.Expect('tf',
+            'fired,Integration,Page,54087,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54087,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('ft',
+            'fired,Integration,Page,54087,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54087,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('tt',
+            'fired,Integration,Page,54087,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54087,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EventRow_ListPart_SkipFlags_SingleInstanceSubscriber()
+    // CLAIM: any pair of Skip flags leaves the subscriber of a ListPart page extension event firing and listed as an active row; SingleInstance subscriber codeunit.
+    var
+        Observer: Codeunit "Probe Observer";
+        P: Page "XB EVR2 Part";
+        Log: Text;
+    begin
+        Initialize();
+        P.RaiseAll(Log);
+        Observer.Observe('tf', TwoCells(Codeunit::"XB EVR2 Skip Single Subs", 'Part_TF', 'single.', Log));
+        Observer.Observe('ft', TwoCells(Codeunit::"XB EVR2 Skip Single Subs", 'Part_FT', 'single.', Log));
+        Observer.Observe('tt', TwoCells(Codeunit::"XB EVR2 Skip Single Subs", 'Part_TT', 'single.', Log));
+        Observer.Expect('tf',
+            'fired,Integration,Page,54087,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54087,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('ft',
+            'fired,Integration,Page,54087,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54087,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Expect('tt',
+            'fired,Integration,Page,54087,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54087,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EventSubscriber_ReportConstantAsCodeunit_BindsDependencyCodeunitOfThatId()
+    // CLAIM: ObjectType::Codeunit with Report::"G/L Register" subscribes to the codeunit with the report's id (Base Application codeunit 3), not to this app's codeunit "G/L Register".
+    var
+        Observer: Codeunit "Probe Observer";
+        DepLog: Codeunit "XB EVR2 Dep Log";
+        Named: Codeunit "G/L Register";
+        Before: Integer;
+    begin
+        Initialize();
+        Before := DepLog.Count();
+        Named.RaiseAll();
+        Observer.Observe('calls', Format(DepLog.Count() - Before));
+        Observer.Observe('rows', Format(CountOf(Codeunit::"XB EVR2 Dep Sub")));
+        Observer.Observe('row', CellOf(Codeunit::"XB EVR2 Dep Sub", 'OnAfterIndent', 'none', ''));
+        Observer.Expect('calls', '0');
+        Observer.Expect('rows', '1');
+        Observer.Expect('row', 'silent,Integration,Codeunit,3,OnAfterIndent,Yes,,Static-Automatic,0,AL Language XApp B;');
         Observer.Verify();
     end;
 }
