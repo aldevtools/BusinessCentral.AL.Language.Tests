@@ -24,6 +24,7 @@ codeunit 90065 "HDF Writes Log"
         LetterFrom: Integer;
         LetterTo: Integer;
         LetterStep: Integer;
+        Marked: Boolean;
 
     procedure Start(Rows: Integer)
     var
@@ -31,6 +32,7 @@ codeunit 90065 "HDF Writes Log"
         I: Integer;
     begin
         Entries := '';
+        Marked := false;
         Param := 0;
         RunOpen := false;
         R.DeleteAll();
@@ -121,10 +123,40 @@ codeunit 90065 "HDF Writes Log"
         I: Integer;
     begin
         R.SetRange(Batch, 1);
+        // In the marked view the first rows it lists are behind the five unmarked ones.
+        if Marked then
+            R.SetFilter("No.", '>=%1', Code3(6));
         for I := 1 to Param do begin
             R.FindFirst();
             R.Delete();
         end;
+    end;
+
+    // The page of the next OnOpenPage lists only marked rows: every row but the first five.
+    procedure SetMarked()
+    begin
+        Marked := true;
+    end;
+
+    // Called from OnOpenPage of page 90063 "HDF Writes Both".
+    procedure Setup(var R: Record "HDF Row")
+    var
+        M: Record "HDF Row";
+        I: Integer;
+    begin
+        if not Marked then
+            exit;
+        M.FindSet();
+        repeat
+            I += 1;
+            if I > 5 then begin
+                R := M;
+                R.Mark(true);
+            end;
+        until M.Next() = 0;
+        R.MarkedOnly(true);
+        R.Init();
+        R."No." := '';
     end;
 
     procedure Pad(First: Text; Number: Integer): Code[20]
@@ -467,6 +499,24 @@ page 90063 "HDF Writes Both"
                     Log.AddAction('a', Rec);
                 end;
             }
+            action(InsN)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    Log.AddAction('A', Rec);
+                    Log.InsFirstN();
+                    Log.AddAction('a', Rec);
+                end;
+            }
+            action(ReadRec)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    Log.AddAction('A', Rec);
+                end;
+            }
         }
     }
     trigger OnOpenPage()
@@ -475,6 +525,7 @@ page 90063 "HDF Writes Both"
         Rec.FilterGroup(2);
         Rec.SetRange(Batch, BatchFilter);
         Rec.FilterGroup(0);
+        Log.Setup(Rec);
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)

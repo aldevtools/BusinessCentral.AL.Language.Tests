@@ -10,7 +10,8 @@
 //   with the No. and Batch of Rec, B / F = extension OnBeforeAction / OnAfterAction, SB / SF = subscribers, X = extension action,
 //   TO / TR = OnOpenPage / OnAfterGetRecord of a RunObject target, H = its page handler. _ = blank No.
 // Results: measured on BC 28.5.
-// Not measured: inserts from another row than K001; 2 or 4 new rows on 21 to 38 rows; 4, 10 or 20 deleted rows.
+// MarkedOnly view (one test): every row but the first five is marked; the action deletes the first marked rows.
+// Not measured: inserts from a row other than K001, K002, K003, K010 and K021; 2 or 4 new rows on 21 to 38 rows; 4, 10 or 20 deleted rows.
 
 codeunit 90066 "HDF Writes Tests"
 {
@@ -576,14 +577,144 @@ codeunit 90066 "HDF Writes Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure DeleteFirst39_71Rows_CurrRecordTrigger_ShowsK040()
+    // CLAIM: 71 rows: an action deletes the first 39 rows; the page shows K040.
+    begin
+        Dm(71, 0, 39, 0, 0);
+        Observer.Expect('1set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('2act', 'R1;A1/1;a1/1;R40;R40-59;R40;R59-71;R40;R40;C40;');
+        Observer.Expect('3shown', 'K040:');
+        Observer.Expect('4total', 'n=32,K040;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeleteFirst40_71Rows_CurrRecordTrigger_ShowsK041()
+    // CLAIM: 71 rows: an action deletes the first 40 rows; the page shows K041 and reads rows 41 to 71 twice.
+    begin
+        Dm(71, 0, 40, 0, 0);
+        Observer.Expect('1set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('2act', 'R1;A1/1;a1/1;R41;R41-60;R41;R60-71;R41;R41;C41;R41-60;R41;R60-71;R41;R41;C41;');
+        Observer.Expect('3shown', 'K041:');
+        Observer.Expect('4total', 'n=31,K041;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Next2_DeleteFirst5_71Rows_CurrRecordTrigger_ShowsK006()
+    // CLAIM: 71 rows, two Next() first: an action deletes the first 5 rows, the current row among them; the page shows K006.
+    begin
+        Dm(71, 2, 5, 0, 0);
+        Observer.Expect('1set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('2next', 'K003:R2;R2;C2;R3;R3;C3;');
+        Observer.Expect('3act', 'R3;A3/1;a3/1;R6;R6;C6;R6;C6;R6;C6;R6-25;R6;R25-45;R6;R6;C6;');
+        Observer.Expect('4shown', 'K006:');
+        Observer.Expect('5total', 'n=66,K006;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MarkedOnly_DeleteFirst3_71Rows_CurrRecordTrigger_ShowsK009()
+    // CLAIM: 71 rows, MarkedOnly view without rows 1 to 5: an action deletes the first 3 marked rows; the page shows K009.
+    begin
+        DmView(71, 0, 3, 0, 0, true);
+        Observer.Expect('1set', 'V;v;R6-25;R6;R25-45;R6;R6;C6;');
+        Observer.Expect('2act', 'R6;A6/1;a6/1;R9;R9;C9;R9;C9;R9;C9;R9-28;R9;R28-48;R9;R9;C9;');
+        Observer.Expect('3shown', 'K009:');
+        Observer.Expect('4total', 'n=68,K001;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Next2_Insert6First_41Rows_CurrRecordTrigger_ShowsK003()
+    // CLAIM: 41 rows, two Next() first: an action inserts 6 rows that sort first; the page shows K003.
+    begin
+        Act(41, 3, 6, false);
+        Observer.Expect('1set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('2next', 'K003:R2;R2;C2;R3;R3;C3;');
+        Observer.Expect('3act', 'R3;A3/1;a3/1;R3;R3-22;R3;R2;R1;RA6-1;R3;R22-41;R3;R3;C3;');
+        Observer.Expect('4shown', 'K003:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Next9_NoInsert_41Rows_CurrRecordTrigger_ShowsK010()
+    // CLAIM: 41 rows, nine Next() first: an action writes nothing; the page shows K010.
+    begin
+        Act(41, 10, 0, false);
+        Observer.Expect('1set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('2next', 'K010:R2;R2;C2;R3;R3;C3;R4;R4;C4;R5;R5;C5;R6;R6;C6;R7;R7;C7;R8;R8;C8;R9;R9;C9;R10;R10;C10;');
+        Observer.Expect('3act', 'R10;A10/1;a10/1;R10;R10-29;R10;R9;R8;R7;R6;R5;R4;R3;R2;R1;R10;R10;C10;');
+        Observer.Expect('4shown', 'K010:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Next9_Insert6First_41Rows_SecondAction_ShowsK010()
+    // CLAIM: 41 rows, nine Next() first: an action inserts 6 rows that sort first; the page shows K010, and a second action reads the same rows.
+    begin
+        Act(41, 10, 6, true);
+        Observer.Expect('1set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('2next', 'K010:R2;R2;C2;R3;R3;C3;R4;R4;C4;R5;R5;C5;R6;R6;C6;R7;R7;C7;R8;R8;C8;R9;R9;C9;R10;R10;C10;');
+        Observer.Expect('3act', 'R10;A10/1;a10/1;R10;R10-29;R10;R9;R8;R7;R6;R5;R4;R3;R2;R1;RA6-1;R10;R10;C10;');
+        Observer.Expect('4shown', 'K010:');
+        Observer.Expect('5read', 'R10;A10/1;R10;R10-29;R10;R9;R8;R7;R6;R5;R4;R3;R2;R1;RA6-1;R10;R10;C10;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Next20_Insert6First_41Rows_CurrRecordTrigger_ShowsK021()
+    // CLAIM: 41 rows, twenty Next() first: an action inserts 6 rows that sort first; the page shows K021.
+    begin
+        Act(41, 21, 6, false);
+        Observer.Expect('1set', 'V;v;R1-20;R1;R20-40;R1;R1;C1;');
+        Observer.Expect('2next', 'K021:R2;R2;C2;R3;R3;C3;R4;R4;C4;R5;R5;C5;R6;R6;C6;R7;R7;C7;R8;R8;C8;R9;R9;C9;R10;R10;C10;R11;R11;C11;R12;R12;C12;R13;R13;C13;R14;R14;C14;R15;R15;C15;R16;R16;C16;R17;R17;C17;R18;R18;C18;R19;R19;C19;R20;R20;C20;R21;R21;C21;');
+        Observer.Expect('3act', 'R21;A21/1;a21/1;R21;R21-40;R21;R20;R19;R18;R17;R16;R15;R14;R13;R12;R11;R10;R9;R8;R7;R6;R5;R4;R3;R2;R1;R21;R1;RA6-1;R21;R21;C21;');
+        Observer.Expect('4shown', 'K021:');
+        Observer.Verify();
+    end;
+
+    // Page with OnAfterGetCurrRecord: the page goes to row Row, then an action inserts N rows sorted first (N = 0 writes nothing).
+    // Read: a second action that writes nothing follows; it logs no a<n> entry.
+    local procedure Act(Rows: Integer; Row: Integer; N: Integer; Read: Boolean)
+    var
+        P: TestPage "HDF Writes Both";
+        I: Integer;
+    begin
+        InitN(Rows, N);
+        P.OpenEdit();
+        Log.Take();
+        P.BatchCtl.SetValue(1);
+        Note('set', '');
+        for I := 2 to Row do
+            P.Next();
+        Note('next', P.NoCtl.Value() + ':');
+        P.InsN.Invoke();
+        Note('act', '');
+        Note('shown', P.NoCtl.Value() + ':');
+        if Read then begin
+            P.ReadRec.Invoke();
+            Note('read', '');
+        end;
+        P.Close();
+    end;
+
     // Page with OnAfterGetCurrRecord: Nexts moves, then an action deletes the first Del rows and moves rows From..Upto out.
     local procedure Dm(Rows: Integer; Nexts: Integer; Del: Integer; From: Integer; Upto: Integer)
+    begin
+        DmView(Rows, Nexts, Del, From, Upto, false);
+    end;
+
+    local procedure DmView(Rows: Integer; Nexts: Integer; Del: Integer; From: Integer; Upto: Integer; Marked: Boolean)
     var
         P: TestPage "HDF Writes Both";
         I: Integer;
     begin
         InitN(Rows, Del);
         Log.SetMod(From, Upto);
+        if Marked then
+            Log.SetMarked();
         P.OpenEdit();
         Log.Take();
         P.BatchCtl.SetValue(1);
