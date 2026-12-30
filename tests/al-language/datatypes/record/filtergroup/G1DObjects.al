@@ -1,6 +1,6 @@
 // Fixtures of "REC G1D Writers Set". Own tables: a filter in group 1 stays on the table for the session.
 // The table names are part of the expected texts (a RecordId filter prints its table name).
-table 84050 "R3 Row"
+table 84610 "R3 Row"
 {
     fields
     {
@@ -53,7 +53,7 @@ table 84050 "R3 Row"
     keys { key(PK; Id) { } }
 }
 
-table 84051 "R3 Child"
+table 84611 "R3 Child"
 {
     fields
     {
@@ -64,7 +64,7 @@ table 84051 "R3 Child"
     keys { key(PK; P, N) { } }
 }
 
-codeunit 84052 "G1DLog"
+codeunit 84600 "G1DLog"
 {
     SingleInstance = true;
 
@@ -109,7 +109,7 @@ codeunit 84052 "G1DLog"
     end;
 }
 
-xmlport 84055 "G1DPort"
+xmlport 84600 "G1DPort"
 {
     Direction = Export;
 

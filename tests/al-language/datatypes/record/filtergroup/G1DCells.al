@@ -1,7 +1,7 @@
 // The calls of "REC G1D Writers Set". Every call starts from the same six committed rows with no group 1 filter,
 // runs inside asserterror so its writes are undone, and takes the set back afterwards. Rows 2, 3 and 4 hold the
 // "in" value of every field; Tag is 1 on rows 1 to 3.
-codeunit 84053 "G1DCell"
+codeunit 84601 "G1DCell"
 {
     var
         Log: Codeunit "G1DLog";

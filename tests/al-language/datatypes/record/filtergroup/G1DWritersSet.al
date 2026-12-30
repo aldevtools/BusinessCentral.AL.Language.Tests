@@ -6,7 +6,7 @@
 // byval = a variable passed by value; left = the rows after Truncate; Tg, Tn = the temporary writer's filters and rows.
 // BC versions: measured on 28.5
 
-codeunit 84054 "REC G1D Writers Set"
+codeunit 84602 "REC G1D Writers Set"
 {
     Subtype = Test;
     TestPermissions = Disabled;
