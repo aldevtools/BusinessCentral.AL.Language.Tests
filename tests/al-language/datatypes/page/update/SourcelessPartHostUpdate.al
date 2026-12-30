@@ -83,7 +83,7 @@ codeunit 89561 "USP State"
     end;
 }
 
-page 89563"USP Card Part"
+page 89563 "USP Card Part"
 {
     PageType = CardPart;
     layout
@@ -144,7 +144,7 @@ page 89563"USP Card Part"
     end;
 }
 
-page 89564"USP List Part"
+page 89564 "USP List Part"
 {
     PageType = ListPart;
     layout
@@ -195,7 +195,7 @@ page 89564"USP List Part"
     end;
 }
 
-page 89565"USP Bare Part"
+page 89565 "USP Bare Part"
 {
     PageType = CardPart;
     layout
@@ -231,7 +231,7 @@ page 89565"USP Bare Part"
     end;
 }
 
-page 89566"USP Card"
+page 89566 "USP Card"
 {
     PageType = Card;
     SourceTable = "USP Row";
@@ -370,7 +370,7 @@ page 89566"USP Card"
     end;
 }
 
-page 89567"USP Card NoSrc"
+page 89567 "USP Card NoSrc"
 {
     PageType = Card;
     layout
@@ -418,7 +418,7 @@ page 89567"USP Card NoSrc"
         ShowPart: Boolean;
 }
 
-page 89568"USP Doc"
+page 89568 "USP Doc"
 {
     PageType = Document;
     SourceTable = "USP Row";
@@ -467,7 +467,7 @@ page 89568"USP Doc"
         ShowPart: Boolean;
 }
 
-page 89569"USP List"
+page 89569 "USP List"
 {
     PageType = List;
     SourceTable = "USP Row";
@@ -522,7 +522,7 @@ page 89569"USP List"
         ShowPart: Boolean;
 }
 
-page 89570"USP List NoSrc"
+page 89570 "USP List NoSrc"
 {
     PageType = List;
     layout
@@ -573,7 +573,7 @@ page 89570"USP List NoSrc"
         ShowPart: Boolean;
 }
 
-page 89571"USP Wksh"
+page 89571 "USP Wksh"
 {
     PageType = Worksheet;
     SourceTable = "USP Row";
@@ -625,7 +625,7 @@ page 89571"USP Wksh"
         ShowPart: Boolean;
 }
 
-page 89572"USP Wksh NoSrc"
+page 89572 "USP Wksh NoSrc"
 {
     PageType = Worksheet;
     layout
