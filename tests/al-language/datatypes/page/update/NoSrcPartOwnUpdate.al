@@ -150,7 +150,10 @@
 //               Routes: OpenEdit, OpenView, Trapped (Page.Run with row 1). Steps: open, a move, the action, a move back, the action, the text
 //               of the hidden part, close; each gives the triggers it ran. ShownLater_*: the global becomes true before the second move.
 //               On TwoAppsHost a step gives the log of this app, then that of XApp A after 'xa:'.
-//   Result of the Hidden_* and ShownLater_* cells: not measured yet; each test reports what BC does (Observer.Finish) and fails on purpose.
+//   Result of the Hidden_* and ShownLater_* cells (measured on 27.5, 28.5 and 29.0, the same on all three): CurrPage.Update of the hidden part
+//               does nothing that a test can see. On every host, from the row trigger and from the action, with false and with true, each step
+//               succeeds and runs exactly the triggers of its NoUpdate control (_SameAsNoUpdate). The hidden part still takes the text: reading
+//               the control gives the text it was handed last, also when the part is shown later (_PartGivesLastText names the controls).
 //               Not measured by the Hidden_* cells: a host Update or SaveRecord beside the ask, a part first shown inside the asking action,
 //               RunModal, OpenNew.
 
@@ -7013,9 +7016,9 @@ codeunit 62470 "TP NSU Own Update Tests"
         Host.Close();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7043,12 +7046,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalse_OpenView()
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7076,12 +7086,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7109,12 +7126,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateTrue_OpenView()
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7142,12 +7166,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_RowTriggerHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7175,12 +7206,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromRowTrigger_NoUpdate_OpenView()
+    procedure Hidden_RowTriggerHost_FromRowTrigger_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7208,12 +7246,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7241,12 +7286,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7274,12 +7326,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_RowTriggerHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure ShownLater_RowTriggerHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7310,12 +7369,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_RowTriggerHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure ShownLater_RowTriggerHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7346,12 +7413,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_RowTriggerHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7379,12 +7454,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromAction_UpdateFalse_OpenView()
+    procedure Hidden_RowTriggerHost_FromAction_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7412,12 +7494,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_RowTriggerHost_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7445,12 +7534,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromAction_UpdateTrue_OpenView()
+    procedure Hidden_RowTriggerHost_FromAction_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7478,12 +7574,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_RowTriggerHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7511,12 +7614,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromAction_NoUpdate_OpenView()
+    procedure Hidden_RowTriggerHost_FromAction_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7544,12 +7654,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromAction_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_RowTriggerHost_FromAction_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7577,12 +7694,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_RowTriggerHost_FromAction_UpdateFalseVariant_OpenView()
+    procedure Hidden_RowTriggerHost_FromAction_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7610,12 +7734,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_RowTriggerHost_FromAction_UpdateFalse_OpenEdit()
+    procedure ShownLater_RowTriggerHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7646,12 +7777,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_RowTriggerHost_FromAction_NoUpdate_OpenEdit()
+    procedure ShownLater_RowTriggerHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7682,12 +7821,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseHostAgr(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7715,12 +7862,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalse_OpenView()
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7748,12 +7902,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7781,12 +7942,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromRowTrigger_UpdateTrue_OpenView()
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7814,12 +7982,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_SubformHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7847,12 +8022,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet;LinkedAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromRowTrigger_NoUpdate_OpenView()
+    procedure Hidden_SubformHost_FromRowTrigger_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7880,12 +8062,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet;LinkedAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7913,12 +8102,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7946,12 +8142,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_SubformHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure ShownLater_SubformHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -7982,12 +8185,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_SubformHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure ShownLater_SubformHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8018,12 +8229,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet;LinkedAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;LinkedAGR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_SubformHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8051,12 +8270,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromAction_UpdateFalse_OpenView()
+    procedure Hidden_SubformHost_FromAction_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8084,12 +8310,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_SubformHost_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8117,12 +8350,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromAction_UpdateTrue_OpenView()
+    procedure Hidden_SubformHost_FromAction_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8150,12 +8390,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_SubformHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8183,12 +8430,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromAction_NoUpdate_OpenView()
+    procedure Hidden_SubformHost_FromAction_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8216,12 +8470,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromAction_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_SubformHost_FromAction_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8249,12 +8510,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_SubformHost_FromAction_UpdateFalseVariant_OpenView()
+    procedure Hidden_SubformHost_FromAction_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8282,12 +8550,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;LinkedAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_SubformHost_FromAction_UpdateFalse_OpenEdit()
+    procedure ShownLater_SubformHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8318,12 +8593,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;LinkedAGR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_SubformHost_FromAction_NoUpdate_OpenEdit()
+    procedure ShownLater_SubformHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8354,12 +8637,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseSub(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;LinkedAGR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8387,12 +8678,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalse_OpenView()
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8420,12 +8718,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8453,12 +8758,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateTrue_OpenView()
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8486,12 +8798,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_ListFactboxHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8519,12 +8838,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet;BoxAGCR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromRowTrigger_NoUpdate_OpenView()
+    procedure Hidden_ListFactboxHost_FromRowTrigger_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8552,12 +8878,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet;BoxAGCR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8585,12 +8918,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8618,12 +8958,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_ListFactboxHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure ShownLater_ListFactboxHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8654,12 +9001,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_ListFactboxHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure ShownLater_ListFactboxHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8690,12 +9045,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet;BoxAGCR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_ListFactboxHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8723,12 +9086,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromAction_UpdateFalse_OpenView()
+    procedure Hidden_ListFactboxHost_FromAction_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8756,12 +9126,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_ListFactboxHost_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8789,12 +9166,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromAction_UpdateTrue_OpenView()
+    procedure Hidden_ListFactboxHost_FromAction_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8822,12 +9206,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_ListFactboxHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8855,12 +9246,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromAction_NoUpdate_OpenView()
+    procedure Hidden_ListFactboxHost_FromAction_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8888,12 +9286,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromAction_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_ListFactboxHost_FromAction_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8921,12 +9326,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ListFactboxHost_FromAction_UpdateFalseVariant_OpenView()
+    procedure Hidden_ListFactboxHost_FromAction_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8954,12 +9366,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;BoxAGCR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_ListFactboxHost_FromAction_UpdateFalse_OpenEdit()
+    procedure ShownLater_ListFactboxHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -8990,12 +9409,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_ListFactboxHost_FromAction_NoUpdate_OpenEdit()
+    procedure ShownLater_ListFactboxHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9026,12 +9453,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseBox(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9059,12 +9494,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalse_OpenView()
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9092,12 +9534,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9125,12 +9574,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateTrue_OpenView()
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9158,12 +9614,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_AllPartsHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9191,12 +9654,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromRowTrigger_NoUpdate_OpenView()
+    procedure Hidden_AllPartsHost_FromRowTrigger_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9224,12 +9694,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9257,12 +9734,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9290,12 +9774,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_AllPartsHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure ShownLater_AllPartsHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9326,12 +9817,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_AllPartsHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure ShownLater_AllPartsHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9362,12 +9861,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_AllPartsHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9395,12 +9902,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromAction_UpdateFalse_OpenView()
+    procedure Hidden_AllPartsHost_FromAction_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9428,12 +9942,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_AllPartsHost_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9461,12 +9982,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromAction_UpdateTrue_OpenView()
+    procedure Hidden_AllPartsHost_FromAction_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9494,12 +10022,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_AllPartsHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9527,12 +10062,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromAction_NoUpdate_OpenView()
+    procedure Hidden_AllPartsHost_FromAction_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9560,12 +10102,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromAction_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_AllPartsHost_FromAction_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9593,12 +10142,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromAction_UpdateFalseVariant_OpenView()
+    procedure Hidden_AllPartsHost_FromAction_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9626,12 +10182,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_AllPartsHost_FromAction_UpdateFalse_OpenEdit()
+    procedure ShownLater_AllPartsHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9662,12 +10225,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_AllPartsHost_FromAction_NoUpdate_OpenEdit()
+    procedure ShownLater_AllPartsHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9698,12 +10269,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalse_Trapped()
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalse_Trapped_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9733,12 +10312,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_AllPartsHost_FromRowTrigger_NoUpdate_Trapped()
+    procedure Hidden_AllPartsHost_FromRowTrigger_NoUpdate_Trapped_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9768,12 +10354,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseAll(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_CardHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9801,12 +10394,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromRowTrigger_UpdateFalse_OpenView()
+    procedure Hidden_CardHost_FromRowTrigger_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9834,12 +10434,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_CardHost_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9867,12 +10474,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromRowTrigger_UpdateTrue_OpenView()
+    procedure Hidden_CardHost_FromRowTrigger_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9900,12 +10514,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_CardHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9933,12 +10554,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromRowTrigger_NoUpdate_OpenView()
+    procedure Hidden_CardHost_FromRowTrigger_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9966,12 +10594,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_CardHost_FromRowTrigger_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -9999,12 +10634,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    procedure Hidden_CardHost_FromRowTrigger_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10032,12 +10674,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_CardHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure ShownLater_CardHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10068,12 +10717,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_CardHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure ShownLater_CardHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10104,12 +10761,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_CardHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10137,12 +10802,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromAction_UpdateFalse_OpenView()
+    procedure Hidden_CardHost_FromAction_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10170,12 +10842,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_CardHost_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10203,12 +10882,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromAction_UpdateTrue_OpenView()
+    procedure Hidden_CardHost_FromAction_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10236,12 +10922,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_CardHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10269,12 +10962,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromAction_NoUpdate_OpenView()
+    procedure Hidden_CardHost_FromAction_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10302,12 +11002,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromAction_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_CardHost_FromAction_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10335,12 +11042,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_CardHost_FromAction_UpdateFalseVariant_OpenView()
+    procedure Hidden_CardHost_FromAction_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10368,12 +11082,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_CardHost_FromAction_UpdateFalse_OpenEdit()
+    procedure ShownLater_CardHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10404,12 +11125,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_CardHost_FromAction_NoUpdate_OpenEdit()
+    procedure ShownLater_CardHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10440,12 +11169,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseCard(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10473,12 +11210,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalse_OpenView()
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10506,12 +11250,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10539,12 +11290,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateTrue_OpenView()
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10572,12 +11330,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_PostedDocHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10605,12 +11370,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromRowTrigger_NoUpdate_OpenView()
+    procedure Hidden_PostedDocHost_FromRowTrigger_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10638,12 +11410,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10671,12 +11450,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10704,12 +11490,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_PostedDocHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure ShownLater_PostedDocHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10740,12 +11533,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_PostedDocHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure ShownLater_PostedDocHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10776,12 +11577,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_PostedDocHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10809,12 +11618,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromAction_UpdateFalse_OpenView()
+    procedure Hidden_PostedDocHost_FromAction_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10842,12 +11658,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_PostedDocHost_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10875,12 +11698,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromAction_UpdateTrue_OpenView()
+    procedure Hidden_PostedDocHost_FromAction_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10908,12 +11738,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_PostedDocHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10941,12 +11778,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromAction_NoUpdate_OpenView()
+    procedure Hidden_PostedDocHost_FromAction_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -10974,12 +11818,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromAction_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_PostedDocHost_FromAction_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11007,12 +11858,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromAction_UpdateFalseVariant_OpenView()
+    procedure Hidden_PostedDocHost_FromAction_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11040,12 +11898,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_PostedDocHost_FromAction_UpdateFalse_OpenEdit()
+    procedure ShownLater_PostedDocHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11076,12 +11941,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_PostedDocHost_FromAction_NoUpdate_OpenEdit()
+    procedure ShownLater_PostedDocHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11112,12 +11985,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalse_Trapped()
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalse_Trapped_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11147,12 +12028,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedDocHost_FromRowTrigger_NoUpdate_Trapped()
+    procedure Hidden_PostedDocHost_FromRowTrigger_NoUpdate_Trapped_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11182,12 +12070,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseP130(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('to 1', 'Yes [HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11215,12 +12110,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalse_OpenView()
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11248,12 +12150,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11281,12 +12190,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromRowTrigger_UpdateTrue_OpenView()
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11314,12 +12230,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_PostedListHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11347,12 +12270,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromRowTrigger_NoUpdate_OpenView()
+    procedure Hidden_PostedListHost_FromRowTrigger_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11380,12 +12310,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11413,12 +12350,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11446,12 +12390,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_PostedListHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure ShownLater_PostedListHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11482,12 +12433,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;QueueAGR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_PostedListHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure ShownLater_PostedListHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11518,12 +12477,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;QueueAGR;QueueAGR;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_PostedListHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11551,12 +12518,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromAction_UpdateFalse_OpenView()
+    procedure Hidden_PostedListHost_FromAction_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11584,12 +12558,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_PostedListHost_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11617,12 +12598,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromAction_UpdateTrue_OpenView()
+    procedure Hidden_PostedListHost_FromAction_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11650,12 +12638,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_PostedListHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11683,12 +12678,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromAction_NoUpdate_OpenView()
+    procedure Hidden_PostedListHost_FromAction_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11716,12 +12718,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromAction_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_PostedListHost_FromAction_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11749,12 +12758,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromAction_UpdateFalseVariant_OpenView()
+    procedure Hidden_PostedListHost_FromAction_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11782,12 +12798,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_PostedListHost_FromAction_UpdateFalse_OpenEdit()
+    procedure ShownLater_PostedListHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11818,12 +12841,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;QueueAGR;QueueAGR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_PostedListHost_FromAction_NoUpdate_OpenEdit()
+    procedure ShownLater_PostedListHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11854,12 +12885,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;QueueAGR;QueueAGR;QueueAGR;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;QueueAGR;QueueAGR;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR;QueueSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalse_Trapped()
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalse_Trapped_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11889,12 +12928,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;PartUpdated;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_PostedListHost_FromRowTrigger_NoUpdate_Trapped()
+    procedure Hidden_PostedListHost_FromRowTrigger_NoUpdate_Trapped_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -11924,12 +12970,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseList(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;QueueSet;PartSet;QueueAGR;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;QueueSet;PartSet;QueueAGR;ExtAGCR;QueueSet;PartSet;QueueAGR;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;QueueAGR;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;QueueSet;PartSet;QueueAGR;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;QueueSet;PartSet;QueueAGR;');
+        Observer.Expect('part', 'Hello from R2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -11957,12 +13010,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalse_OpenView()
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -11990,12 +13050,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12023,12 +13090,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateTrue_OpenView()
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12056,12 +13130,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_TwoAppsHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12089,12 +13170,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromRowTrigger_NoUpdate_OpenView()
+    procedure Hidden_TwoAppsHost_FromRowTrigger_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12122,12 +13210,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12155,12 +13250,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12188,12 +13290,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_TwoAppsHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure ShownLater_TwoAppsHost_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12224,12 +13333,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet;PartUpdated; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_TwoAppsHost_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure ShownLater_TwoAppsHost_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12260,12 +13377,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR;PartSet; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;ActionEnd;ExtAGCR;PartSet; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR;PartSet; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('part shown', 'Hello from R1 []');
+        Observer.Expect('second action', 'Action;ActionEnd;ExtAGCR;PartSet; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_TwoAppsHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12293,12 +13418,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromAction_UpdateFalse_OpenView()
+    procedure Hidden_TwoAppsHost_FromAction_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12326,12 +13458,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_TwoAppsHost_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12359,12 +13498,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromAction_UpdateTrue_OpenView()
+    procedure Hidden_TwoAppsHost_FromAction_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12392,12 +13538,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_TwoAppsHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12425,12 +13578,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromAction_NoUpdate_OpenView()
+    procedure Hidden_TwoAppsHost_FromAction_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12458,12 +13618,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromAction_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_TwoAppsHost_FromAction_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12491,12 +13658,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table is hidden and never shown; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure Hidden_TwoAppsHost_FromAction_UpdateFalseVariant_OpenView()
+    procedure Hidden_TwoAppsHost_FromAction_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12524,12 +13698,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; its CurrPage.Update runs no trigger more than the control without an Update, and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_TwoAppsHost_FromAction_UpdateFalse_OpenEdit()
+    procedure ShownLater_TwoAppsHost_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12560,12 +13741,20 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_TwoAppsHost_FromAction_NoUpdate_OpenEdit()
+    procedure ShownLater_TwoAppsHost_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "XA HSP Row";
@@ -12596,6 +13785,14 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
         Ok := TryHspCloseTwo(Host);
         SibSee(Observer, 'close', Ok, HspLog());
-        Observer.Finish();
+        Observer.Expect('open', 'ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 2', 'Yes [ExtAGCR;ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('action', 'Action;PartSet;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('to 1', 'Yes [ExtAGCR; xa:HostAGR;XaAGCR;XaSet;XaDone;]');
+        Observer.Expect('part shown', 'Hello from R2 []');
+        Observer.Expect('second action', 'Action;PartSet;ActionEnd;ExtAGCR; xa:HostAGR;HostAGR;HostAGR;XaAGCR;XaSet;XaDone;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 }
