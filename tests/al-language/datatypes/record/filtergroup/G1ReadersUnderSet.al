@@ -1,12 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
-// Fixtures used: Assert; own objects in G1ReadersObjects.al (enum 84620, tables 84621 and 84622, pages 84620 and 84621, report 84620,
-//   query 84620, codeunits 84620 to 84623)
+// Fixtures used: Assert; own objects in G1ReadersObjects.al (enum 84620, tables 84621 and 84622, pages 84620 and 84628, report 84620,
+//   query 84620, codeunits 84621 to 84623 and 84628)
 // local object: a filter in group 1 stays on the table for the session, so no shared fixture table is used; the tests commit
 // Area: a table has a filter in filter group 1 (the set), made by one Record variable. Who else sees or writes it: a temporary
 //   Record or RecordRef that sets a filter in group 1, test pages, Page.Run, a report, a query, a count and a sum FlowField over the
 //   table, another codeunit, a page background task, Commit, a rolled-back error, and a variable on another company. Two set kinds:
-//   a stored field (codeunit 84624) and a lookup FlowField (codeunit 84625). Rows 1 to 6 (Tag equals Id); the set "Kind other than
+//   a stored field (codeunit 84629) and a lookup FlowField (codeunit 84625). Rows 1 to 6 (Tag equals Id); the set "Kind other than
 //   B and C" leaves 135 on the stored field and 245 on the lookup field.
 // Every test takes back the set before and after its call. "No set yet" means none at that moment.
 // Expected text: the set kind, then the parts in call order, each starting with '|': pre / post / after / own / parent / child = the
@@ -21,7 +21,7 @@
 //   has a lookup set and a second filter; exist and FlowFilter set kinds; StartSession (refused under this test runner).
 // BC versions: measured on 28.5
 
-codeunit 84624 "REC G1R Stored Set"
+codeunit 84629 "REC G1R Stored Set"
 {
     Subtype = Test;
     TestPermissions = Disabled;

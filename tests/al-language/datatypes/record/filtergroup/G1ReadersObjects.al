@@ -64,7 +64,7 @@ page 84620 "G1R Card"
     }
 }
 
-page 84621 "G1R List"
+page 84628 "G1R List"
 {
     PageType = List;
     SourceTable = "G1R Row";
@@ -117,7 +117,7 @@ query 84620 "G1R Query"
     }
 }
 
-codeunit 84620 "G1R Reader"
+codeunit 84628 "G1R Reader"
 {
     // rows a fresh database variable sees
     procedure DbRows() T: Text
