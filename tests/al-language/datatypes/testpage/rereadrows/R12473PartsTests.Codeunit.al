@@ -10,7 +10,7 @@
 // Measured on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 87532 "RVQ P Tests"
+codeunit 87547 "RVQ P Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

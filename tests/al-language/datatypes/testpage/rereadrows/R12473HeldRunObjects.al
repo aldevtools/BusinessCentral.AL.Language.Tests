@@ -153,7 +153,7 @@ codeunit 87529 "RVQ H Var Request"
     end;
 }
 
-report 87523 "RVQ H Report"
+report 87524 "RVQ H Report"
 {
     ProcessingOnly = true;
 

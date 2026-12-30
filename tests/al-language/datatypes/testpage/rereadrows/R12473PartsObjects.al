@@ -20,7 +20,7 @@ codeunit 87531 "RVQ P Log"
     end;
 }
 
-table 87531 "RVQ P Head"
+table 87533 "RVQ P Head"
 {
     fields
     {
