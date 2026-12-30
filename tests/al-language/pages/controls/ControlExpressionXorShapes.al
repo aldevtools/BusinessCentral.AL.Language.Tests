@@ -5,7 +5,7 @@
 // Result: opening raises Expression:Parse for a field's Editable written with xor on every shape here; a field with no
 //   ApplicationArea raises on BC 27.5 only (from 28 it is not on the page). On all three versions it also raises for
 //   an action's Enabled, on an action with an OnAction trigger.
-// Not measured: a field's Visible, Enabled and HideValue on these shapes (ControlExpressionXor.al measures the first shape of each).
+// Not measured here: a field's Visible, Enabled and HideValue on other shapes (ControlExpressionXorControls.al).
 // See also: ControlExpressionXor.al (codeunit 89785), the same expression on the first Card shape, per property.
 // local object: the shape of the page is what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
