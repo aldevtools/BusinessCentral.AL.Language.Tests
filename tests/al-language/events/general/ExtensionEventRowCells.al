@@ -7,8 +7,8 @@
 //   extension's app (B), its friend (C), a third app (this app). Each cell reads `fired` or `silent` and every column of the row but the package id.
 //   Base page of each cell, in B (the extension's app) or in A (another app):
 //     Card: own app subscriber on a page of B; friend and third on a page of A.
-//     List: own app on A; friend and third on B.
-//     ListPart: own app and friend on A; third on B.
+//     List: own app on A and on B; friend and third on B.
+//     ListPart: own app on A and on B; friend on A; third on B.
 //   Table: protected events of a table extension in B of a table in A, and the eight events of a table extension in B of Base Application table
 //   Item Journal Line (friend and third app subscribers).
 // Results: observed on BC 28.5 in one run of a standalone copy of these objects.
@@ -175,6 +175,29 @@ codeunit 60354 "EVT EVR Row Tests"
     end;
 
     [Test]
+    procedure EventRow_List_OwnAppOwnBase_EightEventsActive()
+    // CLAIM: every event of a page extension on a list page fires the subscriber in the extension's own app and lists it as an active row of the base page; the base page is in the same app.
+    var
+        Observer: Codeunit "Probe Observer";
+        P: Page "XB EVR List";
+        Log: Text;
+    begin
+        Initialize();
+        P.RaiseAll(Log);
+        Observer.Observe('rows', PageCells(Codeunit::"XB EVR Own Base Subscribers", 'OwnList', '', Log));
+        Observer.Expect('rows',
+            'fired,Integration,Page,54083,OnLocal,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54083,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54083,OnInternal,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54083,OnInternalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54083,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54083,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54083,OnProtected,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54083,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure EventRow_List_ThirdApp_EightEventsActive()
     // CLAIM: every event of a page extension on a list page fires a third app's subscriber and lists it as an active row of the base page; the base page is in the extension's app.
     var
@@ -240,6 +263,29 @@ codeunit 60354 "EVT EVR Row Tests"
             'fired,Integration,Page,54101,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
             'fired,Integration,Page,54101,OnProtected,Yes,,Static-Automatic,0,AL Language XApp B;' +
             'fired,Integration,Page,54101,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp B;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EventRow_ListPart_OwnAppOwnBase_EightEventsActive()
+    // CLAIM: every event of a page extension on a list part fires the subscriber in the extension's own app and lists it as an active row of the base page; the base page is in the same app.
+    var
+        Observer: Codeunit "Probe Observer";
+        P: Page "XB EVR Part";
+        Log: Text;
+    begin
+        Initialize();
+        P.RaiseAll(Log);
+        Observer.Observe('rows', PageCells(Codeunit::"XB EVR Own Base Subscribers", 'OwnPart', '', Log));
+        Observer.Expect('rows',
+            'fired,Integration,Page,54084,OnLocal,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54084,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54084,OnInternal,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54084,OnInternalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54084,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54084,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54084,OnProtected,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54084,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp B;');
         Observer.Verify();
     end;
 
@@ -396,9 +442,11 @@ codeunit 60354 "EVT EVR Row Tests"
         Observer.Observe('own', Format(CountOf(Codeunit::"XB EVR Own Subscribers")));
         Observer.Observe('friend', Format(CountOf(Codeunit::"XC EVR Friend Subscribers")));
         Observer.Observe('third', Format(CountOf(Codeunit::"EVT EVR Third Subscribers")));
+        Observer.Observe('ownbase', Format(CountOf(Codeunit::"XB EVR Own Base Subscribers")));
         Observer.Expect('own', '26');
         Observer.Expect('friend', '34');
         Observer.Expect('third', '34');
+        Observer.Expect('ownbase', '16');
         Observer.Verify();
     end;
 }
