@@ -12,7 +12,11 @@
 //     in the next document, a document that sets nothing after one that did, only a language, only a region, the region before the language.
 //   Each trigger gives CurrReport.Language, CurrReport.FormatRegion and the Format texts of a Decimal, Date, DateTime, Time, Boolean, Option and
 //   Enum; the SaveAs tests also give the header, the DataItem tags and the columns of the dataset. The session language is 1033.
-// Result: not measured yet; each test reports what BC does (Observer.Finish) and fails on purpose.
+// Result (27.5, 28.5 and 29.0): the pair that was set last holds in every trigger after it, also in the next document, until another one is set.
+//   A language and a region are kept apart: a document that sets only one of them keeps the other. The language gives the names of months and
+//   days, Yes and the Enum caption; the region gives the separators and the order of a date, also in the date, time and decimal columns of the
+//   dataset. SaveAs, Run and RunModal give the same texts. After the report the session has its own language and formats again. Region de-BE is refused
+//   (ReportFormatCultureNotFound). The one difference: the group separator of fr-FR is U+202F on 27.5 and 28.5, and U+00A0 on 29.0.
 // BC versions: 27-29
 
 enum 87497 "LT RBR Kind"
@@ -305,12 +309,18 @@ codeunit 87494 "LT RBR Tests"
         Log.Configure(Pairs);
         ClearLastError();
         case Way of
-            'SaveAs':
+            'SaveAs', 'Dataset':
                 Ok := TrySaveAs(Xml);
             'Run':
                 Ok := TryRun();
             'RunModal':
                 Ok := TryRunModal(Rpt);
+        end;
+        if Way = 'Dataset' then begin
+            Observer.Observe('items', DataItems(Xml));
+            Observer.Observe('columns', Columns(Xml));
+            GlobalLanguage(Before);
+            exit;
         end;
         Observer.Observe('ok', Format(Ok, 0, 9));
         if not Ok then
@@ -384,493 +394,686 @@ codeunit 87494 "LT RBR Tests"
         exit(Result);
     end;
 
-    // The DataItem tags of the dataset, in order.
+    // The DataItem tags of the dataset, in order, without tableId (written from BC 28 on, pinned by TestReportSaveAsDatasetContracts.al).
     local procedure DataItems(Xml: Text) Result: Text
     var
         Part: Text;
     begin
         foreach Part in Xml.Split('|') do
             if Part.StartsWith('<DataItem ') then
-                Result += Part.Replace('" ', ' ') + '|';
+                Result += Part.Replace(' tableId="2000000026"', '').Replace('" ', ' ') + '|';
     end;
 
     [Test]
-    procedure Pair_2067_nlBE_SaveAs()
-    // CLAIM: OnPreReport sets language 2067, then region nl-BE; one document that sets nothing.
+    procedure Pair_2067_nlBE_SaveAs_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2067, then region nl-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2067|nl-BE#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc1 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="nl-BE formatRegion="nl-BE">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>nl-BE</Language>|<FormatRegion>nl-BE</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="nl-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2067_nlBE_Run()
-    // CLAIM: OnPreReport sets language 2067, then region nl-BE; one document that sets nothing.
+    procedure Pair_2067_nlBE_Run_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2067, then region nl-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2067|nl-BE#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc1 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2067_nlBE_RunModal()
-    // CLAIM: OnPreReport sets language 2067, then region nl-BE; one document that sets nothing.
+    procedure Pair_2067_nlBE_RunModal_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2067, then region nl-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2067|nl-BE#', 'RunModal');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc1 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2060_frBE_SaveAs()
-    // CLAIM: OnPreReport sets language 2060, then region fr-BE; one document that sets nothing.
+    procedure Pair_2060_frBE_SaveAs_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2060, then region fr-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2060|fr-BE#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc1 before 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc1 after 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;line 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;post 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="fr-BE formatRegion="fr-BE">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>fr-BE</Language>|<FormatRegion>fr-BE</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="fr-BE formatRegion="fr-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2060_frBE_Run()
-    // CLAIM: OnPreReport sets language 2060, then region fr-BE; one document that sets nothing.
+    procedure Pair_2060_frBE_Run_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2060, then region fr-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2060|fr-BE#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc1 before 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc1 after 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;line 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;post 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2060_frBE_RunModal()
-    // CLAIM: OnPreReport sets language 2060, then region fr-BE; one document that sets nothing.
+    procedure Pair_2060_frBE_RunModal_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2060, then region fr-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2060|fr-BE#', 'RunModal');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc1 before 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc1 after 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;line 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;post 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2067_frBE_SaveAs()
-    // CLAIM: OnPreReport sets language 2067, then region fr-BE; one document that sets nothing.
+    procedure Pair_2067_frBE_SaveAs_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2067, then region fr-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2067|fr-BE#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2067 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;doc1 before 2067 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;doc1 after 2067 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;line 2067 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;post 2067 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="nl-BE formatRegion="fr-BE">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>nl-BE</Language>|<FormatRegion>fr-BE</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="nl-BE formatRegion="fr-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2067_frBE_Run()
-    // CLAIM: OnPreReport sets language 2067, then region fr-BE; one document that sets nothing.
+    procedure Pair_2067_frBE_Run_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2067, then region fr-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2067|fr-BE#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2067 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;doc1 before 2067 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;doc1 after 2067 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;line 2067 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;post 2067 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1 234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2060_nlBE_SaveAs()
-    // CLAIM: OnPreReport sets language 2060, then region nl-BE; one document that sets nothing.
+    procedure Pair_2060_nlBE_SaveAs_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2060, then region nl-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2060|nl-BE#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;doc1 before 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;doc1 after 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;line 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;post 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="fr-BE formatRegion="nl-BE">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>fr-BE</Language>|<FormatRegion>nl-BE</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="fr-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2060_nlBE_Run()
-    // CLAIM: OnPreReport sets language 2060, then region nl-BE; one document that sets nothing.
+    procedure Pair_2060_nlBE_Run_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2060, then region nl-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2060|nl-BE#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;doc1 before 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;doc1 after 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;line 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;post 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_1043_nlBE_SaveAs()
-    // CLAIM: OnPreReport sets language 1043, then region nl-BE; one document that sets nothing.
+    procedure Pair_1043_nlBE_SaveAs_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 1043, then region nl-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '1043|nl-BE#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1043 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;doc1 before 1043 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;doc1 after 1043 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;line 1043 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;post 1043 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="nl-NL formatRegion="nl-BE">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>nl-NL</Language>|<FormatRegion>nl-BE</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="nl-NL formatRegion="nl-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_1043_nlBE_Run()
-    // CLAIM: OnPreReport sets language 1043, then region nl-BE; one document that sets nothing.
+    procedure Pair_1043_nlBE_Run_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 1043, then region nl-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '1043|nl-BE#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1043 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;doc1 before 1043 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;doc1 after 1043 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;line 1043 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;post 1043 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nld#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_1036_frBE_SaveAs()
-    // CLAIM: OnPreReport sets language 1036, then region fr-BE; one document that sets nothing.
+    procedure Pair_1036_frBE_SaveAs_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 1036, then region fr-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '1036|fr-BE#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1036 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 before 1036 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 after 1036 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;line 1036 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;post 1036 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="fr-FR formatRegion="fr-BE">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>fr-FR</Language>|<FormatRegion>fr-BE</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="fr-FR formatRegion="fr-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_1036_frBE_Run()
-    // CLAIM: OnPreReport sets language 1036, then region fr-BE; one document that sets nothing.
+    procedure Pair_1036_frBE_Run_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 1036, then region fr-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '1036|fr-BE#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1036 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 before 1036 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 after 1036 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;line 1036 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;post 1036 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_1036_frFR_SaveAs()
-    // CLAIM: OnPreReport sets language 1036, then region fr-FR; one document that sets nothing.
+    procedure Pair_1036_frFR_SaveAs_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 1036, then region fr-FR; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '1036|fr-FR#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+#if BC29PLUS
+        Observer.Expect('log', 'pre 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 before 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 after 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;line 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;post 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
+#else
+        Observer.Expect('log', 'pre 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 before 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 after 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;line 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;post 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
+#endif
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="fr-FR formatRegion="fr-FR">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>fr-FR</Language>|<FormatRegion>fr-FR</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="fr-FR formatRegion="fr-FR name="Doc">|<DataItem name="Line">|');
+#if BC29PLUS
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=05/03/2024;TimeC=14:30:15;StampC=05/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=05/03/2024;LineTextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
+#else
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=05/03/2024;TimeC=14:30:15;StampC=05/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=05/03/2024;LineTextC=1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_1036_frFR_Run()
-    // CLAIM: OnPreReport sets language 1036, then region fr-FR; one document that sets nothing.
+    procedure Pair_1036_frFR_Run_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 1036, then region fr-FR; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '1036|fr-FR#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+#if BC29PLUS
+        Observer.Expect('log', 'pre 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 before 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 after 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;line 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;post 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
+#else
+        Observer.Expect('log', 'pre 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 before 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;doc1 after 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;line 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;post 1036 [fr-FR] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05/03/24;');
+#endif
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_1031_deBE_SaveAs()
-    // CLAIM: OnPreReport sets language 1031, then region de-BE; one document that sets nothing.
+    procedure Pair_1031_deBE_SaveAs_CultureNotFound()
+    // CLAIM: OnPreReport sets language 1031, then region de-BE; one document that sets nothing. Result: the start fails, because BC does not know the culture de-BE.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '1031|de-BE#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'false');
+        Observer.Expect('start|text', 'An unsupported language was selected (''de-BE'' - ''Requested culture is not supported by the current platform'').');
+        Observer.Expect('start|code', 'ReportFormatCultureNotFound');
+        Observer.Expect('log', '');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '');
+        Observer.Expect('items', '');
+        Observer.Expect('columns', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_1031_deBE_Run()
-    // CLAIM: OnPreReport sets language 1031, then region de-BE; one document that sets nothing.
+    procedure Pair_1031_deBE_Run_CultureNotFound()
+    // CLAIM: OnPreReport sets language 1031, then region de-BE; one document that sets nothing. Result: the start fails, because BC does not know the culture de-BE.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '1031|de-BE#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'false');
+        Observer.Expect('start|text', 'An unsupported language was selected (''de-BE'' - ''Requested culture is not supported by the current platform'').');
+        Observer.Expect('start|code', 'ReportFormatCultureNotFound');
+        Observer.Expect('log', '');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2055_deCH_SaveAs()
-    // CLAIM: OnPreReport sets language 2055, then region de-CH; one document that sets nothing.
+    procedure Pair_2055_deCH_SaveAs_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2055, then region de-CH; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2055|de-CH#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2055 [de-CH] 1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;doc1 before 2055 [de-CH] 1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;doc1 after 2055 [de-CH] 1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;line 2055 [de-CH] 1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;post 2055 [de-CH] 1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="de-CH formatRegion="de-CH">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>de-CH</Language>|<FormatRegion>de-CH</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="de-CH formatRegion="de-CH name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234.5;DateC=05.03.2024;TimeC=14:30:15;StampC=05.03.2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;LineDecC[decimalformatter:#,##0.00=-1234567.891;LineDateC=05.03.2024;LineTextC=1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_2055_deCH_Run()
-    // CLAIM: OnPreReport sets language 2055, then region de-CH; one document that sets nothing.
+    procedure Pair_2055_deCH_Run_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 2055, then region de-CH; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '2055|de-CH#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 2055 [de-CH] 1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;doc1 before 2055 [de-CH] 1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;doc1 after 2055 [de-CH] 1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;line 2055 [de-CH] 1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;post 2055 [de-CH] 1’234’567.891#-1’234.50#05.03.24#5. März 2024#März Dienstag#05.03.24 14:30#09:05:07#Ja#Invoice#Invoice deu#1’234.5 05.03.24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_4108_frCH_SaveAs()
-    // CLAIM: OnPreReport sets language 4108, then region fr-CH; one document that sets nothing.
+    procedure Pair_4108_frCH_SaveAs_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 4108, then region fr-CH; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '4108|fr-CH#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 4108 [fr-CH] 1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;doc1 before 4108 [fr-CH] 1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;doc1 after 4108 [fr-CH] 1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;line 4108 [fr-CH] 1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;post 4108 [fr-CH] 1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="fr-CH formatRegion="fr-CH">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>fr-CH</Language>|<FormatRegion>fr-CH</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="fr-CH formatRegion="fr-CH name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=05.03.2024;TimeC=14:30:15;StampC=05.03.2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=05.03.2024;LineTextC=1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_4108_frCH_Run()
-    // CLAIM: OnPreReport sets language 4108, then region fr-CH; one document that sets nothing.
+    procedure Pair_4108_frCH_Run_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 4108, then region fr-CH; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '4108|fr-CH#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 4108 [fr-CH] 1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;doc1 before 4108 [fr-CH] 1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;doc1 after 4108 [fr-CH] 1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;line 4108 [fr-CH] 1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;post 4108 [fr-CH] 1 234 567,891#-1 234,50#05.03.24#5 mars 2024#mars mardi#05.03.24 14:30#09:05:07#Oui#Invoice#Invoice fra#1 234,5 05.03.24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_1033_nlBE_SaveAs()
-    // CLAIM: OnPreReport sets language 1033, then region nl-BE; one document that sets nothing.
+    procedure Pair_1033_nlBE_SaveAs_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 1033, then region nl-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '1033|nl-BE#', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;doc1 before 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;doc1 after 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;line 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;post 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="en-US formatRegion="nl-BE">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>en-US</Language>|<FormatRegion>nl-BE</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="en-US formatRegion="nl-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Pair_1033_nlBE_Run()
-    // CLAIM: OnPreReport sets language 1033, then region nl-BE; one document that sets nothing.
+    procedure Pair_1033_nlBE_Run_LanguageTextsRegionFormats()
+    // CLAIM: OnPreReport sets language 1033, then region nl-BE; one document that sets nothing. Result: the names of months and days, Yes and the Enum caption follow the language, the separators and the order of a date follow the region, in every trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '1033|nl-BE#', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;doc1 before 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;doc1 after 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;line 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;post 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_One_SaveAs()
-    // CLAIM: OnAfterGetRecord of the document: one document sets 2067 and nl-BE.
+    procedure Docs_One_SaveAs_FromThatDocument()
+    // CLAIM: OnAfterGetRecord of the document: one document sets 2067 and nl-BE. Result: the pair holds from there to OnPostReport.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="en-US formatRegion="en-US">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>en-US</Language>|<FormatRegion>en-US</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="nl-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_One_Run()
-    // CLAIM: OnAfterGetRecord of the document: one document sets 2067 and nl-BE.
+    procedure Docs_One_Run_FromThatDocument()
+    // CLAIM: OnAfterGetRecord of the document: one document sets 2067 and nl-BE. Result: the pair holds from there to OnPostReport.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_One_RunModal()
-    // CLAIM: OnAfterGetRecord of the document: one document sets 2067 and nl-BE.
+    procedure Docs_One_RunModal_FromThatDocument()
+    // CLAIM: OnAfterGetRecord of the document: one document sets 2067 and nl-BE. Result: the pair holds from there to OnPostReport.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE', 'RunModal');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_SameTwice_SaveAs()
-    // CLAIM: OnAfterGetRecord of the document: two documents set 2067 and nl-BE.
+    procedure Docs_SameTwice_SaveAs_SamePair()
+    // CLAIM: OnAfterGetRecord of the document: two documents set 2067 and nl-BE. Result: both documents use the pair.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Start(Observer, '#2067|nl-BE;2067|nl-BE', 'SaveAs');
+        Start(Observer, '#2067|nl-BE;2067|nl-BE', 'Dataset');
         Observer.Finish();
     end;
 
     [Test]
-    procedure Docs_SameTwice_Run()
-    // CLAIM: OnAfterGetRecord of the document: two documents set 2067 and nl-BE.
+    procedure Docs_SameTwice_Run_SamePair()
+    // CLAIM: OnAfterGetRecord of the document: two documents set 2067 and nl-BE. Result: both documents use the pair.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE;2067|nl-BE', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_SameTwice_RunModal()
-    // CLAIM: OnAfterGetRecord of the document: two documents set 2067 and nl-BE.
+    procedure Docs_SameTwice_RunModal_SamePair()
+    // CLAIM: OnAfterGetRecord of the document: two documents set 2067 and nl-BE. Result: both documents use the pair.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE;2067|nl-BE', 'RunModal');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_NextOther_SaveAs()
-    // CLAIM: OnAfterGetRecord of the document: three documents set 2067 with nl-BE, 2060 with fr-BE, 1033 with en-US.
+    procedure Docs_NextOther_SaveAs_EachItsOwn()
+    // CLAIM: OnAfterGetRecord of the document: three documents set 2067 with nl-BE, 2060 with fr-BE, 1033 with en-US. Result: each document uses its own pair from the moment it sets it, and OnPostReport the last one.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Start(Observer, '#2067|nl-BE;2060|fr-BE;1033|en-US', 'SaveAs');
+        Start(Observer, '#2067|nl-BE;2060|fr-BE;1033|en-US', 'Dataset');
         Observer.Finish();
     end;
 
     [Test]
-    procedure Docs_NextOther_Run()
-    // CLAIM: OnAfterGetRecord of the document: three documents set 2067 with nl-BE, 2060 with fr-BE, 1033 with en-US.
+    procedure Docs_NextOther_Run_EachItsOwn()
+    // CLAIM: OnAfterGetRecord of the document: three documents set 2067 with nl-BE, 2060 with fr-BE, 1033 with en-US. Result: each document uses its own pair from the moment it sets it, and OnPostReport the last one.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE;2060|fr-BE;1033|en-US', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;line 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc3 before 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc3 after 1033 [en-US] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;line 1033 [en-US] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;post 1033 [en-US] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_NextOther_RunModal()
-    // CLAIM: OnAfterGetRecord of the document: three documents set 2067 with nl-BE, 2060 with fr-BE, 1033 with en-US.
+    procedure Docs_NextOther_RunModal_EachItsOwn()
+    // CLAIM: OnAfterGetRecord of the document: three documents set 2067 with nl-BE, 2060 with fr-BE, 1033 with en-US. Result: each document uses its own pair from the moment it sets it, and OnPostReport the last one.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE;2060|fr-BE;1033|en-US', 'RunModal');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;line 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc3 before 2060 [fr-BE] 1 234 567,891#-1 234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1 234,5 05/03/24;doc3 after 1033 [en-US] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;line 1033 [en-US] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;post 1033 [en-US] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_NextNothing_SaveAs()
-    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second nothing.
+    procedure Docs_NextNothing_SaveAs_KeepsPair()
+    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second nothing. Result: the second document keeps the pair of the first.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Start(Observer, '#2067|nl-BE;', 'SaveAs');
+        Start(Observer, '#2067|nl-BE;', 'Dataset');
         Observer.Finish();
     end;
 
     [Test]
-    procedure Docs_NextNothing_Run()
-    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second nothing.
+    procedure Docs_NextNothing_Run_KeepsPair()
+    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second nothing. Result: the second document keeps the pair of the first.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE;', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_NextNothing_RunModal()
-    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second nothing.
+    procedure Docs_NextNothing_RunModal_KeepsPair()
+    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second nothing. Result: the second document keeps the pair of the first.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE;', 'RunModal');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_NextLanguageOnly_SaveAs()
-    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second only language 2060.
+    procedure Docs_NextLanguageOnly_SaveAs_KeepsRegion()
+    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second only language 2060. Result: the second document has language 2060 and keeps region nl-BE.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Start(Observer, '#2067|nl-BE;2060|', 'SaveAs');
+        Start(Observer, '#2067|nl-BE;2060|', 'Dataset');
         Observer.Finish();
     end;
 
     [Test]
-    procedure Docs_NextLanguageOnly_Run()
-    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second only language 2060.
+    procedure Docs_NextLanguageOnly_Run_KeepsRegion()
+    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second only language 2060. Result: the second document has language 2060 and keeps region nl-BE.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE;2060|', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;line 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;post 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_NextLanguageOnly_RunModal()
-    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second only language 2060.
+    procedure Docs_NextLanguageOnly_RunModal_KeepsRegion()
+    // CLAIM: OnAfterGetRecord of the document: the first document sets 2067 and nl-BE, the second only language 2060. Result: the second document has language 2060 and keeps region nl-BE.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|nl-BE;2060|', 'RunModal');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 before 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;doc2 after 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;line 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;post 2060 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 mars 2024#mars mardi#05/03/24 14:30#09:05:07#Oui#Invoice#Invoice frb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_LanguageOnly_SaveAs()
-    // CLAIM: OnAfterGetRecord of the document: one document sets only language 2067.
+    procedure Docs_LanguageOnly_SaveAs_SessionFormats()
+    // CLAIM: OnAfterGetRecord of the document: one document sets only language 2067. Result: the texts follow the language, the region stays empty and the formats those of the session.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [] 1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;line 2067 [] 1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;post 2067 [] 1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="en-US formatRegion="en-US">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>en-US</Language>|<FormatRegion>en-US</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="nl-BE formatRegion="en-US name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234.5;DateC=3/5/2024;TimeC=2:30:15 PM;StampC=3/5/2024 2:30:15 PM;BoolC=True;KindC=Invoice;TextC=1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;LineDecC[decimalformatter:#,##0.00=-1234567.891;LineDateC=3/5/2024;LineTextC=1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_LanguageOnly_Run()
-    // CLAIM: OnAfterGetRecord of the document: one document sets only language 2067.
+    procedure Docs_LanguageOnly_Run_SessionFormats()
+    // CLAIM: OnAfterGetRecord of the document: one document sets only language 2067. Result: the texts follow the language, the region stays empty and the formats those of the session.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [] 1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;line 2067 [] 1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;post 2067 [] 1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_LanguageOnly_RunModal()
-    // CLAIM: OnAfterGetRecord of the document: one document sets only language 2067.
+    procedure Docs_LanguageOnly_RunModal_SessionFormats()
+    // CLAIM: OnAfterGetRecord of the document: one document sets only language 2067. Result: the texts follow the language, the region stays empty and the formats those of the session.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#2067|', 'RunModal');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [] 1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;line 2067 [] 1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;post 2067 [] 1,234,567.891#-1,234.50#03/05/24#maart 5, 2024#maart dinsdag#03/05/24 02:30 PM# 9:05:07 AM#Ja#Invoice#Invoice nlb#1,234.5 03/05/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_RegionOnly_SaveAs()
-    // CLAIM: OnAfterGetRecord of the document: one document sets only region nl-BE.
+    procedure Docs_RegionOnly_SaveAs_SessionLanguage()
+    // CLAIM: OnAfterGetRecord of the document: one document sets only region nl-BE. Result: the formats follow the region, the language stays that of the session.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#|nl-BE', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;line 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;post 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="en-US formatRegion="en-US">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>en-US</Language>|<FormatRegion>en-US</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="en-US formatRegion="nl-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_RegionOnly_Run()
-    // CLAIM: OnAfterGetRecord of the document: one document sets only region nl-BE.
+    procedure Docs_RegionOnly_Run_SessionLanguage()
+    // CLAIM: OnAfterGetRecord of the document: one document sets only region nl-BE. Result: the formats follow the region, the language stays that of the session.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#|nl-BE', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;line 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;post 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_RegionOnly_RunModal()
-    // CLAIM: OnAfterGetRecord of the document: one document sets only region nl-BE.
+    procedure Docs_RegionOnly_RunModal_SessionLanguage()
+    // CLAIM: OnAfterGetRecord of the document: one document sets only region nl-BE. Result: the formats follow the region, the language stays that of the session.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#|nl-BE', 'RunModal');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;line 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;post 1033 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 March 2024#March Tuesday#05/03/24 14:30#09:05:07#Yes#Invoice#Invoice en#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_RegionFirst_SaveAs()
-    // CLAIM: OnAfterGetRecord of the document: one document sets region nl-BE, then language 2067.
+    procedure Docs_RegionFirst_SaveAs_AsLanguageFirst()
+    // CLAIM: OnAfterGetRecord of the document: one document sets region nl-BE, then language 2067. Result: the same as with the language first.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#!2067|nl-BE', 'SaveAs');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Expect('header', '<ReportDataSet name="LT RBR Data Rpt id:87495 language="en-US formatRegion="en-US">|<ExtensionName>AL Language Coverage Tests by AL Language</ExtensionName>|<ExtensionPublisher>AL Language</ExtensionPublisher>|<Language>en-US</Language>|<FormatRegion>en-US</FormatRegion>|');
+        Observer.Expect('items', '<DataItem language="nl-BE formatRegion="nl-BE name="Doc">|<DataItem name="Line">|');
+        Observer.Expect('columns', 'DecC[decimalformatter:#,##0.00=1234,5;DateC=5/03/2024;TimeC=14:30:15;StampC=5/03/2024 14:30:15;BoolC=True;KindC=Invoice;TextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;LineDecC[decimalformatter:#,##0.00=-1234567,891;LineDateC=5/03/2024;LineTextC=1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_RegionFirst_Run()
-    // CLAIM: OnAfterGetRecord of the document: one document sets region nl-BE, then language 2067.
+    procedure Docs_RegionFirst_Run_AsLanguageFirst()
+    // CLAIM: OnAfterGetRecord of the document: one document sets region nl-BE, then language 2067. Result: the same as with the language first.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#!2067|nl-BE', 'Run');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Docs_RegionFirst_RunModal()
-    // CLAIM: OnAfterGetRecord of the document: one document sets region nl-BE, then language 2067.
+    procedure Docs_RegionFirst_RunModal_AsLanguageFirst()
+    // CLAIM: OnAfterGetRecord of the document: one document sets region nl-BE, then language 2067. Result: the same as with the language first.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Start(Observer, '#!2067|nl-BE', 'RunModal');
-        Observer.Finish();
+        Observer.Expect('ok', 'true');
+        Observer.Expect('log', 'pre 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 before 1033 [] 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24;doc1 after 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;line 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;post 2067 [nl-BE] 1.234.567,891#-1.234,50#05/03/24#5 maart 2024#maart dinsdag#05/03/24 14:30#09:05:07#Ja#Invoice#Invoice nlb#1.234,5 05/03/24;');
+        Observer.Expect('after', '1033 1,234,567.891#-1,234.50#03/05/24#March 5, 2024#March Tuesday#03/05/24 02:30 PM# 9:05:07 AM#Yes#Invoice#Invoice en#1,234.5 03/05/24');
+        Observer.Verify();
     end;
 }
