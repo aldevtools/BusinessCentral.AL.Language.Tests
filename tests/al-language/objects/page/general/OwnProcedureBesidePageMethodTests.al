@@ -378,6 +378,20 @@ codeunit 54741 "OPM Own Method Tests"
     end;
 
     [Test]
+    procedure OlOpenT()
+    var
+        Page_: TestPage "OPM Act OnOpenList";
+    begin
+        Init(2, 1);
+        asserterror
+        begin
+            Page_.OpenView();
+            Error('NOERR');
+        end;
+        Expect('NOERR', 'Dialog', 'open;');
+    end;
+
+    [Test]
     [HandlerFunctions('OnOpenHandler')]
     procedure OoRunOpenP()
     begin
