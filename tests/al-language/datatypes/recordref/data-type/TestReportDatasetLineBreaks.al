@@ -327,7 +327,7 @@ codeunit 52013 "RPT Breaks Link Tests"
 
     [Test]
     procedure SavePdf_RecordRef_CrLfTryUnused()
-    // CLAIM: A TryFunction called as a statement produces a PDF.
+    // CLAIM: Ignoring the TryFunction result runs it as an ordinary procedure without a try boundary and produces a PDF.
     var
         Row: Record "RPT Breaks Row";
         TempBlob: Codeunit "Temp Blob";
