@@ -26,7 +26,8 @@
 // Area 2 (tests EmptyPart_Proc*, pages 87397 to 87399): the reporter's hosts assign CurrPage.Editable in a procedure of the page that
 //   OnOpenPage calls, from the answer of a codeunit, not in OnOpenPage itself. Same matrix on the reporter's form: both triggers,
 //   both triggers and an OnDrillDown with CurrPage.Update(true) on a repeater field (also invoked before the action), and only
-//   OnOpenPage. PREDICTED, no BC answer yet: the same values as the hosts with the direct assignment.
+//   OnOpenPage. Measured on 27.5, 28.5 and 29.0, the same on all three. ProcBoth and ProcOpenOnly give the values of the hosts with the direct
+//   assignment (RepBoth, RepOpenOnly). No host with the direct assignment has an OnDrillDown; ProcDrill gives the values of ProcBoth.
 // BC versions: 27-29
 
 table 76860 "PG EPT Head"
@@ -2368,7 +2369,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcBoth_EditableNoNotify_OpenEdit_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to true, no notification, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2388,7 +2389,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcBoth_EditableNoNotify_OpenEdit_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to true, no notification, OpenEdit, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2411,7 +2412,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcBoth_EditableNoNotify_OpenView_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to true, no notification, OpenView: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2431,7 +2432,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcBoth_EditableNoNotify_OpenView_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to true, no notification, OpenView, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2455,7 +2456,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcBoth_EditableNotify_OpenEdit_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to true, notification sent with a handler, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2476,7 +2477,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcBoth_EditableNotify_OpenEdit_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to true, notification sent with a handler, OpenEdit, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2500,7 +2501,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcBoth_EditableNotify_OpenView_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to true, notification sent with a handler, OpenView: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2521,7 +2522,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcBoth_EditableNotify_OpenView_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to true, notification sent with a handler, OpenView, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2544,7 +2545,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcBoth_NotEditableNoNotify_OpenEdit_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to false, no notification, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2564,7 +2565,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcBoth_NotEditableNoNotify_OpenEdit_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to false, no notification, OpenEdit, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2587,7 +2588,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcBoth_NotEditableNoNotify_OpenView_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to false, no notification, OpenView: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2607,7 +2608,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcBoth_NotEditableNoNotify_OpenView_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to false, no notification, OpenView, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2631,7 +2632,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcBoth_NotEditableNotify_OpenEdit_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to false, notification sent with a handler, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2652,7 +2653,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcBoth_NotEditableNotify_OpenEdit_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to false, notification sent with a handler, OpenEdit, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2676,7 +2677,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcBoth_NotEditableNotify_OpenView_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to false, notification sent with a handler, OpenView: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2697,7 +2698,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcBoth_NotEditableNotify_OpenView_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to false, notification sent with a handler, OpenView, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2720,7 +2721,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcBoth_EditableNotify_OpenEdit_NoHandler_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers, a page procedure sets CurrPage.Editable to true, notification sent without a handler, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Both";
@@ -2740,7 +2741,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_EditableNoNotify_OpenEdit_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to true, no notification, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2760,7 +2761,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_EditableNoNotify_OpenEdit_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to true, no notification, OpenEdit, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2783,7 +2784,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_EditableNoNotify_OpenView_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to true, no notification, OpenView: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2803,7 +2804,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_EditableNoNotify_OpenView_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to true, no notification, OpenView, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2827,7 +2828,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcDrill_EditableNotify_OpenEdit_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to true, notification sent with a handler, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2848,7 +2849,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcDrill_EditableNotify_OpenEdit_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to true, notification sent with a handler, OpenEdit, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2872,7 +2873,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcDrill_EditableNotify_OpenView_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to true, notification sent with a handler, OpenView: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2893,7 +2894,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcDrill_EditableNotify_OpenView_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to true, notification sent with a handler, OpenView, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2916,7 +2917,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_NotEditableNoNotify_OpenEdit_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to false, no notification, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2936,7 +2937,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_NotEditableNoNotify_OpenEdit_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to false, no notification, OpenEdit, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2959,7 +2960,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_NotEditableNoNotify_OpenView_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to false, no notification, OpenView: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -2979,7 +2980,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_NotEditableNoNotify_OpenView_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to false, no notification, OpenView, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -3003,7 +3004,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcDrill_NotEditableNotify_OpenEdit_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to false, notification sent with a handler, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -3024,7 +3025,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcDrill_NotEditableNotify_OpenEdit_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to false, notification sent with a handler, OpenEdit, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -3048,7 +3049,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcDrill_NotEditableNotify_OpenView_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to false, notification sent with a handler, OpenView: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -3069,7 +3070,7 @@ codeunit 76872 "PG EPT Tests"
     [Test]
     [HandlerFunctions('NotificationHandler')]
     procedure EmptyPart_ProcDrill_NotEditableNotify_OpenView_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to false, notification sent with a handler, OpenView, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -3092,7 +3093,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_EditableNotify_OpenEdit_NoHandler_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to true, notification sent without a handler, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage and its notification; OnAfterGetCurrRecord of the host and its notification; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -3112,7 +3113,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_EditableNoNotify_OpenEdit_DrillDownUpdate_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to true, no notification, OpenEdit, OnDrillDown with CurrPage.Update(true) before the action: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; OnDrillDown; OnAfterGetCurrRecord of the host and the part again; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -3133,7 +3134,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcDrill_NotEditableNoNotify_OpenEdit_DrillDownUpdate_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with both triggers and an OnDrillDown, a page procedure sets CurrPage.Editable to false, no notification, OpenEdit, OnDrillDown with CurrPage.Update(true) before the action: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the host; OnAfterGetCurrRecord of the part; OnDrillDown; OnAfterGetCurrRecord of the host and the part again; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc Drill";
@@ -3154,7 +3155,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcOpenOnly_Editable_OpenEdit_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with only OnOpenPage, a page procedure sets CurrPage.Editable to true, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc OpenOnly";
@@ -3174,7 +3175,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcOpenOnly_Editable_OpenEdit_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with only OnOpenPage, a page procedure sets CurrPage.Editable to true, OpenEdit, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is Yes. Order: OnOpenPage; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc OpenOnly";
@@ -3197,7 +3198,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcOpenOnly_Editable_OpenView_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with only OnOpenPage, a page procedure sets CurrPage.Editable to true, OpenView: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc OpenOnly";
@@ -3217,7 +3218,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcOpenOnly_Editable_OpenView_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with only OnOpenPage, a page procedure sets CurrPage.Editable to true, OpenView, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc OpenOnly";
@@ -3240,7 +3241,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcOpenOnly_NotEditable_OpenEdit_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with only OnOpenPage, a page procedure sets CurrPage.Editable to false, OpenEdit: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc OpenOnly";
@@ -3260,7 +3261,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcOpenOnly_NotEditable_OpenEdit_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with only OnOpenPage, a page procedure sets CurrPage.Editable to false, OpenEdit, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc OpenOnly";
@@ -3283,7 +3284,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcOpenOnly_NotEditable_OpenView_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RA) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with only OnOpenPage, a page procedure sets CurrPage.Editable to false, OpenView: Rec in the action of the empty part holds RA, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the part; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc OpenOnly";
@@ -3303,7 +3304,7 @@ codeunit 76872 "PG EPT Tests"
 
     [Test]
     procedure EmptyPart_ProcOpenOnly_NotEditable_OpenView_GoToLastRow_ActionReadsRec()
-    // CLAIM: Rec in the action of the empty part holds the link values of the host row (RC) when OnOpenPage sets CurrPage.Editable in a page procedure.
+    // CLAIM: host with only OnOpenPage, a page procedure sets CurrPage.Editable to false, OpenView, GoToRecord to the last row: Rec in the action of the empty part holds RC, the "Ref Code" of the host row; Editable() is No. Order: OnOpenPage; OnAfterGetCurrRecord of the part; the same for each row GoToRecord passes; the action; OnAfterGetCurrRecord of the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "PG EPT Proc OpenOnly";
