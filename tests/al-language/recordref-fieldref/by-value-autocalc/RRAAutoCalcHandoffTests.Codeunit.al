@@ -7,7 +7,7 @@
 // record filters Name<>first and stands on B. HasValue is true for stored Blob content with or without
 // a calculation, so the Blob text shows whether the Blob was calculated.
 
-codeunit 69150 "RRA AutoCalc Handoff Tests"
+codeunit 69151 "RRA AutoCalc Handoff Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
