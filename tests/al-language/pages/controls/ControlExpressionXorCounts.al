@@ -8,7 +8,8 @@
 //   inside its quotes) and gives the position of `xor` in that text.
 // Not measured: Visible, Enabled and HideValue; other page types. Open modes other than OpenEdit; the name forms on a
 //   page with a source table.
-// See also: ControlExpressionXor.al (codeunit 89785), the same expression per property.
+// See also: ControlExpressionXor.al (codeunit 89785), the same expression per property; ControlExpressionXorShapes.al
+//   (codeunit 89940), Editable on other page shapes and an action's Enabled.
 // local object: the rows and the variable names of the pages are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 

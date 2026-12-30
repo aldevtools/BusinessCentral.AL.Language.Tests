@@ -8,12 +8,12 @@
 // Cells: Page_RunModal_<page shape>_<assignment>[_Preset<value of Page.Editable on the variable>][_Row]_<run form>_<answer>.
 //   Run forms: Var = Page variable with LookupMode(true) and RunModal(), Static = Page.RunModal(Id, Rec) with its return value used.
 //   The table is empty, except in the _Row cells (one row).
-// Results: measured on 27.5, 28.5 and 29.0, the same on all three (except the 11 cells named below).
+// Results: measured on 27.5, 28.5 and 29.0, the same on all three.
 //   A page with a repeater that can take a new line has OK on no row, unless CurrPage.Editable is false after the open triggers. The last assignment
 //   in OnOpenPage decides, with one exception: when Editable is already false before OnOpenPage (OnInit, or Page.Editable(false) on the variable),
 //   true in OnOpenPage does not bring OK back. A List, a page with Editable = false and a page with InsertAllowed = false never have OK on no row.
-//   Predicted, not measured yet: the 11 cells <Card, Document, ListPlus, NoType>_InitFalseOpenTrue and _OpenTrue_PresetFalse,
-//   WorksheetPayment_OpenTrue_PresetFalse, Worksheet_InitFalse_PresetTrue and Worksheet_InitTrue_PresetFalse.
+//   List_None_Var and List_None_Static are the control: Y9LookupNoRow.al (Y9_Lookup_PageVarLookupMode_EmptyTable_Ok and
+//   Y9_Lookup_RunModalIdRec_EmptyTable_Ok) has the same two runs of a List without an assignment.
 // Not measured: Page.RunModal(0, Rec) and a TableRelation lookup, a static run of a page over a temporary table, an assignment in another trigger,
 //   a page extension that assigns it, a page without a repeater (corpus PR 2804 has pages without a repeater and without an assignment).
 // BC versions: 27, 28, 29
