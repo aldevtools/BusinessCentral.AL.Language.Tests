@@ -36,7 +36,7 @@
 //   G2 F: A: a row, then fails. B: Commit(), Next.
 //   H1 C: A: Range(3). B: fails and never touches the sequence.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it. nostart = no number is drawn yet.
-// Measured by CI run 52822958243 on BC 27.5, 28.5 and 29.0, the same on all three: a test that fails undoes no number, and the end of every test
+// Measured by the job "BC WebService" of corpus pull request 3105 on BC 27.5, 28.5 and 29.0, the same on all three: a test that fails undoes no number, and the end of every test
 //   undoes its rows.
 // Not in this file: a test that fails under another TransactionModel; Restart and Delete; a sequence that a test makes itself; a TestPage (cells M2
 //   and M5 of SqBesideShapesFunction.al); another isolation than Function.
@@ -513,8 +513,10 @@ codeunit 56340 "LT SQFT X6 C"
     procedure Z_Report()
     // CLAIM: the cell reads a: Range(3) starts at S+0, Current is S+2; c: Current is S+2, Next gives S+3; d: Current is S+3, Next gives S+4; z:
     //   Current is S+4; rows a=0 c=0 d=0 z=0.
+    // The second sequence reads a: Next gives S+0, Current is S+0; b: Current is S+0; z: Current is S+0; rows a=0 b=0 z=0.
     begin
         Cell.VerifyCell('FTX6C', 'a:range(3)=S+0;cur=S+2; | c:cur=S+2;next=S+3; | d:cur=S+3;next=S+4; | z:cur=S+4; # a=0 c=0 d=0 z=0');
+        Other.VerifyCell('FTO6C', 'a:next=S+0;cur=S+0; | b:cur=S+0; | z:cur=S+0; # a=0 b=0 z=0');
     end;
 }
 
