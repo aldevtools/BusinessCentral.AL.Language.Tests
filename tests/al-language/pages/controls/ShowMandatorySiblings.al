@@ -1,10 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-showmandatory-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 89700 and 67298, pages 89701 and 67299, test codeunit 89702
-// Probe (al-runner issue 12006): what ShowMandatory() answers when several controls of one table field state an expression,
-// and what a later control of that field without the property answers after two and after five of them. The second page
-// asks the same of fields with no such later control, after OpenView, OpenNew, on an empty table, after row moves and
-// after writes, and with a computed control that is not editable or not enabled and a control of another field between.
+// Fixtures used: Probe Observer (codeunit 69160); own tables 89700 and 67298, pages 89701, 67299 and 67324, test codeunit 89702
+// Probe (al-runner issue 12006): what ShowMandatory() answers when several controls of one table field state an
+// expression, and what a later control of that field without the property answers after two and after five of them. The
+// second page asks the same of fields with no such later control, after OpenView, OpenNew, on an empty table, after row
+// moves and after writes, and with a computed control that is not editable or not enabled and a control bound to a page
+// variable between. Page 67324 asks what a later control without the property answers when it is itself not editable or
+// not enabled.
 // local object: the controls of one field are what is under test.
 // BC versions: 27, 28, 29 (by the corpus CI matrix)
 
@@ -165,6 +167,33 @@ page 67299 "PGC ShowMandState Card"
         VarText: Text[10];
 }
 
+page 67324 "PGC ShowMandPlain Card"
+{
+    PageType = Card;
+    SourceTable = "PGC ShowMandState Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(A1; Rec.A) { ApplicationArea = All; ShowMandatory = VarT; }
+            field(APlain; Rec.A) { ApplicationArea = All; Editable = false; }
+            field(B1; Rec.B) { ApplicationArea = All; ShowMandatory = VarF; }
+            field(B2; Rec.B) { ApplicationArea = All; ShowMandatory = VarT; }
+            field(BPlain; Rec.B) { ApplicationArea = All; Enabled = false; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        VarT := true;
+    end;
+
+    var
+        VarT: Boolean;
+        VarF: Boolean;
+}
+
 codeunit 89702 "PGC ShowMandSib Tests"
 {
     Subtype = Test;
@@ -172,6 +201,7 @@ codeunit 89702 "PGC ShowMandSib Tests"
 
     var
         Observer: Codeunit "Probe Observer";
+        Assert: Codeunit Assert;
 
     [Test]
     // CLAIM: each computed control answers its own expression, and the control without the property answers No, after two or
@@ -313,7 +343,8 @@ codeunit 89702 "PGC ShowMandSib Tests"
     end;
 
     [Test]
-    // CLAIM: the same after OpenView and a row move.
+    // CLAIM: after OpenView and a row move each computed control answers its own expression for the row the card stands on, and
+    // a control without the property answers No.
     procedure ShowMandState_Card_OpenView_Moves()
     var
         P: TestPage "PGC ShowMandState Card";
@@ -331,7 +362,8 @@ codeunit 89702 "PGC ShowMandSib Tests"
     end;
 
     [Test]
-    // CLAIM: what the controls answer on a new record, before and after the validated writes.
+    // CLAIM: on a new record each computed control answers its variable as OnOpenPage left it, and after validated
+    // writes its expression's new value; a control without the property answers No.
     procedure ShowMandState_Card_OpenNew_Writes()
     var
         P: TestPage "PGC ShowMandState Card";
@@ -352,7 +384,8 @@ codeunit 89702 "PGC ShowMandSib Tests"
     end;
 
     [Test]
-    // CLAIM: what the controls answer on a card with no row.
+    // CLAIM: on a card with no row each computed control answers its variable as OnOpenPage left it, and a control
+    // without the property answers No.
     procedure ShowMandState_Card_Empty()
     var
         P: TestPage "PGC ShowMandState Card";
@@ -382,6 +415,22 @@ codeunit 89702 "PGC ShowMandSib Tests"
         Observer.Expect('false', 'NY.NYNYN.NYN.NYNYNN.NYN');
         Observer.Expect('true', 'YN.YNYNY.YNN.YNYNYN.YNN');
         Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: a control without the property that states Editable = false or Enabled = false answers No after a computed
+    // control of its field, as an editable and enabled one does.
+    procedure ShowMandState_ShowMandatory_PlainNotEditableOrEnabled_IsNo()
+    var
+        P: TestPage "PGC ShowMandPlain Card";
+        Result: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        Result := YN(P.A1.ShowMandatory()) + YN(P.APlain.ShowMandatory()) + '.' +
+            YN(P.B1.ShowMandatory()) + YN(P.B2.ShowMandatory()) + YN(P.BPlain.ShowMandatory());
+        P.Close();
+        Assert.AreEqual('YN.NYN', Result, 'ShowMandatory of A1, APlain, B1, B2, BPlain');
     end;
 
     local procedure Initialize()
