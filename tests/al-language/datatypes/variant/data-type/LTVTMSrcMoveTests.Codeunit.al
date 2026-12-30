@@ -13,7 +13,7 @@
 //   variable.
 // BC versions: 27 - 29
 
-codeunit 96991 "LT VTM Src Move Tests"
+codeunit 96994 "LT VTM Src Move Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

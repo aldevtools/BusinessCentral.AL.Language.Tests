@@ -22,7 +22,7 @@ codeunit 96990 "LT VTM Src Impl" implements "LT VTM Src Source"
         G.Insert();
     end;
 
-    // Removes the rows: "LT VTM Src Move Tests" (96991) starts each test with its own content.
+    // Removes the rows: "LT VTM Src Move Tests" (96994) starts each test with its own content.
     procedure Reset()
     begin
         G.DeleteAll();
