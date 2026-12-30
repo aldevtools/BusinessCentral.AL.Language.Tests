@@ -7,8 +7,8 @@
 // - With the asserterror above the procedure that opens the page (also two calls above, a procedure of another codeunit, OnRun
 //   through Codeunit.Run) it is "Page <caption> has to close.", FormAbort:Permission, and no close trigger runs.
 // - RunModal gives the denial text with ClientPageAbort:FormAbort in either place.
-// Not measured: a TryFunction or a Codeunit.Run whose result is usedXX, OpenNew, a page handler, a record handed to the page, another trigger, page type or
-// page extension.
+// Not measured: a TryFunction or a Codeunit.Run whose result is used as the catcher, OpenNew, a page handler, a record handed to the page, another
+// trigger, page type or page extension.
 // BC versions: 27, 28, 29
 
 codeunit 89128 "PERM PageOpen Read Denial"
