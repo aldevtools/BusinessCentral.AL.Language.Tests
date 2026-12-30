@@ -5345,7 +5345,7 @@ xmlport 69561 "LT XNR Exp 21"
 xmlport 69562 "LT XNR Exp 22"
 {
     Format = Xml; Direction = Export; Encoding = UTF8; UseRequestPage = false;
-    Namespaces = "" = 'urn:e', ns1 = 'urn:microsoft-dynamics-nav/xmlports/x51392'; UseDefaultNamespace = true;
+    Namespaces = "" = 'urn:e', ns1 = 'urn:microsoft-dynamics-nav/xmlports/x69562'; UseDefaultNamespace = true;
     schema
     {
         textelement(Root)
