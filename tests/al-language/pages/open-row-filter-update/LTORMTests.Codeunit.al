@@ -11,7 +11,7 @@
 // Not measured: First, Previous, Next and Last with other rows between the opening view and the step.
 // BC versions: 27 - 29
 
-codeunit 79713 "LT ORM Tests"
+codeunit 79693"LT ORM Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

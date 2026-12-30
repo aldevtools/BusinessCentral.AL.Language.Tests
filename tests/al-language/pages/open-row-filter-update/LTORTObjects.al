@@ -1,8 +1,8 @@
-// Fixtures of "LT ORT Tests" (79725): the header filter update on a trapped or handled List, a temporary List, a
+// Fixtures of "LT ORT Tests" (79699): the header filter update on a trapped or handled List, a temporary List, a
 // Worksheet over a database table, and a modal Worksheet over a temporary table. The table is "LT ORF Row"; the log is
 // this test codeunit's own. `R_` = OnAfterGetRecord with a blank key.
 
-codeunit 79720 "LT ORT Log"
+codeunit 79694"LT ORT Log"
 {
     SingleInstance = true;
 
@@ -121,7 +121,7 @@ codeunit 79720 "LT ORT Log"
     end;
 }
 
-page 79721 "LT ORT Base"
+page 79695"LT ORT Base"
 {
     PageType = List;
     SourceTable = "LT ORF Row";
@@ -194,7 +194,7 @@ page 79721 "LT ORT Base"
     end;
 }
 
-page 79722 "LT ORT TempList"
+page 79696"LT ORT TempList"
 {
     PageType = List;
     SourceTable = "LT ORF Row";
@@ -269,7 +269,7 @@ page 79722 "LT ORT TempList"
     end;
 }
 
-page 79723 "LT ORT SheetDb"
+page 79697"LT ORT SheetDb"
 {
     PageType = Worksheet;
     SourceTable = "LT ORF Row";
@@ -344,7 +344,7 @@ page 79723 "LT ORT SheetDb"
 
 // Modal Worksheet over a temporary source shared with the caller, no insert, no filter at open, filter on the key.
 // Sel: 1 = unfiltered, 2 = the rows after K001, 3 = the rows after the opened row, 9 = no row; 4 leaves the filters.
-page 79724 "LT ORT SheetModal"
+page 79698"LT ORT SheetModal"
 {
     PageType = Worksheet;
     SourceTable = "LT ORF Row";

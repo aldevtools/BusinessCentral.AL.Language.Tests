@@ -1,8 +1,8 @@
-// Fixtures of "LT ORM Tests" (79713): a List over a database table stands on its row and a header control filters and calls
+// Fixtures of "LT ORM Tests" (79693): a List over a database table stands on its row and a header control filters and calls
 // CurrPage.Update(false). The log is this test codeunit's own: `K1-20` = OnAfterGetRecord of K001..K020, `A3-1` = the
 // same read backwards.
 
-table 79710 "LT ORM Row"
+table 79690 "LT ORM Row"
 {
     DataClassification = SystemMetadata;
 
@@ -25,7 +25,7 @@ table 79710 "LT ORM Row"
     }
 }
 
-codeunit 79711 "LT ORM Log"
+codeunit 79691"LT ORM Log"
 {
     SingleInstance = true;
 
@@ -150,7 +150,7 @@ codeunit 79711 "LT ORM Log"
     end;
 }
 
-page 79712 "LT ORM Base"
+page 79692"LT ORM Base"
 {
     PageType = List;
     SourceTable = "LT ORM Row";

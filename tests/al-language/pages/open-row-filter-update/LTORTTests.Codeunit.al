@@ -12,7 +12,7 @@
 // Not measured: a modal Worksheet whose filter moves to filter group 2, and Reset() in the header control.
 // BC versions: 27 - 29
 
-codeunit 79725 "LT ORT Tests"
+codeunit 79699"LT ORT Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
