@@ -18,6 +18,8 @@ codeunit 90065 "HDF Writes Log"
         RunFrom: Integer;
         RunTo: Integer;
         Param: Integer;
+        ModFrom: Integer;
+        ModTo: Integer;
         Letter: Text;
         LetterFrom: Integer;
         LetterTo: Integer;
@@ -81,6 +83,28 @@ codeunit 90065 "HDF Writes Log"
     procedure SetN(NewN: Integer)
     begin
         Param := NewN;
+    end;
+
+    procedure SetMod(From: Integer; Upto: Integer)
+    begin
+        ModFrom := From;
+        ModTo := Upto;
+    end;
+
+    // Delete the first Param rows of batch 1, then move rows ModFrom..ModTo out of the filter.
+    procedure DelModN()
+    var
+        R: Record "HDF Row";
+        I: Integer;
+    begin
+        DelFirstN();
+        if ModFrom = 0 then
+            exit;
+        for I := ModFrom to ModTo do begin
+            R.Get(Code3(I));
+            R.Batch := 9;
+            R.Modify();
+        end;
     end;
 
     procedure InsFirstN()
@@ -395,6 +419,16 @@ page 90063 "HDF Writes Both"
     {
         area(Processing)
         {
+            action(ModN)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    Log.AddAction('A', Rec);
+                    Log.DelModN();
+                    Log.AddAction('a', Rec);
+                end;
+            }
             action(Ins20First)
             {
                 ApplicationArea = All;

@@ -194,6 +194,18 @@ codeunit 90053 "HDF Errors Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure ErrorPlain_3Rows_ReadRowShown_ThenClose()
+    // CLAIM: 3 rows: after an action that fails, the page shows the blank new line and Close() runs no trigger.
+    begin
+        Run(3, 'S1,AErr,Shown');
+        Observer.Expect('1S1', 'V;v;R1-3;R1;W;');
+        Observer.Expect('2AErr', 'BOOM:R_;A_/1;');
+        Observer.Expect('3Shown', '/1:');
+        Observer.Expect('4close', '');
+        Observer.Verify();
+    end;
+
     local procedure Init(Rows: Integer)
     begin
         Clear(Observer);

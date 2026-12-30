@@ -153,6 +153,36 @@ codeunit 90057 "HDF Next Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure EmptyViewFilter_41Rows_ActionOnTheLine()
+    // CLAIM: 41 rows: a second header filter leaves no row; the page stands on the blank new line and the action runs there.
+    begin
+        Nx(41, 'S3,Shown,Read,Shown');
+        Observer.Expect('1S1', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('2S3', 'R1;V;v;W;W;');
+        Observer.Expect('3Shown', '/3:');
+        Observer.Expect('4Read', 'A_/3;a_/3;W;W;');
+        Observer.Expect('5Shown', '/3:');
+        Observer.Expect('6close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Next_EmptyViewFilter_41Rows_ActionOnTheLine()
+    // CLAIM: 41 rows, Next() first: a second header filter leaves no row; the page stands on the blank new line and the action runs there.
+    begin
+        Nx(41, 'Next,Shown,S3,Shown,Read,Shown');
+        Observer.Expect('1S1', 'V;v;R1-20;R1;R20-40;');
+        Observer.Expect('2Next', 'true:');
+        Observer.Expect('3Shown', 'K002/1:');
+        Observer.Expect('4S3', 'R2;V;v;W;W;');
+        Observer.Expect('5Shown', '/3:');
+        Observer.Expect('6Read', 'A_/3;a_/3;W;W;');
+        Observer.Expect('7Shown', '/3:');
+        Observer.Expect('8close', '');
+        Observer.Verify();
+    end;
+
     local procedure Init(Rows: Integer)
     begin
         Clear(Observer);
@@ -178,6 +208,8 @@ codeunit 90057 "HDF Next Tests"
             case C of
                 'S1':
                     P.BatchCtl.SetValue(1);
+                'S3':
+                    P.BatchCtl.SetValue(3);
                 'Vis':
                     Note(C, Format(P.ReadRec.Visible(), 0, 9) + ':');
                 'Next':
