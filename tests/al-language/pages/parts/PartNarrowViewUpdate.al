@@ -7,7 +7,7 @@
 // BC versions: 27, 28, 29
 
 // local object: the rows the parts list; the narrowed field is Tag.
-table 55201 "LT LPN Head"
+table 55201 "LT PNVHead"
 {
     DataClassification = SystemMetadata;
     fields
@@ -20,7 +20,7 @@ table 55201 "LT LPN Head"
     }
 }
 
-table 55202 "LT LPN Line"
+table 55202 "LT PNVLine"
 {
     DataClassification = SystemMetadata;
     fields
@@ -36,12 +36,12 @@ table 55202 "LT LPN Line"
 }
 
 // local object: the part's own filter and update call are under test.
-page 55203 "LT LPN Lines"
+page 55203 "LT PNVLines"
 {
     PageType = ListPart;
     InsertAllowed = false;
     DeleteAllowed = false;
-    SourceTable = "LT LPN Line";
+    SourceTable = "LT PNVLine";
 
     layout
     {
@@ -66,12 +66,12 @@ page 55203 "LT LPN Lines"
 }
 
 // local object: the same part over a temporary source.
-page 55204 "LT LPN Temp Lines"
+page 55204 "LT PNVTemp Lines"
 {
     PageType = ListPart;
     InsertAllowed = false;
     DeleteAllowed = false;
-    SourceTable = "LT LPN Line";
+    SourceTable = "LT PNVLine";
     SourceTableTemporary = true;
 
     layout
@@ -88,7 +88,7 @@ page 55204 "LT LPN Temp Lines"
 
     trigger OnOpenPage()
     var
-        Line: Record "LT LPN Line";
+        Line: Record "LT PNVLine";
     begin
         if Line.FindSet() then
             repeat
@@ -109,10 +109,10 @@ page 55204 "LT LPN Temp Lines"
 }
 
 // local object: host of the linked part; a field validation or an action calls the part.
-page 55205 "LT LPN Card"
+page 55205 "LT PNVCard"
 {
     PageType = Card;
-    SourceTable = "LT LPN Head";
+    SourceTable = "LT PNVHead";
 
     layout
     {
@@ -137,7 +137,7 @@ page 55205 "LT LPN Card"
                     CurrPage.Lines.Page.Narrow(ScanSave, true);
                 end;
             }
-            part(Lines; "LT LPN Lines")
+            part(Lines; "LT PNVLines")
             {
                 ApplicationArea = All;
                 SubPageLink = "Head Code" = field("Code");
@@ -167,10 +167,10 @@ page 55205 "LT LPN Card"
 }
 
 // local object: host of the part without SubPageLink.
-page 55206 "LT LPN Card NoLink"
+page 55206 "LT PNVCard NoLink"
 {
     PageType = Card;
-    SourceTable = "LT LPN Head";
+    SourceTable = "LT PNVHead";
 
     layout
     {
@@ -186,7 +186,7 @@ page 55206 "LT LPN Card NoLink"
                     CurrPage.Lines.Page.Narrow(Scan, false);
                 end;
             }
-            part(Lines; "LT LPN Lines") { ApplicationArea = All; }
+            part(Lines; "LT PNVLines") { ApplicationArea = All; }
         }
     }
 
@@ -195,10 +195,10 @@ page 55206 "LT LPN Card NoLink"
 }
 
 // local object: host of the temporary part.
-page 55207 "LT LPN Card Temp"
+page 55207 "LT PNVCard Temp"
 {
     PageType = Card;
-    SourceTable = "LT LPN Head";
+    SourceTable = "LT PNVHead";
 
     layout
     {
@@ -214,7 +214,7 @@ page 55207 "LT LPN Card Temp"
                     CurrPage.Lines.Page.Narrow(Scan, false);
                 end;
             }
-            part(Lines; "LT LPN Temp Lines") { ApplicationArea = All; }
+            part(Lines; "LT PNVTemp Lines") { ApplicationArea = All; }
         }
     }
 
