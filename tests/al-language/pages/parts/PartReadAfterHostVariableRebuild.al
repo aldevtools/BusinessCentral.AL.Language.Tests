@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, Probe Observer (69160)
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -14,7 +14,7 @@
 // InsertAllowed = false and DeleteAllowed = false.
 // Not measured: a part with OnFindRecord, OnNextRecord or OnAfterGetCurrRecord, a stored (not temporary) part, a host over a
 //   temporary table, a host that is not a Card, a CardPart, a fill from an action or a host field trigger other than a page
-//   variable control, a changed key of the current row, the four linked facts one at a time, kept rows with several rows, a
+//   variable control, a changed key of the current row, the four linked facts one at a time, kept rows with several rows, a second part with several rows, a
 //   linked part with several rows, and several rows or no read before the change on the other two Cards.
 // The Full cells measure the reported page's shape as one bundle: a card opened by a page variable (SetTableView, SetRecord,
 //   Trap, Run; the variable goes out of scope after the open) or by OpenEdit, the linked part with a page extension that adds a field and modifies one, a second
@@ -26,7 +26,7 @@
 // A row read again and modified unchanged, three Update(false), 0, 2 and 60 rows and changing counts, the control set twice and
 //   an action before the change are asserted by the tests below.
 // Also asserted: two and twenty-five rows from none, a standing row past the second and past the first read, shrinking while on
-//   the second row, any number of CurrPage.Update calls with one row, and a close after a rebuild followed by another change.
+//   the second row, any number of CurrPage.Update calls, a second part asked and not written, a gone third row, and a close after a rebuild followed by another change.
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -629,7 +629,6 @@ codeunit 68602 "PAG VR Tests"
     var
         Log: Codeunit "PAG VR Log";
         Assert: Codeunit Assert;
-        Observer: Codeunit "Probe Observer";
         Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
@@ -1171,55 +1170,42 @@ codeunit 68602 "PAG VR Tests"
         Card.Other.SetValue(5);
     end;
 
-    // CLAIM: the Full card, its empty second part asked to update and not written (observe round).
+    // CLAIM: the Full card, its empty second part asked to update and not written: only the rebuilt part is read; 201.
     [Test]
-    procedure Full_EmptyOtherPartAsked()
+    procedure Full_EmptyOtherPartAsked_ReadsOnlyTheRebuiltPart()
     begin
         InitializeFull(2);
         Log.AskOtherPart(false);
-        Clear(Observer);
         FullOther();
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;k;/v;R1=201;|first=201|firstLog=|other=none|otherLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the Full card, its filled second part asked to update and not written (observe round).
+    // CLAIM: the Full card, its filled second part asked to update and not written: the rebuilt row and then the second part''s row are read.
     [Test]
-    procedure Full_FilledOtherPartAsked()
+    procedure Full_FilledOtherPartAsked_ReadsBothParts()
     begin
         InitializeFull(2);
         Log.AskOtherPart(true);
-        Clear(Observer);
         FullOther();
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;B7;b;R1=101;R1=701;|before=101|beforeLog=|set=v;B2;b;k;/v;R1=201;R1=701;|first=201|firstLog=|other=701|otherLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: three rows, two Update(true) (observe round).
+    // CLAIM: three rows, two Update(true): all are read again; 201.
     [Test]
-    procedure OpenCard_ThreeRowsUpdateTrueTwice()
+    procedure OpenCard_ThreeRowsUpdateTrueTwice_RereadsThem()
     begin
         Initialize(3, 3, 2, true, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R1=201;|standing=201|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: on the third of three rows, two remain (observe round).
+    // CLAIM: on the third of three rows, two remain: the part goes to the first; 201; nothing is read at the close.
     [Test]
-    procedure OpenCard_OnThirdRow_ThreeBecomeTwo()
+    procedure OpenCard_OnThirdRowThreeBecomeTwo_GoesToTheFirst()
     begin
         Initialize(3, 2, 1, false, false);
-        Clear(Observer);
         RowCard(3);
-        ObserveTrace();
-    end;
-
-    local procedure ObserveTrace()
-    var
-        i: Integer;
-    begin
-        for i := 0 to (StrLen(Trace) - 1) div 1200 do
-            Observer.Observe('trace' + Format(i), CopyStr(Trace, i * 1200 + 1, 1200));
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|to2=102|to3=103|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R1=201;|standing=201|standingLog=|next=202|nextLog=|first=201|firstLog=|close=|', Trace, 'values and trigger calls');
     end;
 
     // The change on the Full card, then what each part shows.
