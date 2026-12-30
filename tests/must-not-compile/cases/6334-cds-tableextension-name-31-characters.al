@@ -1,6 +1,6 @@
 // @expect AL0305 | The length of the application object identifier 'MNC U 6334 ABCDEFGHIJABCDEFGHIJ' cannot exceed 30 characters.
 // The longer names of a TableType = CDS table do not apply to a tableextension of it.
-table 59700 "MNC U 6334"
+table 57744 "MNC U 6334"
 {
     TableType = CDS;
     ExternalName = 'x';
@@ -11,6 +11,6 @@ table 59700 "MNC U 6334"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-tableextension 59701 "MNC U 6334 ABCDEFGHIJABCDEFGHIJ" extends "MNC U 6334"
+tableextension 57745 "MNC U 6334 ABCDEFGHIJABCDEFGHIJ" extends "MNC U 6334"
 {
 }
