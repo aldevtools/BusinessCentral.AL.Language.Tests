@@ -7,6 +7,10 @@
 //   OnFindRecord: what First(), Next(), Previous(), Last() and GoToRecord read after the open when rows are left
 //   unread above or below the row (5 to 80 rows, 19 to 41 rows on either side).
 // Log: F<row Rec stood on>(<which>)<1 or 0>@<row after> for OnFindRecord; R<from>..<to> for a run of OnAfterGetRecord.
+// Result (BC 27.5, 28.5, 29.0 alike): First() and Last() past the rows held read the current row, then from the edge of
+//   them to that end of the view; Previous() on the top row held with rows above reads them and answers false; the Next()
+//   onto the bottom row held with rows below reads from the row before it; GoToRecord and GoToKey to a row above read the
+//   current row, then the rows above.
 // Not measured: a part, a modal page, a filtered or descending view, OnNextRecord.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
@@ -205,7 +209,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Find_5Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 5 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 5 rows and Rec left on row 1, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -215,12 +219,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..5;R1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_5Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 5 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 5 rows and Rec left on row 1, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -230,12 +237,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..5;R1;');
+        Observer.Expect('1last', '1|5|');
+        Observer.Expect('2prev', '1|4|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_5Rows_RecOnRow1_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 5 rows and Rec left on row 1, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 5 rows and Rec left on row 1, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -246,12 +256,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..5;R1;');
+        Observer.Expect('1next', '1|2|');
+        Observer.Expect('2prev', '1|1|');
+        Observer.Expect('3prev', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_5Rows_RecOnRow5_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 5 rows and Rec left on row 5, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 5 rows and Rec left on row 5, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -261,12 +275,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '5|F5(=>)1@5;R5..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_5Rows_RecOnRow5_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 5 rows and Rec left on row 5, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 5 rows and Rec left on row 5, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -276,12 +293,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '5|F5(=>)1@5;R5..1;');
+        Observer.Expect('1last', '1|5|');
+        Observer.Expect('2prev', '1|4|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_5Rows_RecOnRow5_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 5 rows and Rec left on row 5, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 5 rows and Rec left on row 5, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -292,12 +312,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '5|F5(=>)1@5;R5..1;');
+        Observer.Expect('1next', '0|5|');
+        Observer.Expect('2prev', '1|4|');
+        Observer.Expect('3prev', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_24Rows_RecOnRow6_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 24 rows and Rec left on row 6, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 24 rows and Rec left on row 6, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -307,12 +331,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|F6(=>)1@6;R6..24;R6..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_24Rows_RecOnRow6_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 24 rows and Rec left on row 6, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 24 rows and Rec left on row 6, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -322,12 +349,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|F6(=>)1@6;R6..24;R6..1;');
+        Observer.Expect('1last', '1|24|');
+        Observer.Expect('2prev', '1|23|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_24Rows_RecOnRow6_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 24 rows and Rec left on row 6, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 24 rows and Rec left on row 6, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -338,12 +368,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|F6(=>)1@6;R6..24;R6..1;');
+        Observer.Expect('1next', '1|7|');
+        Observer.Expect('2prev', '1|6|');
+        Observer.Expect('3prev', '1|5|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_25Rows_RecOnRow6_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 25 rows and Rec left on row 6, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 25 rows and Rec left on row 6, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -353,12 +387,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|F6(=>)1@6;R6..25;R6..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_25Rows_RecOnRow6_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 25 rows and Rec left on row 6, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 25 rows and Rec left on row 6, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -368,12 +405,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|F6(=>)1@6;R6..25;R6..1;');
+        Observer.Expect('1last', '1|25|');
+        Observer.Expect('2prev', '1|24|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_25Rows_RecOnRow6_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 25 rows and Rec left on row 6, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 25 rows and Rec left on row 6, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -384,12 +424,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|F6(=>)1@6;R6..25;R6..1;');
+        Observer.Expect('1next', '1|7|');
+        Observer.Expect('2prev', '1|6|');
+        Observer.Expect('3prev', '1|5|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_26Rows_RecOnRow6_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 26 rows and Rec left on row 6, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 26 rows and Rec left on row 6, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -399,12 +443,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|F6(=>)1@6;R6..25;R6..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_26Rows_RecOnRow6_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 26 rows and Rec left on row 6, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 26 rows and Rec left on row 6, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -414,12 +461,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|F6(=>)1@6;R6..25;R6..1;');
+        Observer.Expect('1last', '1|26|R6;R25..26;');
+        Observer.Expect('2prev', '1|25|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_26Rows_RecOnRow6_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 26 rows and Rec left on row 6, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 26 rows and Rec left on row 6, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -430,12 +480,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|F6(=>)1@6;R6..25;R6..1;');
+        Observer.Expect('1next', '1|7|');
+        Observer.Expect('2prev', '1|6|');
+        Observer.Expect('3prev', '1|5|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_24Rows_RecOnRow20_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 24 rows and Rec left on row 20, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 24 rows and Rec left on row 20, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -445,12 +499,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|F20(=>)1@20;R20..24;R20..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_24Rows_RecOnRow20_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 24 rows and Rec left on row 20, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 24 rows and Rec left on row 20, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -460,12 +517,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|F20(=>)1@20;R20..24;R20..1;');
+        Observer.Expect('1last', '1|24|');
+        Observer.Expect('2prev', '1|23|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_24Rows_RecOnRow20_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 24 rows and Rec left on row 20, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 24 rows and Rec left on row 20, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -476,12 +536,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|F20(=>)1@20;R20..24;R20..1;');
+        Observer.Expect('1next', '1|21|');
+        Observer.Expect('2prev', '1|20|');
+        Observer.Expect('3prev', '1|19|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_25Rows_RecOnRow21_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 25 rows and Rec left on row 21, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 25 rows and Rec left on row 21, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -491,12 +555,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|F21(=>)1@21;R21..25;R21..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_25Rows_RecOnRow21_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 25 rows and Rec left on row 21, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 25 rows and Rec left on row 21, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -506,12 +573,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|F21(=>)1@21;R21..25;R21..1;');
+        Observer.Expect('1last', '1|25|');
+        Observer.Expect('2prev', '1|24|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_25Rows_RecOnRow21_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 25 rows and Rec left on row 21, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 25 rows and Rec left on row 21, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -522,12 +592,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|F21(=>)1@21;R21..25;R21..1;');
+        Observer.Expect('1next', '1|22|');
+        Observer.Expect('2prev', '1|21|');
+        Observer.Expect('3prev', '1|20|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_26Rows_RecOnRow22_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 26 rows and Rec left on row 22, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 26 rows and Rec left on row 22, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -537,12 +611,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|F22(=>)1@22;R22..26;R22..2;');
+        Observer.Expect('1first', '1|1|R22;R2..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_26Rows_RecOnRow22_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 26 rows and Rec left on row 22, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 26 rows and Rec left on row 22, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -552,12 +629,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|F22(=>)1@22;R22..26;R22..2;');
+        Observer.Expect('1last', '1|26|');
+        Observer.Expect('2prev', '1|25|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_26Rows_RecOnRow22_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 26 rows and Rec left on row 22, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 26 rows and Rec left on row 22, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -568,12 +648,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|F22(=>)1@22;R22..26;R22..2;');
+        Observer.Expect('1next', '1|23|');
+        Observer.Expect('2prev', '1|22|');
+        Observer.Expect('3prev', '1|21|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -583,12 +667,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1first', '1|1|R30;R10..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -598,12 +685,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1last', '1|60|R30;R49..60;');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -614,12 +704,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1next', '1|31|');
+        Observer.Expect('2prev', '1|30|');
+        Observer.Expect('3prev', '1|29|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow40_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 40, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 40, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -629,12 +723,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '40|F40(=>)1@40;R40..59;R40..20;');
+        Observer.Expect('1first', '1|1|R40;R20..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow40_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 40, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 40, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -644,12 +741,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '40|F40(=>)1@40;R40..59;R40..20;');
+        Observer.Expect('1last', '1|60|R40;R59..60;');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow40_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 40, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 40, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -660,12 +760,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '40|F40(=>)1@40;R40..59;R40..20;');
+        Observer.Expect('1next', '1|41|');
+        Observer.Expect('2prev', '1|40|');
+        Observer.Expect('3prev', '1|39|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow41_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 41, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 41, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -675,12 +779,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '41|F41(=>)1@41;R41..60;R41..21;');
+        Observer.Expect('1first', '1|1|R41;R21..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow41_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 41, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 41, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -690,12 +797,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '41|F41(=>)1@41;R41..60;R41..21;');
+        Observer.Expect('1last', '1|60|');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow41_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 41, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 41, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -706,12 +816,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '41|F41(=>)1@41;R41..60;R41..21;');
+        Observer.Expect('1next', '1|42|');
+        Observer.Expect('2prev', '1|41|');
+        Observer.Expect('3prev', '1|40|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow42_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 42, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 42, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -721,12 +835,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '42|F42(=>)1@42;R42..60;R42..22;');
+        Observer.Expect('1first', '1|1|R42;R22..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow42_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 42, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 42, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -736,12 +853,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '42|F42(=>)1@42;R42..60;R42..22;');
+        Observer.Expect('1last', '1|60|');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow42_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 42, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 42, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -752,12 +872,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '42|F42(=>)1@42;R42..60;R42..22;');
+        Observer.Expect('1next', '1|43|');
+        Observer.Expect('2prev', '1|42|');
+        Observer.Expect('3prev', '1|41|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow22_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 22, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 22, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -767,12 +891,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|F22(=>)1@22;R22..41;R22..2;');
+        Observer.Expect('1first', '1|1|R22;R2..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow22_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 22, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 22, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -782,12 +909,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|F22(=>)1@22;R22..41;R22..2;');
+        Observer.Expect('1last', '1|60|R22;R41..60;');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow22_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 22, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 22, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -798,12 +928,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|F22(=>)1@22;R22..41;R22..2;');
+        Observer.Expect('1next', '1|23|');
+        Observer.Expect('2prev', '1|22|');
+        Observer.Expect('3prev', '1|21|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow21_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 21, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 21, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -813,12 +947,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|F21(=>)1@21;R21..40;R21..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow21_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 21, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 21, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -828,12 +965,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|F21(=>)1@21;R21..40;R21..1;');
+        Observer.Expect('1last', '1|60|R21;R40..60;');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow21_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 21, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 21, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -844,12 +984,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|F21(=>)1@21;R21..40;R21..1;');
+        Observer.Expect('1next', '1|22|');
+        Observer.Expect('2prev', '1|21|');
+        Observer.Expect('3prev', '1|20|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow20_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 20, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 20, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -859,12 +1003,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|F20(=>)1@20;R20..39;R20..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow20_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 20, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 20, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -874,12 +1021,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|F20(=>)1@20;R20..39;R20..1;');
+        Observer.Expect('1last', '1|60|R20;R39..60;');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow20_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 20, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 20, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -890,12 +1040,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|F20(=>)1@20;R20..39;R20..1;');
+        Observer.Expect('1next', '1|21|');
+        Observer.Expect('2prev', '1|20|');
+        Observer.Expect('3prev', '1|19|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_80Rows_RecOnRow61_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 80 rows and Rec left on row 61, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 80 rows and Rec left on row 61, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -905,12 +1059,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '61|F61(=>)1@61;R61..80;R61..41;');
+        Observer.Expect('1first', '1|1|R61;R41..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_80Rows_RecOnRow61_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 80 rows and Rec left on row 61, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 80 rows and Rec left on row 61, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -920,12 +1077,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '61|F61(=>)1@61;R61..80;R61..41;');
+        Observer.Expect('1last', '1|80|');
+        Observer.Expect('2prev', '1|79|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_80Rows_RecOnRow61_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 80 rows and Rec left on row 61, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 80 rows and Rec left on row 61, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -936,12 +1096,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '61|F61(=>)1@61;R61..80;R61..41;');
+        Observer.Expect('1next', '1|62|');
+        Observer.Expect('2prev', '1|61|');
+        Observer.Expect('3prev', '1|60|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_80Rows_RecOnRow21_FirstThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 80 rows and Rec left on row 21, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 80 rows and Rec left on row 21, First() then Next()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -951,12 +1115,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|F21(=>)1@21;R21..40;R21..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_80Rows_RecOnRow21_LastThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 80 rows and Rec left on row 21, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 80 rows and Rec left on row 21, Last() then Previous()
     var
         P: TestPage "LT TE Find List";
     begin
@@ -966,12 +1133,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|F21(=>)1@21;R21..40;R21..1;');
+        Observer.Expect('1last', '1|80|R21;R40..80;');
+        Observer.Expect('2prev', '1|79|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_80Rows_RecOnRow21_NextThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 80 rows and Rec left on row 21, Next() then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 80 rows and Rec left on row 21, Next() then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -982,12 +1152,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|F21(=>)1@21;R21..40;R21..1;');
+        Observer.Expect('1next', '1|22|');
+        Observer.Expect('2prev', '1|21|');
+        Observer.Expect('3prev', '1|20|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_PreviousPastTheTopRow()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, Previous() 19 times, then twice more
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, Previous() 19 times, then twice more
     var
         P: TestPage "LT TE Find List";
     begin
@@ -998,12 +1172,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1up', '1|11|');
+        Observer.Expect('2prev', '1|10|');
+        Observer.Expect('3prev', '0|10|R9..1;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_NextPastTheBottomRow()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, Next() 19 times, then twice more
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, Next() 19 times, then twice more
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1014,12 +1192,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2next');
         MoveFind(P, 'Next', 1, '3next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1down', '1|49|R48..60;');
+        Observer.Expect('2next', '1|50|');
+        Observer.Expect('3next', '1|51|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_30Rows_RecOnRow25_PreviousPastTheTopRow()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, Previous() 20 times, then twice more
+    // CLAIM: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, Previous() 20 times, then twice more
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1030,12 +1212,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2prev');
         MoveFind(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|F25(=>)1@25;R25..30;R25..5;');
+        Observer.Expect('1up', '1|5|');
+        Observer.Expect('2prev', '0|5|R4..1;');
+        Observer.Expect('3prev', '1|4|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_30Rows_RecOnRow25_NextPastTheBottomRow()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, Next() 5 times, then twice more
+    // CLAIM: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, Next() 5 times, then twice more
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1046,12 +1232,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2next');
         MoveFind(P, 'Next', 1, '3next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|F25(=>)1@25;R25..30;R25..5;');
+        Observer.Expect('1down', '1|30|');
+        Observer.Expect('2next', '0|30|');
+        Observer.Expect('3next', '0|30|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_30Rows_RecOnRow25_GoTo1_ThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 1, then Next() twice
+    // CLAIM: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 1, then Next() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1062,12 +1252,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2move');
         MoveFind(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|F25(=>)1@25;R25..30;R25..5;');
+        Observer.Expect('1goto', '1|1|R25;R5..1;');
+        Observer.Expect('2move', '1|2|');
+        Observer.Expect('3move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_30Rows_RecOnRow25_GoTo1_ThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 1, then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 1, then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1078,12 +1272,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2move');
         MoveFind(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|F25(=>)1@25;R25..30;R25..5;');
+        Observer.Expect('1goto', '1|1|R25;R5..1;');
+        Observer.Expect('2move', '0|1|');
+        Observer.Expect('3move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_30Rows_RecOnRow25_GoTo3_ThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 3, then Next() twice
+    // CLAIM: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 3, then Next() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1094,12 +1292,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2move');
         MoveFind(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|F25(=>)1@25;R25..30;R25..5;');
+        Observer.Expect('1goto', '1|3|R25;R5..1;');
+        Observer.Expect('2move', '1|4|');
+        Observer.Expect('3move', '1|5|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_30Rows_RecOnRow25_GoTo3_ThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 3, then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 3, then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1110,12 +1312,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2move');
         MoveFind(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|F25(=>)1@25;R25..30;R25..5;');
+        Observer.Expect('1goto', '1|3|R25;R5..1;');
+        Observer.Expect('2move', '1|2|');
+        Observer.Expect('3move', '1|1|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_GoTo1_ThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 1, then Next() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 1, then Next() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1126,12 +1332,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2move');
         MoveFind(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1goto', '1|1|R30;R10..1;');
+        Observer.Expect('2move', '1|2|');
+        Observer.Expect('3move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_GoTo1_ThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 1, then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 1, then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1142,12 +1352,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2move');
         MoveFind(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1goto', '1|1|R30;R10..1;');
+        Observer.Expect('2move', '0|1|');
+        Observer.Expect('3move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_GoTo60_ThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 60, then Next() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 60, then Next() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1158,12 +1372,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2move');
         MoveFind(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1goto', '1|60|R30;R10..1;R48..60;');
+        Observer.Expect('2move', '0|60|');
+        Observer.Expect('3move', '0|60|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_GoTo60_ThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 60, then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 60, then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1174,12 +1392,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2move');
         MoveFind(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1goto', '1|60|R30;R10..1;R48..60;');
+        Observer.Expect('2move', '1|59|');
+        Observer.Expect('3move', '1|58|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_GoTo50_ThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 50, then Next() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 50, then Next() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1190,12 +1412,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2move');
         MoveFind(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1goto', '1|50|R30;R10..1;R48..60;');
+        Observer.Expect('2move', '1|51|');
+        Observer.Expect('3move', '1|52|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_60Rows_RecOnRow30_GoTo50_ThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 50, then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 50, then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1206,12 +1432,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2move');
         MoveFind(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|F30(=>)1@30;R30..49;R30..10;');
+        Observer.Expect('1goto', '1|50|R30;R10..1;R48..60;');
+        Observer.Expect('2move', '1|49|');
+        Observer.Expect('3move', '1|48|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_5Rows_RecOnRow3_NextToTheEnd()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 5 rows and Rec left on row 3, Next() three times
+    // CLAIM: on a temporary list with OnFindRecord, 5 rows and Rec left on row 3, Next() three times
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1222,12 +1452,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2next');
         MoveFind(P, 'Next', 1, '3next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '3|F3(=>)1@3;R3..5;R3..1;');
+        Observer.Expect('1next', '1|4|');
+        Observer.Expect('2next', '1|5|');
+        Observer.Expect('3next', '0|5|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_30Rows_RecOnRow25_GoToKey1_ThenNext()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToKey to row 1, then Next() twice
+    // CLAIM: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToKey to row 1, then Next() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1238,12 +1472,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2move');
         MoveFind(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|F25(=>)1@25;R25..30;R25..5;');
+        Observer.Expect('1goto', '1|1|R25;R5..1;');
+        Observer.Expect('2move', '1|2|');
+        Observer.Expect('3move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Find_30Rows_RecOnRow25_GoToKey1_ThenPrevious()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToKey to row 1, then Previous() twice
+    // CLAIM: on a temporary list with OnFindRecord, 30 rows and Rec left on row 25, GoToKey to row 1, then Previous() twice
     var
         P: TestPage "LT TE Find List";
     begin
@@ -1254,12 +1492,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Previous', 1, '2move');
         MoveFind(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|F25(=>)1@25;R25..30;R25..5;');
+        Observer.Expect('1goto', '1|1|R25;R5..1;');
+        Observer.Expect('2move', '0|1|');
+        Observer.Expect('3move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_5Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 5 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 5 rows and Rec left on row 1, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1269,12 +1511,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..5;R1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_5Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 5 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 5 rows and Rec left on row 1, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1284,12 +1529,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..5;R1;');
+        Observer.Expect('1last', '1|5|');
+        Observer.Expect('2prev', '1|4|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_5Rows_RecOnRow1_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 5 rows and Rec left on row 1, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 5 rows and Rec left on row 1, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1300,12 +1548,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..5;R1;');
+        Observer.Expect('1next', '1|2|');
+        Observer.Expect('2prev', '1|1|');
+        Observer.Expect('3prev', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_5Rows_RecOnRow5_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 5 rows and Rec left on row 5, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 5 rows and Rec left on row 5, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1315,12 +1567,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '5|R5..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_5Rows_RecOnRow5_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 5 rows and Rec left on row 5, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 5 rows and Rec left on row 5, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1330,12 +1585,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '5|R5..1;');
+        Observer.Expect('1last', '1|5|');
+        Observer.Expect('2prev', '1|4|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_5Rows_RecOnRow5_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 5 rows and Rec left on row 5, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 5 rows and Rec left on row 5, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1346,12 +1604,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '5|R5..1;');
+        Observer.Expect('1next', '0|5|');
+        Observer.Expect('2prev', '1|4|');
+        Observer.Expect('3prev', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_24Rows_RecOnRow6_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 24 rows and Rec left on row 6, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 24 rows and Rec left on row 6, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1361,12 +1623,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|R6..24;R6..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_24Rows_RecOnRow6_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 24 rows and Rec left on row 6, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 24 rows and Rec left on row 6, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1376,12 +1641,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|R6..24;R6..1;');
+        Observer.Expect('1last', '1|24|');
+        Observer.Expect('2prev', '1|23|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_24Rows_RecOnRow6_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 24 rows and Rec left on row 6, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 24 rows and Rec left on row 6, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1392,12 +1660,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|R6..24;R6..1;');
+        Observer.Expect('1next', '1|7|');
+        Observer.Expect('2prev', '1|6|');
+        Observer.Expect('3prev', '1|5|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_25Rows_RecOnRow6_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 25 rows and Rec left on row 6, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 25 rows and Rec left on row 6, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1407,12 +1679,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|R6..25;R6..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_25Rows_RecOnRow6_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 25 rows and Rec left on row 6, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 25 rows and Rec left on row 6, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1422,12 +1697,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|R6..25;R6..1;');
+        Observer.Expect('1last', '1|25|');
+        Observer.Expect('2prev', '1|24|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_25Rows_RecOnRow6_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 25 rows and Rec left on row 6, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 25 rows and Rec left on row 6, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1438,12 +1716,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|R6..25;R6..1;');
+        Observer.Expect('1next', '1|7|');
+        Observer.Expect('2prev', '1|6|');
+        Observer.Expect('3prev', '1|5|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_26Rows_RecOnRow6_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 26 rows and Rec left on row 6, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 26 rows and Rec left on row 6, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1453,12 +1735,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|R6..25;R6..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_26Rows_RecOnRow6_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 26 rows and Rec left on row 6, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 26 rows and Rec left on row 6, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1468,12 +1753,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|R6..25;R6..1;');
+        Observer.Expect('1last', '1|26|R6;R25..26;');
+        Observer.Expect('2prev', '1|25|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_26Rows_RecOnRow6_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 26 rows and Rec left on row 6, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 26 rows and Rec left on row 6, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1484,12 +1772,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '6|R6..25;R6..1;');
+        Observer.Expect('1next', '1|7|');
+        Observer.Expect('2prev', '1|6|');
+        Observer.Expect('3prev', '1|5|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_24Rows_RecOnRow20_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 24 rows and Rec left on row 20, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 24 rows and Rec left on row 20, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1499,12 +1791,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|R20..24;R20..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_24Rows_RecOnRow20_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 24 rows and Rec left on row 20, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 24 rows and Rec left on row 20, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1514,12 +1809,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|R20..24;R20..1;');
+        Observer.Expect('1last', '1|24|');
+        Observer.Expect('2prev', '1|23|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_24Rows_RecOnRow20_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 24 rows and Rec left on row 20, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 24 rows and Rec left on row 20, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1530,12 +1828,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|R20..24;R20..1;');
+        Observer.Expect('1next', '1|21|');
+        Observer.Expect('2prev', '1|20|');
+        Observer.Expect('3prev', '1|19|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_25Rows_RecOnRow21_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 25 rows and Rec left on row 21, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 25 rows and Rec left on row 21, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1545,12 +1847,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|R21..25;R21..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_25Rows_RecOnRow21_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 25 rows and Rec left on row 21, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 25 rows and Rec left on row 21, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1560,12 +1865,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|R21..25;R21..1;');
+        Observer.Expect('1last', '1|25|');
+        Observer.Expect('2prev', '1|24|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_25Rows_RecOnRow21_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 25 rows and Rec left on row 21, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 25 rows and Rec left on row 21, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1576,12 +1884,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|R21..25;R21..1;');
+        Observer.Expect('1next', '1|22|');
+        Observer.Expect('2prev', '1|21|');
+        Observer.Expect('3prev', '1|20|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_26Rows_RecOnRow22_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 26 rows and Rec left on row 22, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 26 rows and Rec left on row 22, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1591,12 +1903,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|R22..26;R22..2;');
+        Observer.Expect('1first', '1|1|R22;R2..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_26Rows_RecOnRow22_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 26 rows and Rec left on row 22, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 26 rows and Rec left on row 22, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1606,12 +1921,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|R22..26;R22..2;');
+        Observer.Expect('1last', '1|26|');
+        Observer.Expect('2prev', '1|25|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_26Rows_RecOnRow22_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 26 rows and Rec left on row 22, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 26 rows and Rec left on row 22, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1622,12 +1940,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|R22..26;R22..2;');
+        Observer.Expect('1next', '1|23|');
+        Observer.Expect('2prev', '1|22|');
+        Observer.Expect('3prev', '1|21|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1637,12 +1959,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1first', '1|1|R30;R10..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1652,12 +1977,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1last', '1|60|R30;R49..60;');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1668,12 +1996,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1next', '1|31|');
+        Observer.Expect('2prev', '1|30|');
+        Observer.Expect('3prev', '1|29|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow40_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 40, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 40, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1683,12 +2015,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '40|R40..59;R40..20;');
+        Observer.Expect('1first', '1|1|R40;R20..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow40_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 40, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 40, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1698,12 +2033,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '40|R40..59;R40..20;');
+        Observer.Expect('1last', '1|60|R40;R59..60;');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow40_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 40, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 40, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1714,12 +2052,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '40|R40..59;R40..20;');
+        Observer.Expect('1next', '1|41|');
+        Observer.Expect('2prev', '1|40|');
+        Observer.Expect('3prev', '1|39|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow41_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 41, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 41, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1729,12 +2071,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '41|R41..60;R41..21;');
+        Observer.Expect('1first', '1|1|R41;R21..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow41_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 41, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 41, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1744,12 +2089,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '41|R41..60;R41..21;');
+        Observer.Expect('1last', '1|60|');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow41_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 41, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 41, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1760,12 +2108,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '41|R41..60;R41..21;');
+        Observer.Expect('1next', '1|42|');
+        Observer.Expect('2prev', '1|41|');
+        Observer.Expect('3prev', '1|40|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow42_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 42, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 42, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1775,12 +2127,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '42|R42..60;R42..22;');
+        Observer.Expect('1first', '1|1|R42;R22..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow42_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 42, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 42, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1790,12 +2145,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '42|R42..60;R42..22;');
+        Observer.Expect('1last', '1|60|');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow42_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 42, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 42, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1806,12 +2164,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '42|R42..60;R42..22;');
+        Observer.Expect('1next', '1|43|');
+        Observer.Expect('2prev', '1|42|');
+        Observer.Expect('3prev', '1|41|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow22_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 22, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 22, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1821,12 +2183,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|R22..41;R22..2;');
+        Observer.Expect('1first', '1|1|R22;R2..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow22_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 22, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 22, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1836,12 +2201,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|R22..41;R22..2;');
+        Observer.Expect('1last', '1|60|R22;R41..60;');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow22_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 22, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 22, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1852,12 +2220,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '22|R22..41;R22..2;');
+        Observer.Expect('1next', '1|23|');
+        Observer.Expect('2prev', '1|22|');
+        Observer.Expect('3prev', '1|21|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow21_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 21, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 21, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1867,12 +2239,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|R21..40;R21..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow21_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 21, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 21, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1882,12 +2257,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|R21..40;R21..1;');
+        Observer.Expect('1last', '1|60|R21;R40..60;');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow21_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 21, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 21, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1898,12 +2276,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|R21..40;R21..1;');
+        Observer.Expect('1next', '1|22|');
+        Observer.Expect('2prev', '1|21|');
+        Observer.Expect('3prev', '1|20|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow20_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 20, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 20, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1913,12 +2295,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|R20..39;R20..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow20_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 20, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 20, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1928,12 +2313,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|R20..39;R20..1;');
+        Observer.Expect('1last', '1|60|R20;R39..60;');
+        Observer.Expect('2prev', '1|59|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow20_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 20, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 20, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1944,12 +2332,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '20|R20..39;R20..1;');
+        Observer.Expect('1next', '1|21|');
+        Observer.Expect('2prev', '1|20|');
+        Observer.Expect('3prev', '1|19|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_80Rows_RecOnRow61_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 80 rows and Rec left on row 61, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 80 rows and Rec left on row 61, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1959,12 +2351,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '61|R61..80;R61..41;');
+        Observer.Expect('1first', '1|1|R61;R41..1;');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_80Rows_RecOnRow61_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 80 rows and Rec left on row 61, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 80 rows and Rec left on row 61, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1974,12 +2369,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '61|R61..80;R61..41;');
+        Observer.Expect('1last', '1|80|');
+        Observer.Expect('2prev', '1|79|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_80Rows_RecOnRow61_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 80 rows and Rec left on row 61, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 80 rows and Rec left on row 61, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -1990,12 +2388,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '61|R61..80;R61..41;');
+        Observer.Expect('1next', '1|62|');
+        Observer.Expect('2prev', '1|61|');
+        Observer.Expect('3prev', '1|60|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_80Rows_RecOnRow21_FirstThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 80 rows and Rec left on row 21, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 80 rows and Rec left on row 21, First() then Next()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2005,12 +2407,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|R21..40;R21..1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_80Rows_RecOnRow21_LastThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 80 rows and Rec left on row 21, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 80 rows and Rec left on row 21, Last() then Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2020,12 +2425,15 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|R21..40;R21..1;');
+        Observer.Expect('1last', '1|80|R21;R40..80;');
+        Observer.Expect('2prev', '1|79|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_80Rows_RecOnRow21_NextThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 80 rows and Rec left on row 21, Next() then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 80 rows and Rec left on row 21, Next() then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2036,12 +2444,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '21|R21..40;R21..1;');
+        Observer.Expect('1next', '1|22|');
+        Observer.Expect('2prev', '1|21|');
+        Observer.Expect('3prev', '1|20|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_PreviousPastTheTopRow()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, Previous() 19 times, then twice more
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, Previous() 19 times, then twice more
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2052,12 +2464,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1up', '1|11|');
+        Observer.Expect('2prev', '1|10|');
+        Observer.Expect('3prev', '0|10|R9..1;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_NextPastTheBottomRow()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, Next() 19 times, then twice more
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, Next() 19 times, then twice more
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2068,12 +2484,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2next');
         MovePlain(P, 'Next', 1, '3next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1down', '1|49|R48..60;');
+        Observer.Expect('2next', '1|50|');
+        Observer.Expect('3next', '1|51|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_30Rows_RecOnRow25_PreviousPastTheTopRow()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, Previous() 20 times, then twice more
+    // CLAIM: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, Previous() 20 times, then twice more
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2084,12 +2504,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2prev');
         MovePlain(P, 'Previous', 1, '3prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|R25..30;R25..5;');
+        Observer.Expect('1up', '1|5|');
+        Observer.Expect('2prev', '0|5|R4..1;');
+        Observer.Expect('3prev', '1|4|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_30Rows_RecOnRow25_NextPastTheBottomRow()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, Next() 5 times, then twice more
+    // CLAIM: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, Next() 5 times, then twice more
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2100,12 +2524,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2next');
         MovePlain(P, 'Next', 1, '3next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|R25..30;R25..5;');
+        Observer.Expect('1down', '1|30|');
+        Observer.Expect('2next', '0|30|');
+        Observer.Expect('3next', '0|30|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_30Rows_RecOnRow25_GoTo1_ThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 1, then Next() twice
+    // CLAIM: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 1, then Next() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2116,12 +2544,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2move');
         MovePlain(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|R25..30;R25..5;');
+        Observer.Expect('1goto', '1|1|R25;R5..1;');
+        Observer.Expect('2move', '1|2|');
+        Observer.Expect('3move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_30Rows_RecOnRow25_GoTo1_ThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 1, then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 1, then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2132,12 +2564,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2move');
         MovePlain(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|R25..30;R25..5;');
+        Observer.Expect('1goto', '1|1|R25;R5..1;');
+        Observer.Expect('2move', '0|1|');
+        Observer.Expect('3move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_30Rows_RecOnRow25_GoTo3_ThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 3, then Next() twice
+    // CLAIM: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 3, then Next() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2148,12 +2584,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2move');
         MovePlain(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|R25..30;R25..5;');
+        Observer.Expect('1goto', '1|3|R25;R5..1;');
+        Observer.Expect('2move', '1|4|');
+        Observer.Expect('3move', '1|5|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_30Rows_RecOnRow25_GoTo3_ThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 3, then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToRecord to row 3, then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2164,12 +2604,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2move');
         MovePlain(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|R25..30;R25..5;');
+        Observer.Expect('1goto', '1|3|R25;R5..1;');
+        Observer.Expect('2move', '1|2|');
+        Observer.Expect('3move', '1|1|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_GoTo1_ThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 1, then Next() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 1, then Next() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2180,12 +2624,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2move');
         MovePlain(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1goto', '1|1|R30;R10..1;');
+        Observer.Expect('2move', '1|2|');
+        Observer.Expect('3move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_GoTo1_ThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 1, then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 1, then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2196,12 +2644,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2move');
         MovePlain(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1goto', '1|1|R30;R10..1;');
+        Observer.Expect('2move', '0|1|');
+        Observer.Expect('3move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_GoTo60_ThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 60, then Next() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 60, then Next() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2212,12 +2664,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2move');
         MovePlain(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1goto', '1|60|R30;R10..1;R48..60;');
+        Observer.Expect('2move', '0|60|');
+        Observer.Expect('3move', '0|60|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_GoTo60_ThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 60, then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 60, then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2228,12 +2684,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2move');
         MovePlain(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1goto', '1|60|R30;R10..1;R48..60;');
+        Observer.Expect('2move', '1|59|');
+        Observer.Expect('3move', '1|58|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_GoTo50_ThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 50, then Next() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 50, then Next() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2244,12 +2704,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2move');
         MovePlain(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1goto', '1|50|R30;R10..1;R48..60;');
+        Observer.Expect('2move', '1|51|');
+        Observer.Expect('3move', '1|52|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_60Rows_RecOnRow30_GoTo50_ThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 50, then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 60 rows and Rec left on row 30, GoToRecord to row 50, then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2260,12 +2724,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2move');
         MovePlain(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '30|R30..49;R30..10;');
+        Observer.Expect('1goto', '1|50|R30;R10..1;R48..60;');
+        Observer.Expect('2move', '1|49|');
+        Observer.Expect('3move', '1|48|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_5Rows_RecOnRow3_NextToTheEnd()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 5 rows and Rec left on row 3, Next() three times
+    // CLAIM: on a temporary list without OnFindRecord, 5 rows and Rec left on row 3, Next() three times
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2276,12 +2744,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2next');
         MovePlain(P, 'Next', 1, '3next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '3|R3..5;R3..1;');
+        Observer.Expect('1next', '1|4|');
+        Observer.Expect('2next', '1|5|');
+        Observer.Expect('3next', '0|5|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_30Rows_RecOnRow25_GoToKey1_ThenNext()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToKey to row 1, then Next() twice
+    // CLAIM: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToKey to row 1, then Next() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2292,12 +2764,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2move');
         MovePlain(P, 'Next', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|R25..30;R25..5;');
+        Observer.Expect('1goto', '1|1|R25;R5..1;');
+        Observer.Expect('2move', '1|2|');
+        Observer.Expect('3move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plain_30Rows_RecOnRow25_GoToKey1_ThenPrevious()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToKey to row 1, then Previous() twice
+    // CLAIM: on a temporary list without OnFindRecord, 30 rows and Rec left on row 25, GoToKey to row 1, then Previous() twice
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2308,7 +2784,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Previous', 1, '2move');
         MovePlain(P, 'Previous', 1, '3move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '25|R25..30;R25..5;');
+        Observer.Expect('1goto', '1|1|R25;R5..1;');
+        Observer.Expect('2move', '0|1|');
+        Observer.Expect('3move', '0|1|');
+        Observer.Verify();
     end;
 
     [TryFunction]
