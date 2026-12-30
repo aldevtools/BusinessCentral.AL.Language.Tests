@@ -16,7 +16,7 @@
 //   subscriber in the holder itself (both in "ML F" of al-language-login-a); an API or background session.
 // BC versions: 27 - 29
 
-codeunit 98710 "LFS T First Session"
+codeunit 98230 "LFS T First Session"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -63,7 +63,7 @@ codeunit 98710 "LFS T First Session"
 
 #if BC28PLUS
 // BC 27 has no TestRunnerHub: every codeunit runs in one web service session, so there is no second session to read.
-codeunit 98711 "LFS T Next Session"
+codeunit 98231 "LFS T Next Session"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;

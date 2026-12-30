@@ -7,7 +7,7 @@
 //   other app with a login subscriber and no other test app may be in that job. The fixture writes no database row.
 
 // Nothing writes this table.
-table 98700 "LFS Never Written"
+table 98220 "LFS Never Written"
 {
     DataClassification = SystemMetadata;
 
@@ -17,7 +17,7 @@ table 98700 "LFS Never Written"
 }
 
 // Temporary rows of the holders only.
-table 98701 "LFS Holder Row"
+table 98221 "LFS Holder Row"
 {
     DataClassification = SystemMetadata;
 
@@ -31,7 +31,7 @@ table 98701 "LFS Holder Row"
 }
 
 // singleinstance-shared-on-purpose: the probe is what the asks and the login leave for every test codeunit of the session.
-codeunit 98702 "LFS Log"
+codeunit 98222 "LFS Log"
 {
     SingleInstance = true;
 
@@ -71,7 +71,7 @@ codeunit 98702 "LFS Log"
 }
 
 // singleinstance-shared-on-purpose: the probe is what the asks and the login leave for every test codeunit of the session.
-codeunit 98703 "LFS Holder 9008"
+codeunit 98223 "LFS Holder 9008"
 {
     SingleInstance = true;
 
@@ -98,7 +98,7 @@ codeunit 98703 "LFS Holder 9008"
 }
 
 // singleinstance-shared-on-purpose: the probe is what the asks and the login leave for every test codeunit of the session.
-codeunit 98704 "LFS Holder 9150"
+codeunit 98224 "LFS Holder 9150"
 {
     SingleInstance = true;
 
@@ -125,7 +125,7 @@ codeunit 98704 "LFS Holder 9150"
 }
 
 // singleinstance-shared-on-purpose: the probe is what the asks and the login leave for every test codeunit of the session.
-codeunit 98705 "LFS Holder Never"
+codeunit 98225 "LFS Holder Never"
 {
     SingleInstance = true;
 
@@ -151,7 +151,7 @@ codeunit 98705 "LFS Holder Never"
     end;
 }
 
-codeunit 98706 "LFS Subscribers"
+codeunit 98226 "LFS Subscribers"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
     local procedure OnAsk(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)

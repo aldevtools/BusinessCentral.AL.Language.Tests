@@ -1735,8 +1735,8 @@ jobs:
 
   # The test app tests/al-language-login-first, in a job of its own: what a test sees of a dependency app's holders after the first
   # login on a database (al-runner issue 10624). It asserts the tables BC asks about before that login, so no other app with a
-  # login subscriber and no other test app may be published here. Objects in 98700..98719 (fixture 98700..98709, test app
-  # 98710..98719).
+  # login subscriber and no other test app may be published here. Objects in 98220..98239 (fixture 98220..98229, test app
+  # 98230..98239).
   test-login-first:
     name: BC Login First Session ${{ matrix.bc_version }}
     needs: prepare
@@ -1756,7 +1756,7 @@ jobs:
       app_dirs: |
         tests/al-language-login-first-fixture
       test_app_dirs:        "tests/al-language-login-first"
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-first'] || '98710..98719' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-first'] || '98230..98239' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
