@@ -760,4 +760,37 @@ codeunit 77017"LT ORP Tests"
     begin
         Group(3, 10, 10, false, false, 91, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;V;v;K1;K1-3;K1;N;|/0 x=R_;A;K1;K1-3;K1;N;|/0 c=');
     end;
+
+    // the other four moves of group 4 and of group 10, the same texts as in group 2
+    local procedure OtherMoves(FilterGroupNo: Integer)
+    begin
+        Group(3, FilterGroupNo, FilterGroupNo, false, false, 2, 'o=O;K1-3;K1;|K001/1 m=V;v;K1-3;K1;A3-1;|K001/1 x=K1;K1;AK001;K1;K1-3;K1;A3-1;|K001/1 c=K1;');
+        Group(3, FilterGroupNo, FilterGroupNo, false, false, 3, 'o=O;K1-3;K1;|K001/1 m=V;v;P1-3;P1;|P001/3 x=P1;AP001;P1;P1-3;P1;|P001/3 c=');
+        Group(3, FilterGroupNo, FilterGroupNo, false, false, 4, 'o=O;K1-3;K1;|K001/1 m=V;v;A3-1;|A003/4 x=A3;A3;AA003;A3;A3-1;|A003/4 c=A3;');
+        Group(3, FilterGroupNo, FilterGroupNo, false, false, 9, 'o=O;K1-3;K1;|K001/1 m=V;v;N;N;|/0 x=A;N;N;|/0 c=');
+    end;
+
+    [Test]
+    procedure Group4List03_OtherMoves()
+    begin
+        OtherMoves(4);
+    end;
+
+    [Test]
+    procedure Group10List03_OtherMoves()
+    begin
+        OtherMoves(10);
+    end;
+
+    [Test]
+    procedure Group4List41_EmptyBack()
+    begin
+        Group(41, 4, 4, false, false, 91, 'o=O;K1-20;K1;|K001/1 m=V;v;N;N;V;v;K1;K1-20;K1;K20-40;|K001/1 x=K1;K1;AK001;K1;K1-20;K1;K20-40;|K001/1 c=K1;');
+    end;
+
+    [Test]
+    procedure Group10List41_EmptyBack()
+    begin
+        Group(41, 10, 10, false, false, 91, 'o=O;K1-20;K1;|K001/1 m=V;v;N;N;V;v;K1;K1-20;K1;K20-40;|K001/1 x=K1;K1;AK001;K1;K1-20;K1;K20-40;|K001/1 c=K1;');
+    end;
 }
