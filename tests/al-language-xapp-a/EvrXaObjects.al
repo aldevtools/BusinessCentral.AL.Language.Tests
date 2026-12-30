@@ -14,7 +14,7 @@ table 54074 "XA EVR Rec"
     }
 }
 
-page 54075 "XA EVR Card"
+page 54078"XA EVR Card"
 {
     PageType = Card;
     SourceTable = "XA EVR Rec";
@@ -30,7 +30,7 @@ page 54075 "XA EVR Card"
     }
 }
 
-page 54076 "XA EVR List"
+page 54100"XA EVR List"
 {
     PageType = List;
     SourceTable = "XA EVR Rec";
@@ -49,7 +49,7 @@ page 54076 "XA EVR List"
     }
 }
 
-page 54077 "XA EVR Part"
+page 54101"XA EVR Part"
 {
     PageType = ListPart;
     SourceTable = "XA EVR Rec";

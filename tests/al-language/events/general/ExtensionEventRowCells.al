@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); cross-app fixture A table 54074 and pages 54075 to 54077; cross-app fixture B (the extension
+// Fixtures used: Probe Observer (codeunit 69160); cross-app fixture A table 54074 and pages 54078, 54100 and 54101; cross-app fixture B (the extension
 //   app, which names this app as friend) pages, page extensions, table extensions and own subscribers; cross-app fixture C subscribers
 // Probe (al-runner issue 8557): does an event declared in an extension object fire its subscriber, and what is the subscriber's Event Subscription row?
 //   Events: local, internal, public and protected, each with IncludeSender false and true. Page types: Card, List, ListPart. Subscriber app: the
@@ -11,7 +11,8 @@
 //     ListPart: own app and third on A; friend on B.
 //   Table: protected events of a table extension in B of a table in A, and the eight events of a table extension in B of Base Application table
 //   Item Journal Line (friend and third app subscribers).
-// Results: observed on BC 28.5 in one run of a standalone copy of these objects.
+// Results: observed on BC 28.5 in one run of a standalone copy of these objects, with pages 54075 to 54077 as the fixture A page ids; only
+//   the Publisher Object ID of those rows follows the new ids.
 // Not measured: a report extension, a SingleInstance or manual subscriber, business events, a subscriber with fewer parameters.
 // BC versions: 27, 28, 29
 
@@ -117,14 +118,14 @@ codeunit 60354 "EVT EVR Row Tests"
         P.RaiseAll(Log);
         Observer.Observe('rows', PageCells(Codeunit::"EVT EVR Friend Subscribers", 'Card', 'friend.', Log));
         Observer.Expect('rows',
-            'fired,Integration,Page,54075,OnLocal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Page,54075,OnLocalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Page,54075,OnInternal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Page,54075,OnInternalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Page,54075,OnPublic,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Page,54075,OnPublicSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Page,54075,OnProtected,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Page,54075,OnProtectedSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;');
+            'fired,Integration,Page,54078,OnLocal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Page,54078,OnLocalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Page,54078,OnInternal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Page,54078,OnInternalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Page,54078,OnPublic,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Page,54078,OnPublicSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Page,54078,OnProtected,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Page,54078,OnProtectedSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;');
         Observer.Verify();
     end;
 
@@ -140,14 +141,14 @@ codeunit 60354 "EVT EVR Row Tests"
         P.RaiseAll(Log);
         Observer.Observe('rows', PageCells(Codeunit::"XC EVR Third Subscribers", 'Card', 'third.', Log));
         Observer.Expect('rows',
-            'fired,Integration,Page,54075,OnLocal,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54075,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54075,OnInternal,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54075,OnInternalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54075,OnPublic,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54075,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54075,OnProtected,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54075,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp C;');
+            'fired,Integration,Page,54078,OnLocal,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54078,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54078,OnInternal,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54078,OnInternalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54078,OnPublic,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54078,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54078,OnProtected,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54078,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp C;');
         Observer.Verify();
     end;
 
@@ -163,14 +164,14 @@ codeunit 60354 "EVT EVR Row Tests"
         P.RaiseAll(Log);
         Observer.Observe('rows', PageCells(Codeunit::"XB EVR Own Subscribers", 'List', '', Log));
         Observer.Expect('rows',
-            'fired,Integration,Page,54076,OnLocal,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54076,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54076,OnInternal,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54076,OnInternalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54076,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54076,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54076,OnProtected,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54076,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp B;');
+            'fired,Integration,Page,54100,OnLocal,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54100,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54100,OnInternal,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54100,OnInternalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54100,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54100,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54100,OnProtected,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54100,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp B;');
         Observer.Verify();
     end;
 
@@ -232,14 +233,14 @@ codeunit 60354 "EVT EVR Row Tests"
         P.RaiseAll(Log);
         Observer.Observe('rows', PageCells(Codeunit::"XB EVR Own Subscribers", 'Part', '', Log));
         Observer.Expect('rows',
-            'fired,Integration,Page,54077,OnLocal,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54077,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54077,OnInternal,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54077,OnInternalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54077,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54077,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54077,OnProtected,Yes,,Static-Automatic,0,AL Language XApp B;' +
-            'fired,Integration,Page,54077,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp B;');
+            'fired,Integration,Page,54101,OnLocal,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54101,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54101,OnInternal,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54101,OnInternalSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54101,OnPublic,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54101,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54101,OnProtected,Yes,,Static-Automatic,0,AL Language XApp B;' +
+            'fired,Integration,Page,54101,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp B;');
         Observer.Verify();
     end;
 
@@ -278,14 +279,14 @@ codeunit 60354 "EVT EVR Row Tests"
         P.RaiseAll(Log);
         Observer.Observe('rows', PageCells(Codeunit::"XC EVR Third Subscribers", 'Part', 'third.', Log));
         Observer.Expect('rows',
-            'fired,Integration,Page,54077,OnLocal,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54077,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54077,OnInternal,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54077,OnInternalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54077,OnPublic,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54077,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54077,OnProtected,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Page,54077,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp C;');
+            'fired,Integration,Page,54101,OnLocal,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54101,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54101,OnInternal,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54101,OnInternalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54101,OnPublic,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54101,OnPublicSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54101,OnProtected,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Page,54101,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp C;');
         Observer.Verify();
     end;
 
