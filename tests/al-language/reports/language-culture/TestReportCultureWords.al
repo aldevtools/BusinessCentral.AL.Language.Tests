@@ -235,6 +235,8 @@ report 52422 "LT RPC Run"
                 exit('1234.5');
             12345:
                 exit('12345');
+            1:
+                exit('1');
         end;
         exit('other');
     end;
@@ -886,6 +888,34 @@ codeunit 52424 "Test Report Culture Words"
     end;
 
     [Test]
+    procedure Run_2067_nlBE_EvaluateDecimal_Grouped()
+    begin
+        CheckGroupedDecimals('L2067 Rnl-BE', '.', ',');
+    end;
+
+    [Test]
+    procedure Run_2060_frBE_EvaluateDecimal_Grouped()
+    begin
+        CheckGroupedDecimals('L2060 Rfr-BE', NarrowSpace(), ',');
+    end;
+
+    [Test]
+    procedure Run_2055_deCH_EvaluateDecimal_Grouped()
+    begin
+        CheckGroupedDecimals('L2055 Rde-CH', CurlyApostrophe(), '.');
+        CheckGroupedDecimals('L2055 Rde-CH L1031', CurlyApostrophe(), '.');
+        CheckGroupedDecimalField('L2055 Rde-CH', CurlyApostrophe(), '.');
+    end;
+
+    [Test]
+    procedure Run_4108_frCH_EvaluateDecimal_Grouped()
+    begin
+        CheckGroupedDecimals('L4108 Rfr-CH', NoBreakSpace(), ',');
+        CheckGroupedDecimals('L4108 Rfr-CH L1031', NoBreakSpace(), ',');
+        CheckGroupedDecimalField('L4108 Rfr-CH', NoBreakSpace(), ',');
+    end;
+
+    [Test]
     procedure Run_2067_nlBE_EvaluateDecimal_Field()
     begin
         CheckDecimalField('L2067 Rnl-BE', '1.234,5');
@@ -971,6 +1001,71 @@ codeunit 52424 "Test Report Culture Words"
         CheckRunError(Pair + ' J' + Curly, Curly);
         CheckRunError(Pair + ' Y1234,5', '1234,5');
         CheckRunError(Pair + ' J' + Own, Own);
+    end;
+
+    // Numbers grouped with U+2019 and with the region's own separator. None is read, except 1.000 in nl-BE, where the
+    // point is the decimal separator.
+    local procedure CheckGroupedDecimals(Pair: Text; Group: Text; Decimal: Text)
+    var
+        Index: Integer;
+        Source: Text;
+    begin
+        for Index := 1 to 12 do begin
+            Source := GroupedText(Index, Group, Decimal);
+            if Source = '1.000' then
+                CheckRun(Pair + ' K1.000 P1.000 Z1.000 Q1.000', 'true|1;true|1;1;1;')
+            else begin
+                CheckRun(Pair + ' K' + Source + ' P' + Source, 'false|7;false|7;');
+                CheckRunError(Pair + ' Z' + Source, Source);
+                CheckRunError(Pair + ' Q' + Source, Source);
+            end;
+        end;
+    end;
+
+    local procedure CheckGroupedDecimalField(Pair: Text; Group: Text; Decimal: Text)
+    var
+        Index: Integer;
+        Source: Text;
+    begin
+        for Index := 1 to 12 do begin
+            Source := GroupedText(Index, Group, Decimal);
+            CheckRun(Pair + ' H' + Source + ' V' + Source, 'false|7;false|7;');
+            CheckRunError(Pair + ' J' + Source, Source);
+            CheckRunError(Pair + ' Y' + Source, Source);
+        end;
+    end;
+
+    local procedure GroupedText(Index: Integer; Group: Text; Decimal: Text): Text
+    var
+        Curly: Text;
+    begin
+        Curly := CurlyApostrophe();
+        case Index of
+            1:
+                exit('1' + Curly + '000');
+            2:
+                exit('12' + Curly + '345.5');
+            3:
+                exit('1' + Curly + '234' + Curly + '567.5');
+            4:
+                exit('-1' + Curly + '234.5');
+            5:
+                exit('1' + Curly + '23.5');
+            6:
+                exit('1' + Group + '000');
+            7:
+                exit('12' + Group + '345' + Decimal + '5');
+            8:
+                exit('1' + Group + '234' + Group + '567' + Decimal + '5');
+            9:
+                exit('-1' + Group + '234' + Decimal + '5');
+            10:
+                exit('1' + Group + '23' + Decimal + '5');
+            11:
+                exit('1' + Group + '234' + Decimal + '5');
+            12:
+                exit('1' + Group + '234' + Group + '567');
+        end;
     end;
 
     local procedure CheckRunError(Script: Text; Rejected: Text)
