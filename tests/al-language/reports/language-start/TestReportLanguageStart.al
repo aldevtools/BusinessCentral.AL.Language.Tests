@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currreport/currreport-language-property
 // Scope: in-scope
-// Fixtures used: local log and reports 52426..52428
+// Fixtures used: local log codeunit 52440, reports 52427 and 52428
 // local object: the report and its log belong to this topic only.
 // Facts, for a report without a region:
 //   With a Language on the report variable (1031) and SaveAs, Run or Execute, OnInitReport uses the language it sets itself,
@@ -11,7 +11,7 @@
 // The values are language g (GlobalLanguage), short date d, long date d4, and Format of true and false (t, f, t1, f1 with
 // format 1). Not measured: a region, the content of the saved output, other session and report languages.
 
-codeunit 52426 "LT RPS Log"
+codeunit 52440 "LT RPS Log"
 {
     SingleInstance = true;
 
