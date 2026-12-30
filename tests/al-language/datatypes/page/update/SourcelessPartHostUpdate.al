@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert (60021); table 94860, state codeunit 94861 and pages 89563-89568, 89570-89572 and 94863 below.
+// Fixtures used: Assert (60021); table 94860, state codeunit 94861 and pages 89563-89568, 89570-89572, 89580, 89581 and 94863 below.
 // local object: the hosts and source-less parts are under test.
 // Facts: CurrPage.Update in a page part without a source table adds no trigger and changes no value. The host asks the part to run
 // it. Every test runs the same steps twice, with the Update and without it, and both traces are the same. That holds for a hidden
@@ -673,6 +673,88 @@ page 89572 "USP Wksh NoSrc"
         ShowPart: Boolean;
 }
 
+page 89580 "USP Doc NoSrc"
+{
+    PageType = Document;
+    layout
+    {
+        area(Content)
+        {
+            field(ShowCtl; ShowPart) { ApplicationArea = All; }
+            part(P1; "USP Card Part") { ApplicationArea = All; Visible = ShowPart; }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(Ask)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    State.Add('Act');
+                    CurrPage.P1.Page.Hand('v');
+                    State.Add('ActEnd');
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        State.Add('HOpen');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        State.Add('HAGR');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        State.Add('HAGCR');
+    end;
+
+    var
+        State: Codeunit "USP State";
+        ShowPart: Boolean;
+}
+
+page 89581 "USP Card Bare"
+{
+    PageType = Card;
+    SourceTable = "USP Row";
+    layout
+    {
+        area(Content)
+        {
+            field(No; Rec."No.") { ApplicationArea = All; }
+            part(P1; "USP Card Part") { ApplicationArea = All; Visible = ShowPart; }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(Ask)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    State.Add('Act');
+                    CurrPage.P1.Page.Hand('v');
+                    State.Add('ActEnd');
+                end;
+            }
+        }
+    }
+
+    var
+        State: Codeunit "USP State";
+        ShowPart: Boolean;
+}
+
 codeunit 94862 "USP Source-less Part Tests"
 {
     Subtype = Test;
@@ -836,6 +918,93 @@ codeunit 94862 "USP Source-less Part Tests"
     begin
         Upd :=WkshNoSrc(1);
         CheckTraces(Upd,WkshNoSrc(0), 'Act;P1Hand;P1Done;ActEnd;HAGCR;P1AGCR;');
+    end;
+
+    [Test]
+    procedure CardHostWithoutSourceTable_SetValueShowHide_AddsNothing()
+    var
+        Upd: Text;
+    begin
+        Upd := CardNoSrcShowHide(1);
+        CheckTraces(Upd, CardNoSrcShowHide(0), 'Act;P1Hand;P1Done;ActEnd;HAGCR;P1AGCR;');
+    end;
+
+    [Test]
+    procedure DocumentHostWithoutSourceTable_AddsNothing()
+    var
+        Upd: Text;
+    begin
+        Upd := DocNoSrc(1);
+        CheckTraces(Upd, DocNoSrc(0), 'Act;P1Hand;P1Done;ActEnd;HAGCR;P1AGCR;');
+    end;
+
+    [Test]
+    procedure CardHostWithoutRowTriggers_AddsNothing()
+    var
+        Upd: Text;
+    begin
+        Seed();
+        Upd := CardBare(1);
+        CheckTraces(Upd, CardBare(0), 'Act;P1Hand;P1Done;ActEnd;P1AGCR;');
+    end;
+
+    local procedure CardNoSrcShowHide(Kind: Integer): Text
+    var
+        Host: TestPage "USP Card NoSrc";
+    begin
+        State.Init(1, Kind, 0);
+        Tr := '';
+        Host.OpenView();
+        Mark('o');
+        Host.ShowCtl.SetValue(true);
+        Mark('show');
+        Host.ShowCtl.SetValue(false);
+        Mark('hide');
+        Host.Ask.Invoke();
+        Mark('a');
+        Host.Ask.Invoke();
+        Mark('a2');
+        Host.Close();
+        Mark('c');
+        exit(Tr);
+    end;
+
+    local procedure DocNoSrc(Kind: Integer): Text
+    var
+        Host: TestPage "USP Doc NoSrc";
+    begin
+        State.Init(1, Kind, 0);
+        Tr := '';
+        Host.OpenView();
+        Mark('o');
+        Host.Ask.Invoke();
+        Mark('a');
+        Host.Ask.Invoke();
+        Mark('a2');
+        Host.Close();
+        Mark('c');
+        exit(Tr);
+    end;
+
+    local procedure CardBare(Kind: Integer): Text
+    var
+        Row: Record "USP Row";
+        Host: TestPage "USP Card Bare";
+    begin
+        State.Init(1, Kind, 0);
+        Tr := '';
+        Host.OpenView();
+        Mark('o');
+        Host.Ask.Invoke();
+        Mark('a');
+        Row.Get(2);
+        Host.GoToRecord(Row);
+        Mark('g');
+        Host.Ask.Invoke();
+        Mark('a2');
+        Host.Close();
+        Mark('c');
+        exit(Tr);
     end;
 
     local procedure CardCase(Target: Integer; Kind: Integer; Site: Integer; Toggle: Boolean; What: Text; ExpectedAsk: Text)
