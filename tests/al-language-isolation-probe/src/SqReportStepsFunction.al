@@ -31,7 +31,7 @@
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // The row that the report of R8 F reads and changes.
-table 56361 "LT SQRS Row"
+table 56361 "LT SQRP Row"
 {
     DataClassification = SystemMetadata;
 
@@ -56,7 +56,7 @@ table 56361 "LT SQRS Row"
 
 // singleinstance-shared-on-purpose: a report has no parameter for the cell, so the test names it here just before the run and takes the draws that the
 // report and its runs noted right after it. Each cell codeunit starts it again in its test A.
-codeunit 56361 "LT SQRS State"
+codeunit 56361 "LT SQRP State"
 {
     SingleInstance = true;
 
@@ -87,21 +87,21 @@ codeunit 56361 "LT SQRS State"
     end;
 }
 
-codeunit 56362 "LT SQRS Draw"
+codeunit 56362 "LT SQRP Draw"
 {
     trigger OnRun()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
     begin
         State.Draw();
     end;
 }
 
-codeunit 56363 "LT SQRS Draw Then Fail"
+codeunit 56363 "LT SQRP Draw Then Fail"
 {
     trigger OnRun()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
         Errors: Codeunit "LT SQTE Errors";
     begin
         State.Draw();
@@ -110,13 +110,13 @@ codeunit 56363 "LT SQRS Draw Then Fail"
 }
 
 // The codeunit that the data item of R8 F runs.
-codeunit 56364 "LT SQRS Change Row"
+codeunit 56364 "LT SQRP Change Row"
 {
-    TableNo = "LT SQRS Row";
+    TableNo = "LT SQRP Row";
 
     trigger OnRun()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
     begin
         State.Draw();
         Rec.Printed += 1;
@@ -125,11 +125,11 @@ codeunit 56364 "LT SQRS Change Row"
     end;
 }
 
-codeunit 56365 "LT SQRS Save"
+codeunit 56365 "LT SQRP Save"
 {
     procedure SaveAsXml()
     var
-        Row: Record "LT SQRS Row";
+        Row: Record "LT SQRP Row";
         TempBlob: Record "LT SQBR Blob" temporary;
         RecRef: RecordRef;
         Target: OutStream;
@@ -140,7 +140,7 @@ codeunit 56365 "LT SQRS Save"
         Row.SetRecFilter();
         RecRef.GetTable(Row);
         TempBlob.Content.CreateOutStream(Target);
-        if not Report.SaveAs(Report::"LT SQRS Row Report", '', ReportFormat::Xml, Target, RecRef) then
+        if not Report.SaveAs(Report::"LT SQRP Row Report", '', ReportFormat::Xml, Target, RecRef) then
             Error('the report was not saved: %1', GetLastErrorText());
         Row.Get(1);
         if Row.Printed <> 1 then
@@ -148,15 +148,15 @@ codeunit 56365 "LT SQRS Save"
     end;
 }
 
-codeunit 56376 "LT SQRS Report Run"
+codeunit 56376 "LT SQRP Report Run"
 {
     trigger OnRun()
     begin
-        Report.Run(Report::"LT SQRS Commit Report", false);
+        Report.Run(Report::"LT SQRP Commit Report", false);
     end;
 }
 
-report 56361 "LT SQRS Commit Report"
+report 56361 "LT SQRP Commit Report"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -164,14 +164,14 @@ report 56361 "LT SQRS Commit Report"
 
     trigger OnPreReport()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
     begin
         Commit();
         State.Draw();
     end;
 }
 
-report 56362 "LT SQRS Run Report"
+report 56362 "LT SQRP Run Report"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -179,14 +179,14 @@ report 56362 "LT SQRS Run Report"
 
     trigger OnPreReport()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
     begin
-        Codeunit.Run(Codeunit::"LT SQRS Draw");
+        Codeunit.Run(Codeunit::"LT SQRP Draw");
         State.Draw();
     end;
 }
 
-report 56363 "LT SQRS Guarded Report"
+report 56363 "LT SQRP Guarded Report"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -194,15 +194,15 @@ report 56363 "LT SQRS Guarded Report"
 
     trigger OnPreReport()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
     begin
-        if not Codeunit.Run(Codeunit::"LT SQRS Draw") then
+        if not Codeunit.Run(Codeunit::"LT SQRP Draw") then
             Error('the run failed: %1', GetLastErrorText());
         State.Draw();
     end;
 }
 
-report 56364 "LT SQRS Failing Run Report"
+report 56364 "LT SQRP Failing Run Report"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -210,17 +210,17 @@ report 56364 "LT SQRS Failing Run Report"
 
     trigger OnPreReport()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
         Errors: Codeunit "LT SQTE Errors";
     begin
-        if Codeunit.Run(Codeunit::"LT SQRS Draw Then Fail") then
+        if Codeunit.Run(Codeunit::"LT SQRP Draw Then Fail") then
             Error('the run did not fail');
         Errors.CheckTrapped('R4');
         State.Draw();
     end;
 }
 
-report 56365 "LT SQRS Trap Report"
+report 56365 "LT SQRP Trap Report"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -228,7 +228,7 @@ report 56365 "LT SQRS Trap Report"
 
     trigger OnPreReport()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
         Errors: Codeunit "LT SQTE Errors";
     begin
         asserterror DrawThenFail();
@@ -238,7 +238,7 @@ report 56365 "LT SQRS Trap Report"
 
     local procedure DrawThenFail()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
         Errors: Codeunit "LT SQTE Errors";
     begin
         State.Draw();
@@ -246,7 +246,7 @@ report 56365 "LT SQRS Trap Report"
     end;
 }
 
-report 56366 "LT SQRS Outer Report"
+report 56366 "LT SQRP Outer Report"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -254,21 +254,21 @@ report 56366 "LT SQRS Outer Report"
 
     trigger OnPreReport()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
     begin
-        Report.Run(Report::"LT SQRS Commit Report", false);
+        Report.Run(Report::"LT SQRP Commit Report", false);
         State.Draw();
     end;
 }
 
-report 56367 "LT SQRS Row Report"
+report 56367 "LT SQRP Row Report"
 {
     UsageCategory = None;
     UseRequestPage = false;
 
     dataset
     {
-        dataitem(Rows; "LT SQRS Row")
+        dataitem(Rows; "LT SQRP Row")
         {
             column(Id; Id)
             {
@@ -276,28 +276,28 @@ report 56367 "LT SQRS Row Report"
 
             trigger OnAfterGetRecord()
             begin
-                Codeunit.Run(Codeunit::"LT SQRS Change Row", Rows);
+                Codeunit.Run(Codeunit::"LT SQRP Change Row", Rows);
             end;
         }
     }
 
     trigger OnPostReport()
     var
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
     begin
         State.Draw();
     end;
 }
 
 // R1 C: the report does Commit(), then a Next.
-codeunit 56366 "LT SQRS R1 C"
+codeunit 56366 "LT SQRP R1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Cell: Codeunit "LT SQPR Cell";
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
 
     trigger OnRun()
     begin
@@ -310,7 +310,7 @@ codeunit 56366 "LT SQRS R1 C"
         Cell.Open('RSR1C', 'a');
         State.StartCell('RSR1C');
         Cell.TakeRange(3);
-        Report.Run(Report::"LT SQRS Commit Report", false);
+        Report.Run(Report::"LT SQRP Commit Report", false);
         Cell.AddSteps(State.Take());
         Cell.CloseDraw();
     end;
@@ -337,14 +337,14 @@ codeunit 56366 "LT SQRS R1 C"
 }
 
 // R2 F: the report runs a codeunit that takes a Next (Codeunit.Run, unguarded), then takes a Next.
-codeunit 56367 "LT SQRS R2 F"
+codeunit 56367 "LT SQRP R2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Cell: Codeunit "LT SQPR Cell";
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
 
     trigger OnRun()
     begin
@@ -357,7 +357,7 @@ codeunit 56367 "LT SQRS R2 F"
         Cell.Open('RSR2F', 'a');
         State.StartCell('RSR2F');
         Cell.TakeRange(3);
-        Report.Run(Report::"LT SQRS Run Report", false);
+        Report.Run(Report::"LT SQRP Run Report", false);
         Cell.AddSteps(State.Take());
         Cell.CloseDraw();
     end;
@@ -384,14 +384,14 @@ codeunit 56367 "LT SQRS R2 F"
 }
 
 // R3 C: as R2 F, with a guarded Codeunit.Run.
-codeunit 56368 "LT SQRS R3 C"
+codeunit 56368 "LT SQRP R3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Cell: Codeunit "LT SQPR Cell";
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
 
     trigger OnRun()
     begin
@@ -404,7 +404,7 @@ codeunit 56368 "LT SQRS R3 C"
         Cell.Open('RSR3C', 'a');
         State.StartCell('RSR3C');
         Cell.TakeRange(3);
-        Report.Run(Report::"LT SQRS Guarded Report", false);
+        Report.Run(Report::"LT SQRP Guarded Report", false);
         Cell.AddSteps(State.Take());
         Cell.CloseDraw();
     end;
@@ -431,14 +431,14 @@ codeunit 56368 "LT SQRS R3 C"
 }
 
 // R4 F: the report has a guarded Codeunit.Run that takes a Next and fails, then takes a Next.
-codeunit 56369 "LT SQRS R4 F"
+codeunit 56369 "LT SQRP R4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Cell: Codeunit "LT SQPR Cell";
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
 
     trigger OnRun()
     begin
@@ -451,7 +451,7 @@ codeunit 56369 "LT SQRS R4 F"
         Cell.Open('RSR4F', 'a');
         State.StartCell('RSR4F');
         Cell.TakeRange(3);
-        Report.Run(Report::"LT SQRS Failing Run Report", false);
+        Report.Run(Report::"LT SQRP Failing Run Report", false);
         Cell.AddSteps(State.Take());
         Cell.CloseDraw();
     end;
@@ -478,14 +478,14 @@ codeunit 56369 "LT SQRS R4 F"
 }
 
 // R5 C: the report has an asserterror around a procedure that takes a Next and fails, then takes a Next.
-codeunit 56370 "LT SQRS R5 C"
+codeunit 56370 "LT SQRP R5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Cell: Codeunit "LT SQPR Cell";
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
 
     trigger OnRun()
     begin
@@ -498,7 +498,7 @@ codeunit 56370 "LT SQRS R5 C"
         Cell.Open('RSR5C', 'a');
         State.StartCell('RSR5C');
         Cell.TakeRange(3);
-        Report.Run(Report::"LT SQRS Trap Report", false);
+        Report.Run(Report::"LT SQRP Trap Report", false);
         Cell.AddSteps(State.Take());
         Cell.CloseDraw();
     end;
@@ -525,14 +525,14 @@ codeunit 56370 "LT SQRS R5 C"
 }
 
 // R6 F: the report runs the report of R1 C, then takes a Next.
-codeunit 56371 "LT SQRS R6 F"
+codeunit 56371 "LT SQRP R6 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Cell: Codeunit "LT SQPR Cell";
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
 
     trigger OnRun()
     begin
@@ -545,7 +545,7 @@ codeunit 56371 "LT SQRS R6 F"
         Cell.Open('RSR6F', 'a');
         State.StartCell('RSR6F');
         Cell.TakeRange(3);
-        Report.Run(Report::"LT SQRS Outer Report", false);
+        Report.Run(Report::"LT SQRP Outer Report", false);
         Cell.AddSteps(State.Take());
         Cell.CloseDraw();
     end;
@@ -572,14 +572,14 @@ codeunit 56371 "LT SQRS R6 F"
 }
 
 // R7 C: Report.RunModal of the report of R1 C.
-codeunit 56372 "LT SQRS R7 C"
+codeunit 56372 "LT SQRP R7 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Cell: Codeunit "LT SQPR Cell";
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
 
     trigger OnRun()
     begin
@@ -592,7 +592,7 @@ codeunit 56372 "LT SQRS R7 C"
         Cell.Open('RSR7C', 'a');
         State.StartCell('RSR7C');
         Cell.TakeRange(3);
-        Report.RunModal(Report::"LT SQRS Commit Report", false);
+        Report.RunModal(Report::"LT SQRP Commit Report", false);
         Cell.AddSteps(State.Take());
         Cell.CloseDraw();
     end;
@@ -619,15 +619,15 @@ codeunit 56372 "LT SQRS R7 C"
 }
 
 // R8 F: a row, Commit(), then Report.SaveAs as Xml with a record filter: the data item runs a codeunit that takes a Next, changes the row and commits, and OnPostReport takes a Next.
-codeunit 56373 "LT SQRS R8 F"
+codeunit 56373 "LT SQRP R8 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Cell: Codeunit "LT SQPR Cell";
-        State: Codeunit "LT SQRS State";
-        Save: Codeunit "LT SQRS Save";
+        State: Codeunit "LT SQRP State";
+        Save: Codeunit "LT SQRP Save";
 
     trigger OnRun()
     begin
@@ -667,14 +667,14 @@ codeunit 56373 "LT SQRS R8 F"
 }
 
 // R9 C: as R1 C, but the report runs inside an unguarded Codeunit.Run.
-codeunit 56374 "LT SQRS R9 C"
+codeunit 56374 "LT SQRP R9 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Cell: Codeunit "LT SQPR Cell";
-        State: Codeunit "LT SQRS State";
+        State: Codeunit "LT SQRP State";
 
     trigger OnRun()
     begin
@@ -687,7 +687,7 @@ codeunit 56374 "LT SQRS R9 C"
         Cell.Open('RSR9C', 'a');
         State.StartCell('RSR9C');
         Cell.TakeRange(3);
-        Codeunit.Run(Codeunit::"LT SQRS Report Run");
+        Codeunit.Run(Codeunit::"LT SQRP Report Run");
         Cell.AddSteps(State.Take());
         Cell.CloseDraw();
     end;
@@ -714,7 +714,7 @@ codeunit 56374 "LT SQRS R9 C"
 }
 
 // M1 F: a test under TransactionModel::AutoRollback inserts a row. The next test: Commit(), Next.
-codeunit 56375 "LT SQRS M1 F"
+codeunit 56375 "LT SQRP M1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
