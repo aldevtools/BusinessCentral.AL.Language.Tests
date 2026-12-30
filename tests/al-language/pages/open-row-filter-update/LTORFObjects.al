@@ -10,6 +10,7 @@ table 60400 "LT ORF Row"
     {
         field(1; "No."; Code[20]) { }
         field(2; Batch; Integer) { }
+        field(3; Note; Text[10]) { }
     }
     keys
     {
