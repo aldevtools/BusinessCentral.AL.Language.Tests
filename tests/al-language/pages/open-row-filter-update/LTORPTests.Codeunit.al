@@ -11,7 +11,7 @@
 //   marker of an action that ran.
 // BC versions: 27 - 29
 
-codeunit 67029 "LT ORP Tests"
+codeunit 77017"LT ORP Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

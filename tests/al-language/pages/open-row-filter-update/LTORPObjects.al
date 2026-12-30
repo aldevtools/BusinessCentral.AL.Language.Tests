@@ -1,8 +1,8 @@
-// Fixtures of "LT ORP Tests" (67029): the pages of the header filter update with one page setting changed, an action
+// Fixtures of "LT ORP Tests" (77017): the pages of the header filter update with one page setting changed, an action
 // that writes or filters again, and a modal Worksheet over a temporary table that does not allow inserting. The table is
 // "LT ORF Row"; the log is this test codeunit's own. `R_` = OnAfterGetRecord with a blank key.
 
-codeunit 67028 "LT ORP Log"
+codeunit 77016"LT ORP Log"
 {
     SingleInstance = true;
 
@@ -108,7 +108,7 @@ codeunit 67028 "LT ORP Log"
     end;
 }
 
-page 67037 "LT ORP Base"
+page 77018"LT ORP Base"
 {
     PageType = List;
     SourceTable = "LT ORF Row";
@@ -204,7 +204,7 @@ page 67037 "LT ORP Base"
     end;
 }
 
-page 67038 "LT ORP NoEdit"
+page 77019"LT ORP NoEdit"
 {
     PageType = List;
     SourceTable = "LT ORF Row";
@@ -278,7 +278,7 @@ page 67038 "LT ORP NoEdit"
     end;
 }
 
-page 67039 "LT ORP NoInsert"
+page 77020"LT ORP NoInsert"
 {
     PageType = List;
     SourceTable = "LT ORF Row";
@@ -351,7 +351,7 @@ page 67039 "LT ORP NoInsert"
     end;
 }
 
-page 67058 "LT ORP NoBoth"
+page 77021"LT ORP NoBoth"
 {
     PageType = List;
     SourceTable = "LT ORF Row";
@@ -426,7 +426,7 @@ page 67058 "LT ORP NoBoth"
     end;
 }
 
-page 67074 "LT ORP Sheet"
+page 77026"LT ORP Sheet"
 {
     PageType = Worksheet;
     SourceTable = "LT ORF Row";
