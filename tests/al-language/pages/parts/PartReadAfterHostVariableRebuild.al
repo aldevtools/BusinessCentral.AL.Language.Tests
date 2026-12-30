@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, page 68607
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, pages 68607 and 68608, Probe Observer (69160)
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -47,6 +47,8 @@ codeunit 68601 "PAG VR Log"
         OtherFilled: Boolean;
         InfoAsked: Boolean;
         InfoFilled: Boolean;
+        Order: Text;
+        TwoRows: Boolean;
 
     // The rows of the first build, the rows of a later one, the CurrPage.Update calls of a build, and whether a later build
     // leaves the rows as they are.
@@ -64,6 +66,35 @@ codeunit 68601 "PAG VR Log"
         OtherFilled := false;
         InfoAsked := false;
         InfoFilled := false;
+        Order := '';
+        TwoRows := false;
+    end;
+
+    // The further parts the control's OnValidate asks, in this order: B is declared before Lines, 1 to 3 after it.
+    // Two: part 1 holds two rows.
+    procedure AskFurther(NewOrder: Text; Two: Boolean)
+    begin
+        Order := NewOrder;
+        TwoRows := Two;
+    end;
+
+    procedure Further(): Text
+    begin
+        exit(Order);
+    end;
+
+    // The open builds one further part with its own number of rows.
+    procedure BuildsFurther(Part: Text)
+    begin
+        if (Part = '1') and TwoRows then
+            RowCount := 2
+        else
+            RowCount := 1;
+    end;
+
+    procedure Built()
+    begin
+        RowCount := 1;
     end;
 
     // The same for the card part.
@@ -693,6 +724,138 @@ page 68606 "PAG VR Full Card"
     end;
 }
 
+// The Full card with three more parts, one declared before Lines. Only the further-part cells open it.
+page 68608 "PAG VR Many Card"
+{
+    PageType = Card;
+    // The reported page's other page properties.
+    Extensible = true;
+    Caption = 'PAG VR Many Card';
+    AboutTitle = 'About';
+    AboutText = 'About';
+    DataCaptionExpression = Rec."No.";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    SourceTable = "PAG VR Head";
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            field(Factor; Factor)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                begin
+                    Log.Add('v');
+                    Log.Later();
+                    CurrPage.Lines.Page.Build(Factor);
+                    if Log.AsksOtherPart() then
+                        CurrPage.Other.Page.Ask();
+                    if Log.AsksInfoPart() then
+                        CurrPage.Info.Page.Ask();
+                    AskFurther();
+                    Log.Add('/v');
+                end;
+            }
+            part(Before; "PAG VR Plain Part") { ApplicationArea = All; }
+            part(Lines; "PAG VR Ext Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head No." = field("No."), Shown = const(true);
+            }
+            part(Other; "PAG VR Plain Part") { ApplicationArea = All; }
+            part(Info; "PAG VR Info Part") { ApplicationArea = All; }
+            part(Other2; "PAG VR Plain Part") { ApplicationArea = All; }
+            part(Other3; "PAG VR Plain Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Nothing)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('A');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PAG VR Log";
+        Factor: Integer;
+
+    // Declared and empty: the reported page has both.
+    trigger OnAfterGetRecord()
+    begin
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+    end;
+
+    trigger OnOpenPage()
+    begin
+        Factor := 1;
+        CurrPage.Lines.Page.Build(Factor);
+        if Log.FillsOtherPart() then
+            CurrPage.Other.Page.Build(7);
+        if Log.FillsInfoPart() then
+            CurrPage.Info.Page.Fill();
+        BuildFurther();
+    end;
+
+    local procedure AskFurther()
+    var
+        i: Integer;
+    begin
+        for i := 1 to StrLen(Log.Further()) do
+            case CopyStr(Log.Further(), i, 1) of
+                'B':
+                    CurrPage.Before.Page.Ask();
+                '1':
+                    CurrPage.Other.Page.Ask();
+                '2':
+                    CurrPage.Other2.Page.Ask();
+                '3':
+                    CurrPage.Other3.Page.Ask();
+            end;
+    end;
+
+    // Each further part a cell asks is filled at the open.
+    local procedure BuildFurther()
+    var
+        Order: Text;
+    begin
+        Order := Log.Further();
+        if StrPos(Order, 'B') > 0 then begin
+            Log.BuildsFurther('B');
+            CurrPage.Before.Page.Build(6);
+        end;
+        if StrPos(Order, '1') > 0 then begin
+            Log.BuildsFurther('1');
+            CurrPage.Other.Page.Build(7);
+        end;
+        if StrPos(Order, '2') > 0 then begin
+            Log.BuildsFurther('2');
+            CurrPage.Other2.Page.Build(8);
+        end;
+        if StrPos(Order, '3') > 0 then begin
+            Log.BuildsFurther('3');
+            CurrPage.Other3.Page.Build(9);
+        end;
+        Log.Built();
+    end;
+}
+
 codeunit 68602 "PAG VR Tests"
 {
     Subtype = Test;
@@ -700,6 +863,7 @@ codeunit 68602 "PAG VR Tests"
 
     var
         Log: Codeunit "PAG VR Log";
+        Observer: Codeunit "Probe Observer";
         Assert: Codeunit Assert;
         Trace: Text;
 
@@ -1242,6 +1406,194 @@ codeunit 68602 "PAG VR Tests"
         Card.Other.SetValue(5);
     end;
 
+    // CLAIM: the Full card with more parts, two further parts asked: which parts are read, and in which order.
+    [Test]
+    procedure Many_TwoFurtherPartsAsked()
+    begin
+        InitializeFull(2);
+        Log.AskFurther('12', false);
+        Clear(Observer);
+        ManyOther();
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Full card with more parts, three further parts asked: which parts are read, and in which order.
+    [Test]
+    procedure Many_ThreeFurtherPartsAsked()
+    begin
+        InitializeFull(2);
+        Log.AskFurther('123', false);
+        Clear(Observer);
+        ManyOther();
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Full card with more parts, three further parts asked in reverse order: which parts are read, and in which order.
+    [Test]
+    procedure Many_ThreeFurtherPartsAskedBackwards()
+    begin
+        InitializeFull(2);
+        Log.AskFurther('321', false);
+        Clear(Observer);
+        ManyOther();
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Full card with more parts, a further part declared before the rebuilt one asked: which parts are read, and in which order.
+    [Test]
+    procedure Many_FurtherPartDeclaredFirstAsked()
+    begin
+        InitializeFull(2);
+        Log.AskFurther('B', false);
+        Clear(Observer);
+        ManyOther();
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Full card with more parts, a further part with two rows asked: which parts are read, and in which order.
+    [Test]
+    procedure Many_TwoRowFurtherPartAsked()
+    begin
+        InitializeFull(2);
+        Log.AskFurther('1', true);
+        Clear(Observer);
+        ManyOther();
+        ObserveTrace();
+    end;
+
+    // CLAIM: 19 rows from none: what the part reads.
+    [Test]
+    procedure OpenCard_NoRowBecomes19()
+    begin
+        Initialize(0, 19, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: 20 rows from none: what the part reads.
+    [Test]
+    procedure OpenCard_NoRowBecomes20()
+    begin
+        Initialize(0, 20, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: 21 rows from none: what the part reads.
+    [Test]
+    procedure OpenCard_NoRowBecomes21()
+    begin
+        Initialize(0, 21, 1, false, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: Next in the part after the rebuild, then OtherSet: what the close reads.
+    [Test]
+    procedure OpenCard_MoveAfterRebuildThenOtherSetThenClose()
+    begin
+        Initialize(1, 3, 1, false, false);
+        Clear(Observer);
+        MoveThenClose(false, 0);
+        ObserveTrace();
+    end;
+
+    // CLAIM: Next in the part after the rebuild, then Action: what the close reads.
+    [Test]
+    procedure OpenCard_MoveAfterRebuildThenActionThenClose()
+    begin
+        Initialize(1, 3, 1, false, false);
+        Clear(Observer);
+        MoveThenClose(false, 1);
+        ObserveTrace();
+    end;
+
+    // CLAIM: Next in the part after the rebuild, then Refill: what the close reads.
+    [Test]
+    procedure OpenCard_MoveAfterRebuildThenRefillThenClose()
+    begin
+        Initialize(1, 3, 1, false, false);
+        Clear(Observer);
+        MoveThenClose(false, 2);
+        ObserveTrace();
+    end;
+
+    // CLAIM: standing on row two before the rebuild, then OtherSet: what the close reads.
+    [Test]
+    procedure OpenCard_OnSecondRowThenOtherSetThenClose()
+    begin
+        Initialize(3, 3, 1, false, false);
+        Clear(Observer);
+        MoveThenClose(true, 0);
+        ObserveTrace();
+    end;
+
+    // CLAIM: standing on row two before the rebuild, then Action: what the close reads.
+    [Test]
+    procedure OpenCard_OnSecondRowThenActionThenClose()
+    begin
+        Initialize(3, 3, 1, false, false);
+        Clear(Observer);
+        MoveThenClose(true, 1);
+        ObserveTrace();
+    end;
+
+    // CLAIM: standing on row two before the rebuild, then Refill: what the close reads.
+    [Test]
+    procedure OpenCard_OnSecondRowThenRefillThenClose()
+    begin
+        Initialize(3, 3, 1, false, false);
+        Clear(Observer);
+        MoveThenClose(true, 2);
+        ObserveTrace();
+    end;
+
+    // Stood: the part stands on row two before the change; else it moves there after it. Between: 0 another control set,
+    // 1 an action, 2 an action that fills the part again.
+    local procedure MoveThenClose(Stood: Boolean; Between: Integer)
+    var
+        Card: TestPage "PAG VR Open Card";
+    begin
+        if not TryOpenOpen(Card) then
+            Note('openError', 'ERROR ' + GetLastErrorText());
+        Note('open', Log.Take());
+        ReadOpen('before', Card, 0);
+        if Stood then
+            ReadOpen('to2', Card, 1);
+        Note('beforeLog', Log.Take());
+        if not TrySetOpen(Card) then
+            Note('setError', 'ERROR ' + GetLastErrorText());
+        Note('set', Log.Take());
+        if not Stood then begin
+            ReadOpen('next', Card, 1);
+            Note('nextLog', Log.Take());
+        end;
+        case Between of
+            0:
+                if not TrySetOther(Card) then
+                    Note('betweenError', 'ERROR ' + GetLastErrorText());
+            1:
+                if not TryNothing(Card) then
+                    Note('betweenError', 'ERROR ' + GetLastErrorText());
+            2:
+                if not TryRefill(Card) then
+                    Note('betweenError', 'ERROR ' + GetLastErrorText());
+        end;
+        Note('between', Log.Take());
+        if not TryCloseOpen(Card) then
+            Note('closeError', 'ERROR ' + GetLastErrorText());
+        Note('close', Log.Take());
+    end;
+
+    local procedure ObserveTrace()
+    begin
+        Observer.Observe('trace', Trace);
+        Observer.Finish();
+    end;
+
     // CLAIM: the Full card, its empty second part asked to update and not written: only the rebuilt part is read; 201.
     [Test]
     procedure Full_EmptyOtherPartAsked_ReadsOnlyTheRebuiltPart()
@@ -1324,6 +1676,87 @@ codeunit 68602 "PAG VR Tests"
         if not TryClose(Card) then
             Note('closeError', 'ERROR ' + GetLastErrorText());
         Note('close', Log.Take());
+    end;
+
+    local procedure ManyOther()
+    var
+        Card: TestPage "PAG VR Many Card";
+        Value: Text;
+    begin
+        if not ManyTryOpen(Card, false) then
+            Note('openError', 'ERROR ' + GetLastErrorText());
+        Note('open', Log.Take());
+        ManyRead('before', Card);
+        Note('beforeLog', Log.Take());
+        if not ManyTrySet(Card, 2) then
+            Note('setError', 'ERROR ' + GetLastErrorText());
+        Note('set', Log.Take());
+        ManyRead('first', Card);
+        Note('firstLog', Log.Take());
+        if ManyTryReadOther(Card, Value) then
+            Note('other', Value)
+        else
+            Note('other', 'ERROR ' + GetLastErrorText());
+        Note('otherLog', Log.Take());
+        if not ManyTryClose(Card) then
+            Note('closeError', 'ERROR ' + GetLastErrorText());
+        Note('close', Log.Take());
+    end;
+
+    [TryFunction]
+    local procedure ManyTryOpen(var Card: TestPage "PAG VR Many Card"; RunVariable: Boolean)
+    var
+        Head: Record "PAG VR Head";
+        CardPage: Page "PAG VR Many Card";
+    begin
+        if not RunVariable then begin
+            Card.OpenEdit();
+            exit;
+        end;
+        Head.SetRange("No.", 'H1');
+        Head.FindFirst();
+        CardPage.SetTableView(Head);
+        CardPage.SetRecord(Head);
+        Card.Trap();
+        CardPage.Run();
+    end;
+
+    local procedure ManyRead(Name: Text; var Card: TestPage "PAG VR Many Card")
+    var
+        Value: Text;
+    begin
+        if ManyTryRead(Card, Value) then
+            Note(Name, Value)
+        else
+            Note(Name, 'ERROR ' + GetLastErrorText());
+    end;
+
+    [TryFunction]
+    local procedure ManyTrySet(var Card: TestPage "PAG VR Many Card"; Factor: Integer)
+    begin
+        Card.Factor.SetValue(Factor);
+    end;
+
+    [TryFunction]
+    local procedure ManyTryReadOther(var Card: TestPage "PAG VR Many Card"; var Value: Text)
+    begin
+        Value := 'none';
+        if Card.Other.First() then
+            Value := Card.Other.Figure.Value();
+    end;
+
+    [TryFunction]
+    local procedure ManyTryClose(var Card: TestPage "PAG VR Many Card")
+    begin
+        Card.Close();
+    end;
+
+    [TryFunction]
+    local procedure ManyTryRead(var Card: TestPage "PAG VR Many Card"; var Value: Text)
+    begin
+        Value := 'none';
+        if Card.Lines.First() then
+            Value := Card.Lines.Figure.Value();
     end;
 
     [TryFunction]
