@@ -12,7 +12,8 @@
 // Result (BC 27.5, 28.5, 29.0 alike): in every cell the page shows the row Rec is on when the trigger ends and lists exactly
 //   the new rows. Exception: a header field that puts back the same keys, modifies the rows in place or touches none (Fld, Kept, Touched,
 //   NoRefill) keeps the page on the row the client was on. After Update(true) a field that puts back the same keys reads one row fewer than after Update(false) or none. Otherwise, cells that differ only in the CurrPage.Update call (false, true, none) or in OpenView against OpenEdit record the same values; no Find records what FindLast does.
-//   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row; with only
+//   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row (except a header field that touches no row with no CurrPage.Update,
+//   which reads nothing); with only
 //   OnAfterGetRecord they end with the rows read. The order of the reads is in each test.
 // Names: E_ = empty at the open, G_ = the page held rows. Fld / Act = the header field or the action refills. View / Edit = OpenView /
 //   OpenEdit. Page: AGR = only OnAfterGetRecord, AGCR = only OnAfterGetCurrRecord, BOTH, NONE, BARE = both and no OnOpenPage.
@@ -2187,7 +2188,7 @@ codeunit 94492 "PGWR Gone AGR Tests"
     end;
 }
 
-// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has (a header field that puts back the same keys keeps the client's row); each test adds the order of the row triggers (AGCR page).
+// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has; each test adds the order of the row triggers (AGCR page).
 codeunit 94493 "PGWR Gone AGCR Tests"
 {
     Subtype = Test;
@@ -5569,7 +5570,7 @@ codeunit 94494 "PGWR Gone BOTH Tests"
     end;
 }
 
-// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has (a header field that puts back the same keys keeps the client's row); the page has no row triggers (NONE page).
+// CLAIM: a page whose rows were refilled shows the row Rec is on and lists exactly the rows the table then has; the page has no row triggers (NONE page).
 codeunit 94495 "PGWR Gone NONE Tests"
 {
     Subtype = Test;
