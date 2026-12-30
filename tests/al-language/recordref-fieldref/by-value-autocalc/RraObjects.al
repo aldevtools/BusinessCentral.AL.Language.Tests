@@ -233,7 +233,7 @@ report 69149 "RRA Report"
 
 // The report's own procedure takes the record by value. Setup(AutoSet, State): State 0 no filter,
 // 2 Name<>first, 3 Name<>first with the found record marked and MarkedOnly.
-report 69150 "RRA Own Proc"
+report 69151 "RRA Own Proc"
 {
     ProcessingOnly = true;
 

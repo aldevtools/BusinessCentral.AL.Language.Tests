@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setautocalcfields-method
 // Scope: in-scope
 // local object: tables 69145 "RRA Head", 69146 "RRA Child", codeunits 69147 "RRA Log", 69148 "RRA Export",
-// 69149 "RRA Calls", reports 69149 "RRA Report" and 69150 "RRA Own Proc" (RraObjects.al)
+// 69149 "RRA Calls", reports 69149 "RRA Report" and 69151 "RRA Own Proc" (RraObjects.al)
 //
 // What SetAutoCalcFields of a Blob and of a FlowField does after the record is handed over. The source
 // record filters Name<>first and stands on B. HasValue is true for stored Blob content with or without
@@ -209,7 +209,7 @@ codeunit 69151 "RRA AutoCalc Handoff Tests"
         Check('[B h=1/1 t=note B/two B e=2 s=20]' + BareWalk(), 4, 18);
     end;
 
-    // The report's own procedure takes the record by value (report 69150 "RRA Own Proc").
+    // The report's own procedure takes the record by value (report 69151 "RRA Own Proc").
 
     local procedure CheckOwn(Expected: Text; AutoSet: Integer; State: Integer)
     begin
