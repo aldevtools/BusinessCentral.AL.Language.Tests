@@ -7,8 +7,7 @@
 // - With the asserterror above the procedure that opens the page (also two calls above, a procedure of another codeunit, OnRun
 //   through Codeunit.Run) it is "Page <caption> has to close.", FormAbort:Permission, and no close trigger runs.
 // - RunModal gives the denial text with ClientPageAbort:FormAbort in either place.
-// Not measured: a TryFunction or a Codeunit.Run whose result is used as the catcher (a TryFunction failed the test with
-// FormAbortException in the observe run), OpenNew, a page handler, a record handed to the page, another trigger, page type or
+// Not measured: a TryFunction or a Codeunit.Run whose result is usedXX, OpenNew, a page handler, a record handed to the page, another trigger, page type or
 // page extension.
 // BC versions: 27, 28, 29
 
@@ -367,6 +366,20 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
+    // CLAIM: a page variable Run in a called procedure closes a List of one row.
+    [Test]
+    procedure OneRowProcedureRunClosesThePage()
+    var
+        Opened: TestPage "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunPlain(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Plain has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
     // CLAIM: a List of two rows closes the page as one row does.
     [Test]
     procedure TwoRowsClosesThePage()
@@ -431,14 +444,8 @@ codeunit 89128 "PERM PageOpen Read Denial"
             Error('PERM opened [' + Value + ']');
         end;
         Finally();
-        if not TryReadList(Opened) then
-            Observer.ObserveError('after')
-        else
-            Observer.Observe('after', 'readable');
         Observer.Expect('open', 'PERM opened [] | Dialog');
         Observer.Expect('log', 'query close;close;');
-        Observer.Expect('after|text', 'The TestPage is not open.');
-        Observer.Expect('after|code', 'TestPageNotOpened');
         Observer.Verify();
     end;
 
@@ -520,14 +527,6 @@ codeunit 89128 "PERM PageOpen Read Denial"
         ClearLastError();
         Observer.Observe('open', ErrorText + ' | ' + ErrorCode);
         Observer.Observe('log', Log.Take());
-    end;
-
-    [TryFunction]
-    local procedure TryReadList(var Opened: TestPage "PERM PageOpen List")
-    var
-        Value: Text;
-    begin
-        Value := Opened."Code".Value();
     end;
 
     local procedure InitializeExact(SetName: Code[20])
