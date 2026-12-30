@@ -566,7 +566,7 @@ codeunit 97143 "PAT Pdf Attachment Tests"
 
     local procedure Initialize()
     var
-        Cleanup: Codeunit "ALT Fixture Cleanup";
+        Cleanup: Codeunit ALTFixtureCleanup;
     begin
         Cleanup.DeleteAll();
         State.Reset();
