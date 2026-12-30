@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-entering-criteria-in-filters
 // Scope: in-scope. The order of the Latin-1 letters and the common Latin Extended-A letters in Code and Text keys, and range and
 //   comparison filters with such letters as bound and as value.
-// Fixtures used: Probe Observer (codeunit 69160); own tables 99600 (Code and Text secondary keys), 99601 (Code primary key),
-//   99602 (Text primary key), test codeunit 99600
+// Fixtures used: Probe Observer (codeunit 69160); own tables 99790 (Code and Text secondary keys), 99791 (Code primary key),
+//   99792 (Text primary key), test codeunit 99790
 // Probe: from al-runner issue 12244. Every literal asserted below is what BC 28.5 produced; the corpus CI matrix checks it on all versions.
 // Facts: every capital letter (Code) and capital and small letter (Text), alone and followed by 1, in key order; the rows of x..y, ..x,
 //   x.., <x, <=x, >x and >=x over that set; equality and ranges of ß against ss and Æ against AE; primary keys that differ only so.
@@ -12,7 +12,7 @@
 // BC versions: 27, 28, 29
 
 // local object: its own keys, views and triggers are what the test measures
-table 99600 "FC Letter Row"
+table 99790 "FC Letter Row"
 {
     DataClassification = SystemMetadata;
 
@@ -31,7 +31,7 @@ table 99600 "FC Letter Row"
 }
 
 // local object: its own keys, views and triggers are what the test measures
-table 99601 "FC Letter Code Key"
+table 99791 "FC Letter Code Key"
 {
     DataClassification = SystemMetadata;
 
@@ -46,7 +46,7 @@ table 99601 "FC Letter Code Key"
 }
 
 // local object: its own keys, views and triggers are what the test measures
-table 99602 "FC Letter Text Key"
+table 99792 "FC Letter Text Key"
 {
     DataClassification = SystemMetadata;
 
@@ -60,7 +60,7 @@ table 99602 "FC Letter Text Key"
     }
 }
 
-codeunit 99600 "Filter Collation Letters"
+codeunit 99790 "Filter Collation Letters"
 {
     Subtype = Test;
     TestPermissions = Disabled;

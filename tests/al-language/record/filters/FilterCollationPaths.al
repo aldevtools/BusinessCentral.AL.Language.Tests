@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-entering-criteria-in-filters
 // Scope: in-scope. Range and comparison filters over Code and Text values with letters with diacritics, on every path that filters:
 //   key, FlowField, CalcFormula with a quoted literal and with a FlowFilter, query, report, XmlPort, page and temporary record.
-// Fixtures used: Probe Observer (codeunit 69160); own objects 99600-99605 (tables 99603-99605, queries 99600-99601, report 99600,
-//   xmlport 99600, page 99600), test codeunit 99601
+// Fixtures used: Probe Observer (codeunit 69160); own objects 99790-99795 (tables 99793-99795, queries 99790-99791, report 99790,
+//   xmlport 99790, page 99790), test codeunit 99791
 // Probe: the values and the filters are from al-runner issue 12244 (measured there on Windows BC 27.5 and 29.2). Every literal asserted
 //   below is what BC 28.5 produced; the corpus CI matrix checks it on all versions.
 // Facts: each path gives the rows of the stored key, in its order.
@@ -11,7 +11,7 @@
 // BC versions: 27, 28, 29
 
 // local object: its own keys, views and triggers are what the test measures
-table 99603 "FC Path Row"
+table 99793 "FC Path Row"
 {
     DataClassification = SystemMetadata;
 
@@ -40,7 +40,7 @@ table 99603 "FC Path Row"
 }
 
 // local object: its own keys, views and triggers are what the test measures
-table 99604 "FC Path Look"
+table 99794 "FC Path Look"
 {
     DataClassification = SystemMetadata;
 
@@ -57,7 +57,7 @@ table 99604 "FC Path Look"
 }
 
 // local object: its own keys, views and triggers are what the test measures
-table 99605 "FC Path Head"
+table 99795 "FC Path Head"
 {
     DataClassification = SystemMetadata;
 
@@ -105,7 +105,7 @@ table 99605 "FC Path Head"
 }
 
 // local object: its own keys, views and triggers are what the test measures
-query 99600 "FC Path Query Code"
+query 99790 "FC Path Query Code"
 {
     OrderBy = ascending(C);
 
@@ -120,7 +120,7 @@ query 99600 "FC Path Query Code"
 }
 
 // local object: its own keys, views and triggers are what the test measures
-query 99601 "FC Path Query Text"
+query 99791 "FC Path Query Text"
 {
     OrderBy = ascending(T);
 
@@ -135,7 +135,7 @@ query 99601 "FC Path Query Text"
 }
 
 // local object: its own keys, views and triggers are what the test measures
-report 99600 "FC Path Report"
+report 99790 "FC Path Report"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -161,7 +161,7 @@ report 99600 "FC Path Report"
 }
 
 // local object: its own keys, views and triggers are what the test measures
-xmlport 99600 "FC Path Export"
+xmlport 99790 "FC Path Export"
 {
     Direction = Export;
     Format = VariableText;
@@ -180,7 +180,7 @@ xmlport 99600 "FC Path Export"
 }
 
 // local object: its own keys, views and triggers are what the test measures
-page 99600 "FC Path List"
+page 99790 "FC Path List"
 {
     PageType = List;
     SourceTable = "FC Path Row";
@@ -199,7 +199,7 @@ page 99600 "FC Path List"
     }
 }
 
-codeunit 99601 "Filter Collation Paths"
+codeunit 99791 "Filter Collation Paths"
 {
     Subtype = Test;
     TestPermissions = Disabled;
