@@ -317,6 +317,17 @@ check('full: a string with // does not hide the read after it', p['mode'] == 'fu
 p = reads(lib=codeunit(50002, 'Lib A', '// RecRef.Open(Database::Field);\n/* F: Record Field */'))
 check('slim: a comment is not a read', p['mode'] == 'slim', p)
 
+# An object of a compiled file that runs without being named (Install, Upgrade, TestRunner, a subscriber to a publisher outside
+# the app) stores what it read in that file's tables: it counts when the run reaches any object of the file.
+for label, head, attrs in (('an install codeunit', '', 'Subtype = Install;'),
+                           ('a platform subscriber', '    [EventSubscriber(ObjectType::Table, Database::Customer, \'OnAfterInsertEvent\', \'\', false, false)]\n'
+                                                     '    local procedure X() begin end;\n', '')):
+    runner = codeunit(50052, 'Silent Runner', '        AllObj.FindFirst();', attrs + '\n' + head)
+    p = reads(mixed=runner + table(50053, 'Run Log'), lib=codeunit(50002, 'Lib A', '"Run Log".Init();'))
+    check('full: %s beside a table the run reaches lists the app' % label, p['mode'] == 'full' and 'Silent Runner' in ' '.join(p['reasons']).title(), p)
+    p = reads(mixed=runner + table(50053, 'Run Log'))
+    check('slim: %s in a file the run does not reach' % label, p['mode'] == 'slim', p)
+
 # --- changed files that the legs of the app do not read
 CI = '''jobs:
   test:

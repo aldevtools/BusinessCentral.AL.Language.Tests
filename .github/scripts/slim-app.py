@@ -92,6 +92,7 @@ class Tree:
         self.ext_by_target = collections.defaultdict(list)  # extension target -> extension objects
         self.sub_by_publisher = collections.defaultdict(list)  # publisher name or id -> automatic subscribers
         self.always = {}  # file -> reason
+        self.unnamed = collections.defaultdict(list)  # file -> its objects that run without being named
         for o in self.objs:
             if o.kind in st.PUBLISHER_KINDS.values():
                 for k in (o.name, o.id):
@@ -126,8 +127,10 @@ class Tree:
                     self.sub_by_publisher[name].append(o)
                 else:
                     why = why or 'event subscriber to a publisher outside this app (%s %s): can run in any test' % (kind, name)
-        if why and o.path not in self.always:
-            self.always[o.path] = why
+        if why:
+            self.always.setdefault(o.path, why)
+            if o.kind not in st.PERMISSION_KINDS and o.kind != 'profile':  # these have no code that runs
+                self.unnamed[o.path].append(o)
 
     def brings(self, o):
         """(object, why) for every object that `o` brings with it: what its text names, the extensions of what it names or is, and the
@@ -174,13 +177,16 @@ def reached(tree, start, whole_files=False):
     """{object: why}: the objects that a run of the objects `start` can use. By object, not by file: the other objects of a compiled file
     do not run. An always file counts only through an object that something here brings: it is in the slim app for its global
     effect, and a subscriber in it runs only when its event is raised, by a test that names the publisher.
+    The exception (Tree.unnamed): when any object of a file is found, its Install, Upgrade and TestRunner codeunits and its
+    subscribers to publishers outside the app count too. They run without being named, and what they read can be stored in a
+    table of their file, which the test reads.
     whole_files: the wider form, by file: every object of the file of an object found counts too. A full master run takes it
     (ci-shards.py slim_units), because it is the check on the slim runs of pull requests."""
     found = {}
     work = []
 
     def take(o, why):
-        for x in tree.files[o.path] if whole_files else (o,):
+        for x in tree.files[o.path] if whole_files else (o, *tree.unnamed.get(o.path, ())):
             if x not in found:
                 found[x] = why
                 work.append(x)
