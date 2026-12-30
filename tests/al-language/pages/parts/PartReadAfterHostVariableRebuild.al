@@ -563,7 +563,7 @@ pageextension 68605 "PAG VR Ext Part Ext" extends "PAG VR Ext Part"
 }
 
 // The linked part with its extension, a second part nothing fills, and an action that does nothing.
-// A card part with OnFindRecord and OnAfterGetCurrRecord.
+// A card part with OnFindRecord and OnAfterGetCurrRecord, logging only in the cells that ask it.
 page 68607 "PAG VR Info Part"
 {
     PageType = CardPart;
@@ -583,13 +583,15 @@ page 68607 "PAG VR Info Part"
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
-        Log.Add('F' + Which);
+        if Log.AsksInfoPart() then
+            Log.Add('F' + Which);
         exit(Rec.Find(Which));
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
-        Log.Add('C' + Format(Rec."Line No."));
+        if Log.AsksInfoPart() then
+            Log.Add('C' + Format(Rec."Line No."));
     end;
 
     procedure Fill()
