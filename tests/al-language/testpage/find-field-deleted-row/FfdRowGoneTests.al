@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope
 // Fixtures used: the table and pages of FfdObjects.al, FfdStateObjects.al and FfdRowGoneObjects.al
-// Probe: written against a local BC 28.5 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
+// Probe: values observed on a BC 28.5 service tier. Where BC 29.0 differs, Cell replaces the expected value under BC29PLUS.
 // Claim: where a page stands after a FindFirstField, FindNextField, FindPreviousField, GoToKey or GoToRecord that misses when the
 // row it stood on was deleted or renamed, on seven kinds of cards and five kinds of lists.
 

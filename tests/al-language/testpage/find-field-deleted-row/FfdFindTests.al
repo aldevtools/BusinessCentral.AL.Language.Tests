@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-findfirstfield-method
 // Scope: in-scope
 // Fixtures used: LT FFD Row (68003), LT FFD List (68000), LT FFD Card (68001)
-// Probe: written against a local BC 28.5 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
+// Probe: values observed on a BC 28.5 service tier. Where BC 29.0 differs, the test asserts the 29.0 value under BC29PLUS.
 // Claim: FindFirstField, FindNextField and FindPreviousField after the row the page stands on was deleted, on a list and on a
 // card, opened to view and to edit, with the return used and discarded.
 

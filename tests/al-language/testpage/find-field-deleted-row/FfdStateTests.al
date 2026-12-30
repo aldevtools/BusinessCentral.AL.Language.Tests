@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-findfirstfield-method
 // Scope: in-scope
 // Fixtures used: LT FFD Row (68003), LT FFD List (68000), LT FFD Card (68001) and the objects of FfdStateObjects.al
-// Probe: written against a local BC 28.5 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
+// Probe: values observed on a BC 28.5 service tier. Where BC 27.5 and 29.0 differ, the test asserts their value under a version condition.
 // Claim: the same misses on other page states: page extensions with row triggers, Editable or InsertAllowed false,
 // a temporary source, a new record, a part, and a row that was renamed.
 
