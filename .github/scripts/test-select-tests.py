@@ -747,9 +747,9 @@ def ws_edit_cases():
     real = (HERE.parent / 'workflows' / 'ci.yml').read_text()
     rest, lines = st.split_ws_lines(real)
     left = [l for l in rest.split('\n') if 'al-language-isolation-probe' in l]
-    check('real ci.yml: the isolation probe is read only by its list lines and the step affected', len(lines) >= 4
-          and len(left) == 1 and 'git diff --name-only' in left[0], left)
-    check('real ci.yml: the step affected of test-webservice runs the job for every change to ci.yml',
+    check('real ci.yml: the isolation probe is read only by its list lines and the step webservice', len(lines) >= 4
+          and len(left) == 1 and 'grep -qE' in left[0], left)
+    check('real ci.yml: the step webservice of prepare runs the job test-webservice for every change to ci.yml',
           r'\.github/workflows/ci\.yml$' in left[0], left)
     check('real ci.yml: a new isolation line is a ws edit', st.ci_edit(real, real.replace(
         '            tests/al-language-isolation-probe 65562 61300\n',

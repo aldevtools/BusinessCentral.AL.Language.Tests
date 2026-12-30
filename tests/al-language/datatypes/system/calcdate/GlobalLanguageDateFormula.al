@@ -1,8 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-calcdate-method
 // Scope: in-scope. Evaluate and Format of a DateFormula and CalcDate with a formula text, under GlobalLanguage 1033, 1030, 1031, 1036, 1044 and 1053.
-// Fixtures used: Probe Observer (codeunit 69160); own objects 75403 (LT GL Date Formula)
+// Fixtures used: Probe Observer (codeunit 69160); ALT Universal (as the parameter of Codeunit.Run); own objects 75403 (LT GL Date Formula), 97117
+// local object: codeunit 97117 sets the language in a call that returns; the return is under test
 // Probe: from al-runner issues 8178, 8182, 8183, 8197, 8199 and 8200 (an outside reporter measured BC 28.4 W1, en-US region). Observed on
 //   Windows BC containers 27.5, 28.5 and 29.0; every literal asserted below is what BC produced. The corpus CI matrix checks it on BC on Linux.
+//   Exception: the *ReturnedCall* tests were added later and observed on BC 28.5 on Linux.
 // Facts (identical on 27.5, 28.5 and 29.0):
 //   - Evaluate(DateFormula, Text) reads the unit letters of the GlobalLanguage. Accepted here: 1033 D W M Q Y, CM CW CY, WD;
 //     1030 D U M K Å, LM LU LÅ, UD; 1031 T W M Q J, LM LJ, WT; 1036 J S M T A; 1044 D U M K Å, UD (LM and CM refused);
@@ -14,6 +16,9 @@
 //     raise the localized "should include a time unit" error, which lists the English units (code Evaluate).
 //   - CalcDate with a text without brackets reads the local letters: '1D' raises under 1031 and 1036, with the error listing the
 //     local units (T,WT,W,M,Q oder J; J,JS,S,M,T ou A).
+//   - The language set in a call that has returned: Evaluate and Format read and write the letters of the new language. The error of
+//     CalcDate is in the language set by the running call or one of its callers, although GlobalLanguage() gives the new number.
+//     (The *ReturnedCall* tests.)
 // BC versions: 27, 28, 29
 
 codeunit 75403 "LT GL Date Formula"
@@ -768,5 +773,468 @@ codeunit 75403 "LT GL Date Formula"
         Observer.Expect('CalcDate <1J> of 2024-03-15', 'error:Datumformeln ''1J'' ska inkludera en tidsenhet.\\Tidsenheter kan vara: D,WD,W,M,Q eller Y.\C, avser aktuell tidsenhet baserad på datum och kan anges som ett prefix till tidsenheten.|Evaluate');
         Observer.Expect('CalcDate <1Z> of 2024-03-15', 'error:Datumformeln ''1Z'' ska inkludera en tidsenhet.\\Tidsenheter kan vara: D,WD,W,M,Q eller Y.\C, avser aktuell tidsenhet baserad på datum och kan anges som ett prefix till tidsenheten.|Evaluate');
         Observer.Verify();
+    end;
+
+    // The language is set in a call that has returned: Setter 1 a local procedure, 2 a TryFunction, 3 a procedure of another codeunit,
+    // 4 Codeunit.Run.
+    local procedure SetLanguageAndReturn(Setter: Integer; Lang: Integer)
+    var
+        Holder: Record "ALT Universal";
+        LanguageSetter: Codeunit "LT GL Language Setter";
+    begin
+        case Setter of
+            1:
+                SetLanguage(Lang);
+            2:
+                if not TrySetLanguage(Lang) then
+                    Error('TrySetLanguage returned false');
+            3:
+                LanguageSetter.SetLanguage(Lang);
+            4:
+                begin
+                    Holder."Integer Field" := Lang;
+                    Codeunit.Run(Codeunit::"LT GL Language Setter", Holder);
+                end;
+        end;
+    end;
+
+    local procedure SetLanguage(Lang: Integer)
+    begin
+        GlobalLanguage(Lang);
+    end;
+
+    [TryFunction]
+    local procedure TrySetLanguage(Lang: Integer)
+    begin
+        GlobalLanguage(Lang);
+    end;
+
+    // OwnText is read without a format number, '1W' and '1U' with number 9
+    local procedure EvaluateAfterReturn(var Observer: Codeunit "Probe Observer"; Lang: Integer; OwnText: Text)
+    var
+        P: DateFormula;
+        Own, English, Foreign : Text;
+        Setter, Now : Integer;
+    begin
+        P := Prior();
+        for Setter := 1 to 4 do begin
+            SetLanguageAndReturn(Setter, Lang);
+            Now := GlobalLanguage();
+            Own := Eval(P, OwnText);
+            English := Eval9(P, '1W');
+            Foreign := Eval9(P, '1U');
+            GlobalLanguage(1033);
+            Observer.Observe(Format(Setter) + ' GlobalLanguage', Format(Now, 0, 9));
+            Observer.Observe(Format(Setter) + ' ' + OwnText, Own);
+            Observer.Observe(Format(Setter) + ' 9:1W', English);
+            Observer.Observe(Format(Setter) + ' 9:1U', Foreign);
+        end;
+    end;
+
+    local procedure FormatAfterReturn(var Observer: Codeunit "Probe Observer"; Lang: Integer)
+    var
+        DF: DateFormula;
+        Shown: Text;
+        Setter: Integer;
+    begin
+        Evaluate(DF, '<CY>');
+        for Setter := 1 to 4 do begin
+            SetLanguageAndReturn(Setter, Lang);
+            Shown := Format(DF);
+            GlobalLanguage(1033);
+            Observer.Observe(Format(Setter) + ' CY', Shown);
+        end;
+    end;
+
+    // Here: the language this procedure sets itself, Returned: the one the returned call sets after it
+    local procedure CalcDateAfterReturn(var Observer: Codeunit "Probe Observer"; Here: Integer; Returned: Integer)
+    var
+        Shown: Text;
+        Setter, Now : Integer;
+    begin
+        for Setter := 1 to 4 do begin
+            GlobalLanguage(Here);
+            SetLanguageAndReturn(Setter, Returned);
+            Now := GlobalLanguage();
+            Shown := Calc('<1Å>');
+            GlobalLanguage(1033);
+            Observer.Observe(Format(Setter) + ' GlobalLanguage', Format(Now, 0, 9));
+            Observer.Observe(Format(Setter) + ' CalcDate <1Å>', Shown);
+        end;
+    end;
+
+    [Test]
+    procedure DateFormula_Evaluate_LanguageSetInReturnedCall_Danish1030()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EvaluateAfterReturn(Observer, 1030, '1U');
+        Observer.Expect('1 GlobalLanguage', '1030');
+        Observer.Expect('1 1U', 'true|1W|1U');
+        Observer.Expect('1 9:1W', 'true|1U|1W');
+        Observer.Expect('1 9:1U', 'false|1Å|1Y');
+        Observer.Expect('2 GlobalLanguage', '1030');
+        Observer.Expect('2 1U', 'true|1W|1U');
+        Observer.Expect('2 9:1W', 'true|1U|1W');
+        Observer.Expect('2 9:1U', 'false|1Å|1Y');
+        Observer.Expect('3 GlobalLanguage', '1030');
+        Observer.Expect('3 1U', 'true|1W|1U');
+        Observer.Expect('3 9:1W', 'true|1U|1W');
+        Observer.Expect('3 9:1U', 'false|1Å|1Y');
+        Observer.Expect('4 GlobalLanguage', '1030');
+        Observer.Expect('4 1U', 'true|1W|1U');
+        Observer.Expect('4 9:1W', 'true|1U|1W');
+        Observer.Expect('4 9:1U', 'false|1Å|1Y');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateFormula_Evaluate_LanguageSetInReturnedCall_German1031()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EvaluateAfterReturn(Observer, 1031, '1T');
+        Observer.Expect('1 GlobalLanguage', '1031');
+        Observer.Expect('1 1T', 'true|1D|1T');
+        Observer.Expect('1 9:1W', 'true|1W|1W');
+        Observer.Expect('1 9:1U', 'false|1J|1Y');
+        Observer.Expect('2 GlobalLanguage', '1031');
+        Observer.Expect('2 1T', 'true|1D|1T');
+        Observer.Expect('2 9:1W', 'true|1W|1W');
+        Observer.Expect('2 9:1U', 'false|1J|1Y');
+        Observer.Expect('3 GlobalLanguage', '1031');
+        Observer.Expect('3 1T', 'true|1D|1T');
+        Observer.Expect('3 9:1W', 'true|1W|1W');
+        Observer.Expect('3 9:1U', 'false|1J|1Y');
+        Observer.Expect('4 GlobalLanguage', '1031');
+        Observer.Expect('4 1T', 'true|1D|1T');
+        Observer.Expect('4 9:1W', 'true|1W|1W');
+        Observer.Expect('4 9:1U', 'false|1J|1Y');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateFormula_Evaluate_LanguageSetInReturnedCall_French1036()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EvaluateAfterReturn(Observer, 1036, '1T');
+        Observer.Expect('1 GlobalLanguage', '1036');
+        Observer.Expect('1 1T', 'true|1Q|1T');
+        Observer.Expect('1 9:1W', 'true|1S|1W');
+        Observer.Expect('1 9:1U', 'false|1A|1Y');
+        Observer.Expect('2 GlobalLanguage', '1036');
+        Observer.Expect('2 1T', 'true|1Q|1T');
+        Observer.Expect('2 9:1W', 'true|1S|1W');
+        Observer.Expect('2 9:1U', 'false|1A|1Y');
+        Observer.Expect('3 GlobalLanguage', '1036');
+        Observer.Expect('3 1T', 'true|1Q|1T');
+        Observer.Expect('3 9:1W', 'true|1S|1W');
+        Observer.Expect('3 9:1U', 'false|1A|1Y');
+        Observer.Expect('4 GlobalLanguage', '1036');
+        Observer.Expect('4 1T', 'true|1Q|1T');
+        Observer.Expect('4 9:1W', 'true|1S|1W');
+        Observer.Expect('4 9:1U', 'false|1A|1Y');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateFormula_Evaluate_LanguageSetInReturnedCall_Norwegian1044()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EvaluateAfterReturn(Observer, 1044, '1U');
+        Observer.Expect('1 GlobalLanguage', '1044');
+        Observer.Expect('1 1U', 'true|1W|1U');
+        Observer.Expect('1 9:1W', 'true|1U|1W');
+        Observer.Expect('1 9:1U', 'false|1Å|1Y');
+        Observer.Expect('2 GlobalLanguage', '1044');
+        Observer.Expect('2 1U', 'true|1W|1U');
+        Observer.Expect('2 9:1W', 'true|1U|1W');
+        Observer.Expect('2 9:1U', 'false|1Å|1Y');
+        Observer.Expect('3 GlobalLanguage', '1044');
+        Observer.Expect('3 1U', 'true|1W|1U');
+        Observer.Expect('3 9:1W', 'true|1U|1W');
+        Observer.Expect('3 9:1U', 'false|1Å|1Y');
+        Observer.Expect('4 GlobalLanguage', '1044');
+        Observer.Expect('4 1U', 'true|1W|1U');
+        Observer.Expect('4 9:1W', 'true|1U|1W');
+        Observer.Expect('4 9:1U', 'false|1Å|1Y');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateFormula_Evaluate_LanguageSetInReturnedCall_Swedish1053()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EvaluateAfterReturn(Observer, 1053, '1V');
+        Observer.Expect('1 GlobalLanguage', '1053');
+        Observer.Expect('1 1V', 'true|1W|1V');
+        Observer.Expect('1 9:1W', 'true|1V|1W');
+        Observer.Expect('1 9:1U', 'false|1Å|1Y');
+        Observer.Expect('2 GlobalLanguage', '1053');
+        Observer.Expect('2 1V', 'true|1W|1V');
+        Observer.Expect('2 9:1W', 'true|1V|1W');
+        Observer.Expect('2 9:1U', 'false|1Å|1Y');
+        Observer.Expect('3 GlobalLanguage', '1053');
+        Observer.Expect('3 1V', 'true|1W|1V');
+        Observer.Expect('3 9:1W', 'true|1V|1W');
+        Observer.Expect('3 9:1U', 'false|1Å|1Y');
+        Observer.Expect('4 GlobalLanguage', '1053');
+        Observer.Expect('4 1V', 'true|1W|1V');
+        Observer.Expect('4 9:1W', 'true|1V|1W');
+        Observer.Expect('4 9:1U', 'false|1Å|1Y');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateFormula_Format_LanguageSetInReturnedCall_Danish1030()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        FormatAfterReturn(Observer, 1030);
+        Observer.Expect('1 CY', 'LÅ');
+        Observer.Expect('2 CY', 'LÅ');
+        Observer.Expect('3 CY', 'LÅ');
+        Observer.Expect('4 CY', 'LÅ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateFormula_Format_LanguageSetInReturnedCall_German1031()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        FormatAfterReturn(Observer, 1031);
+        Observer.Expect('1 CY', 'LJ');
+        Observer.Expect('2 CY', 'LJ');
+        Observer.Expect('3 CY', 'LJ');
+        Observer.Expect('4 CY', 'LJ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateFormula_Format_LanguageSetInReturnedCall_French1036()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        FormatAfterReturn(Observer, 1036);
+        Observer.Expect('1 CY', 'FA');
+        Observer.Expect('2 CY', 'FA');
+        Observer.Expect('3 CY', 'FA');
+        Observer.Expect('4 CY', 'FA');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateFormula_Format_LanguageSetInReturnedCall_Norwegian1044()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        FormatAfterReturn(Observer, 1044);
+        Observer.Expect('1 CY', 'NÅ');
+        Observer.Expect('2 CY', 'NÅ');
+        Observer.Expect('3 CY', 'NÅ');
+        Observer.Expect('4 CY', 'NÅ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateFormula_Format_LanguageSetInReturnedCall_Swedish1053()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        FormatAfterReturn(Observer, 1053);
+        Observer.Expect('1 CY', 'LÅ');
+        Observer.Expect('2 CY', 'LÅ');
+        Observer.Expect('3 CY', 'LÅ');
+        Observer.Expect('4 CY', 'LÅ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcDate_ErrorLanguage_SetInReturnedCall_Danish1030()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CalcDateAfterReturn(Observer, 1033, 1030);
+        Observer.Expect('1 GlobalLanguage', '1030');
+        Observer.Expect('1 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('2 GlobalLanguage', '1030');
+        Observer.Expect('2 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('3 GlobalLanguage', '1030');
+        Observer.Expect('3 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('4 GlobalLanguage', '1030');
+        Observer.Expect('4 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcDate_ErrorLanguage_SetInReturnedCall_German1031()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CalcDateAfterReturn(Observer, 1033, 1031);
+        Observer.Expect('1 GlobalLanguage', '1031');
+        Observer.Expect('1 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('2 GlobalLanguage', '1031');
+        Observer.Expect('2 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('3 GlobalLanguage', '1031');
+        Observer.Expect('3 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('4 GlobalLanguage', '1031');
+        Observer.Expect('4 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcDate_ErrorLanguage_SetInReturnedCall_French1036()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CalcDateAfterReturn(Observer, 1033, 1036);
+        Observer.Expect('1 GlobalLanguage', '1036');
+        Observer.Expect('1 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('2 GlobalLanguage', '1036');
+        Observer.Expect('2 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('3 GlobalLanguage', '1036');
+        Observer.Expect('3 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('4 GlobalLanguage', '1036');
+        Observer.Expect('4 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcDate_ErrorLanguage_SetInReturnedCall_Norwegian1044()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CalcDateAfterReturn(Observer, 1033, 1044);
+        Observer.Expect('1 GlobalLanguage', '1044');
+        Observer.Expect('1 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('2 GlobalLanguage', '1044');
+        Observer.Expect('2 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('3 GlobalLanguage', '1044');
+        Observer.Expect('3 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('4 GlobalLanguage', '1044');
+        Observer.Expect('4 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcDate_ErrorLanguage_SetInReturnedCall_Swedish1053()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CalcDateAfterReturn(Observer, 1033, 1053);
+        Observer.Expect('1 GlobalLanguage', '1053');
+        Observer.Expect('1 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('2 GlobalLanguage', '1053');
+        Observer.Expect('2 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('3 GlobalLanguage', '1053');
+        Observer.Expect('3 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Expect('4 GlobalLanguage', '1053');
+        Observer.Expect('4 CalcDate <1Å>', 'error:The date formula ''1Å'' should include a time unit.\\Time units can be: D,WD,W,M,Q, or Y.\C, meaning current time unit based on date, can be specified as a prefix to the time unit.|Evaluate');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcDate_ErrorLanguage_EnglishSetInReturnedCall_Danish1030()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CalcDateAfterReturn(Observer, 1030, 1033);
+        Observer.Expect('1 GlobalLanguage', '1033');
+        Observer.Expect('1 CalcDate <1Å>', 'error:Der skal indgå en tidsenhed i datoformlen ''1Å''.\\Tidsenheder kan være: D,WD,W,M,Q eller Y.\C betyder den aktuelle tidsenhed baseret på dato, kan specificeres som et præfiks for tidsenheden.|Evaluate');
+        Observer.Expect('2 GlobalLanguage', '1033');
+        Observer.Expect('2 CalcDate <1Å>', 'error:Der skal indgå en tidsenhed i datoformlen ''1Å''.\\Tidsenheder kan være: D,WD,W,M,Q eller Y.\C betyder den aktuelle tidsenhed baseret på dato, kan specificeres som et præfiks for tidsenheden.|Evaluate');
+        Observer.Expect('3 GlobalLanguage', '1033');
+        Observer.Expect('3 CalcDate <1Å>', 'error:Der skal indgå en tidsenhed i datoformlen ''1Å''.\\Tidsenheder kan være: D,WD,W,M,Q eller Y.\C betyder den aktuelle tidsenhed baseret på dato, kan specificeres som et præfiks for tidsenheden.|Evaluate');
+        Observer.Expect('4 GlobalLanguage', '1033');
+        Observer.Expect('4 CalcDate <1Å>', 'error:Der skal indgå en tidsenhed i datoformlen ''1Å''.\\Tidsenheder kan være: D,WD,W,M,Q eller Y.\C betyder den aktuelle tidsenhed baseret på dato, kan specificeres som et præfiks for tidsenheden.|Evaluate');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcDate_ErrorLanguage_EnglishSetInReturnedCall_German1031()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CalcDateAfterReturn(Observer, 1031, 1033);
+        Observer.Expect('1 GlobalLanguage', '1033');
+        Observer.Expect('1 CalcDate <1Å>', 'error:Die Datumsformel „1Å“ muss eine Zeiteinheit enthalten.\\Mögliche Zeiteinheiten: D,WD,W,M,Q oder Y.\C, die laufende Zeiteinheit basierend auf dem Datum, kann als Präfix der Zeiteinheit angegeben werden.|Evaluate');
+        Observer.Expect('2 GlobalLanguage', '1033');
+        Observer.Expect('2 CalcDate <1Å>', 'error:Die Datumsformel „1Å“ muss eine Zeiteinheit enthalten.\\Mögliche Zeiteinheiten: D,WD,W,M,Q oder Y.\C, die laufende Zeiteinheit basierend auf dem Datum, kann als Präfix der Zeiteinheit angegeben werden.|Evaluate');
+        Observer.Expect('3 GlobalLanguage', '1033');
+        Observer.Expect('3 CalcDate <1Å>', 'error:Die Datumsformel „1Å“ muss eine Zeiteinheit enthalten.\\Mögliche Zeiteinheiten: D,WD,W,M,Q oder Y.\C, die laufende Zeiteinheit basierend auf dem Datum, kann als Präfix der Zeiteinheit angegeben werden.|Evaluate');
+        Observer.Expect('4 GlobalLanguage', '1033');
+        Observer.Expect('4 CalcDate <1Å>', 'error:Die Datumsformel „1Å“ muss eine Zeiteinheit enthalten.\\Mögliche Zeiteinheiten: D,WD,W,M,Q oder Y.\C, die laufende Zeiteinheit basierend auf dem Datum, kann als Präfix der Zeiteinheit angegeben werden.|Evaluate');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcDate_ErrorLanguage_EnglishSetInReturnedCall_French1036()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CalcDateAfterReturn(Observer, 1036, 1033);
+        Observer.Expect('1 GlobalLanguage', '1033');
+        Observer.Expect('1 CalcDate <1Å>', 'error:La formule de date « 1Å » devrait inclure une unité de temps.\\Les unités de temps peuvent être : D,WD,W,M,Q ou Y.\C, signifiant unité de temps actuelle basée sur la date, peut être spécifié comme préfixe de l’unité de temps.|Evaluate');
+        Observer.Expect('2 GlobalLanguage', '1033');
+        Observer.Expect('2 CalcDate <1Å>', 'error:La formule de date « 1Å » devrait inclure une unité de temps.\\Les unités de temps peuvent être : D,WD,W,M,Q ou Y.\C, signifiant unité de temps actuelle basée sur la date, peut être spécifié comme préfixe de l’unité de temps.|Evaluate');
+        Observer.Expect('3 GlobalLanguage', '1033');
+        Observer.Expect('3 CalcDate <1Å>', 'error:La formule de date « 1Å » devrait inclure une unité de temps.\\Les unités de temps peuvent être : D,WD,W,M,Q ou Y.\C, signifiant unité de temps actuelle basée sur la date, peut être spécifié comme préfixe de l’unité de temps.|Evaluate');
+        Observer.Expect('4 GlobalLanguage', '1033');
+        Observer.Expect('4 CalcDate <1Å>', 'error:La formule de date « 1Å » devrait inclure une unité de temps.\\Les unités de temps peuvent être : D,WD,W,M,Q ou Y.\C, signifiant unité de temps actuelle basée sur la date, peut être spécifié comme préfixe de l’unité de temps.|Evaluate');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcDate_ErrorLanguage_EnglishSetInReturnedCall_Norwegian1044()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CalcDateAfterReturn(Observer, 1044, 1033);
+        Observer.Expect('1 GlobalLanguage', '1033');
+        Observer.Expect('1 CalcDate <1Å>', 'error:Datoformelen 1Å må inneholde en tidsenhet.\\Tidsenheter kan være: D,WD,W,M,Q eller Y.\C, som betyr nåværende tidsenhet basert på dato, kan angis som et prefiks til tidsenheten.|Evaluate');
+        Observer.Expect('2 GlobalLanguage', '1033');
+        Observer.Expect('2 CalcDate <1Å>', 'error:Datoformelen 1Å må inneholde en tidsenhet.\\Tidsenheter kan være: D,WD,W,M,Q eller Y.\C, som betyr nåværende tidsenhet basert på dato, kan angis som et prefiks til tidsenheten.|Evaluate');
+        Observer.Expect('3 GlobalLanguage', '1033');
+        Observer.Expect('3 CalcDate <1Å>', 'error:Datoformelen 1Å må inneholde en tidsenhet.\\Tidsenheter kan være: D,WD,W,M,Q eller Y.\C, som betyr nåværende tidsenhet basert på dato, kan angis som et prefiks til tidsenheten.|Evaluate');
+        Observer.Expect('4 GlobalLanguage', '1033');
+        Observer.Expect('4 CalcDate <1Å>', 'error:Datoformelen 1Å må inneholde en tidsenhet.\\Tidsenheter kan være: D,WD,W,M,Q eller Y.\C, som betyr nåværende tidsenhet basert på dato, kan angis som et prefiks til tidsenheten.|Evaluate');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcDate_ErrorLanguage_EnglishSetInReturnedCall_Swedish1053()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CalcDateAfterReturn(Observer, 1053, 1033);
+        Observer.Expect('1 GlobalLanguage', '1033');
+        Observer.Expect('1 CalcDate <1Å>', 'error:Datumformeln ''1Å'' ska inkludera en tidsenhet.\\Tidsenheter kan vara: D,WD,W,M,Q eller Y.\C, avser aktuell tidsenhet baserad på datum och kan anges som ett prefix till tidsenheten.|Evaluate');
+        Observer.Expect('2 GlobalLanguage', '1033');
+        Observer.Expect('2 CalcDate <1Å>', 'error:Datumformeln ''1Å'' ska inkludera en tidsenhet.\\Tidsenheter kan vara: D,WD,W,M,Q eller Y.\C, avser aktuell tidsenhet baserad på datum och kan anges som ett prefix till tidsenheten.|Evaluate');
+        Observer.Expect('3 GlobalLanguage', '1033');
+        Observer.Expect('3 CalcDate <1Å>', 'error:Datumformeln ''1Å'' ska inkludera en tidsenhet.\\Tidsenheter kan vara: D,WD,W,M,Q eller Y.\C, avser aktuell tidsenhet baserad på datum och kan anges som ett prefix till tidsenheten.|Evaluate');
+        Observer.Expect('4 GlobalLanguage', '1033');
+        Observer.Expect('4 CalcDate <1Å>', 'error:Datumformeln ''1Å'' ska inkludera en tidsenhet.\\Tidsenheter kan vara: D,WD,W,M,Q eller Y.\C, avser aktuell tidsenhet baserad på datum och kan anges som ett prefix till tidsenheten.|Evaluate');
+        Observer.Verify();
+    end;
+}
+
+codeunit 97117 "LT GL Language Setter"
+{
+    TableNo = "ALT Universal";
+
+    trigger OnRun()
+    begin
+        GlobalLanguage(Rec."Integer Field");
+    end;
+
+    procedure SetLanguage(Lang: Integer)
+    begin
+        GlobalLanguage(Lang);
     end;
 }
