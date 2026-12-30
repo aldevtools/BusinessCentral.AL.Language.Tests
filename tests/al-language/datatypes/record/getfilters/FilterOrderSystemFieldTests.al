@@ -10,11 +10,15 @@
 //   - SystemRowVersion comes first, as `timestamp` with field number 0.
 //   - 29.0: SystemId, SystemCreatedAt, SystemCreatedBy, SystemModifiedAt and SystemModifiedBy come after the stored fields, in that order.
 //     27.5 and 28.5: they come after the FlowFields, in the same order.
-//   - A FlowField without a CalcFormula is listed with the FlowFields. The Find then fails with an error about the Table object with ID 0.
+//   - A FlowField without a CalcFormula is listed with the FlowFields. FindFirst, FindLast, FindSet and Find('-') then fail with an error about
+//     the Table object with ID 0; under MarkedOnly they raise the ordinary error with the filter list.
 //   - The error of a Find does not show MarkedOnly; with no field filter in the current filter group it says that the table is empty.
-// Not measured: table extensions of two apps; system field filters on a temporary record, through a FieldRef or on a page; a FlowField without a
-//   CalcFormula with Count, IsEmpty, FindSet, FindLast or Next; MarkedOnly with marked rows that the filter excludes.
-// BC versions: system field cells 27.5, 28.5 and 29.0; FlowField-without-CalcFormula and MarkedOnly cells 28.5.
+//   - 29.0: the four user-name fields come after SystemModifiedBy, in number order.
+//   - Extension fields of two apps: the fields of an app that the other depends on come first.
+// Not measured: system field filters through a FieldRef or on a page; a FlowField without a CalcFormula with Count, IsEmpty or Next;
+//   MarkedOnly with marked rows that the filter excludes.
+// BC versions: system field, temporary and two-app cells 27.5, 28.5 and 29.0; user-name cells 29.0; FlowField-without-CalcFormula cells 28.5
+//   and 29.0; MarkedOnly cells 28.5.
 
 codeunit 88900 "GFS System Field Order Tests"
 {
@@ -268,6 +272,226 @@ codeunit 88900 "GFS System Field Order Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Temporary_CreatedAt_FlowFilter()
+    begin
+        Initialize();
+#if BC29PLUS
+        TempCell('CA,FF', 'CA,FF');
+#else
+        TempCell('CA,FF', 'FF,CA');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_SystemFields_All()
+    begin
+        Initialize();
+        TempCell('CA,CB,MA,MB,RV,SI,ST,FF,FL,EX,XF,XL', AllOrder());
+        Observer.Verify();
+    end;
+
+#if BC29PLUS
+    // The user-name fields SystemCreatedByUserName, SystemCreatedByFullName, SystemModifiedByUserName and SystemModifiedByFullName.
+    [Test]
+    procedure UserName_Created_WithEachClass()
+    begin
+        Initialize();
+        Cell('UN', 'UN');
+        Cell('UN,ST', 'ST,UN');
+        Cell('UN,FF', 'UN,FF');
+        Cell('UN,FL', 'UN,FL');
+        Cell('UN,EX', 'EX,UN');
+        Cell('UN,XF', 'UN,XF');
+        Cell('UN,XL', 'UN,XL');
+        Cell('UN,SI', 'SI,UN');
+        Cell('UN,CA', 'CA,UN');
+        Cell('UN,RV', 'RV,UN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UserName_Modified_WithEachClass()
+    begin
+        Initialize();
+        Cell('MN,ST', 'ST,MN');
+        Cell('MN,FF', 'MN,FF');
+        Cell('MN,FL', 'MN,FL');
+        Cell('MN,EX', 'EX,MN');
+        Cell('MN,SI', 'SI,MN');
+        Cell('MN,UN', 'UN,MN');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UserName_Several()
+    begin
+        Initialize();
+        Cell('MF,MN,CF,UN', 'UN,CF,MN,MF');
+        Cell('FL,FF,UN', 'UN,FF,FL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UserName_AllFields()
+    begin
+        Single('UN,CF,MN,MF,CA,CB,MA,MB,RV,SI,ST,FF,FL,EX,XF,XL', 'RV,ST,EX,SI,CA,CB,MA,MB,UN,CF,MN,MF,FF,XF,FL,XL');
+    end;
+
+    [Test]
+    procedure UserName_AllFieldsReversed()
+    begin
+        Single('XL,XF,EX,FL,FF,ST,SI,RV,MB,MA,CB,CA,MF,MN,CF,UN', 'RV,ST,EX,SI,CA,CB,MA,MB,UN,CF,MN,MF,FF,XF,FL,XL');
+    end;
+
+    [Test]
+    procedure UserName_RecordRef()
+    var
+        Row: Record "GFS Row";
+        RecRef: RecordRef;
+        Filters: Text;
+        Names: Text;
+        Numbers: Text;
+    begin
+        Initialize();
+        Apply(Row, 'UN,CF,MN,MF,CA,CB,MA,MB,RV,SI,ST,FF,FL,EX,XF,XL');
+        Join('RV,ST,EX,SI,CA,CB,MA,MB,UN,CF,MN,MF,FF,XF,FL,XL', Filters, Names, Numbers);
+        RecRef.GetTable(Row);
+        Observer.Observe('filters', RecRef.GetFilters());
+        Observer.Observe('names', RecRef.GetView(true));
+        Observer.Observe('numbers', RecRef.GetView(false));
+        asserterror RecRef.FindFirst();
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('filters', Filters);
+        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(' + Names + ')');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(' + Numbers + ')');
+        Observer.Expect('error', 'There is no GFS Row within the filter.\\Filters: ' + Filters);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UserName_Temporary()
+    begin
+        Initialize();
+        TempCell('UN,ST', 'ST,UN');
+        Observer.Verify();
+    end;
+
+    // Find('=') names the record; every other Find lists the filter.
+    [Test]
+    procedure UserName_FindMethods()
+    var
+        Row: Record "GFS Row";
+    begin
+        Initialize();
+        Apply(Row, 'UN');
+        asserterror Row.FindFirst();
+        FindError('FindFirst', 'DB:NothingInsideFilter', 'There is no GFS Row within the filter.\\Filters: Created By (User Name): U');
+        asserterror Row.FindLast();
+        FindError('FindLast', 'DB:NothingInsideFilter', 'There is no GFS Row within the filter.\\Filters: Created By (User Name): U');
+        asserterror Row.FindSet();
+        FindError('FindSet', 'DB:NothingInsideFilter', 'There is no GFS Row within the filter.\\Filters: Created By (User Name): U');
+        Observer.Verify();
+    end;
+
+    local procedure FindError(Name: Text; Code: Text; Message: Text)
+    begin
+        Observer.Observe(Name + ' code', GetLastErrorCode());
+        Observer.Observe(Name + ' error', GetLastErrorText());
+        Observer.Expect(Name + ' code', Code);
+        Observer.Expect(Name + ' error', Message);
+    end;
+#endif
+
+    // Extension fields of two apps (the helper apps XApp B, C and D). XApp B and D do not depend on each other; XApp C depends on both.
+    [Test]
+    procedure TwoApps_Independent()
+    var
+        Row: Record "FIX XA Host BD";
+    begin
+        Initialize();
+        Row.SetRange("FIX XD High", 2);
+        Row.SetRange("FIX XB High", 1);
+        asserterror Row.FindFirst();
+        TwoApps(Row.GetFilters(), Row.GetView(true), Row.GetView(false), 'FIX XA Host BD', 'FIX XB High: 1, FIX XD High: 2',
+            'FIX XB High=FILTER(1),FIX XD High=FILTER(2)', 'Field93989=1(1),Field54179=1(2)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoApps_DependentBC()
+    var
+        Row: Record "FIX XA Host BC";
+    begin
+        Initialize();
+        Row.SetRange(SystemId, GuidTok);
+        Row.SetRange("FIX XC Low", 4);
+        Row.SetRange("FIX XB Low", 3);
+        Row.SetRange("FIX XC High", 2);
+        Row.SetRange("FIX XB High", 1);
+        Row.SetRange(E, 5);
+        asserterror Row.FindFirst();
+        TwoApps(Row.GetFilters(), Row.GetView(true), Row.GetView(false), 'FIX XA Host BC',
+            'E: 5, FIX XB High: 1, FIX XB Low: 3, FIX XC High: 2, FIX XC Low: 4, System ID: ' + GuidTok,
+            'E=FILTER(5),FIX XB High=FILTER(1),FIX XB Low=FILTER(3),FIX XC High=FILTER(2),FIX XC Low=FILTER(4),System ID=FILTER(' + GuidTok + ')',
+            'Field5=1(5),Field93989=1(1),Field93988=1(3),Field54159=1(2),Field54158=1(4),Field2000000000=1(' + GuidTok + ')');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoApps_DependentDC()
+    var
+        Row: Record "FIX XA Host DC";
+    begin
+        Initialize();
+        Row.SetRange(SystemId, GuidTok);
+        Row.SetRange("FIX XC Low", 4);
+        Row.SetRange("FIX XD Low", 3);
+        Row.SetRange("FIX XC High", 2);
+        Row.SetRange("FIX XD High", 1);
+        Row.SetRange(E, 5);
+        asserterror Row.FindFirst();
+        TwoApps(Row.GetFilters(), Row.GetView(true), Row.GetView(false), 'FIX XA Host DC',
+            'E: 5, FIX XD High: 1, FIX XD Low: 3, FIX XC High: 2, FIX XC Low: 4, System ID: ' + GuidTok,
+            'E=FILTER(5),FIX XD High=FILTER(1),FIX XD Low=FILTER(3),FIX XC High=FILTER(2),FIX XC Low=FILTER(4),System ID=FILTER(' + GuidTok + ')',
+            'Field5=1(5),Field54179=1(1),Field54178=1(3),Field54159=1(2),Field54158=1(4),Field2000000000=1(' + GuidTok + ')');
+        Observer.Verify();
+    end;
+
+    // Call after the asserterror of the Find, so that the last error is the Find's.
+    local procedure TwoApps(Filters: Text; Names: Text; Numbers: Text; TableName: Text; ExpFilters: Text; ExpNames: Text; ExpNumbers: Text)
+    begin
+        Observer.Observe('filters', Filters);
+        Observer.Observe('names', Names);
+        Observer.Observe('numbers', Numbers);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('filters', ExpFilters);
+        Observer.Expect('names', 'VERSION(1) SORTING(C) WHERE(' + ExpNames + ')');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field3) WHERE(' + ExpNumbers + ')');
+        Observer.Expect('error', 'There is no ' + TableName + ' within the filter.\\Filters: ' + ExpFilters);
+    end;
+
+    local procedure TempCell(SetOrder: Text; BcOrder: Text)
+    var
+        Row: Record "GFS Row" temporary;
+        Filters: Text;
+        Names: Text;
+        Numbers: Text;
+    begin
+        Apply(Row, SetOrder);
+        Join(BcOrder, Filters, Names, Numbers);
+        Observer.Observe(SetOrder + ' filters', Row.GetFilters());
+        Observer.Observe(SetOrder + ' names', Row.GetView(true));
+        Observer.Observe(SetOrder + ' numbers', Row.GetView(false));
+        asserterror Row.FindFirst();
+        Observer.Observe(SetOrder + ' error', GetLastErrorText());
+        Observer.Expect(SetOrder + ' filters', Filters);
+        Observer.Expect(SetOrder + ' names', 'VERSION(1) SORTING(Id) WHERE(' + Names + ')');
+        Observer.Expect(SetOrder + ' numbers', 'VERSION(1) SORTING(Field1) WHERE(' + Numbers + ')');
+        Observer.Expect(SetOrder + ' error', 'There is no GFS Row within the filter.\\Filters: ' + Filters);
+    end;
+
     local procedure AllOrder(): Text
     begin
 #if BC29PLUS
@@ -342,6 +566,14 @@ codeunit 88900 "GFS System Field Order Tests"
                     Add(Filters, Names, Numbers, 'Modified At', '2000000003', '02/01/20 12:00 PM', '2020-02-01T12:00:00Z');
                 'MB':
                     Add(Filters, Names, Numbers, 'Modified By', '2000000004', GuidTok, GuidTok);
+                'UN':
+                    Add(Filters, Names, Numbers, 'Created By (User Name)', '2000000005', 'U', 'U');
+                'CF':
+                    Add(Filters, Names, Numbers, 'Created By (Full Name)', '2000000006', 'F', 'F');
+                'MN':
+                    Add(Filters, Names, Numbers, 'Modified By (User Name)', '2000000007', 'M', 'M');
+                'MF':
+                    Add(Filters, Names, Numbers, 'Modified By (Full Name)', '2000000008', 'G', 'G');
             end;
     end;
 
@@ -393,6 +625,16 @@ codeunit 88900 "GFS System Field Order Tests"
                     Row.SetRange("Ext Filter", 2);
                 'XL':
                     Row.SetRange("Ext Total", 3);
+#if BC29PLUS
+                'UN':
+                    Row.SetRange(SystemCreatedByUserName, 'U');
+                'CF':
+                    Row.SetRange(SystemCreatedByFullName, 'F');
+                'MN':
+                    Row.SetRange(SystemModifiedByUserName, 'M');
+                'MF':
+                    Row.SetRange(SystemModifiedByFullName, 'G');
+#endif
             end;
     end;
 }
@@ -447,6 +689,83 @@ codeunit 88901 "GFS Bare FlowField Tests"
         Observer.Observe('names the ID 0', Format(StrPos(GetLastErrorText(), 'the ID 0') > 0));
         Observer.Expect('names the ID 0', 'Yes');
         Observer.Verify();
+    end;
+
+    // Without MarkedOnly every Find but Find('=') raises the error about the Table object with ID 0, next to any other filter.
+    [Test]
+    procedure BareFlowField_FindMethods_Plain()
+    begin
+        Clear(Observer);
+        PlainFinds('EB,FF,FL');
+        PlainFinds('LB,FF,FL');
+        PlainFinds('EB,FL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BareFlowField_FindMethods_MarkedOnly()
+    begin
+        Clear(Observer);
+        MarkedFinds('EB', 'Early Bare: 7');
+        MarkedFinds('EB,FF', 'Day Filter: 1, Early Bare: 7');
+        MarkedFinds('EB,FL', 'Early Bare: 7, Total: 0');
+        MarkedFinds('EB,FF,FL', 'Day Filter: 1, Early Bare: 7, Total: 0');
+        MarkedFinds('LB,FF,FL', 'Day Filter: 1, Total: 0, Late Bare: 8');
+        Observer.Verify();
+    end;
+
+    local procedure PlainFinds(SetOrder: Text)
+    var
+        Row: Record "GFS Bare";
+    begin
+        Apply(Row, SetOrder);
+        asserterror Row.FindFirst();
+        ObjectZero(SetOrder + ' FindFirst');
+        asserterror Row.FindLast();
+        ObjectZero(SetOrder + ' FindLast');
+        asserterror Row.FindSet();
+        ObjectZero(SetOrder + ' FindSet');
+        asserterror Row.Find('-');
+        ObjectZero(SetOrder + ' -');
+        asserterror Row.Find('=');
+        FindError(SetOrder + ' =', 'DB:RecordNotFound', 'The GFS Bare does not exist. Identification fields and values: Id=''0''');
+    end;
+
+    // The rest of the text names the calling object and the compiler's version.
+    local procedure ObjectZero(Name: Text)
+    begin
+        Observer.Observe(Name + ' code', GetLastErrorCode());
+        Observer.Observe(Name + ' names the ID 0', Format(StrPos(GetLastErrorText(), 'the Table object with the ID 0') > 0));
+        Observer.Expect(Name + ' code', 'AL:MetadataNotFound');
+        Observer.Expect(Name + ' names the ID 0', 'Yes');
+    end;
+
+    local procedure MarkedFinds(SetOrder: Text; Filters: Text)
+    var
+        Row: Record "GFS Bare";
+        Within: Text;
+    begin
+        Apply(Row, SetOrder);
+        Row.MarkedOnly(true);
+        Within := 'There is no GFS Bare within the filter.\\Filters: ' + Filters;
+        asserterror Row.FindFirst();
+        FindError(SetOrder + ' FindFirst', 'DB:NothingInsideFilter', Within);
+        asserterror Row.FindLast();
+        FindError(SetOrder + ' FindLast', 'DB:NothingInsideFilter', Within);
+        asserterror Row.FindSet();
+        FindError(SetOrder + ' FindSet', 'DB:NothingInsideFilter', Within);
+        asserterror Row.Find('-');
+        FindError(SetOrder + ' -', 'DB:NothingInsideFilter', Within);
+        asserterror Row.Find('=');
+        FindError(SetOrder + ' =', 'DB:RecordNotFound', 'The GFS Bare does not exist. Identification fields and values: Id=''0''');
+    end;
+
+    local procedure FindError(Name: Text; Code: Text; Message: Text)
+    begin
+        Observer.Observe(Name + ' code', GetLastErrorCode());
+        Observer.Observe(Name + ' error', GetLastErrorText());
+        Observer.Expect(Name + ' code', Code);
+        Observer.Expect(Name + ' error', Message);
     end;
 
     local procedure Order(SetOrder: Text; Filters: Text; Names: Text; Numbers: Text)
@@ -599,6 +918,46 @@ codeunit 88903 "GFS Marked Find Error Tests"
         ReadInGroup2.FilterGroup(2);
         Finds('set in group 0, read in group 2', ReadInGroup2, EmptyTok);
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure MarkedOnly_FindDirections_NoFilter()
+    var
+        Row: Record "GFS Row";
+    begin
+        Initialize();
+        Row.MarkedOnly(true);
+        Directions(Row);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MarkedOnly_FindDirections_OneFilter()
+    var
+        Row: Record "GFS Row";
+    begin
+        Initialize();
+        Row.SetRange("Stored Code", 'S');
+        Row.MarkedOnly(true);
+        Directions(Row);
+        Observer.Verify();
+    end;
+
+    // These Finds name the record, with and without a filter.
+    local procedure Directions(var Row: Record "GFS Row")
+    var
+        NotExistTok2: Label 'The GFS Row does not exist. %1\\Identification fields and values:\\Id=''0''', Locked = true;
+    begin
+        asserterror Row.Find('>');
+        Check('>', StrSubstNo(NotExistTok2, '>'));
+        asserterror Row.Find('<');
+        Check('<', StrSubstNo(NotExistTok2, '<'));
+        asserterror Row.Find('>=');
+        Check('>=', StrSubstNo(NotExistTok, 0));
+        asserterror Row.Find('<=');
+        Check('<=', StrSubstNo(NotExistTok, 0));
+        asserterror Row.Find('=><');
+        Check('=><', StrSubstNo(NotExistTok2, '=><'));
     end;
 
     local procedure Initialize()
