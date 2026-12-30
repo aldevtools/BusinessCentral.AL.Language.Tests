@@ -70,7 +70,8 @@ codeunit 52388 "Test Report Ready Matrix"
             GlobalLanguage(OldLanguage);
             Before := Log.Values();
             Run(Label1, Report::"LT ReadyMx Rdlc", Report::"LT ReadyMx Word");
-            GlobalLanguage(1030);
+            // The language of OnPreReport is still in force after the call.
+            Assert.AreEqual(1030, GlobalLanguage(), Label1 + ' after the call');
             Changed := Log.Values();
             Assert.AreEqual(StrSubstNo('Pre=%1;Ready=%2;Post=%2;', Before, Changed), Log.GetSeen(), Label1);
         end;
