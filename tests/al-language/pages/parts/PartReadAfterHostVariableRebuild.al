@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, pages 68607 and 68608, Probe Observer (69160)
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, pages 68607 and 68608
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -12,9 +12,9 @@
 // Result: on BC 27.5, 28.5 and 29.0 (CI), the same values and trigger calls on all three.
 // The linked part differs from the plain one in four facts measured as one bundle: SubPageLink, SourceTableView,
 // InsertAllowed = false and DeleteAllowed = false.
-// Not measured: a part with OnFindRecord, OnNextRecord or OnAfterGetCurrRecord, a stored (not temporary) part, a host over a
-//   temporary table, a host that is not a Card, a CardPart, a fill from an action or a host field trigger other than a page
-//   variable control, a changed key of the current row, the four linked facts one at a time, kept rows with several rows, a second part with several rows, a
+// Not measured: a ListPart part the fill writes with OnFindRecord, OnNextRecord or OnAfterGetCurrRecord, a stored (not temporary) part, a host over a
+//   temporary table, a host that is not a Card, a CardPart the fill writes, a fill from an action or a host field trigger other than a page
+//   variable control, a changed key of the current row, the four linked facts one at a time, kept rows with several rows, a further part with more than two rows, a
 //   linked part with several rows, and several rows or no read before the change on the other two Cards.
 // The Full cells measure the reported page's shape as one bundle: a card opened by a page variable (SetTableView, SetRecord,
 //   Trap, Run; the variable goes out of scope after the open) or by OpenEdit, the linked part with a page extension that adds a field and modifies one, a second
@@ -27,6 +27,11 @@
 //   an action before the change are asserted by the tests below.
 // Also asserted: two and twenty-five rows from none, a standing row past the second and past the first read, shrinking while on
 //   the second row, any number of CurrPage.Update calls, a second part asked and not written, a gone third row, and a close after a rebuild followed by another change.
+// A card part with OnFindRecord and OnAfterGetCurrRecord on the Full card, asked and not written, runs both again after the
+//   rebuilt part. It fills and logs only in the two cells that ask it.
+// Further parts asked, on a copy of the Full card with three more plain parts: they and the rebuilt part are read in the order the
+//   host declares them, whatever order they are asked in; a two-row part reads both rows and then the first.
+// Also asserted: 19, 20 and 21 rows from none, and the close after another set, an action or a refill that follows a rebuild.
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -593,7 +598,6 @@ pageextension 68605 "PAG VR Ext Part Ext" extends "PAG VR Ext Part"
         Note: Text;
 }
 
-// The linked part with its extension, a second part nothing fills, and an action that does nothing.
 // A card part with OnFindRecord and OnAfterGetCurrRecord, logging only in the cells that ask it.
 page 68607 "PAG VR Info Part"
 {
@@ -640,6 +644,7 @@ page 68607 "PAG VR Info Part"
     end;
 }
 
+// The linked part with its extension, a second part nothing fills, the card part, and an action that does nothing.
 page 68606 "PAG VR Full Card"
 {
     PageType = Card;
@@ -863,7 +868,6 @@ codeunit 68602 "PAG VR Tests"
 
     var
         Log: Codeunit "PAG VR Log";
-        Observer: Codeunit "Probe Observer";
         Assert: Codeunit Assert;
         Trace: Text;
 
@@ -1406,149 +1410,135 @@ codeunit 68602 "PAG VR Tests"
         Card.Other.SetValue(5);
     end;
 
-    // CLAIM: the Full card with more parts, two further parts asked: which parts are read, and in which order.
+    // CLAIM: the Many card, two further parts asked: the rebuilt part is read, then both in declared order.
     [Test]
-    procedure Many_TwoFurtherPartsAsked()
+    procedure Many_TwoFurtherPartsAsked_ReadsThemInDeclaredOrder()
     begin
         InitializeFull(2);
         Log.AskFurther('12', false);
-        Clear(Observer);
         ManyOther();
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;B7;b;B8;b;R1=101;R1=701;R1=801;|before=101|beforeLog=|set=v;B2;b;k;k;/v;R1=201;R1=701;R1=801;|first=201|firstLog=|other=701|otherLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the Full card with more parts, three further parts asked: which parts are read, and in which order.
+    // CLAIM: the Many card, three further parts asked: all read, in declared order.
     [Test]
-    procedure Many_ThreeFurtherPartsAsked()
+    procedure Many_ThreeFurtherPartsAsked_ReadsThemInDeclaredOrder()
     begin
         InitializeFull(2);
         Log.AskFurther('123', false);
-        Clear(Observer);
         ManyOther();
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;B7;b;B8;b;B9;b;R1=101;R1=701;R1=801;R1=901;|before=101|beforeLog=|set=v;B2;b;k;k;k;/v;R1=201;R1=701;R1=801;R1=901;|first=201|firstLog=|other=701|otherLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the Full card with more parts, three further parts asked in reverse order: which parts are read, and in which order.
+    // CLAIM: the Many card, three further parts asked in reverse order: read in declared order all the same.
     [Test]
-    procedure Many_ThreeFurtherPartsAskedBackwards()
+    procedure Many_ThreeFurtherPartsAskedBackwards_ReadsThemInDeclaredOrder()
     begin
         InitializeFull(2);
         Log.AskFurther('321', false);
-        Clear(Observer);
         ManyOther();
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;B7;b;B8;b;B9;b;R1=101;R1=701;R1=801;R1=901;|before=101|beforeLog=|set=v;B2;b;k;k;k;/v;R1=201;R1=701;R1=801;R1=901;|first=201|firstLog=|other=701|otherLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the Full card with more parts, a further part declared before the rebuilt one asked: which parts are read, and in which order.
+    // CLAIM: the Many card, a further part declared before the rebuilt one: it is read first.
     [Test]
-    procedure Many_FurtherPartDeclaredFirstAsked()
+    procedure Many_FurtherPartDeclaredFirstAsked_IsReadBeforeTheRebuiltPart()
     begin
         InitializeFull(2);
         Log.AskFurther('B', false);
-        Clear(Observer);
         ManyOther();
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;B6;b;R1=601;R1=101;|before=101|beforeLog=|set=v;B2;b;k;/v;R1=601;R1=201;|first=201|firstLog=|other=none|otherLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the Full card with more parts, a further part with two rows asked: which parts are read, and in which order.
+    // CLAIM: the Many card, a further part with two rows asked: both read, then the first.
     [Test]
-    procedure Many_TwoRowFurtherPartAsked()
+    procedure Many_TwoRowFurtherPartAsked_ReadsBothRowsThenTheFirst()
     begin
         InitializeFull(2);
         Log.AskFurther('1', true);
-        Clear(Observer);
         ManyOther();
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;B7;b;R1=101;R1=701;R2=702;R1=701;|before=101|beforeLog=|set=v;B2;b;k;/v;R1=201;R1=701;R2=702;R1=701;|first=201|firstLog=|other=701|otherLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: 19 rows from none: what the part reads.
+    // CLAIM: 19 rows from none: each read once, then the first.
     [Test]
-    procedure OpenCard_NoRowBecomes19()
+    procedure OpenCard_NoRowBecomesNineteen_ReadsThemOnce()
     begin
         Initialize(0, 19, 1, false, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;|before=none|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R4=204;R5=205;R6=206;R7=207;R8=208;R9=209;R10=210;R11=211;R12=212;R13=213;R14=214;R15=215;R16=216;R17=217;R18=218;R19=219;R1=201;|standing=0|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: 20 rows from none: what the part reads.
+    // CLAIM: 20 rows from none: each read once, then the first.
     [Test]
-    procedure OpenCard_NoRowBecomes20()
+    procedure OpenCard_NoRowBecomesTwenty_ReadsThemOnce()
     begin
         Initialize(0, 20, 1, false, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;|before=none|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R4=204;R5=205;R6=206;R7=207;R8=208;R9=209;R10=210;R11=211;R12=212;R13=213;R14=214;R15=215;R16=216;R17=217;R18=218;R19=219;R20=220;R1=201;|standing=0|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: 21 rows from none: what the part reads.
+    // CLAIM: 21 rows from none: rows 20 and 21 are read after the first.
     [Test]
-    procedure OpenCard_NoRowBecomes21()
+    procedure OpenCard_NoRowBecomesTwentyOne_ReadsTheLastRowsToo()
     begin
         Initialize(0, 21, 1, false, false);
-        Clear(Observer);
         OpenCard(true, false);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;|before=none|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R4=204;R5=205;R6=206;R7=207;R8=208;R9=209;R10=210;R11=211;R12=212;R13=213;R14=214;R15=215;R16=216;R17=217;R18=218;R19=219;R20=220;R1=201;R20=220;R21=221;|standing=0|standingLog=|first=201|firstLog=|next=202|nextLog=|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: Next in the part after the rebuild, then OtherSet: what the close reads.
+    // CLAIM: Next in the part after the rebuild, then another control set: the close reads row two.
     [Test]
-    procedure OpenCard_MoveAfterRebuildThenOtherSetThenClose()
+    procedure OpenCard_NextAfterRebuildThenOtherSet_ReadsRowTwoAtClose()
     begin
         Initialize(1, 3, 1, false, false);
-        Clear(Observer);
         MoveThenClose(false, 0);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R1=201;|next=202|nextLog=|between=o;|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: Next in the part after the rebuild, then Action: what the close reads.
+    // CLAIM: Next in the part after the rebuild, then an action: row two is read around the action and at the close.
     [Test]
-    procedure OpenCard_MoveAfterRebuildThenActionThenClose()
+    procedure OpenCard_NextAfterRebuildThenAction_ReadsRowTwoAtClose()
     begin
         Initialize(1, 3, 1, false, false);
-        Clear(Observer);
         MoveThenClose(false, 1);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R1=201;|next=202|nextLog=|between=R2=202;A;R2=202;R3=203;R2=202;R1=201;|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: Next in the part after the rebuild, then Refill: what the close reads.
+    // CLAIM: Next in the part after the rebuild, then an action that fills the part again: row two is read around the action and at the close.
     [Test]
-    procedure OpenCard_MoveAfterRebuildThenRefillThenClose()
+    procedure OpenCard_NextAfterRebuildThenRefill_ReadsRowTwoAtClose()
     begin
         Initialize(1, 3, 1, false, false);
-        Clear(Observer);
         MoveThenClose(false, 2);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;|before=101|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R3=203;R1=201;|next=202|nextLog=|between=R2=202;F;B7;b;R2=702;R2=702;R3=703;R2=702;R1=701;|close=R2=702;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: standing on row two before the rebuild, then OtherSet: what the close reads.
+    // CLAIM: standing on row two before the rebuild, then another control set: the close reads row two.
     [Test]
-    procedure OpenCard_OnSecondRowThenOtherSetThenClose()
+    procedure OpenCard_OnSecondRowThenOtherSet_ReadsRowTwoAtClose()
     begin
         Initialize(3, 3, 1, false, false);
-        Clear(Observer);
         MoveThenClose(true, 0);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|to2=102|beforeLog=|set=v;B2;b;/v;R2=202;R2=202;R3=203;R2=202;R1=201;|between=o;|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: standing on row two before the rebuild, then Action: what the close reads.
+    // CLAIM: standing on row two before the rebuild, then an action: row two is read around the action and at the close.
     [Test]
-    procedure OpenCard_OnSecondRowThenActionThenClose()
+    procedure OpenCard_OnSecondRowThenAction_ReadsRowTwoAtClose()
     begin
         Initialize(3, 3, 1, false, false);
-        Clear(Observer);
         MoveThenClose(true, 1);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|to2=102|beforeLog=|set=v;B2;b;/v;R2=202;R2=202;R3=203;R2=202;R1=201;|between=R2=202;A;R2=202;R3=203;R2=202;R1=201;|close=R2=202;|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: standing on row two before the rebuild, then Refill: what the close reads.
+    // CLAIM: standing on row two before the rebuild, then an action that fills the part again: row two is read around the action and at the close.
     [Test]
-    procedure OpenCard_OnSecondRowThenRefillThenClose()
+    procedure OpenCard_OnSecondRowThenRefill_ReadsRowTwoAtClose()
     begin
         Initialize(3, 3, 1, false, false);
-        Clear(Observer);
         MoveThenClose(true, 2);
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|to2=102|beforeLog=|set=v;B2;b;/v;R2=202;R2=202;R3=203;R2=202;R1=201;|between=R2=202;F;B7;b;R2=702;R2=702;R3=703;R2=702;R1=701;|close=R2=702;|', Trace, 'values and trigger calls');
     end;
 
     // Stood: the part stands on row two before the change; else it moves there after it. Between: 0 another control set,
@@ -1586,12 +1576,6 @@ codeunit 68602 "PAG VR Tests"
         if not TryCloseOpen(Card) then
             Note('closeError', 'ERROR ' + GetLastErrorText());
         Note('close', Log.Take());
-    end;
-
-    local procedure ObserveTrace()
-    begin
-        Observer.Observe('trace', Trace);
-        Observer.Finish();
     end;
 
     // CLAIM: the Full card, its empty second part asked to update and not written: only the rebuilt part is read; 201.
