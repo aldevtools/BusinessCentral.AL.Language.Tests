@@ -10,7 +10,7 @@
 // of another type than Code and Integer here.
 // Each result lists the rows as <parent>:<child Id>:<third Id>:<fourth Id>. 0 means no row.
 
-table 88640 "REC OFSP Parent"
+table 88643 "REC OFSP Parent"
 {
     fields
     {
@@ -232,7 +232,14 @@ codeunit 88610 "REC OFSP Skip Past Tests"
 
     // A has no child. B has a child that passes the blank filter, D has one that does not; one child is an orphan.
     local procedure Seed()
+    var
+        Parent: Record "REC OFSP Parent";
+        Child: Record "REC OFSP Child";
+        Third: Record "REC OFSP Third";
     begin
+        Parent.DeleteAll();
+        Child.DeleteAll();
+        Third.DeleteAll();
         AddParent('A', 1, 'K');
         AddParent('B', 2, 'L');
         AddParent('D', 3, 'M');
