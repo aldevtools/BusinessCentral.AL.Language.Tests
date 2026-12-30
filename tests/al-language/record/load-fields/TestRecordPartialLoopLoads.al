@@ -99,7 +99,7 @@ codeunit 94857 "REC LoopLoad Tests"
         Callee: Codeunit "REC LoopLoad Callee";
         Observer: Codeunit "Probe Observer";
 
-    // CLAIM: reading a field that was not loaded costs one statement in the first row and one in the Next after it. Later rows cost none.
+    // CLAIM: reading a field that was not loaded costs one statement in the first row and one in the Next after it. Later rows cost none (loops of up to 20 rows).
     [Test]
     procedure Record_SetLoadFields_DirectReadInLoop_LoadsOnce()
     begin
@@ -119,7 +119,7 @@ codeunit 94857 "REC LoopLoad Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: the same read through a by-value parameter costs the same too: later rows cost no statement, in the procedure or in Next. The
+    // CLAIM: the same read through a by-value parameter costs the same too: later rows cost no statement, in the procedure or in Next (up to 20 rows). The
     // documentation says that a load in a by-value copy does not update the enumerator, "which means future iterations will also require
     // JIT load".
     [Test]
