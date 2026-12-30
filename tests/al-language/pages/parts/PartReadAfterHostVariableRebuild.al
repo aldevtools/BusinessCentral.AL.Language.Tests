@@ -13,10 +13,9 @@
 // The linked part differs from the plain one in four facts measured as one bundle: SubPageLink, SourceTableView,
 // InsertAllowed = false and DeleteAllowed = false.
 // Not measured: a part with OnFindRecord, OnNextRecord or OnAfterGetCurrRecord, a stored (not temporary) part, a host over a
-//   temporary table, a host that is not a Card, a CardPart, more than one part (the Full cells), a fill from an action or a host field trigger
-//   other than a page variable control, a changed key of the current row, the four linked facts one at a time, several rows
-//   with no CurrPage.Update or with Update(true) or two calls, kept rows with several rows, Update(true) or two calls, a linked part
-//   with several rows, and kept rows, Update(true), several rows or no read before the change on the other two Cards.
+//   temporary table, a host that is not a Card, a CardPart, a fill from an action or a host field trigger other than a page
+//   variable control, a changed key of the current row, the four linked facts one at a time, kept rows with several rows, a
+//   linked part with several rows, and several rows or no read before the change on the other two Cards.
 // The Full cells measure the reported page's shape as one bundle: a card opened by a page variable (SetTableView, SetRecord,
 //   Trap, Run; the variable goes out of scope after the open) or by OpenEdit, the linked part with a page extension that adds a field and modifies one, a second
 //   part nothing fills, a fill in OnOpenPage, empty OnAfterGetRecord and OnAfterGetCurrRecord and caption, about, data caption, no insert and no delete on the card, one row. There too BC runs the part's OnAfterGetRecord on the new row before
@@ -27,7 +26,7 @@
 // A row read again and modified unchanged, three Update(false), 0, 2 and 60 rows and changing counts, the control set twice and
 //   an action before the change are asserted by the tests below.
 // Also asserted: two and twenty-five rows from none, a standing row past the second and past the first read, shrinking while on
-//   the second row, any number of CurrPage.Update calls, and a close after a rebuild followed by another change.
+//   the second row, any number of CurrPage.Update calls with one row, and a close after a rebuild followed by another change.
 // al-runner issue 12354.
 // BC versions: 27-29
 
@@ -1191,6 +1190,26 @@ codeunit 68602 "PAG VR Tests"
         Log.AskOtherPart(true);
         Clear(Observer);
         FullOther();
+        ObserveTrace();
+    end;
+
+    // CLAIM: three rows, two Update(true) (observe round).
+    [Test]
+    procedure OpenCard_ThreeRowsUpdateTrueTwice()
+    begin
+        Initialize(3, 3, 2, true, false);
+        Clear(Observer);
+        OpenCard(true, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: on the third of three rows, two remain (observe round).
+    [Test]
+    procedure OpenCard_OnThirdRow_ThreeBecomeTwo()
+    begin
+        Initialize(3, 2, 1, false, false);
+        Clear(Observer);
+        RowCard(3);
         ObserveTrace();
     end;
 
