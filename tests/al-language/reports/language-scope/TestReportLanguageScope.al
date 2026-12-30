@@ -73,9 +73,6 @@ report 52337 "LT RepLang Report"
         dataitem(Row; Integer)
         {
             DataItemTableView = sorting(Number) where(Number = const(1));
-            column(AmNum; Number) { }
-            column(AmReq; 'v') { }
-            column(AmMark; 'v') { }
             column(TextC; TextC) { }
             column(ColC; Log.Fmt('col')) { }
 
@@ -92,7 +89,7 @@ report 52337 "LT RepLang Report"
         layout(LangRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
+            LayoutFile = './reports/language-scope/LtRepLang.rdlc';
         }
     }
 

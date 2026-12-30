@@ -140,9 +140,7 @@ report 52330 "LT DocReady Rdlc"
         dataitem(Row; Integer)
         {
             DataItemTableView = sorting(Number) where(Number = const(1));
-            column(AmNum; Number) { }
-            column(AmReq; 'v') { }
-            column(AmMark; 'v') { }
+            column(TextC; 'v') { }
         }
     }
 
@@ -151,7 +149,7 @@ report 52330 "LT DocReady Rdlc"
         layout(ReadyRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
+            LayoutFile = './reports/document-ready/LtDocReadyRdlc.rdlc';
         }
     }
 }
@@ -167,7 +165,7 @@ report 52331 "LT DocReady Word"
         dataitem(Row; Integer)
         {
             DataItemTableView = sorting(Number) where(Number = const(1));
-            column(Number; Number) { }
+            column(TextC; 'v') { }
         }
     }
 
@@ -176,7 +174,7 @@ report 52331 "LT DocReady Word"
         layout(ReadyWord)
         {
             Type = Word;
-            LayoutFile = './reports/layouts-saveas/LtXmsWord.docx';
+            LayoutFile = './reports/document-ready/LtDocReadyWord.docx';
         }
     }
 }
@@ -192,7 +190,7 @@ report 52332 "LT DocReady Excel"
         dataitem(Row; Integer)
         {
             DataItemTableView = sorting(Number) where(Number = const(1));
-            column(Number; Number) { }
+            column(TextC; 'v') { }
         }
     }
 
@@ -201,7 +199,7 @@ report 52332 "LT DocReady Excel"
         layout(ReadyExcel)
         {
             Type = Excel;
-            LayoutFile = './reports/layouts-saveas/LtXmsExcel.xlsx';
+            LayoutFile = './reports/document-ready/LtDocReadyExcel.xlsx';
         }
     }
 }
