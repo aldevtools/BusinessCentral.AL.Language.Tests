@@ -15,7 +15,11 @@
 //   asking part, close. Each step gives the triggers it ran: Ho, Hr = OnOpenPage and OnAfterGetRecord of the host; Eo, Ec = OnOpenPage and
 //   OnAfterGetCurrRecord of the extension; Dp = the call to the linked part; Ps, Pu = the asking part got the text, its Update returned; L<n>, Lc<n> =
 //   OnAfterGetRecord and OnAfterGetCurrRecord of the subform on row n; D<n>, Dc<n> = of the linked part; Act, End = the action.
-// Result: not measured yet; each test reports what BC does (Observer.Finish) and fails on purpose.
+// Result (measured on 27.5, 28.5 and 29.0, the same on all three): CurrPage.Update of the hidden part does nothing that a test can see, also beside a
+//   part with a Provider link. From the row trigger and from the action, with false and with true, on both hosts and on every route, each step
+//   succeeds and runs exactly the triggers of its NoUpdate control (_SameAsNoUpdate). The subform keeps its current line and the linked part keeps the
+//   row of that line, whether they are shown or hidden. The asking part gives the text it was handed last, also when it is shown later
+//   (_PartGivesLastText names the controls).
 // Not measured: a host Update or SaveRecord beside the ask, an asking part that is linked itself, RunModal, OpenNew, a write in the subform.
 // BC versions: 27, 28, 29
 
@@ -200,9 +204,9 @@ codeunit 87205 "HPV Tests"
         Host.Close();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -229,12 +233,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalse_OpenView()
+    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -261,12 +274,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -293,12 +315,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateTrue_OpenView()
+    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -325,12 +356,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -357,12 +397,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_NoUpdate_OpenView()
+    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -389,12 +438,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -421,12 +479,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalseVariant_OpenView()
+    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -453,12 +520,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden until the last move asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden until the last move asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure ShownLater_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure ShownLater_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -488,12 +564,22 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('message shown', 'R1 []');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden until the last move asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden until the last move asks beside a hidden part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_ExtProvider_DetailHidden_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure ShownLater_ExtProvider_DetailHidden_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -523,12 +609,22 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('message shown', 'R1 []');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -555,12 +651,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateFalse_OpenView()
+    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -587,12 +692,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -619,12 +733,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateTrue_OpenView()
+    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -651,12 +774,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_ExtProvider_DetailHidden_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -683,12 +815,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromAction_NoUpdate_OpenView()
+    procedure Hidden_ExtProvider_DetailHidden_FromAction_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -715,12 +856,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -747,12 +897,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateFalseVariant_OpenView()
+    procedure Hidden_ExtProvider_DetailHidden_FromAction_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -779,12 +938,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden until the last move asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden until the last move asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure ShownLater_ExtProvider_DetailHidden_FromAction_UpdateFalse_OpenEdit()
+    procedure ShownLater_ExtProvider_DetailHidden_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -814,12 +982,22 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('message shown', 'R2 []');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden until the last move asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden until the last move asks beside a hidden part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_ExtProvider_DetailHidden_FromAction_NoUpdate_OpenEdit()
+    procedure ShownLater_ExtProvider_DetailHidden_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -849,12 +1027,22 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('message shown', 'R2 []');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalse_Trapped()
+    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_UpdateFalse_Trapped_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -884,12 +1072,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_NoUpdate_Trapped()
+    procedure Hidden_ExtProvider_DetailHidden_FromRowTrigger_NoUpdate_Trapped_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -919,12 +1116,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -955,12 +1161,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateFalse_OpenView()
+    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -991,12 +1208,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1027,12 +1255,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateTrue_OpenView()
+    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1063,12 +1302,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1099,12 +1349,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_NoUpdate_OpenView()
+    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1135,12 +1396,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1171,12 +1443,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateFalseVariant_OpenView()
+    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1207,12 +1490,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden until the last move asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden until the last move asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure ShownLater_ExtProvider_DetailShown_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure ShownLater_ExtProvider_DetailShown_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1246,12 +1540,24 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('message shown', 'R1 []');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden until the last move asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden until the last move asks beside a shown part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_ExtProvider_DetailShown_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure ShownLater_ExtProvider_DetailShown_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1285,12 +1591,24 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('message shown', 'R1 []');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1321,12 +1639,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateFalse_OpenView()
+    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateFalse_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1357,12 +1686,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1393,12 +1733,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateTrue_OpenView()
+    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateTrue_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1429,12 +1780,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_ExtProvider_DetailShown_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1465,12 +1827,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromAction_NoUpdate_OpenView()
+    procedure Hidden_ExtProvider_DetailShown_FromAction_NoUpdate_OpenView_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1501,12 +1874,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateFalseVariant_OpenEdit()
+    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateFalseVariant_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1537,12 +1921,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateFalseVariant_OpenView()
+    procedure Hidden_ExtProvider_DetailShown_FromAction_UpdateFalseVariant_OpenView_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1573,12 +1968,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden until the last move asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden until the last move asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure ShownLater_ExtProvider_DetailShown_FromAction_UpdateFalse_OpenEdit()
+    procedure ShownLater_ExtProvider_DetailShown_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1612,12 +2018,24 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('message shown', 'R2 []');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden until the last move asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden until the last move asks beside a shown part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure ShownLater_ExtProvider_DetailShown_FromAction_NoUpdate_OpenEdit()
+    procedure ShownLater_ExtProvider_DetailShown_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1651,12 +2069,24 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('message shown', 'R2 []');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateFalse_Trapped()
+    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_UpdateFalse_Trapped_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -1690,12 +2120,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_NoUpdate_Trapped()
+    procedure Hidden_ExtProvider_DetailShown_FromRowTrigger_NoUpdate_Trapped_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -1729,12 +2170,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_LinesHidden_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_ExtProvider_LinesHidden_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1761,12 +2213,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('detail', 'R201 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_LinesHidden_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_ExtProvider_LinesHidden_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1793,12 +2254,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('detail', 'R201 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_LinesHidden_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_ExtProvider_LinesHidden_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1825,12 +2295,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('detail', 'R201 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_LinesHidden_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_ExtProvider_LinesHidden_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1857,12 +2336,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('detail', 'R201 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_BothHidden_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_ExtProvider_BothHidden_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1885,12 +2373,19 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_BothHidden_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_ExtProvider_BothHidden_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1913,12 +2408,19 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_ExtProvider_BothHidden_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_ExtProvider_BothHidden_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1941,12 +2443,19 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_ExtProvider_BothHidden_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_ExtProvider_BothHidden_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Document";
@@ -1969,12 +2478,19 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseDoc(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Eo;Dp;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_DetailHidden_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_BaseProvider_DetailHidden_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2001,12 +2517,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_DetailHidden_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_BaseProvider_DetailHidden_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2033,12 +2558,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_BaseProvider_DetailHidden_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_BaseProvider_DetailHidden_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2065,12 +2599,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_DetailHidden_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_BaseProvider_DetailHidden_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2097,12 +2640,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_DetailHidden_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_BaseProvider_DetailHidden_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2129,12 +2681,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_BaseProvider_DetailHidden_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_BaseProvider_DetailHidden_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2161,12 +2722,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_DetailHidden_FromRowTrigger_UpdateFalse_Trapped()
+    procedure Hidden_BaseProvider_DetailHidden_FromRowTrigger_UpdateFalse_Trapped_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2196,12 +2766,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_BaseProvider_DetailHidden_FromRowTrigger_NoUpdate_Trapped()
+    procedure Hidden_BaseProvider_DetailHidden_FromRowTrigger_NoUpdate_Trapped_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2231,12 +2810,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('to 1', 'Yes [Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_DetailShown_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_BaseProvider_DetailShown_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2267,12 +2855,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_DetailShown_FromRowTrigger_UpdateTrue_OpenEdit()
+    procedure Hidden_BaseProvider_DetailShown_FromRowTrigger_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2303,12 +2902,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_BaseProvider_DetailShown_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_BaseProvider_DetailShown_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2339,12 +2949,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_DetailShown_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_BaseProvider_DetailShown_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2375,12 +2996,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_DetailShown_FromAction_UpdateTrue_OpenEdit()
+    procedure Hidden_BaseProvider_DetailShown_FromAction_UpdateTrue_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2411,12 +3043,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_BaseProvider_DetailShown_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_BaseProvider_DetailShown_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2447,12 +3090,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_DetailShown_FromRowTrigger_UpdateFalse_Trapped()
+    procedure Hidden_BaseProvider_DetailShown_FromRowTrigger_UpdateFalse_Trapped_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2486,12 +3140,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Hr;Hr;Ec;Ps;Pu;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part with a Provider link; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_BaseProvider_DetailShown_FromRowTrigger_NoUpdate_Trapped()
+    procedure Hidden_BaseProvider_DetailShown_FromRowTrigger_NoUpdate_Trapped_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -2525,12 +3190,23 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('next line', 'Yes [L22;L22;Lc22;D202;D202;Dc202;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Hr;Hr;Ec;Ps;L22;L21;L22;L22;Lc22;D202;D202;Dc202;');
+        Observer.Expect('line', 'R22 []');
+        Observer.Expect('detail', 'R202 []');
+        Observer.Expect('to 1', 'Yes [Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_LinesHidden_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_BaseProvider_LinesHidden_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2557,12 +3233,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('detail', 'R201 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_BaseProvider_LinesHidden_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_BaseProvider_LinesHidden_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2589,12 +3274,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('detail', 'R201 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_LinesHidden_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_BaseProvider_LinesHidden_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2621,12 +3315,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('detail', 'R201 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a shown part whose Provider is hidden; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_BaseProvider_LinesHidden_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_BaseProvider_LinesHidden_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2653,12 +3356,21 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('detail', 'R201 []');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('detail 2', 'R102 []');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_BothHidden_FromRowTrigger_UpdateFalse_OpenEdit()
+    procedure Hidden_BaseProvider_BothHidden_FromRowTrigger_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2681,12 +3393,19 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;Pu;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Pu;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;Pu;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_BaseProvider_BothHidden_FromRowTrigger_NoUpdate_OpenEdit()
+    procedure Hidden_BaseProvider_BothHidden_FromRowTrigger_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2709,12 +3428,19 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;Ps;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Ps;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;End;Hr;Hr;Ec;Ps;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;End;Hr;Hr;Ec;Ps;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; its CurrPage.Update runs no trigger and moves no part more than the control without an Update
     [Test]
-    procedure Hidden_BaseProvider_BothHidden_FromAction_UpdateFalse_OpenEdit()
+    procedure Hidden_BaseProvider_BothHidden_FromAction_UpdateFalse_OpenEdit_SameAsNoUpdate()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2737,12 +3463,19 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;Pu;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; what BC does is reported, not asserted yet
+    // CLAIM: a part without a source table that is hidden and never shown asks beside a hidden part whose Provider is hidden too; without an Update every step succeeds and the part gives the last text it was handed
     [Test]
-    procedure Hidden_BaseProvider_BothHidden_FromAction_NoUpdate_OpenEdit()
+    procedure Hidden_BaseProvider_BothHidden_FromAction_NoUpdate_OpenEdit_PartGivesLastText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "HPV Card";
@@ -2765,6 +3498,13 @@ codeunit 87205 "HPV Tests"
         See(Observer, 'message', Ok, Value + ' [' + State.Take() + ']');
         Ok := TryCloseCard(Host);
         See(Observer, 'close', Ok, State.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'Ho;Hr;Ec;L11;L12;L11;L11;Lc11;D101;D101;Dc101;');
+        Observer.Expect('to 2', 'Yes [Hr;Ec;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;]');
+        Observer.Expect('ask', 'Hr;Act;Ps;End;Hr;Hr;Ec;L21;L22;L21;L21;Lc21;D201;D201;Dc201;');
+        Observer.Expect('to 1', 'Yes [Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;]');
+        Observer.Expect('ask 2', 'Hr;Act;Ps;End;Hr;Hr;Ec;L12;L11;L12;L12;Lc12;D102;D102;Dc102;');
+        Observer.Expect('message', 'R1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 }
