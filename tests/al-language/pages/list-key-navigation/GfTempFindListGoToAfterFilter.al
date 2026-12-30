@@ -17,7 +17,7 @@
 //   SetFilter with 0, 1, 2, 3, 5, 19, 20 and 60 matching rows, from several positions of Rec, after a GoToRecord and on a
 //   second SetFilter: the first match shown, the matches read forward, 20 rows at most.
 // The *Open_* cells (al-runner issue 12438; pages 68973, 68974 and 68977, 1, 2, 10 or 30 rows, Rec left on various rows) observe
-//   the open and then First(). BC shows the row Rec was left on, reads from it forward up to 20 rows, reads it again when it
+//   the open and then First(); the *ThenFirst cells move with Next(), Previous() or Last() in between. BC shows the row Rec was left on, reads from it forward up to 20 rows, reads it again when it
 //   read more than one, then reads up to 20 rows above it.
 // Not measured: OpenEdit, OnNextRecord, OnAfterGetCurrRecord, a database source, other page types, a part, a page extension,
 //   GoToRecord with more than 20 matching rows, SetCurrentKey and Ascending.
@@ -523,6 +523,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         SetBikeFilterRec(P);
     end;
 
+    // CLAIM: observe: Next(), then First(), after the OnFindRecord list of 30 rows opened on row 25.
     [Test]
     procedure FindOpen_30Rows_RecOnRow25_NextThenFirst()
     var
@@ -543,6 +544,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         Observer.Finish();
     end;
 
+    // CLAIM: observe: Previous(), then First(), after the OnFindRecord list of 30 rows opened on row 25.
     [Test]
     procedure FindOpen_30Rows_RecOnRow25_PreviousThenFirst()
     var
@@ -563,6 +565,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         Observer.Finish();
     end;
 
+    // CLAIM: observe: Last(), then First(), after the OnFindRecord list of 30 rows opened on row 5.
     [Test]
     procedure FindOpen_30Rows_RecOnRow5_LastThenFirst()
     var
@@ -583,6 +586,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         Observer.Finish();
     end;
 
+    // CLAIM: observe: Next(), then First(), after the plain list of 30 rows opened on row 25.
     [Test]
     procedure PlainOpen_30Rows_RecOnRow25_NextThenFirst()
     var
@@ -603,6 +607,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         Observer.Finish();
     end;
 
+    // CLAIM: observe: Previous(), then First(), after the plain list of 30 rows opened on row 25.
     [Test]
     procedure PlainOpen_30Rows_RecOnRow25_PreviousThenFirst()
     var
@@ -623,6 +628,7 @@ codeunit 68975 "LT GF GoTo After Filter Tests"
         Observer.Finish();
     end;
 
+    // CLAIM: observe: Last(), then First(), after the plain list of 30 rows opened on row 5.
     [Test]
     procedure PlainOpen_30Rows_RecOnRow5_LastThenFirst()
     var
