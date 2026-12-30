@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, page 68607, Probe Observer (69160)
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -45,6 +45,8 @@ codeunit 68601 "PAG VR Log"
         Rewrites: Boolean;
         OtherAsked: Boolean;
         OtherFilled: Boolean;
+        InfoAsked: Boolean;
+        InfoFilled: Boolean;
 
     // The rows of the first build, the rows of a later one, the CurrPage.Update calls of a build, and whether a later build
     // leaves the rows as they are.
@@ -60,6 +62,25 @@ codeunit 68601 "PAG VR Log"
         Rewrites := false;
         OtherAsked := false;
         OtherFilled := false;
+        InfoAsked := false;
+        InfoFilled := false;
+    end;
+
+    // The same for the card part.
+    procedure AskInfoPart(Filled: Boolean)
+    begin
+        InfoAsked := true;
+        InfoFilled := Filled;
+    end;
+
+    procedure AsksInfoPart(): Boolean
+    begin
+        exit(InfoAsked);
+    end;
+
+    procedure FillsInfoPart(): Boolean
+    begin
+        exit(InfoFilled);
     end;
 
     // The control's OnValidate asks the second part's update and writes nothing in it; Filled: the open fills that part.
@@ -542,6 +563,50 @@ pageextension 68605 "PAG VR Ext Part Ext" extends "PAG VR Ext Part"
 }
 
 // The linked part with its extension, a second part nothing fills, and an action that does nothing.
+// A card part with OnFindRecord and OnAfterGetCurrRecord.
+page 68607 "PAG VR Info Part"
+{
+    PageType = CardPart;
+    SourceTable = "PAG VR Row";
+    SourceTableTemporary = true;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Figure; Rec.Figure) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Log: Codeunit "PAG VR Log";
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Log.Add('F' + Which);
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C' + Format(Rec."Line No."));
+    end;
+
+    procedure Fill()
+    begin
+        Rec."Head No." := 'H1';
+        Rec."Line No." := 1;
+        Rec.Figure := 5;
+        Rec.Insert();
+    end;
+
+    procedure Ask()
+    begin
+        Log.Add('i');
+        CurrPage.Update(false);
+    end;
+}
+
 page 68606 "PAG VR Full Card"
 {
     PageType = Card;
@@ -571,6 +636,8 @@ page 68606 "PAG VR Full Card"
                     CurrPage.Lines.Page.Build(Factor);
                     if Log.AsksOtherPart() then
                         CurrPage.Other.Page.Ask();
+                    if Log.AsksInfoPart() then
+                        CurrPage.Info.Page.Ask();
                     Log.Add('/v');
                 end;
             }
@@ -580,6 +647,7 @@ page 68606 "PAG VR Full Card"
                 SubPageLink = "Head No." = field("No."), Shown = const(true);
             }
             part(Other; "PAG VR Plain Part") { ApplicationArea = All; }
+            part(Info; "PAG VR Info Part") { ApplicationArea = All; }
         }
     }
 
@@ -618,6 +686,8 @@ page 68606 "PAG VR Full Card"
         CurrPage.Lines.Page.Build(Factor);
         if Log.FillsOtherPart() then
             CurrPage.Other.Page.Build(7);
+        if Log.FillsInfoPart() then
+            CurrPage.Info.Page.Fill();
     end;
 }
 
@@ -629,6 +699,7 @@ codeunit 68602 "PAG VR Tests"
     var
         Log: Codeunit "PAG VR Log";
         Assert: Codeunit Assert;
+        Observer: Codeunit "Probe Observer";
         Trace: Text;
 
     local procedure Initialize(Rows: Integer; LaterRows: Integer; Asks: Integer; Saves: Boolean; Keeps: Boolean)
@@ -1206,6 +1277,34 @@ codeunit 68602 "PAG VR Tests"
         Initialize(3, 2, 1, false, false);
         RowCard(3);
         Assert.AreEqual('open=B1;b;R1=101;R2=102;R3=103;R1=101;|before=101|to2=102|to3=103|beforeLog=|set=v;B2;b;/v;R1=201;R2=202;R1=201;|standing=201|standingLog=|next=202|nextLog=|first=201|firstLog=|close=|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the Full card, its empty card part with OnFindRecord and OnAfterGetCurrRecord asked to update (observe round).
+    [Test]
+    procedure Full_EmptyInfoPartAsked()
+    begin
+        InitializeFull(2);
+        Log.AskInfoPart(false);
+        Clear(Observer);
+        Full(false, false, false);
+        ObserveTrace();
+    end;
+
+    // CLAIM: the Full card, its filled card part with OnFindRecord and OnAfterGetCurrRecord asked to update (observe round).
+    [Test]
+    procedure Full_FilledInfoPartAsked()
+    begin
+        InitializeFull(2);
+        Log.AskInfoPart(true);
+        Clear(Observer);
+        Full(false, false, false);
+        ObserveTrace();
+    end;
+
+    local procedure ObserveTrace()
+    begin
+        Observer.Observe('trace', Trace);
+        Observer.Finish();
     end;
 
     // The change on the Full card, then what each part shows.
