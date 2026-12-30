@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-formatregion-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160)
+// Fixtures used: codeunit 69160 "Probe Observer", codeunit 60019 ALTFixtureCleanup
 // local object: the tests need reports that set the culture per document, and an Enum with captions in the languages.
 // The readers SaveAsXml, Columns and HeaderFacts are those of codeunit 81071 "BD Region Helper", whose file holds a SingleInstance log of its own tests.
 // Probe (al-runner 6924): the standard document reports set CurrReport.Language and then CurrReport.FormatRegion in OnAfterGetRecord of the
@@ -265,12 +265,12 @@ codeunit 87494 "LT RBR Tests"
     TestPermissions = Disabled;
 
     var
-        FixtureCleanup: Codeunit "ALT Fixture Cleanup";
+        FixtureCleanup: Codeunit ALTFixtureCleanup;
         Log: Codeunit "LT RBR Log";
 
     local procedure Initialize()
     begin
-        FixtureCleanup.DeleteAll();
+        FixtureCleanup.Initialize();
         Log.Take();
     end;
 
