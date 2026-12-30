@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-extension-object
 // Scope: in-scope
 // Fixtures used: codeunit 60703, reportextensions 88520-88555 and 99700-99736 and reports 99700-99706 (below), reports 88521-88556
-// and 99150-99187 of XApp A (XlpxXaObjects.al), layout files in ./xlpvx.
+// and 88557-88559, 88565, 88567-88599 and 99189 of XApp A (XlpxXaObjects.al), layout files in ./xlpvx.
 // Facts: a layout property of a reportextension in another app than the report. Preview is visible with RDLCLayout from the other app
 // on a report with no layout declaration, DefaultLayout = RDLC or a WordLayout or ExcelLayout without DefaultLayout; WordLayout and
 // ExcelLayout from the other app do not show it there. A report with its own RDLC layout shows Preview with any of the three. A Word
