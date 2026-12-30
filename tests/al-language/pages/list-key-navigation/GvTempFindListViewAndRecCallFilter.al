@@ -7,6 +7,8 @@
 //   OnFindRecord and OnAfterGetRecord that also has a SourceTableView on the primary key, or whose OnAfterGetRecord passes Rec
 //   by var to another codeunit, or both with a systempart and a codeunit call in OnFindRecord. Page 68999 logs OnFindRecord.
 //   Cells leave no, one, two or 25 rows in the filter.
+// Result (BC 27.5, 28.5, 29.0 alike): SetFilter asks OnFindRecord('-'), stands on the first match and reads the matches
+//   forward, 20 at most; GoToRecord to a held match runs neither trigger, and to a match past them reads up to it.
 // Log: F:<row Rec stood on><which>=<answer>@<row after> for OnFindRecord, R:<row> for OnAfterGetRecord.
 // Not measured: OnFindRecord's log for a page with the SourceTableView or the codeunit call alone; a SourceTableView with a filter, another key or descending, OpenEdit, OnNextRecord, OnAfterGetCurrRecord.
 // local object: the page's own trigger calls are what the test checks
@@ -318,7 +320,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_TwoRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list with a SourceTableView, SetFilter leaving the last two of 10 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list with a SourceTableView, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV View List";
     begin
@@ -334,12 +336,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToView(P, Setup.Code(9), 'first');
         GoToView(P, Setup.Code(10), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'R:O109;R:O110;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O109|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O110|Yes');
+        Observer.Expect('last-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_OneRow_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list with a SourceTableView, SetFilter leaving one of 10 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list with a SourceTableView, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV View List";
     begin
@@ -355,12 +367,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToView(P, Setup.Code(5), 'first');
         GoToView(P, Setup.Code(5), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O105');
+        Observer.Expect('filter-log', 'R:O105;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O105|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O105|Yes');
+        Observer.Expect('last-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_TwentyFiveRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list with a SourceTableView, SetFilter leaving 25 of 30 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list with a SourceTableView, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV View List";
     begin
@@ -376,12 +398,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToView(P, Setup.Code(1), 'first');
         GoToView(P, Setup.Code(25), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O130');
+        Observer.Expect('open-log', 'R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;');
+        Observer.Expect('filter-shown', 'O101');
+        Observer.Expect('filter-log', 'R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O101|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O125|Yes');
+        Observer.Expect('last-log', 'R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_NoRow_SetFilter()
-    // CLAIM: observe: on the list with a SourceTableView, SetFilter leaving no row of 10
+    // CLAIM: on the list with a SourceTableView, SetFilter leaving no row of 10 shows no row and runs no OnAfterGetRecord
     var
         P: TestPage "LT GV View List";
     begin
@@ -395,12 +427,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
             Observer.ObserveError('filter');
         Observer.Observe('filter-log', Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', '');
+        Observer.Expect('filter-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_TwoRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving the last two of 10 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Call List";
     begin
@@ -416,12 +452,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToCall(P, Setup.Code(9), 'first');
         GoToCall(P, Setup.Code(10), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'R:O109;R:O110;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O109|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O110|Yes');
+        Observer.Expect('last-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_OneRow_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving one of 10 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Call List";
     begin
@@ -437,12 +483,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToCall(P, Setup.Code(5), 'first');
         GoToCall(P, Setup.Code(5), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O105');
+        Observer.Expect('filter-log', 'R:O105;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O105|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O105|Yes');
+        Observer.Expect('last-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_TwentyFiveRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving 25 of 30 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Call List";
     begin
@@ -458,12 +514,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToCall(P, Setup.Code(1), 'first');
         GoToCall(P, Setup.Code(25), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O130');
+        Observer.Expect('open-log', 'R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;');
+        Observer.Expect('filter-shown', 'O101');
+        Observer.Expect('filter-log', 'R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O101|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O125|Yes');
+        Observer.Expect('last-log', 'R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_NoRow_SetFilter()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving no row of 10
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, SetFilter leaving no row of 10 shows no row and runs no OnAfterGetRecord
     var
         P: TestPage "LT GV Call List";
     begin
@@ -477,12 +543,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
             Observer.ObserveError('filter');
         Observer.Observe('filter-log', Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', '');
+        Observer.Expect('filter-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_TwoRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving the last two of 10 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Both List";
     begin
@@ -498,12 +568,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToBoth(P, Setup.Code(9), 'first');
         GoToBoth(P, Setup.Code(10), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'R:O109;R:O110;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O109|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O110|Yes');
+        Observer.Expect('last-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_OneRow_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving one of 10 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Both List";
     begin
@@ -519,12 +599,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToBoth(P, Setup.Code(5), 'first');
         GoToBoth(P, Setup.Code(5), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O105');
+        Observer.Expect('filter-log', 'R:O105;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O105|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O105|Yes');
+        Observer.Expect('last-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_TwentyFiveRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving 25 of 30 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Both List";
     begin
@@ -540,12 +630,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToBoth(P, Setup.Code(1), 'first');
         GoToBoth(P, Setup.Code(25), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O130');
+        Observer.Expect('open-log', 'R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;');
+        Observer.Expect('filter-shown', 'O101');
+        Observer.Expect('filter-log', 'R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O101|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O125|Yes');
+        Observer.Expect('last-log', 'R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_NoRow_SetFilter()
-    // CLAIM: observe: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving no row of 10
+    // CLAIM: on the list with a SourceTableView, that codeunit call and a systempart, SetFilter leaving no row of 10 shows no row and runs no OnAfterGetRecord
     var
         P: TestPage "LT GV Both List";
     begin
@@ -559,12 +659,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
             Observer.ObserveError('filter');
         Observer.Observe('filter-log', Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', '');
+        Observer.Expect('filter-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Log_TwoRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list of the same kind that logs OnFindRecord, SetFilter leaving the last two of 10 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list of the same kind that logs OnFindRecord, SetFilter leaving the last two of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Log List";
     begin
@@ -580,12 +684,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToLog(P, Setup.Code(9), 'first');
         GoToLog(P, Setup.Code(10), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O109');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O109;R:O109;R:O110;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O109|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O110|Yes');
+        Observer.Expect('last-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Log_OneRow_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list of the same kind that logs OnFindRecord, SetFilter leaving one of 10 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list of the same kind that logs OnFindRecord, SetFilter leaving one of 10 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Log List";
     begin
@@ -601,12 +715,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToLog(P, Setup.Code(5), 'first');
         GoToLog(P, Setup.Code(5), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', 'O105');
+        Observer.Expect('filter-log', 'F:O101-=Yes@O105;R:O105;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O105|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O105|Yes');
+        Observer.Expect('last-log', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Log_TwentyFiveRows_SetFilterThenGoToRecord()
-    // CLAIM: observe: on the list of the same kind that logs OnFindRecord, SetFilter leaving 25 of 30 rows, then GoToRecord to the first and last of them
+    // CLAIM: on the list of the same kind that logs OnFindRecord, SetFilter leaving 25 of 30 rows stands on the first of them and reads them forward, 20 at most, and GoToRecord finds the first and the last
     var
         P: TestPage "LT GV Log List";
     begin
@@ -622,12 +746,22 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         GoToLog(P, Setup.Code(1), 'first');
         GoToLog(P, Setup.Code(25), 'last');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O130');
+        Observer.Expect('open-log', 'F:O130=>=Yes@O130;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;');
+        Observer.Expect('filter-shown', 'O101');
+        Observer.Expect('filter-log', 'F:O110-=Yes@O101;R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;');
+        Observer.Expect('first-goto', 'Yes');
+        Observer.Expect('first-shown', 'O101|Yes');
+        Observer.Expect('first-log', '');
+        Observer.Expect('last-goto', 'Yes');
+        Observer.Expect('last-shown', 'O125|Yes');
+        Observer.Expect('last-log', 'R:O119;R:O120;R:O121;R:O');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Log_NoRow_SetFilter()
-    // CLAIM: observe: on the list of the same kind that logs OnFindRecord, SetFilter leaving no row of 10
+    // CLAIM: on the list of the same kind that logs OnFindRecord, SetFilter leaving no row of 10 shows no row and runs no OnAfterGetRecord
     var
         P: TestPage "LT GV Log List";
     begin
@@ -641,7 +775,11 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
             Observer.ObserveError('filter');
         Observer.Observe('filter-log', Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open-shown', 'O110');
+        Observer.Expect('open-log', 'F:O110=>=Yes@O110;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('filter-shown', '');
+        Observer.Expect('filter-log', 'F:O101-=No@O101;');
+        Observer.Verify();
     end;
 
     [TryFunction]
