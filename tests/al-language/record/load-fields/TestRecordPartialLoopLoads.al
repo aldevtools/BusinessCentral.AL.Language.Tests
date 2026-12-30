@@ -6,8 +6,10 @@
 // Area: how many SQL statements a record read with SetLoadFields costs when a field that was not loaded is needed.
 //   Loop cells: FindSet and Next over 1, 2 and 20 rows with SetLoadFields(Name); in every row Note is needed by a direct read, a var
 //   parameter, a by-value parameter (another codeunit, a local procedure), or a copy (:=, TransferFields, Copy) to a temporary record or
-//   to a second variable. Value: "statements in the first row/statements in all later rows", counted around that one step.
-//   What Next costs is not counted: after such a load the loop may read its rows again.
+//   to a second variable. Value: the statements of that step as "first row/all later rows", then those of Next as
+//   "first Next/all later Nexts". The Next after the load reads the rows again, once. With 300 rows one later Next sent one more (BC
+//   27.2, 28.5 and 29.1, the same for a direct read, a var and a by-value parameter); that depends on how BC fetches rows and is not
+//   asserted.
 //   Write cells: Get with SetLoadFields(Name), then Modify, Insert under a new key, Delete or Rename. Value: the statements more than the
 //   same write of a fully loaded record. Only the difference is asserted, because the cost of the write itself depends on the session.
 // Neighbors: LTP81LoadFields.Codeunit.al RN_JitRead_UnloadedField_LoadsWhich (which fields are loaded after a direct read and in the next
@@ -97,50 +99,53 @@ codeunit 94857 "REC LoopLoad Tests"
         Callee: Codeunit "REC LoopLoad Callee";
         Observer: Codeunit "Probe Observer";
 
-    // CLAIM: reading a field that was not loaded costs one statement in the first row and none in the later rows.
+    // CLAIM: reading a field that was not loaded costs one statement in the first row and one in the Next after it. Later rows cost none.
     [Test]
     procedure Record_SetLoadFields_DirectReadInLoop_LoadsOnce()
     begin
         Initialize();
         ObserveLoop('direct');
-        ExpectLoop('direct', '1/0');
+        ExpectLoop('direct', '1/0 next 1/0');
         Observer.Verify();
     end;
 
-    // CLAIM: the same read through a var parameter costs one statement in the first row and none in the later rows.
+    // CLAIM: the same read through a var parameter costs the same.
     [Test]
     procedure Record_SetLoadFields_VarParameterInLoop_LoadsOnce()
     begin
         Initialize();
         ObserveLoop('var');
-        ExpectLoop('var', '1/0');
+        ExpectLoop('var', '1/0 next 1/0');
         Observer.Verify();
     end;
 
-    // CLAIM: the same read through a by-value parameter costs one statement in the first row and none in the later rows too. The documentation
-    // says that a load in a by-value copy does not update the enumerator, "which means future iterations will also require JIT load".
+    // CLAIM: the same read through a by-value parameter costs the same too: later rows cost no statement, in the procedure or in Next. The
+    // documentation says that a load in a by-value copy does not update the enumerator, "which means future iterations will also require
+    // JIT load".
     [Test]
     procedure Record_SetLoadFields_ByValueParameterInLoop_LoadsOnce()
     begin
         Initialize();
         ObserveLoop('value');
         ObserveLoop('value local');
-        ExpectLoop('value', '1/0');
-        ExpectLoop('value local', '1/0');
+        ExpectLoop('value', '1/0 next 1/0');
+        ExpectLoop('value local', '1/0 next 1/0');
         Observer.Verify();
     end;
 
-    // CLAIM: a by-value parameter costs no statement when the procedure reads only a loaded field.
+    // CLAIM: reading only a loaded field costs no statement, directly or through a by-value parameter.
     [Test]
-    procedure Record_SetLoadFields_ByValueParameterReadsLoadedField_LoadsNothing()
+    procedure Record_SetLoadFields_ReadLoadedFieldInLoop_LoadsNothing()
     begin
         Initialize();
+        ObserveLoop('loaded field');
         ObserveLoop('value loaded field');
-        ExpectLoop('value loaded field', '0/0');
+        ExpectLoop('loaded field', '0/0 next 0/0');
+        ExpectLoop('value loaded field', '0/0 next 0/0');
         Observer.Verify();
     end;
 
-    // CLAIM: copying to a temporary record costs one statement in the first row and none in the later rows, with :=, TransferFields and Copy.
+    // CLAIM: copying to a temporary record costs what a read of the missing field costs, with :=, TransferFields and Copy.
     [Test]
     procedure Record_SetLoadFields_CopyToTemporaryInLoop_LoadsOnce()
     begin
@@ -148,13 +153,13 @@ codeunit 94857 "REC LoopLoad Tests"
         ObserveLoop('temp assign');
         ObserveLoop('temp transfer');
         ObserveLoop('temp copy');
-        ExpectLoop('temp assign', '1/0');
-        ExpectLoop('temp transfer', '1/0');
-        ExpectLoop('temp copy', '1/0');
+        ExpectLoop('temp assign', '1/0 next 1/0');
+        ExpectLoop('temp transfer', '1/0 next 1/0');
+        ExpectLoop('temp copy', '1/0 next 1/0');
         Observer.Verify();
     end;
 
-    // CLAIM: to a second record variable that is not temporary, := and Copy cost no statement; TransferFields costs one in the first row.
+    // CLAIM: to a second record variable that is not temporary, := and Copy cost no statement; TransferFields costs what a read costs.
     [Test]
     procedure Record_SetLoadFields_CopyToSecondVariableInLoop_OnlyTransferFieldsLoads()
     begin
@@ -162,9 +167,9 @@ codeunit 94857 "REC LoopLoad Tests"
         ObserveLoop('second assign');
         ObserveLoop('second transfer');
         ObserveLoop('second copy');
-        ExpectLoop('second assign', '0/0');
-        ExpectLoop('second transfer', '1/0');
-        ExpectLoop('second copy', '0/0');
+        ExpectLoop('second assign', '0/0 next 0/0');
+        ExpectLoop('second transfer', '1/0 next 1/0');
+        ExpectLoop('second copy', '0/0 next 0/0');
         Observer.Verify();
     end;
 
@@ -177,7 +182,7 @@ codeunit 94857 "REC LoopLoad Tests"
         Initialize();
         foreach Step in LoopSteps() do begin
             Observer.Observe(Step, Loop(Step, false, 20));
-            Observer.Expect(Step, '0/0');
+            Observer.Expect(Step, '0/0 next 0/0');
         end;
         Observer.Verify();
     end;
@@ -238,7 +243,7 @@ codeunit 94857 "REC LoopLoad Tests"
     var
         Steps: Text;
     begin
-        Steps := 'direct,var,value,value local,value loaded field,temp assign,temp transfer,temp copy,second assign,second transfer,second copy';
+        Steps := 'loaded field,direct,var,value,value local,value loaded field,temp assign,temp transfer,temp copy,second assign,second transfer,second copy';
         exit(Steps.Split(','));
     end;
 
@@ -263,11 +268,14 @@ codeunit 94857 "REC LoopLoad Tests"
         SecondLoopRow: Record "REC LoopLoad Row";
         TempLoopRow: Record "REC LoopLoad Row" temporary;
         Before: BigInteger;
+        FirstNext: BigInteger;
         InFirstRow: BigInteger;
         InLaterRows: BigInteger;
+        LaterNexts: BigInteger;
         Expected: Text;
         Got: Text;
         RowNo: Integer;
+        StepsMoved: Integer;
     begin
         Seed(RowCount);
         SelectLatestVersion();
@@ -278,6 +286,8 @@ codeunit 94857 "REC LoopLoad Tests"
             RowNo += 1;
             Before := SessionInformation.SqlStatementsExecuted();
             case Step of
+                'loaded field':
+                    Got := LoopRow.Name;
                 'direct':
                     Got := LoopRow.Note;
                 'var':
@@ -307,7 +317,7 @@ codeunit 94857 "REC LoopLoad Tests"
                 InLaterRows += SessionInformation.SqlStatementsExecuted() - Before;
 
             Expected := 'note ' + Format(RowNo);
-            if Step = 'value loaded field' then
+            if Step.EndsWith('loaded field') then
                 Expected := 'name ' + Format(RowNo);
             if Step.StartsWith('temp') then
                 Got := TempLoopRow.Note;
@@ -317,10 +327,16 @@ codeunit 94857 "REC LoopLoad Tests"
                     Got := Expected;
             if Got <> Expected then
                 Error('%1, row %2: read [%3] and not [%4]', Step, RowNo, Got, Expected);
-        until LoopRow.Next() = 0;
+            Before := SessionInformation.SqlStatementsExecuted();
+            StepsMoved := LoopRow.Next();
+            if RowNo = 1 then
+                FirstNext := SessionInformation.SqlStatementsExecuted() - Before
+            else
+                LaterNexts += SessionInformation.SqlStatementsExecuted() - Before;
+        until StepsMoved = 0;
         if RowNo <> RowCount then
             Error('%1: the loop read %2 rows and not %3', Step, RowNo, RowCount);
-        exit(Format(InFirstRow) + '/' + Format(InLaterRows));
+        exit(Format(InFirstRow) + '/' + Format(InLaterRows) + ' next ' + Format(FirstNext) + '/' + Format(LaterNexts));
     end;
 
     local procedure LocalNoteByValue(LoopRow: Record "REC LoopLoad Row"): Text
@@ -329,12 +345,18 @@ codeunit 94857 "REC LoopLoad Tests"
     end;
 
     // The statements a write of a partial record costs more than the same write of a full one. Both run once before they are counted, so
-    // that what the session reads on the first write of a table is not in the difference.
+    // that what the session reads on the first write of a table is not in the difference. The partial record is written last, so that
+    // the text a subscriber keeps is the one it read from the partial record.
     local procedure ExtraStatements(Write: Text): Text
+    var
+        FullRecord: BigInteger;
+        PartialRecord: BigInteger;
     begin
         WriteStatements(Write, true);
         WriteStatements(Write, false);
-        exit(Format(WriteStatements(Write, true) - WriteStatements(Write, false)));
+        FullRecord := WriteStatements(Write, false);
+        PartialRecord := WriteStatements(Write, true);
+        exit(Format(PartialRecord - FullRecord));
     end;
 
     local procedure WriteStatements(Write: Text; Partial: Boolean): BigInteger
