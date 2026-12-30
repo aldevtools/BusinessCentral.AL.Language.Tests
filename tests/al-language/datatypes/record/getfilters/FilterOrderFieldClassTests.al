@@ -2,15 +2,21 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); FilterOrderFieldClassObjects.al
 // Probe (al-runner issue 9510): in which order do GetFilters, GetView and the error of a Find list filters on stored fields, FlowFields and FlowFilters?
-// Area: 188 tests. The test name is Shape_Surface.
+// Area: 196 tests. The test name is Shape_Surface.
 //   Shapes: the order of the SetRange calls, a FlowFilter with a lower or a higher number than the FlowField, used by its formula or not; lookup, sum,
 //   exist and count; stored fields below and above; SystemId; fields of a table extension; fields declared out of number order; expressions and ranges;
 //   captions; a temporary record; MarkedOnly; Ascending(false); filter group 2; filters from CopyFilters, Copy, CopyFilter, SetView, a var parameter
 //   and an assignment (which takes none).
 //   Surfaces: Record.GetFilters; Record.GetView(true) and GetView(false); the same two of a RecordRef from GetTable; the error of FindFirst, FindLast
 //   and FindSet on an empty table. Single tests: Rec in OnOpenPage, filters set through FieldRefs, filters in two filter groups.
-// Predicted, not measured yet: stored fields first (also those of a table extension), then FlowFilters, then FlowFields, then SystemId; by field number
-//   inside each class; the order of the SetRange calls does not matter.
+// Results (BC 27.5, 28.5 and 29.0 gave the same values, but for SystemId):
+//   - Stored fields come first (also those of a table extension), then the FlowFilters, then the FlowFields. The order of the SetRange calls, the
+//     use of the FlowFilter in a formula, and the way the filters came into the record do not matter.
+//   - Inside each class the order is that of the declaration, not of the field numbers; the fields of a table extension come after those of the table.
+//   - SystemId: last on 27.5 and 28.5, directly after the stored fields on 29.0.
+//   - MarkedOnly(true): GetFilters starts with 'Marked: Yes'. GetView and the error of a Find do not show it.
+//   - Filters in two filter groups: GetFilters and the error of a Find give those of the current group only.
+//   - GetView(false) writes 1(value) where GetView(true) writes FILTER(value), ORDER(1) for a descending order and 1 for true.
 // Measured elsewhere: the FlowFilter set first and the FlowField second, GetFilters only (record/filters/ByValueRecordView.al); several stored fields
 //   (PnAGetFilters.al, same folder).
 // Not measured: a filter page, a report's request page, a query, FilterPageBuilder.
@@ -27,7 +33,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FilterThenField_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowFilter, then the FlowField that uses it (the next higher number first).
+    // CLAIM: a FlowFilter, then the FlowField that uses it (the next higher number first); GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -41,7 +47,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FilterThenField_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowFilter, then the FlowField that uses it (the next higher number first).
+    // CLAIM: a FlowFilter, then the FlowField that uses it (the next higher number first); GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -51,13 +57,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure FilterThenField_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowFilter, then the FlowField that uses it (the next higher number first).
+    // CLAIM: a FlowFilter, then the FlowField that uses it (the next higher number first); GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -75,7 +81,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FilterThenField_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowFilter, then the FlowField that uses it (the next higher number first).
+    // CLAIM: a FlowFilter, then the FlowField that uses it (the next higher number first); the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -96,7 +102,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FieldThenFilter_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: the FlowField, then its FlowFilter.
+    // CLAIM: the FlowField, then its FlowFilter; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -110,7 +116,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FieldThenFilter_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: the FlowField, then its FlowFilter.
+    // CLAIM: the FlowField, then its FlowFilter; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -120,13 +126,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure FieldThenFilter_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: the FlowField, then its FlowFilter.
+    // CLAIM: the FlowField, then its FlowFilter; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -144,7 +150,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FieldThenFilter_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: the FlowField, then its FlowFilter.
+    // CLAIM: the FlowField, then its FlowFilter; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -165,7 +171,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FieldFilterField_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: the FlowField, its FlowFilter, and the FlowField again.
+    // CLAIM: the FlowField, its FlowFilter, and the FlowField again; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -180,7 +186,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FieldFilterField_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: the FlowField, its FlowFilter, and the FlowField again.
+    // CLAIM: the FlowField, its FlowFilter, and the FlowField again; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -191,13 +197,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure FieldFilterField_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: the FlowField, its FlowFilter, and the FlowField again.
+    // CLAIM: the FlowField, its FlowFilter, and the FlowField again; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -216,7 +222,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FieldFilterField_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: the FlowField, its FlowFilter, and the FlowField again.
+    // CLAIM: the FlowField, its FlowFilter, and the FlowField again; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -238,7 +244,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FilterClearedSetAgain_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowFilter and a FlowField; the FlowFilter is cleared and set again.
+    // CLAIM: a FlowFilter and a FlowField; the FlowFilter is cleared and set again; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -254,7 +260,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FilterClearedSetAgain_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowFilter and a FlowField; the FlowFilter is cleared and set again.
+    // CLAIM: a FlowFilter and a FlowField; the FlowFilter is cleared and set again; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -266,13 +272,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure FilterClearedSetAgain_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowFilter and a FlowField; the FlowFilter is cleared and set again.
+    // CLAIM: a FlowFilter and a FlowField; the FlowFilter is cleared and set again; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -292,7 +298,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FilterClearedSetAgain_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowFilter and a FlowField; the FlowFilter is cleared and set again.
+    // CLAIM: a FlowFilter and a FlowField; the FlowFilter is cleared and set again; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -315,7 +321,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LowFilterFirst_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowFilter with a lower number than its FlowField, set first.
+    // CLAIM: a FlowFilter with a lower number than its FlowField, set first; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -329,7 +335,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LowFilterFirst_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowFilter with a lower number than its FlowField, set first.
+    // CLAIM: a FlowFilter with a lower number than its FlowField, set first; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -339,13 +345,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Early Filter=FILTER(2),Has Lines=FILTER(true))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field3=FILTER(2),Field7=FILTER(true))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field3=1(2),Field7=1(1))');
         Observer.Verify();
     end;
 
     [Test]
     procedure LowFilterFirst_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowFilter with a lower number than its FlowField, set first.
+    // CLAIM: a FlowFilter with a lower number than its FlowField, set first; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -363,7 +369,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LowFilterFirst_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowFilter with a lower number than its FlowField, set first.
+    // CLAIM: a FlowFilter with a lower number than its FlowField, set first; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -384,7 +390,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LowFilterLast_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowFilter with a lower number than its FlowField, set last.
+    // CLAIM: a FlowFilter with a lower number than its FlowField, set last; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -398,7 +404,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LowFilterLast_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowFilter with a lower number than its FlowField, set last.
+    // CLAIM: a FlowFilter with a lower number than its FlowField, set last; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -408,13 +414,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Early Filter=FILTER(2),Has Lines=FILTER(true))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field3=FILTER(2),Field7=FILTER(true))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field3=1(2),Field7=1(1))');
         Observer.Verify();
     end;
 
     [Test]
     procedure LowFilterLast_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowFilter with a lower number than its FlowField, set last.
+    // CLAIM: a FlowFilter with a lower number than its FlowField, set last; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -432,7 +438,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LowFilterLast_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowFilter with a lower number than its FlowField, set last.
+    // CLAIM: a FlowFilter with a lower number than its FlowField, set last; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -453,7 +459,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure UnusedFilterFirst_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowFilter that the FlowField does not use, set first.
+    // CLAIM: a FlowFilter that the FlowField does not use, set first; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -467,7 +473,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure UnusedFilterFirst_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowFilter that the FlowField does not use, set first.
+    // CLAIM: a FlowFilter that the FlowField does not use, set first; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -477,13 +483,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Spare Filter=FILTER(3),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field8=FILTER(3),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field8=1(3),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure UnusedFilterFirst_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowFilter that the FlowField does not use, set first.
+    // CLAIM: a FlowFilter that the FlowField does not use, set first; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -501,7 +507,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure UnusedFilterFirst_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowFilter that the FlowField does not use, set first.
+    // CLAIM: a FlowFilter that the FlowField does not use, set first; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -522,7 +528,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure UnusedFilterLast_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowFilter that the FlowField does not use, set last.
+    // CLAIM: a FlowFilter that the FlowField does not use, set last; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -536,7 +542,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure UnusedFilterLast_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowFilter that the FlowField does not use, set last.
+    // CLAIM: a FlowFilter that the FlowField does not use, set last; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -546,13 +552,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Spare Filter=FILTER(3),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field8=FILTER(3),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field8=1(3),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure UnusedFilterLast_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowFilter that the FlowField does not use, set last.
+    // CLAIM: a FlowFilter that the FlowField does not use, set last; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -570,7 +576,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure UnusedFilterLast_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowFilter that the FlowField does not use, set last.
+    // CLAIM: a FlowFilter that the FlowField does not use, set last; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -591,7 +597,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FieldWithoutFlowFilter_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowFilter and a FlowField whose formula has no FlowFilter.
+    // CLAIM: a FlowFilter and a FlowField whose formula has no FlowFilter; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -605,7 +611,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FieldWithoutFlowFilter_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowFilter and a FlowField whose formula has no FlowFilter.
+    // CLAIM: a FlowFilter and a FlowField whose formula has no FlowFilter; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -615,13 +621,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),No. of Lines=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field12=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field12=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure FieldWithoutFlowFilter_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowFilter and a FlowField whose formula has no FlowFilter.
+    // CLAIM: a FlowFilter and a FlowField whose formula has no FlowFilter; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -639,7 +645,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure FieldWithoutFlowFilter_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowFilter and a FlowField whose formula has no FlowFilter.
+    // CLAIM: a FlowFilter and a FlowField whose formula has no FlowFilter; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -660,7 +666,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LookupField_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a lookup FlowField and its FlowFilter.
+    // CLAIM: a lookup FlowField and its FlowFilter; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -674,7 +680,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LookupField_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a lookup FlowField and its FlowFilter.
+    // CLAIM: a lookup FlowField and its FlowFilter; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -684,13 +690,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Line Name=FILTER(X))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field4=FILTER(X))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field4=1(X))');
         Observer.Verify();
     end;
 
     [Test]
     procedure LookupField_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a lookup FlowField and its FlowFilter.
+    // CLAIM: a lookup FlowField and its FlowFilter; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -708,7 +714,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LookupField_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a lookup FlowField and its FlowFilter.
+    // CLAIM: a lookup FlowField and its FlowFilter; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -729,7 +735,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure TwoFiltersOneField_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: two FlowFilters around one FlowField.
+    // CLAIM: two FlowFilters around one FlowField; GetFilters gives the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -744,7 +750,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure TwoFiltersOneField_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: two FlowFilters around one FlowField.
+    // CLAIM: two FlowFilters around one FlowField; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -755,13 +761,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Spare Filter=FILTER(3),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field8=FILTER(3),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field8=1(3),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure TwoFiltersOneField_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: two FlowFilters around one FlowField.
+    // CLAIM: two FlowFilters around one FlowField; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -780,7 +786,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure TwoFiltersOneField_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: two FlowFilters around one FlowField.
+    // CLAIM: two FlowFilters around one FlowField; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -802,7 +808,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure OneFilterTwoFields_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: one FlowFilter and two FlowFields.
+    // CLAIM: one FlowFilter and two FlowFields; GetFilters gives the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -817,7 +823,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure OneFilterTwoFields_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: one FlowFilter and two FlowFields.
+    // CLAIM: one FlowFilter and two FlowFields; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -828,13 +834,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Line Name=FILTER(X),Has Lines=FILTER(true))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field4=FILTER(X),Field7=FILTER(true))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field4=1(X),Field7=1(1))');
         Observer.Verify();
     end;
 
     [Test]
     procedure OneFilterTwoFields_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: one FlowFilter and two FlowFields.
+    // CLAIM: one FlowFilter and two FlowFields; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -853,7 +859,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure OneFilterTwoFields_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: one FlowFilter and two FlowFields.
+    // CLAIM: one FlowFilter and two FlowFields; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -875,7 +881,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure TwoFieldsReversed_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: two FlowFields, the higher number first.
+    // CLAIM: two FlowFields, the higher number first; GetFilters gives the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -889,7 +895,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure TwoFieldsReversed_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: two FlowFields, the higher number first.
+    // CLAIM: two FlowFields, the higher number first; GetView, with names and with field numbers, gives the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -899,13 +905,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Total=FILTER(0),Has Lines=FILTER(true))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field5=FILTER(0),Field7=FILTER(true))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field5=1(0),Field7=1(1))');
         Observer.Verify();
     end;
 
     [Test]
     procedure TwoFieldsReversed_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: two FlowFields, the higher number first.
+    // CLAIM: two FlowFields, the higher number first; GetFilters and GetView of a RecordRef from GetTable give the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -923,7 +929,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure TwoFieldsReversed_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: two FlowFields, the higher number first.
+    // CLAIM: two FlowFields, the higher number first; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -944,7 +950,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure TwoFiltersReversed_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: two FlowFilters, the higher number first.
+    // CLAIM: two FlowFilters, the higher number first; GetFilters gives the FlowFilters, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -958,7 +964,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure TwoFiltersReversed_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: two FlowFilters, the higher number first.
+    // CLAIM: two FlowFilters, the higher number first; GetView, with names and with field numbers, gives the FlowFilters, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -968,13 +974,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Early Filter=FILTER(2),Spare Filter=FILTER(3))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field3=FILTER(2),Field8=FILTER(3))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field3=1(2),Field8=1(3))');
         Observer.Verify();
     end;
 
     [Test]
     procedure TwoFiltersReversed_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: two FlowFilters, the higher number first.
+    // CLAIM: two FlowFilters, the higher number first; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, each in the order of the declaration.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -992,7 +998,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure TwoFiltersReversed_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: two FlowFilters, the higher number first.
+    // CLAIM: two FlowFilters, the higher number first; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -1013,7 +1019,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LowStored_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowField, a FlowFilter and a stored field with a lower number.
+    // CLAIM: a FlowField, a FlowFilter and a stored field with a lower number; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1028,7 +1034,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LowStored_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowField, a FlowFilter and a stored field with a lower number.
+    // CLAIM: a FlowField, a FlowFilter and a stored field with a lower number; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1039,13 +1045,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K),Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field2=FILTER(K),Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field2=1(K),Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure LowStored_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowField, a FlowFilter and a stored field with a lower number.
+    // CLAIM: a FlowField, a FlowFilter and a stored field with a lower number; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1064,7 +1070,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LowStored_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowField, a FlowFilter and a stored field with a lower number.
+    // CLAIM: a FlowField, a FlowFilter and a stored field with a lower number; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1086,7 +1092,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure HighStored_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowField, a FlowFilter and a stored field with a higher number.
+    // CLAIM: a FlowField, a FlowFilter and a stored field with a higher number; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1101,7 +1107,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure HighStored_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowField, a FlowFilter and a stored field with a higher number.
+    // CLAIM: a FlowField, a FlowFilter and a stored field with a higher number; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1112,13 +1118,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Late Code=FILTER(L),Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=FILTER(L),Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=1(L),Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure HighStored_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowField, a FlowFilter and a stored field with a higher number.
+    // CLAIM: a FlowField, a FlowFilter and a stored field with a higher number; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1137,7 +1143,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure HighStored_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowField, a FlowFilter and a stored field with a higher number.
+    // CLAIM: a FlowField, a FlowFilter and a stored field with a higher number; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1159,7 +1165,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure HighStoredAndField_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowField and a stored field with a higher number.
+    // CLAIM: a FlowField and a stored field with a higher number; GetFilters gives the stored fields, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1173,7 +1179,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure HighStoredAndField_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowField and a stored field with a higher number.
+    // CLAIM: a FlowField and a stored field with a higher number; GetView, with names and with field numbers, gives the stored fields, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1183,13 +1189,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Late Code=FILTER(L),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=FILTER(L),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=1(L),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure HighStoredAndField_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowField and a stored field with a higher number.
+    // CLAIM: a FlowField and a stored field with a higher number; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1207,7 +1213,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure HighStoredAndField_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowField and a stored field with a higher number.
+    // CLAIM: a FlowField and a stored field with a higher number; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1228,7 +1234,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure HighStoredAndFilter_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowFilter and a stored field with a higher number.
+    // CLAIM: a FlowFilter and a stored field with a higher number; GetFilters gives the stored fields, then the FlowFilters.
     var
         Row: Record "GFO Row";
     begin
@@ -1242,7 +1248,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure HighStoredAndFilter_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowFilter and a stored field with a higher number.
+    // CLAIM: a FlowFilter and a stored field with a higher number; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters.
     var
         Row: Record "GFO Row";
     begin
@@ -1252,13 +1258,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Late Code=FILTER(L),Day Filter=FILTER(1))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=FILTER(L),Field6=FILTER(1))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=1(L),Field6=1(1))');
         Observer.Verify();
     end;
 
     [Test]
     procedure HighStoredAndFilter_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowFilter and a stored field with a higher number.
+    // CLAIM: a FlowFilter and a stored field with a higher number; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1276,7 +1282,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure HighStoredAndFilter_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowFilter and a stored field with a higher number.
+    // CLAIM: a FlowFilter and a stored field with a higher number; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters.
     var
         Row: Record "GFO Row";
     begin
@@ -1297,7 +1303,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure StoredBetween_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: two stored fields around a FlowFilter and a FlowField, and the key last.
+    // CLAIM: two stored fields around a FlowFilter and a FlowField, and the key last; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -1314,7 +1320,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure StoredBetween_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: two stored fields around a FlowFilter and a FlowField, and the key last.
+    // CLAIM: two stored fields around a FlowFilter and a FlowField, and the key last; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -1327,13 +1333,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1),Kind=FILTER(K),Late Code=FILTER(L),Day Filter=FILTER(1),Has Lines=FILTER(true))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field1=FILTER(1),Field2=FILTER(K),Field9=FILTER(L),Field6=FILTER(1),Field7=FILTER(true))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1),Field2=1(K),Field9=1(L),Field6=1(1),Field7=1(1))');
         Observer.Verify();
     end;
 
     [Test]
     procedure StoredBetween_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: two stored fields around a FlowFilter and a FlowField, and the key last.
+    // CLAIM: two stored fields around a FlowFilter and a FlowField, and the key last; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1354,7 +1360,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure StoredBetween_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: two stored fields around a FlowFilter and a FlowField, and the key last.
+    // CLAIM: two stored fields around a FlowFilter and a FlowField, and the key last; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -1378,7 +1384,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure AllOfThem_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: every class, from high to low.
+    // CLAIM: every class, from high to low; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -1400,7 +1406,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure AllOfThem_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: every class, from high to low.
+    // CLAIM: every class, from high to low; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -1418,13 +1424,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1),Kind=FILTER(K),Late Code=FILTER(L),Early Filter=FILTER(2),Day Filter=FILTER(1),Spare Filter=FILTER(3),Line Name=FILTER(X),Total=FILTER(0),Has Lines=FILTER(true),No. of Lines=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field1=FILTER(1),Field2=FILTER(K),Field9=FILTER(L),Field3=FILTER(2),Field6=FILTER(1),Field8=FILTER(3),Field4=FILTER(X),Field5=FILTER(0),Field7=FILTER(true),Field12=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1),Field2=1(K),Field9=1(L),Field3=1(2),Field6=1(1),Field8=1(3),Field4=1(X),Field5=1(0),Field7=1(1),Field12=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure AllOfThem_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: every class, from high to low.
+    // CLAIM: every class, from high to low; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1450,7 +1456,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure AllOfThem_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: every class, from high to low.
+    // CLAIM: every class, from high to low; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -1479,7 +1485,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Expressions_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: filter expressions.
+    // CLAIM: filter expressions; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1493,7 +1499,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Expressions_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: filter expressions.
+    // CLAIM: filter expressions; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1503,13 +1509,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1|3),Total=FILTER(<>5))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1|3),Field5=FILTER(<>5))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1|3),Field5=1(<>5))');
         Observer.Verify();
     end;
 
     [Test]
     procedure Expressions_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: filter expressions.
+    // CLAIM: filter expressions; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1527,7 +1533,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Expressions_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: filter expressions.
+    // CLAIM: filter expressions; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1548,7 +1554,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Ranges_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: ranges.
+    // CLAIM: ranges; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1562,7 +1568,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Ranges_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: ranges.
+    // CLAIM: ranges; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1572,13 +1578,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(2..4),Total=FILTER(1..5))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(2..4),Field5=FILTER(1..5))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(2..4),Field5=1(1..5))');
         Observer.Verify();
     end;
 
     [Test]
     procedure Ranges_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: ranges.
+    // CLAIM: ranges; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1596,7 +1602,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Ranges_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: ranges.
+    // CLAIM: ranges; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1617,7 +1623,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Captions_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowField and a FlowFilter with a Caption.
+    // CLAIM: a FlowField and a FlowFilter with a Caption; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1631,7 +1637,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Captions_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowField and a FlowFilter with a Caption.
+    // CLAIM: a FlowField and a FlowFilter with a Caption; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1641,13 +1647,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Z Day=FILTER(4),A Sum=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field11=FILTER(4),Field10=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field11=1(4),Field10=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure Captions_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowField and a FlowFilter with a Caption.
+    // CLAIM: a FlowField and a FlowFilter with a Caption; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1665,7 +1671,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Captions_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowField and a FlowFilter with a Caption.
+    // CLAIM: a FlowField and a FlowFilter with a Caption; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1686,7 +1692,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SystemIdField_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: SystemId, a FlowField, a FlowFilter and a stored field.
+    // CLAIM: SystemId, a FlowField, a FlowFilter and a stored field; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration, and SystemId last (27.5, 28.5) or directly after the stored fields (29.0).
     var
         Row: Record "GFO Row";
     begin
@@ -1696,13 +1702,17 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("Day Filter", 1);
         Row.SetRange("Late Code", 'L');
         Observer.Observe('filters', Row.GetFilters());
+#if BC29PLUS
+        Observer.Expect('filters', 'Late Code: L, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}, Day Filter: 1, Total: 0');
+#else
         Observer.Expect('filters', 'Late Code: L, Day Filter: 1, Total: 0, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}');
+#endif
         Observer.Verify();
     end;
 
     [Test]
     procedure SystemIdField_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: SystemId, a FlowField, a FlowFilter and a stored field.
+    // CLAIM: SystemId, a FlowField, a FlowFilter and a stored field; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration, and SystemId last (27.5, 28.5) or directly after the stored fields (29.0).
     var
         Row: Record "GFO Row";
     begin
@@ -1713,14 +1723,19 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("Late Code", 'L');
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
+#if BC29PLUS
+        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Late Code=FILTER(L),System ID=FILTER({7E57C0DE-0000-4000-8000-00000000A0A0}),Day Filter=FILTER(1),Total=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=1(L),Field2000000000=1({7E57C0DE-0000-4000-8000-00000000A0A0}),Field6=1(1),Field5=1(0))');
+#else
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Late Code=FILTER(L),Day Filter=FILTER(1),Total=FILTER(0),System ID=FILTER({7E57C0DE-0000-4000-8000-00000000A0A0}))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=FILTER(L),Field6=FILTER(1),Field5=FILTER(0),Field2000000000=FILTER({7E57C0DE-0000-4000-8000-00000000A0A0}))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=1(L),Field6=1(1),Field5=1(0),Field2000000000=1({7E57C0DE-0000-4000-8000-00000000A0A0}))');
+#endif
         Observer.Verify();
     end;
 
     [Test]
     procedure SystemIdField_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: SystemId, a FlowField, a FlowFilter and a stored field.
+    // CLAIM: SystemId, a FlowField, a FlowFilter and a stored field; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration, and SystemId last (27.5, 28.5) or directly after the stored fields (29.0).
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1733,14 +1748,19 @@ codeunit 87198 "GFO Filter Order Tests"
         RecRef.GetTable(Row);
         Observer.Observe('filters', RecRef.GetFilters());
         Observer.Observe('view', RecRef.GetView(true));
+#if BC29PLUS
+        Observer.Expect('filters', 'Late Code: L, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}, Day Filter: 1, Total: 0');
+        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Late Code=FILTER(L),System ID=FILTER({7E57C0DE-0000-4000-8000-00000000A0A0}),Day Filter=FILTER(1),Total=FILTER(0))');
+#else
         Observer.Expect('filters', 'Late Code: L, Day Filter: 1, Total: 0, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}');
         Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Late Code=FILTER(L),Day Filter=FILTER(1),Total=FILTER(0),System ID=FILTER({7E57C0DE-0000-4000-8000-00000000A0A0}))');
+#endif
         Observer.Verify();
     end;
 
     [Test]
     procedure SystemIdField_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: SystemId, a FlowField, a FlowFilter and a stored field.
+    // CLAIM: SystemId, a FlowField, a FlowFilter and a stored field; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration, and SystemId last (27.5, 28.5) or directly after the stored fields (29.0).
     var
         Row: Record "GFO Row";
     begin
@@ -1755,15 +1775,21 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('FindLast', GetLastErrorText());
         asserterror Row.FindSet();
         Observer.Observe('FindSet', GetLastErrorText());
+#if BC29PLUS
+        Observer.Expect('FindFirst', 'There is no GFO Row within the filter.\\Filters: Late Code: L, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}, Day Filter: 1, Total: 0');
+        Observer.Expect('FindLast', 'There is no GFO Row within the filter.\\Filters: Late Code: L, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}, Day Filter: 1, Total: 0');
+        Observer.Expect('FindSet', 'There is no GFO Row within the filter.\\Filters: Late Code: L, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}, Day Filter: 1, Total: 0');
+#else
         Observer.Expect('FindFirst', 'There is no GFO Row within the filter.\\Filters: Late Code: L, Day Filter: 1, Total: 0, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}');
         Observer.Expect('FindLast', 'There is no GFO Row within the filter.\\Filters: Late Code: L, Day Filter: 1, Total: 0, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}');
         Observer.Expect('FindSet', 'There is no GFO Row within the filter.\\Filters: Late Code: L, Day Filter: 1, Total: 0, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}');
+#endif
         Observer.Verify();
     end;
 
     [Test]
     procedure ExtField_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowField of a table extension and a FlowFilter of the table.
+    // CLAIM: a FlowField of a table extension and a FlowFilter of the table; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1777,7 +1803,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtField_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowField of a table extension and a FlowFilter of the table.
+    // CLAIM: a FlowField of a table extension and a FlowFilter of the table; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1787,13 +1813,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Ext Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field87199=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field87199=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure ExtField_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowField of a table extension and a FlowFilter of the table.
+    // CLAIM: a FlowField of a table extension and a FlowFilter of the table; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1811,7 +1837,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtField_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowField of a table extension and a FlowFilter of the table.
+    // CLAIM: a FlowField of a table extension and a FlowFilter of the table; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1832,7 +1858,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtFilter_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowField of the table and a FlowFilter of a table extension.
+    // CLAIM: a FlowField of the table and a FlowFilter of a table extension; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1846,7 +1872,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtFilter_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowField of the table and a FlowFilter of a table extension.
+    // CLAIM: a FlowField of the table and a FlowFilter of a table extension; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1856,13 +1882,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Ext Filter=FILTER(5),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field87198=FILTER(5),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field87198=1(5),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure ExtFilter_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowField of the table and a FlowFilter of a table extension.
+    // CLAIM: a FlowField of the table and a FlowFilter of a table extension; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1880,7 +1906,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtFilter_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowField of the table and a FlowFilter of a table extension.
+    // CLAIM: a FlowField of the table and a FlowFilter of a table extension; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1901,7 +1927,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtBoth_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowField and a FlowFilter of a table extension, declared out of number order.
+    // CLAIM: a FlowField and a FlowFilter of a table extension, declared out of number order; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1915,7 +1941,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtBoth_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowField and a FlowFilter of a table extension, declared out of number order.
+    // CLAIM: a FlowField and a FlowFilter of a table extension, declared out of number order; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1925,13 +1951,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Ext Filter=FILTER(5),Ext Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field87198=FILTER(5),Field87199=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field87198=1(5),Field87199=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure ExtBoth_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowField and a FlowFilter of a table extension, declared out of number order.
+    // CLAIM: a FlowField and a FlowFilter of a table extension, declared out of number order; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -1949,7 +1975,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtBoth_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowField and a FlowFilter of a table extension, declared out of number order.
+    // CLAIM: a FlowField and a FlowFilter of a table extension, declared out of number order; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1970,7 +1996,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtStored_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowField and a FlowFilter of the table and a stored field of a table extension.
+    // CLAIM: a FlowField and a FlowFilter of the table and a stored field of a table extension; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1985,7 +2011,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtStored_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowField and a FlowFilter of the table and a stored field of a table extension.
+    // CLAIM: a FlowField and a FlowFilter of the table and a stored field of a table extension; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -1996,13 +2022,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Ext Code=FILTER(E),Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field87200=FILTER(E),Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field87200=1(E),Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure ExtStored_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowField and a FlowFilter of the table and a stored field of a table extension.
+    // CLAIM: a FlowField and a FlowFilter of the table and a stored field of a table extension; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -2021,7 +2047,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtStored_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowField and a FlowFilter of the table and a stored field of a table extension.
+    // CLAIM: a FlowField and a FlowFilter of the table and a stored field of a table extension; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -2042,8 +2068,182 @@ codeunit 87198 "GFO Filter Order Tests"
     end;
 
     [Test]
+    procedure ExtTwoStored_GetFilters()
+    // CLAIM: two stored fields of a table extension declared out of number order, a FlowField and a FlowFilter; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
+    var
+        Row: Record "GFO Row";
+    begin
+        Initialize();
+        Row.SetRange("Ext Code 2", 'F');
+        Row.SetRange("Ext Code", 'E');
+        Row.SetRange(Total, 0);
+        Row.SetRange("Day Filter", 1);
+        Observer.Observe('filters', Row.GetFilters());
+        Observer.Expect('filters', 'Ext Code: E, Ext Code 2: F, Day Filter: 1, Total: 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExtTwoStored_GetView()
+    // CLAIM: two stored fields of a table extension declared out of number order, a FlowField and a FlowFilter; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
+    var
+        Row: Record "GFO Row";
+    begin
+        Initialize();
+        Row.SetRange("Ext Code 2", 'F');
+        Row.SetRange("Ext Code", 'E');
+        Row.SetRange(Total, 0);
+        Row.SetRange("Day Filter", 1);
+        Observer.Observe('names', Row.GetView(true));
+        Observer.Observe('numbers', Row.GetView(false));
+        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Ext Code=FILTER(E),Ext Code 2=FILTER(F),Day Filter=FILTER(1),Total=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field87200=1(E),Field87197=1(F),Field6=1(1),Field5=1(0))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExtTwoStored_RecordRef()
+    // CLAIM: two stored fields of a table extension declared out of number order, a FlowField and a FlowFilter; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
+    var
+        Row: Record "GFO Row";
+        RecRef: RecordRef;
+    begin
+        Initialize();
+        Row.SetRange("Ext Code 2", 'F');
+        Row.SetRange("Ext Code", 'E');
+        Row.SetRange(Total, 0);
+        Row.SetRange("Day Filter", 1);
+        RecRef.GetTable(Row);
+        Observer.Observe('filters', RecRef.GetFilters());
+        Observer.Observe('view', RecRef.GetView(true));
+        Observer.Expect('filters', 'Ext Code: E, Ext Code 2: F, Day Filter: 1, Total: 0');
+        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Ext Code=FILTER(E),Ext Code 2=FILTER(F),Day Filter=FILTER(1),Total=FILTER(0))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExtTwoStored_FindError()
+    // CLAIM: two stored fields of a table extension declared out of number order, a FlowField and a FlowFilter; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
+    var
+        Row: Record "GFO Row";
+    begin
+        Initialize();
+        Row.SetRange("Ext Code 2", 'F');
+        Row.SetRange("Ext Code", 'E');
+        Row.SetRange(Total, 0);
+        Row.SetRange("Day Filter", 1);
+        asserterror Row.FindFirst();
+        Observer.Observe('FindFirst', GetLastErrorText());
+        asserterror Row.FindLast();
+        Observer.Observe('FindLast', GetLastErrorText());
+        asserterror Row.FindSet();
+        Observer.Observe('FindSet', GetLastErrorText());
+        Observer.Expect('FindFirst', 'There is no GFO Row within the filter.\\Filters: Ext Code: E, Ext Code 2: F, Day Filter: 1, Total: 0');
+        Observer.Expect('FindLast', 'There is no GFO Row within the filter.\\Filters: Ext Code: E, Ext Code 2: F, Day Filter: 1, Total: 0');
+        Observer.Expect('FindSet', 'There is no GFO Row within the filter.\\Filters: Ext Code: E, Ext Code 2: F, Day Filter: 1, Total: 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SystemIdExtStored_GetFilters()
+    // CLAIM: SystemId, a stored field of a table extension, a FlowField and a FlowFilter; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration, and SystemId last (27.5, 28.5) or directly after the stored fields (29.0).
+    var
+        Row: Record "GFO Row";
+    begin
+        Initialize();
+        Row.SetRange(SystemId, RowGuid());
+        Row.SetRange("Ext Code", 'E');
+        Row.SetRange(Total, 0);
+        Row.SetRange("Day Filter", 1);
+        Observer.Observe('filters', Row.GetFilters());
+#if BC29PLUS
+        Observer.Expect('filters', 'Ext Code: E, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}, Day Filter: 1, Total: 0');
+#else
+        Observer.Expect('filters', 'Ext Code: E, Day Filter: 1, Total: 0, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SystemIdExtStored_GetView()
+    // CLAIM: SystemId, a stored field of a table extension, a FlowField and a FlowFilter; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration, and SystemId last (27.5, 28.5) or directly after the stored fields (29.0).
+    var
+        Row: Record "GFO Row";
+    begin
+        Initialize();
+        Row.SetRange(SystemId, RowGuid());
+        Row.SetRange("Ext Code", 'E');
+        Row.SetRange(Total, 0);
+        Row.SetRange("Day Filter", 1);
+        Observer.Observe('names', Row.GetView(true));
+        Observer.Observe('numbers', Row.GetView(false));
+#if BC29PLUS
+        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Ext Code=FILTER(E),System ID=FILTER({7E57C0DE-0000-4000-8000-00000000A0A0}),Day Filter=FILTER(1),Total=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field87200=1(E),Field2000000000=1({7E57C0DE-0000-4000-8000-00000000A0A0}),Field6=1(1),Field5=1(0))');
+#else
+        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Ext Code=FILTER(E),Day Filter=FILTER(1),Total=FILTER(0),System ID=FILTER({7E57C0DE-0000-4000-8000-00000000A0A0}))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field87200=1(E),Field6=1(1),Field5=1(0),Field2000000000=1({7E57C0DE-0000-4000-8000-00000000A0A0}))');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SystemIdExtStored_RecordRef()
+    // CLAIM: SystemId, a stored field of a table extension, a FlowField and a FlowFilter; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration, and SystemId last (27.5, 28.5) or directly after the stored fields (29.0).
+    var
+        Row: Record "GFO Row";
+        RecRef: RecordRef;
+    begin
+        Initialize();
+        Row.SetRange(SystemId, RowGuid());
+        Row.SetRange("Ext Code", 'E');
+        Row.SetRange(Total, 0);
+        Row.SetRange("Day Filter", 1);
+        RecRef.GetTable(Row);
+        Observer.Observe('filters', RecRef.GetFilters());
+        Observer.Observe('view', RecRef.GetView(true));
+#if BC29PLUS
+        Observer.Expect('filters', 'Ext Code: E, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}, Day Filter: 1, Total: 0');
+        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Ext Code=FILTER(E),System ID=FILTER({7E57C0DE-0000-4000-8000-00000000A0A0}),Day Filter=FILTER(1),Total=FILTER(0))');
+#else
+        Observer.Expect('filters', 'Ext Code: E, Day Filter: 1, Total: 0, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}');
+        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Ext Code=FILTER(E),Day Filter=FILTER(1),Total=FILTER(0),System ID=FILTER({7E57C0DE-0000-4000-8000-00000000A0A0}))');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SystemIdExtStored_FindError()
+    // CLAIM: SystemId, a stored field of a table extension, a FlowField and a FlowFilter; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration, and SystemId last (27.5, 28.5) or directly after the stored fields (29.0).
+    var
+        Row: Record "GFO Row";
+    begin
+        Initialize();
+        Row.SetRange(SystemId, RowGuid());
+        Row.SetRange("Ext Code", 'E');
+        Row.SetRange(Total, 0);
+        Row.SetRange("Day Filter", 1);
+        asserterror Row.FindFirst();
+        Observer.Observe('FindFirst', GetLastErrorText());
+        asserterror Row.FindLast();
+        Observer.Observe('FindLast', GetLastErrorText());
+        asserterror Row.FindSet();
+        Observer.Observe('FindSet', GetLastErrorText());
+#if BC29PLUS
+        Observer.Expect('FindFirst', 'There is no GFO Row within the filter.\\Filters: Ext Code: E, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}, Day Filter: 1, Total: 0');
+        Observer.Expect('FindLast', 'There is no GFO Row within the filter.\\Filters: Ext Code: E, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}, Day Filter: 1, Total: 0');
+        Observer.Expect('FindSet', 'There is no GFO Row within the filter.\\Filters: Ext Code: E, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}, Day Filter: 1, Total: 0');
+#else
+        Observer.Expect('FindFirst', 'There is no GFO Row within the filter.\\Filters: Ext Code: E, Day Filter: 1, Total: 0, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}');
+        Observer.Expect('FindLast', 'There is no GFO Row within the filter.\\Filters: Ext Code: E, Day Filter: 1, Total: 0, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}');
+        Observer.Expect('FindSet', 'There is no GFO Row within the filter.\\Filters: Ext Code: E, Day Filter: 1, Total: 0, System ID: {7E57C0DE-0000-4000-8000-00000000A0A0}');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure ExtAll_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: every class, from the table and from a table extension.
+    // CLAIM: every class, from the table and from a table extension; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -2061,7 +2261,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtAll_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: every class, from the table and from a table extension.
+    // CLAIM: every class, from the table and from a table extension; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -2075,13 +2275,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Late Code=FILTER(L),Ext Code=FILTER(E),Day Filter=FILTER(1),Ext Filter=FILTER(5),Total=FILTER(0),Ext Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=FILTER(L),Field87200=FILTER(E),Field6=FILTER(1),Field87198=FILTER(5),Field5=FILTER(0),Field87199=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=1(L),Field87200=1(E),Field6=1(1),Field87198=1(5),Field5=1(0),Field87199=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure ExtAll_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: every class, from the table and from a table extension.
+    // CLAIM: every class, from the table and from a table extension; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -2103,7 +2303,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure ExtAll_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: every class, from the table and from a table extension.
+    // CLAIM: every class, from the table and from a table extension; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -2128,7 +2328,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SwappedStored_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: two stored fields declared out of number order.
+    // CLAIM: two stored fields declared out of number order; GetFilters gives the stored fields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2136,13 +2336,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("High Code", 'H');
         Row.SetRange("Low Code", 'W');
         Observer.Observe('filters', Row.GetFilters());
-        Observer.Expect('filters', 'Low Code: W, High Code: H');
+        Observer.Expect('filters', 'High Code: H, Low Code: W');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedStored_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: two stored fields declared out of number order.
+    // CLAIM: two stored fields declared out of number order; GetView, with names and with field numbers, gives the stored fields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2151,14 +2351,14 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("Low Code", 'W');
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
-        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Low Code=FILTER(W),High Code=FILTER(H))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field2=FILTER(W),Field9=FILTER(H))');
+        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(High Code=FILTER(H),Low Code=FILTER(W))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field9=1(H),Field2=1(W))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedStored_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: two stored fields declared out of number order.
+    // CLAIM: two stored fields declared out of number order; GetFilters and GetView of a RecordRef from GetTable give the stored fields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
         RecRef: RecordRef;
@@ -2169,14 +2369,14 @@ codeunit 87198 "GFO Filter Order Tests"
         RecRef.GetTable(Row);
         Observer.Observe('filters', RecRef.GetFilters());
         Observer.Observe('view', RecRef.GetView(true));
-        Observer.Expect('filters', 'Low Code: W, High Code: H');
-        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Low Code=FILTER(W),High Code=FILTER(H))');
+        Observer.Expect('filters', 'High Code: H, Low Code: W');
+        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(High Code=FILTER(H),Low Code=FILTER(W))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedStored_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: two stored fields declared out of number order.
+    // CLAIM: two stored fields declared out of number order; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2189,15 +2389,15 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('FindLast', GetLastErrorText());
         asserterror Row.FindSet();
         Observer.Observe('FindSet', GetLastErrorText());
-        Observer.Expect('FindFirst', 'There is no GFO Swapped within the filter.\\Filters: Low Code: W, High Code: H');
-        Observer.Expect('FindLast', 'There is no GFO Swapped within the filter.\\Filters: Low Code: W, High Code: H');
-        Observer.Expect('FindSet', 'There is no GFO Swapped within the filter.\\Filters: Low Code: W, High Code: H');
+        Observer.Expect('FindFirst', 'There is no GFO Swapped within the filter.\\Filters: High Code: H, Low Code: W');
+        Observer.Expect('FindLast', 'There is no GFO Swapped within the filter.\\Filters: High Code: H, Low Code: W');
+        Observer.Expect('FindSet', 'There is no GFO Swapped within the filter.\\Filters: High Code: H, Low Code: W');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedPair_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowField declared before its FlowFilter, which has a lower number.
+    // CLAIM: a FlowField declared before its FlowFilter, which has a lower number; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2211,7 +2411,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SwappedPair_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowField declared before its FlowFilter, which has a lower number.
+    // CLAIM: a FlowField declared before its FlowFilter, which has a lower number; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2221,13 +2421,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Swap Filter=FILTER(1),Swap Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field3=FILTER(1),Field8=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field3=1(1),Field8=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedPair_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowField declared before its FlowFilter, which has a lower number.
+    // CLAIM: a FlowField declared before its FlowFilter, which has a lower number; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Swapped";
         RecRef: RecordRef;
@@ -2245,7 +2445,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SwappedPair_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowField declared before its FlowFilter, which has a lower number.
+    // CLAIM: a FlowField declared before its FlowFilter, which has a lower number; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2266,7 +2466,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SwappedTwoFields_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: two FlowFields declared out of number order.
+    // CLAIM: two FlowFields declared out of number order; GetFilters gives the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2274,13 +2474,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("Swap Total", 0);
         Row.SetRange("Low Total", 0);
         Observer.Observe('filters', Row.GetFilters());
-        Observer.Expect('filters', 'Low Total: 0, Swap Total: 0');
+        Observer.Expect('filters', 'Swap Total: 0, Low Total: 0');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedTwoFields_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: two FlowFields declared out of number order.
+    // CLAIM: two FlowFields declared out of number order; GetView, with names and with field numbers, gives the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2289,14 +2489,14 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("Low Total", 0);
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
-        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Low Total=FILTER(0),Swap Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field4=FILTER(0),Field8=FILTER(0))');
+        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Swap Total=FILTER(0),Low Total=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field8=1(0),Field4=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedTwoFields_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: two FlowFields declared out of number order.
+    // CLAIM: two FlowFields declared out of number order; GetFilters and GetView of a RecordRef from GetTable give the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
         RecRef: RecordRef;
@@ -2307,14 +2507,14 @@ codeunit 87198 "GFO Filter Order Tests"
         RecRef.GetTable(Row);
         Observer.Observe('filters', RecRef.GetFilters());
         Observer.Observe('view', RecRef.GetView(true));
-        Observer.Expect('filters', 'Low Total: 0, Swap Total: 0');
-        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Low Total=FILTER(0),Swap Total=FILTER(0))');
+        Observer.Expect('filters', 'Swap Total: 0, Low Total: 0');
+        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Swap Total=FILTER(0),Low Total=FILTER(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedTwoFields_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: two FlowFields declared out of number order.
+    // CLAIM: two FlowFields declared out of number order; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2327,15 +2527,15 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('FindLast', GetLastErrorText());
         asserterror Row.FindSet();
         Observer.Observe('FindSet', GetLastErrorText());
-        Observer.Expect('FindFirst', 'There is no GFO Swapped within the filter.\\Filters: Low Total: 0, Swap Total: 0');
-        Observer.Expect('FindLast', 'There is no GFO Swapped within the filter.\\Filters: Low Total: 0, Swap Total: 0');
-        Observer.Expect('FindSet', 'There is no GFO Swapped within the filter.\\Filters: Low Total: 0, Swap Total: 0');
+        Observer.Expect('FindFirst', 'There is no GFO Swapped within the filter.\\Filters: Swap Total: 0, Low Total: 0');
+        Observer.Expect('FindLast', 'There is no GFO Swapped within the filter.\\Filters: Swap Total: 0, Low Total: 0');
+        Observer.Expect('FindSet', 'There is no GFO Swapped within the filter.\\Filters: Swap Total: 0, Low Total: 0');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedTwoFilters_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: two FlowFilters declared out of number order.
+    // CLAIM: two FlowFilters declared out of number order; GetFilters gives the FlowFilters, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2343,13 +2543,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("High Filter", 2);
         Row.SetRange("Swap Filter", 1);
         Observer.Observe('filters', Row.GetFilters());
-        Observer.Expect('filters', 'Swap Filter: 1, High Filter: 2');
+        Observer.Expect('filters', 'High Filter: 2, Swap Filter: 1');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedTwoFilters_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: two FlowFilters declared out of number order.
+    // CLAIM: two FlowFilters declared out of number order; GetView, with names and with field numbers, gives the FlowFilters, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2358,14 +2558,14 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("Swap Filter", 1);
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
-        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Swap Filter=FILTER(1),High Filter=FILTER(2))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field3=FILTER(1),Field10=FILTER(2))');
+        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(High Filter=FILTER(2),Swap Filter=FILTER(1))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field10=1(2),Field3=1(1))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedTwoFilters_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: two FlowFilters declared out of number order.
+    // CLAIM: two FlowFilters declared out of number order; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
         RecRef: RecordRef;
@@ -2376,14 +2576,14 @@ codeunit 87198 "GFO Filter Order Tests"
         RecRef.GetTable(Row);
         Observer.Observe('filters', RecRef.GetFilters());
         Observer.Observe('view', RecRef.GetView(true));
-        Observer.Expect('filters', 'Swap Filter: 1, High Filter: 2');
-        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Swap Filter=FILTER(1),High Filter=FILTER(2))');
+        Observer.Expect('filters', 'High Filter: 2, Swap Filter: 1');
+        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(High Filter=FILTER(2),Swap Filter=FILTER(1))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedTwoFilters_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: two FlowFilters declared out of number order.
+    // CLAIM: two FlowFilters declared out of number order; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2396,15 +2596,15 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('FindLast', GetLastErrorText());
         asserterror Row.FindSet();
         Observer.Observe('FindSet', GetLastErrorText());
-        Observer.Expect('FindFirst', 'There is no GFO Swapped within the filter.\\Filters: Swap Filter: 1, High Filter: 2');
-        Observer.Expect('FindLast', 'There is no GFO Swapped within the filter.\\Filters: Swap Filter: 1, High Filter: 2');
-        Observer.Expect('FindSet', 'There is no GFO Swapped within the filter.\\Filters: Swap Filter: 1, High Filter: 2');
+        Observer.Expect('FindFirst', 'There is no GFO Swapped within the filter.\\Filters: High Filter: 2, Swap Filter: 1');
+        Observer.Expect('FindLast', 'There is no GFO Swapped within the filter.\\Filters: High Filter: 2, Swap Filter: 1');
+        Observer.Expect('FindSet', 'There is no GFO Swapped within the filter.\\Filters: High Filter: 2, Swap Filter: 1');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedAll_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: every class, declared out of number order.
+    // CLAIM: every class, declared out of number order; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2417,13 +2617,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("Swap Filter", 1);
         Row.SetRange(Id, 1);
         Observer.Observe('filters', Row.GetFilters());
-        Observer.Expect('filters', 'Id: 1, Low Code: W, High Code: H, Swap Filter: 1, High Filter: 2, Low Total: 0, Swap Total: 0');
+        Observer.Expect('filters', 'Id: 1, High Code: H, Low Code: W, High Filter: 2, Swap Filter: 1, Swap Total: 0, Low Total: 0');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedAll_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: every class, declared out of number order.
+    // CLAIM: every class, declared out of number order; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2437,14 +2637,14 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange(Id, 1);
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
-        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1),Low Code=FILTER(W),High Code=FILTER(H),Swap Filter=FILTER(1),High Filter=FILTER(2),Low Total=FILTER(0),Swap Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field1=FILTER(1),Field2=FILTER(W),Field9=FILTER(H),Field3=FILTER(1),Field10=FILTER(2),Field4=FILTER(0),Field8=FILTER(0))');
+        Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1),High Code=FILTER(H),Low Code=FILTER(W),High Filter=FILTER(2),Swap Filter=FILTER(1),Swap Total=FILTER(0),Low Total=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1),Field9=1(H),Field2=1(W),Field10=1(2),Field3=1(1),Field8=1(0),Field4=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedAll_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: every class, declared out of number order.
+    // CLAIM: every class, declared out of number order; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
         RecRef: RecordRef;
@@ -2460,14 +2660,14 @@ codeunit 87198 "GFO Filter Order Tests"
         RecRef.GetTable(Row);
         Observer.Observe('filters', RecRef.GetFilters());
         Observer.Observe('view', RecRef.GetView(true));
-        Observer.Expect('filters', 'Id: 1, Low Code: W, High Code: H, Swap Filter: 1, High Filter: 2, Low Total: 0, Swap Total: 0');
-        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1),Low Code=FILTER(W),High Code=FILTER(H),Swap Filter=FILTER(1),High Filter=FILTER(2),Low Total=FILTER(0),Swap Total=FILTER(0))');
+        Observer.Expect('filters', 'Id: 1, High Code: H, Low Code: W, High Filter: 2, Swap Filter: 1, Swap Total: 0, Low Total: 0');
+        Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1),High Code=FILTER(H),Low Code=FILTER(W),High Filter=FILTER(2),Swap Filter=FILTER(1),Swap Total=FILTER(0),Low Total=FILTER(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SwappedAll_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: every class, declared out of number order.
+    // CLAIM: every class, declared out of number order; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Swapped";
     begin
@@ -2485,15 +2685,15 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('FindLast', GetLastErrorText());
         asserterror Row.FindSet();
         Observer.Observe('FindSet', GetLastErrorText());
-        Observer.Expect('FindFirst', 'There is no GFO Swapped within the filter.\\Filters: Id: 1, Low Code: W, High Code: H, Swap Filter: 1, High Filter: 2, Low Total: 0, Swap Total: 0');
-        Observer.Expect('FindLast', 'There is no GFO Swapped within the filter.\\Filters: Id: 1, Low Code: W, High Code: H, Swap Filter: 1, High Filter: 2, Low Total: 0, Swap Total: 0');
-        Observer.Expect('FindSet', 'There is no GFO Swapped within the filter.\\Filters: Id: 1, Low Code: W, High Code: H, Swap Filter: 1, High Filter: 2, Low Total: 0, Swap Total: 0');
+        Observer.Expect('FindFirst', 'There is no GFO Swapped within the filter.\\Filters: Id: 1, High Code: H, Low Code: W, High Filter: 2, Swap Filter: 1, Swap Total: 0, Low Total: 0');
+        Observer.Expect('FindLast', 'There is no GFO Swapped within the filter.\\Filters: Id: 1, High Code: H, Low Code: W, High Filter: 2, Swap Filter: 1, Swap Total: 0, Low Total: 0');
+        Observer.Expect('FindSet', 'There is no GFO Swapped within the filter.\\Filters: Id: 1, High Code: H, Low Code: W, High Filter: 2, Swap Filter: 1, Swap Total: 0, Low Total: 0');
         Observer.Verify();
     end;
 
     [Test]
     procedure Temporary_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a temporary record.
+    // CLAIM: a temporary record; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row" temporary;
     begin
@@ -2507,7 +2707,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Temporary_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a temporary record.
+    // CLAIM: a temporary record; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row" temporary;
     begin
@@ -2517,13 +2717,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure Temporary_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a temporary record.
+    // CLAIM: a temporary record; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row" temporary;
         RecRef: RecordRef;
@@ -2541,7 +2741,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Temporary_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a temporary record.
+    // CLAIM: a temporary record; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row" temporary;
     begin
@@ -2562,7 +2762,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure MarkedOnly_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: the pair and MarkedOnly.
+    // CLAIM: the pair and MarkedOnly; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -2571,13 +2771,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("Day Filter", 1);
         Row.MarkedOnly(true);
         Observer.Observe('filters', Row.GetFilters());
-        Observer.Expect('filters', 'Day Filter: 1, Total: 0');
+        Observer.Expect('filters', 'Marked: Yes, Day Filter: 1, Total: 0');
         Observer.Verify();
     end;
 
     [Test]
     procedure MarkedOnly_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: the pair and MarkedOnly.
+    // CLAIM: the pair and MarkedOnly; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -2588,13 +2788,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure MarkedOnly_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: the pair and MarkedOnly.
+    // CLAIM: the pair and MarkedOnly; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -2606,14 +2806,14 @@ codeunit 87198 "GFO Filter Order Tests"
         RecRef.GetTable(Row);
         Observer.Observe('filters', RecRef.GetFilters());
         Observer.Observe('view', RecRef.GetView(true));
-        Observer.Expect('filters', 'Day Filter: 1, Total: 0');
+        Observer.Expect('filters', 'Marked: Yes, Day Filter: 1, Total: 0');
         Observer.Expect('view', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure MarkedOnly_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: the pair and MarkedOnly.
+    // CLAIM: the pair and MarkedOnly; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -2635,7 +2835,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Group2_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: the pair in filter group 2, which stays the current group.
+    // CLAIM: the pair in filter group 2, which stays the current group; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -2650,7 +2850,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Group2_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: the pair in filter group 2, which stays the current group.
+    // CLAIM: the pair in filter group 2, which stays the current group; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -2661,13 +2861,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure Group2_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: the pair in filter group 2, which stays the current group.
+    // CLAIM: the pair in filter group 2, which stays the current group; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -2686,7 +2886,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Group2_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: the pair in filter group 2, which stays the current group.
+    // CLAIM: the pair in filter group 2, which stays the current group; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -2708,7 +2908,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure OtherOrderInKey_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: the pair on a descending record.
+    // CLAIM: the pair on a descending record; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -2723,7 +2923,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure OtherOrderInKey_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: the pair on a descending record.
+    // CLAIM: the pair on a descending record; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -2734,13 +2934,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) ORDER(Descending) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) ORDER(Descending) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) ORDER(1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure OtherOrderInKey_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: the pair on a descending record.
+    // CLAIM: the pair on a descending record; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -2759,7 +2959,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure OtherOrderInKey_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: the pair on a descending record.
+    // CLAIM: the pair on a descending record; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -2781,7 +2981,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure CopyFilters_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: filters that came with CopyFilters.
+    // CLAIM: filters that came with CopyFilters; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2797,7 +2997,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure CopyFilters_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: filters that came with CopyFilters.
+    // CLAIM: filters that came with CopyFilters; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2809,13 +3009,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure CopyFilters_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: filters that came with CopyFilters.
+    // CLAIM: filters that came with CopyFilters; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2835,7 +3035,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure CopyFilters_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: filters that came with CopyFilters.
+    // CLAIM: filters that came with CopyFilters; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2858,7 +3058,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Copy_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: filters that came with Copy.
+    // CLAIM: filters that came with Copy; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2874,7 +3074,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Copy_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: filters that came with Copy.
+    // CLAIM: filters that came with Copy; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2886,13 +3086,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure Copy_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: filters that came with Copy.
+    // CLAIM: filters that came with Copy; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2912,7 +3112,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Copy_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: filters that came with Copy.
+    // CLAIM: filters that came with Copy; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2935,7 +3135,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Assigned_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a plain assignment, which takes no filters.
+    // CLAIM: a plain assignment, which takes no filters; GetFilters gives no filter.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2951,7 +3151,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Assigned_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a plain assignment, which takes no filters.
+    // CLAIM: a plain assignment, which takes no filters; GetView, with names and with field numbers, gives no filter.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2969,7 +3169,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure Assigned_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a plain assignment, which takes no filters.
+    // CLAIM: a plain assignment, which takes no filters; GetFilters and GetView of a RecordRef from GetTable give no filter.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -2989,7 +3189,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SetView_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: filters that came with SetView.
+    // CLAIM: filters that came with SetView; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -3002,7 +3202,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SetView_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: filters that came with SetView.
+    // CLAIM: filters that came with SetView; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -3011,13 +3211,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SetView_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: filters that came with SetView.
+    // CLAIM: filters that came with SetView; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -3034,7 +3234,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SetView_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: filters that came with SetView.
+    // CLAIM: filters that came with SetView; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -3054,7 +3254,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SetViewFieldNumbers_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: filters that came with SetView by field number.
+    // CLAIM: filters that came with SetView by field number; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -3067,7 +3267,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SetViewFieldNumbers_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: filters that came with SetView by field number.
+    // CLAIM: filters that came with SetView by field number; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -3076,13 +3276,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure SetViewFieldNumbers_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: filters that came with SetView by field number.
+    // CLAIM: filters that came with SetView by field number; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -3099,7 +3299,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure SetViewFieldNumbers_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: filters that came with SetView by field number.
+    // CLAIM: filters that came with SetView by field number; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -3119,7 +3319,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure VarParameter_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: filters that another procedure set through a var parameter.
+    // CLAIM: filters that another procedure set through a var parameter; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -3132,7 +3332,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure VarParameter_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: filters that another procedure set through a var parameter.
+    // CLAIM: filters that another procedure set through a var parameter; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -3141,13 +3341,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Day Filter=FILTER(1),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=FILTER(1),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field6=1(1),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure VarParameter_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: filters that another procedure set through a var parameter.
+    // CLAIM: filters that another procedure set through a var parameter; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -3164,7 +3364,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure VarParameter_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: filters that another procedure set through a var parameter.
+    // CLAIM: filters that another procedure set through a var parameter; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Row: Record "GFO Row";
     begin
@@ -3184,7 +3384,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure CopyFilter_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a FlowFilter that came with CopyFilter from a stored field of another record.
+    // CLAIM: a FlowFilter that came with CopyFilter from a stored field of another record; GetFilters gives the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -3200,7 +3400,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure CopyFilter_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a FlowFilter that came with CopyFilter from a stored field of another record.
+    // CLAIM: a FlowFilter that came with CopyFilter from a stored field of another record; GetView, with names and with field numbers, gives the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -3212,13 +3412,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Spare Filter=FILTER(3),Total=FILTER(0))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field8=FILTER(3),Field5=FILTER(0))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field8=1(3),Field5=1(0))');
         Observer.Verify();
     end;
 
     [Test]
     procedure CopyFilter_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a FlowFilter that came with CopyFilter from a stored field of another record.
+    // CLAIM: a FlowFilter that came with CopyFilter from a stored field of another record; GetFilters and GetView of a RecordRef from GetTable give the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -3238,7 +3438,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure CopyFilter_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a FlowFilter that came with CopyFilter from a stored field of another record.
+    // CLAIM: a FlowFilter that came with CopyFilter from a stored field of another record; the error of FindFirst, FindLast and FindSet on an empty table gives the FlowFilters, then the FlowFields.
     var
         Other: Record "GFO Row";
         Row: Record "GFO Row";
@@ -3261,7 +3461,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LookupByCode_GetFilters()
-    // CLAIM: GetFilters lists the filters in this order: a stored field, a FlowFilter, a FlowField and the key, in that order.
+    // CLAIM: a stored field, a FlowFilter, a FlowField and the key, in that order; GetFilters gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -3277,7 +3477,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LookupByCode_GetView()
-    // CLAIM: GetView, with names and with field numbers, lists the filters in this order: a stored field, a FlowFilter, a FlowField and the key, in that order.
+    // CLAIM: a stored field, a FlowFilter, a FlowField and the key, in that order; GetView, with names and with field numbers, gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -3289,13 +3489,13 @@ codeunit 87198 "GFO Filter Order Tests"
         Observer.Observe('names', Row.GetView(true));
         Observer.Observe('numbers', Row.GetView(false));
         Observer.Expect('names', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1),Late Code=FILTER(L),Day Filter=FILTER(1),Has Lines=FILTER(true))');
-        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field1=FILTER(1),Field9=FILTER(L),Field6=FILTER(1),Field7=FILTER(true))');
+        Observer.Expect('numbers', 'VERSION(1) SORTING(Field1) WHERE(Field1=1(1),Field9=1(L),Field6=1(1),Field7=1(1))');
         Observer.Verify();
     end;
 
     [Test]
     procedure LookupByCode_RecordRef()
-    // CLAIM: GetFilters and GetView of a RecordRef on the record list the filters in this order: a stored field, a FlowFilter, a FlowField and the key, in that order.
+    // CLAIM: a stored field, a FlowFilter, a FlowField and the key, in that order; GetFilters and GetView of a RecordRef from GetTable give the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
         RecRef: RecordRef;
@@ -3315,7 +3515,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure LookupByCode_FindError()
-    // CLAIM: the error of FindFirst, FindLast and FindSet on an empty table lists the filters in this order: a stored field, a FlowFilter, a FlowField and the key, in that order.
+    // CLAIM: a stored field, a FlowFilter, a FlowField and the key, in that order; the error of FindFirst, FindLast and FindSet on an empty table gives the stored fields, then the FlowFilters, then the FlowFields, each in the order of the declaration.
     var
         Row: Record "GFO Row";
     begin
@@ -3414,7 +3614,7 @@ codeunit 87198 "GFO Filter Order Tests"
 
     [Test]
     procedure TwoGroups_FindError()
-    // CLAIM: the error of FindFirst with filters in filter groups 0 and 2 lists them in this order: those of the pair in group 0 and those of two stored fields in group 2.
+    // CLAIM: the error of FindFirst with filters in filter groups 0 and 2 gives only those of the current group 0.
     var
         Row: Record "GFO Row";
     begin
@@ -3427,7 +3627,7 @@ codeunit 87198 "GFO Filter Order Tests"
         Row.SetRange("Day Filter", 1);
         asserterror Row.FindFirst();
         Observer.Observe('FindFirst', GetLastErrorText());
-        Observer.Expect('FindFirst', 'There is no GFO Row within the filter.\\Filters: Day Filter: 1, Total: 0, Kind: K, Late Code: L');
+        Observer.Expect('FindFirst', 'There is no GFO Row within the filter.\\Filters: Day Filter: 1, Total: 0');
         Observer.Verify();
     end;
 

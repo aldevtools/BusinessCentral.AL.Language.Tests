@@ -84,6 +84,7 @@ tableextension 87198 "GFO Row Ext" extends "GFO Row"
         }
         field(87198; "Ext Filter"; Integer) { FieldClass = FlowFilter; }
         field(87200; "Ext Code"; Code[10]) { DataClassification = SystemMetadata; }
+        field(87197; "Ext Code 2"; Code[10]) { DataClassification = SystemMetadata; }
     }
 }
 
