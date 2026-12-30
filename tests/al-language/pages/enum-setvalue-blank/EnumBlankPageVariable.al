@@ -14,6 +14,7 @@
 //   Variant, a control of a page extension.
 // BC versions: 27, 28, 29
 
+// local object: the source rows of the list and card shapes
 table 69354 "LT PvBlank Row"
 {
     DataClassification = SystemMetadata;
@@ -26,6 +27,7 @@ table 69354 "LT PvBlank Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
+// local object: variable controls on a card without a source table
 page 69354 "LT PvBlank Card"
 {
     PageType = Card;
@@ -97,6 +99,7 @@ page 69354 "LT PvBlank Card"
         Seen: Text;
 }
 
+// local object: variable controls on a list without a source table
 page 69355 "LT PvBlank List"
 {
     PageType = List;
@@ -138,6 +141,7 @@ page 69355 "LT PvBlank List"
         Seen: Text;
 }
 
+// local object: variable controls on a list with rows, also in its repeater
 page 69356 "LT PvBlank Row List"
 {
     PageType = List;
@@ -224,6 +228,7 @@ page 69356 "LT PvBlank Row List"
         Seen: Text;
 }
 
+// local object: variable controls on a card whose source table is empty
 page 69357 "LT PvBlank Row Card"
 {
     PageType = Card;
@@ -266,6 +271,7 @@ page 69357 "LT PvBlank Row Card"
         Seen: Text;
 }
 
+// local object: variable controls on a StandardDialog
 page 69358 "LT PvBlank Dialog"
 {
     PageType = StandardDialog;
@@ -307,6 +313,7 @@ page 69358 "LT PvBlank Dialog"
         Seen: Text;
 }
 
+// local object: variable controls on a CardPart
 page 69359 "LT PvBlank Card Part"
 {
     PageType = CardPart;
@@ -348,6 +355,7 @@ page 69359 "LT PvBlank Card Part"
         Seen: Text;
 }
 
+// local object: variable controls on a ListPart
 page 69360 "LT PvBlank List Part"
 {
     PageType = ListPart;
@@ -389,6 +397,7 @@ page 69360 "LT PvBlank List Part"
         Seen: Text;
 }
 
+// local object: hosts the two parts
 page 69361 "LT PvBlank Host"
 {
     PageType = Card;
@@ -405,6 +414,7 @@ page 69361 "LT PvBlank Host"
     }
 }
 
+// local object: blank members added by enumextensions, and non-member Integers
 page 69362 "LT PvBlank Origin"
 {
     PageType = Card;
@@ -457,11 +467,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: spaces typed on a card without a source table.
     [Test]
-    procedure CardNoSourceOpenEdit()
+    procedure TestPage_SetValue_SpacesOnCardWithoutSource_SelectsBlank()
     var
         TP: TestPage "LT PvBlank Card";
     begin
-        Clear(Observer);
+        Initialize();
         TP.OpenEdit();
         DriveCardNoSourceOpenEdit(TP);
         Observer.Observe('Seen', TP.Seen.Value());
@@ -476,11 +486,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: the same on a list without a source table.
     [Test]
-    procedure ListNoSource()
+    procedure TestPage_SetValue_SpacesOnListWithoutSource_SelectsBlank()
     var
         TP: TestPage "LT PvBlank List";
     begin
-        Clear(Observer);
+        Initialize();
         TP.OpenEdit();
         DriveListNoSource(TP);
         Observer.Observe('Seen', TP.Seen.Value());
@@ -492,11 +502,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: the same on a list that shows two rows.
     [Test]
-    procedure ListTwoRows()
+    procedure TestPage_SetValue_SpacesOnListWithTwoRows_SelectsBlank()
     var
         TP: TestPage "LT PvBlank Row List";
     begin
-        Clear(Observer);
+        Initialize();
         Rows(2);
         TP.OpenEdit();
         DriveListTwoRows(TP);
@@ -513,11 +523,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: the same on a list that shows one row.
     [Test]
-    procedure ListOneRow()
+    procedure TestPage_SetValue_SpacesOnListWithOneRow_SelectsBlank()
     var
         TP: TestPage "LT PvBlank Row List";
     begin
-        Clear(Observer);
+        Initialize();
         Rows(1);
         TP.OpenEdit();
         DriveListOneRow(TP);
@@ -531,11 +541,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: the same on a list without rows.
     [Test]
-    procedure ListNoRows()
+    procedure TestPage_SetValue_SpacesOnListWithoutRows_SelectsBlank()
     var
         TP: TestPage "LT PvBlank Row List";
     begin
-        Clear(Observer);
+        Initialize();
         Rows(0);
         TP.OpenEdit();
         DriveListNoRows(TP);
@@ -549,11 +559,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: the same on a card whose source table is empty.
     [Test]
-    procedure CardWithoutRow()
+    procedure TestPage_SetValue_SpacesOnCardWithoutRow_SelectsBlank()
     var
         TP: TestPage "LT PvBlank Row Card";
     begin
-        Clear(Observer);
+        Initialize();
         Rows(0);
         TP.OpenEdit();
         DriveCardWithoutRow(TP);
@@ -566,11 +576,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: the same on a StandardDialog without a source table.
     [Test]
-    procedure StandardDialog()
+    procedure TestPage_SetValue_SpacesOnStandardDialog_SelectsBlank()
     var
         TP: TestPage "LT PvBlank Dialog";
     begin
-        Clear(Observer);
+        Initialize();
         TP.OpenEdit();
         DriveStandardDialog(TP);
         Observer.Observe('Seen', TP.Seen.Value());
@@ -582,11 +592,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: the same on a CardPart without a source table.
     [Test]
-    procedure CardPart()
+    procedure TestPage_SetValue_SpacesOnCardPart_SelectsBlank()
     var
         TP: TestPage "LT PvBlank Host";
     begin
-        Clear(Observer);
+        Initialize();
         TP.OpenEdit();
         DriveCardPart(TP);
         Observer.Observe('Seen', TP.CardPart.Seen.Value());
@@ -598,11 +608,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: the same on a ListPart without a source table.
     [Test]
-    procedure ListPart()
+    procedure TestPage_SetValue_SpacesOnListPart_SelectsBlank()
     var
         TP: TestPage "LT PvBlank Host";
     begin
-        Clear(Observer);
+        Initialize();
         TP.OpenEdit();
         DriveListPart(TP);
         Observer.Observe('Seen', TP.ListPart.Seen.Value());
@@ -615,9 +625,9 @@ codeunit 69354 "LT PvBlank Tests"
     // CLAIM: the same on a StandardDialog run modally.
     [Test]
     [HandlerFunctions('DialogHandler')]
-    procedure ModalDialog()
+    procedure TestPage_SetValue_SpacesOnModalDialog_SelectsBlank()
     begin
-        Clear(Observer);
+        Initialize();
         Page.RunModal(Page::"LT PvBlank Dialog");
         Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
         Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
@@ -635,11 +645,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: a blank member added by an enumextension, of this app or another app's enum, is selected on a page.
     [Test]
-    procedure BlankFromExtension()
+    procedure TestPage_SetValue_SpacesForBlankFromExtension_SelectsBlank()
     var
         TP: TestPage "LT PvBlank Origin";
     begin
-        Clear(Observer);
+        Initialize();
         TP.OpenEdit();
         Spaces(TP);
         Observer.Expect('Extended', 'ok[ ];ok[ ];ok[ ];');
@@ -650,11 +660,11 @@ codeunit 69354 "LT PvBlank Tests"
 
     // CLAIM: Integers that are no member, negative or in a gap, on a card without a source table.
     [Test]
-    procedure IntegersNoMember()
+    procedure TestPage_SetValue_NonMemberIntegerOnCardWithoutSource_Raises()
     var
         TP: TestPage "LT PvBlank Origin";
     begin
-        Clear(Observer);
+        Initialize();
         TP.OpenEdit();
         Integers(TP);
         Observer.Expect('Large -1', 'TestValidation: Validation error for Field: Large,  Message = ''Your entry of ''0'' is not an acceptable value for ''Large''.''[0]');
@@ -667,9 +677,9 @@ codeunit 69354 "LT PvBlank Tests"
     // CLAIM: spaces on the same card run modally.
     [Test]
     [HandlerFunctions('SpacesHandler')]
-    procedure ModalCardSpaces()
+    procedure TestPage_SetValue_SpacesOnModalCard_SelectsBlank()
     begin
-        Clear(Observer);
+        Initialize();
         Page.RunModal(Page::"LT PvBlank Origin");
         Observer.Expect('Extended', 'ok[ ];ok[ ];ok[ ];');
         Observer.Expect('OtherApp', 'ok[ ];ok[ ];ok[ ];');
@@ -686,9 +696,9 @@ codeunit 69354 "LT PvBlank Tests"
     // CLAIM: the same Integers on the card run modally.
     [Test]
     [HandlerFunctions('IntegersHandler')]
-    procedure ModalCardIntegers()
+    procedure TestPage_SetValue_NonMemberIntegerOnModalCard_Raises()
     begin
-        Clear(Observer);
+        Initialize();
         Page.RunModal(Page::"LT PvBlank Origin");
         Observer.Expect('Large -1', 'TestValidation: Validation error for Field: Large,  Message = ''Your entry of ''0'' is not an acceptable value for ''Large''.''[0]');
         Observer.Expect('Large 5', 'TestValidation: Validation error for Field: Large,  Message = ''Your entry of ''0'' is not an acceptable value for ''Large''.''[0]');
@@ -788,6 +798,14 @@ codeunit 69354 "LT PvBlank Tests"
         Result.Add(' ');
         Result.Add('  ');
         Result.Add('          ');
+    end;
+
+    local procedure Initialize()
+    var
+        Row: Record "LT PvBlank Row";
+    begin
+        Clear(Observer);
+        Row.DeleteAll();
     end;
 
     local procedure Rows(Count: Integer)
