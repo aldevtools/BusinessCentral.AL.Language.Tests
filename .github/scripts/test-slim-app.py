@@ -177,6 +177,37 @@ odd = dict(paths())
 odd[APP + "/a/It's.al"] = codeunit(50040, 'Odd')
 why_full(selection(changed_files=[APP + "/a/It's.al"]), 'a path with a quote is never put into a command', texts=odd)
 
+# --- layouts: a layout belongs to the objects that name it
+def report(id_, name, layout, body=''):
+    return ('report %d "%s"\n{\n    rendering { layout(L) { Type = Word; LayoutFile = \'./a/%s\'; } }\n'
+            '    trigger OnPreReport()\n    begin\n%s\n    end;\n}\n' % (id_, name, layout, body))
+
+
+def with_layouts(**al):
+    texts = dict(paths())
+    texts.update({APP + '/a/%s.al' % k: v for k, v in al.items()})
+    return texts
+
+
+def layout(name, folder=APP):
+    return selection(changed_files=['%s/a/%s' % (folder, name)])
+
+
+for ext in ('docx', 'rdl', 'rdlc', 'xlsx'):
+    lay = plan(layout('Y.' + ext), texts=with_layouts(Rep=report(50050, 'Rep', 'Y.' + ext)))
+    check('plan: a changed .%s layout is a slim app that compiles the object naming it' % ext,
+          lay['mode'] == 'slim' and APP + '/a/Rep.al' in lay['seeds'], lay)
+why_full(layout('Y.docx'), 'a layout that no object names')
+why_full(layout('Y.docx'), 'a layout named only in a comment', texts=with_layouts(Rep=codeunit(50050, 'Rep', '// Y.docx')))
+why_full(layout('Y.docx'), 'a layout of an object that lists the app',
+         texts=with_layouts(Rep=report(50050, 'Rep', 'Y.docx', 'if AllObj.FindFirst() then;')))
+why_full(layout('Y.docx'), 'a layout of an object with a global effect',
+         texts=with_layouts(Rep='reportextension 50050 "Rep Ext" extends "Detail Trial Balance"\n{\n    rendering { layout(L) { LayoutFile = \'./a/Y.docx\'; } }\n}\n'))
+why_full(layout('Y.json'), 'a file that is no layout, also when an object names it', texts=with_layouts(Rep=report(50050, 'Rep', 'Y.json')))
+sup_layout = plan(layout('Y.docx', SUPPORT), texts=with_support('Sup Helper', Helper=helper, **{'Rep': report(70004, 'Sup Rep', 'Y.docx')}))
+check('plan: a changed layout of the support app is a slim app', sup_layout['mode'] == 'slim', sup_layout)
+why_full(layout('Y.docx', SUPPORT), 'a support layout that no support object names', texts=with_support('Sup Helper', Helper=helper))
+
 # --- apply
 with tempfile.TemporaryDirectory() as d:
     for rp, text in paths().items():

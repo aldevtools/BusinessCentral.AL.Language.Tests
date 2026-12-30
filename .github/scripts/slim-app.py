@@ -40,7 +40,8 @@ A file of `reviewed_reads` (path, hash of its text, reason) does not force the f
 
 THE FULL PATH (mode full, the leg publishes the whole app, as master does) is taken when any of these holds:
   the selection is not a subset run; a changed file is outside the app (unless the selection ignores it, only the jobs of
-  another test app build it, or it is an .al file of a support app), is not .al, is app.json, is under .github/ or
+  another test app build it, or it is an .al or layout file of a support app), is not .al and not a layout (.docx, .rdl, .rdlc,
+  .xlsx: it counts as the .al files that name it, and one that none names is a full run), is app.json, is under .github/ or
   is under an `always_prefixes` path; a changed file (head or base version) is an always file; an object the run reaches (from the
   selected codeunits and the objects of the changed files, also in a support app; not the other objects of a kept file) names
   something in `full_tokens`, or uses a table of `full_tables` (TABLE_USE), or holds a number
@@ -353,6 +354,17 @@ def read_by_legs(root, app):
     return own, every
 
 
+# A report or page extension layout file. It has no effect of its own: it belongs to the objects that name it.
+LAYOUT = re.compile(r'\.(docx|rdl|rdlc|xlsx)$', re.I)
+
+
+def layout_owners(tree, path):
+    """The files of `tree` with an object that names the layout file `path`, by its file name (as select-tests.py picks the tests of a
+    changed non-AL file). Comments do not count."""
+    name = path.rsplit('/', 1)[-1].lower()
+    return sorted({o.path for o in tree.objs if name in o.text.lower()})
+
+
 def global_effect(tree, path, git, base):
     """Why the file `path` of `tree`, or its version in `base`, has an effect that no test names; None when neither has one."""
     if path in tree.always:
@@ -392,10 +404,22 @@ def plan(root, config, selection, git=None, base=None):
             why = global_effect(support, f, git, base)
             if why:
                 reasons.append(why)
-        elif not f.startswith(app + '/') or not f.endswith('.al'):
-            reasons.append('changed file is not an .al file of %s: %s' % (app, f))
         elif any(f.startswith(p) for p in config.get('always_prefixes', {})):
             reasons.append('shared fixture path changed: %s' % f)
+        elif LAYOUT.search(f) and st.app_of(f, [app, *st.SUPPORT_APPS]):
+            # The objects that name it stand for it: in the app they are compiled and count like changed files.
+            owned = tree if f.startswith(app + '/') else support
+            owners = layout_owners(owned, f)
+            if not owners:
+                reasons.append('no .al file names the changed layout: %s' % f)
+            for o in owners:
+                why = global_effect(owned, o, git, base)
+                if why or (owned is tree and o in always):
+                    reasons.append('%s (it names the changed layout %s)' % (why or 'shared fixture ' + o, f))
+                elif owned is tree:
+                    seeds.add(o)
+        elif not f.startswith(app + '/') or not f.endswith('.al'):
+            reasons.append('changed file is not an .al file of %s: %s' % (app, f))
         elif f in always and f not in tree.always:
             reasons.append('changed file has a global effect (%s): %s' % (always[f], f))
         else:
