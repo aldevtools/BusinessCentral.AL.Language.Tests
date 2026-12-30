@@ -1,18 +1,17 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); cross-app fixture A table 54074 and pages 54078, 54100 and 54101; cross-app fixture B (the extension
-//   app, which names this app as friend) pages, page extensions, table extensions and own subscribers; cross-app fixture C subscribers
+//   app, which names cross-app fixture C as friend) pages, page extensions, table extensions and own subscribers; cross-app fixture C subscribers
 // Probe (al-runner issue 8557): does an event declared in an extension object fire its subscriber, and what is the subscriber's Event Subscription row?
 //   Events: local, internal, public and protected, each with IncludeSender false and true. Page types: Card, List, ListPart. Subscriber app: the
-//   extension's app (B), its friend (this app), a third app (C). Each cell reads `fired` or `silent` and every column of the row but the package id.
+//   extension's app (B), its friend (C), a third app (this app). Each cell reads `fired` or `silent` and every column of the row but the package id.
 //   Base page of each cell, in B (the extension's app) or in A (another app):
 //     Card: own app subscriber on a page of B; friend and third on a page of A.
 //     List: own app on A; friend and third on B.
-//     ListPart: own app and third on A; friend on B.
+//     ListPart: own app and friend on A; third on B.
 //   Table: protected events of a table extension in B of a table in A, and the eight events of a table extension in B of Base Application table
 //   Item Journal Line (friend and third app subscribers).
-// Results: observed on BC 28.5 in one run of a standalone copy of these objects, with pages 54075 to 54077 as the fixture A page ids; only
-//   the Publisher Object ID of those rows follows the new ids.
+// Results: observed on BC 28.5 in one run of a standalone copy of these objects.
 // Not measured: a report extension, a SingleInstance or manual subscriber, business events, a subscriber with fewer parameters.
 // BC versions: 27, 28, 29
 
@@ -107,8 +106,8 @@ codeunit 60354 "EVT EVR Row Tests"
     end;
 
     [Test]
-    procedure EventRow_Card_FriendApp_EightEventsActive()
-    // CLAIM: every event of a page extension on a card page fires the friend app's subscriber and lists it as an active row of the base page; the base page is in another app.
+    procedure EventRow_Card_ThirdApp_EightEventsActive()
+    // CLAIM: every event of a page extension on a card page fires a third app's subscriber and lists it as an active row of the base page; the base page is in another app.
     var
         Observer: Codeunit "Probe Observer";
         P: Page "XA EVR Card";
@@ -116,7 +115,7 @@ codeunit 60354 "EVT EVR Row Tests"
     begin
         Initialize();
         P.RaiseAll(Log);
-        Observer.Observe('rows', PageCells(Codeunit::"EVT EVR Friend Subscribers", 'Card', 'friend.', Log));
+        Observer.Observe('rows', PageCells(Codeunit::"EVT EVR Third Subscribers", 'Card', 'third.', Log));
         Observer.Expect('rows',
             'fired,Integration,Page,54078,OnLocal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
             'fired,Integration,Page,54078,OnLocalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
@@ -130,8 +129,8 @@ codeunit 60354 "EVT EVR Row Tests"
     end;
 
     [Test]
-    procedure EventRow_Card_ThirdApp_EightEventsActive()
-    // CLAIM: every event of a page extension on a card page fires a third app's subscriber and lists it as an active row of the base page; the base page is in another app.
+    procedure EventRow_Card_FriendApp_EightEventsActive()
+    // CLAIM: every event of a page extension on a card page fires the friend app's subscriber and lists it as an active row of the base page; the base page is in another app.
     var
         Observer: Codeunit "Probe Observer";
         P: Page "XA EVR Card";
@@ -139,7 +138,7 @@ codeunit 60354 "EVT EVR Row Tests"
     begin
         Initialize();
         P.RaiseAll(Log);
-        Observer.Observe('rows', PageCells(Codeunit::"XC EVR Third Subscribers", 'Card', 'third.', Log));
+        Observer.Observe('rows', PageCells(Codeunit::"XC EVR Friend Subscribers", 'Card', 'friend.', Log));
         Observer.Expect('rows',
             'fired,Integration,Page,54078,OnLocal,Yes,,Static-Automatic,0,AL Language XApp C;' +
             'fired,Integration,Page,54078,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
@@ -176,8 +175,8 @@ codeunit 60354 "EVT EVR Row Tests"
     end;
 
     [Test]
-    procedure EventRow_List_FriendApp_EightEventsActive()
-    // CLAIM: every event of a page extension on a list page fires the friend app's subscriber and lists it as an active row of the base page; the base page is in the extension's app.
+    procedure EventRow_List_ThirdApp_EightEventsActive()
+    // CLAIM: every event of a page extension on a list page fires a third app's subscriber and lists it as an active row of the base page; the base page is in the extension's app.
     var
         Observer: Codeunit "Probe Observer";
         P: Page "XB EVR List";
@@ -185,7 +184,7 @@ codeunit 60354 "EVT EVR Row Tests"
     begin
         Initialize();
         P.RaiseAll(Log);
-        Observer.Observe('rows', PageCells(Codeunit::"EVT EVR Friend Subscribers", 'List', 'friend.', Log));
+        Observer.Observe('rows', PageCells(Codeunit::"EVT EVR Third Subscribers", 'List', 'third.', Log));
         Observer.Expect('rows',
             'fired,Integration,Page,54083,OnLocal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
             'fired,Integration,Page,54083,OnLocalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
@@ -199,8 +198,8 @@ codeunit 60354 "EVT EVR Row Tests"
     end;
 
     [Test]
-    procedure EventRow_List_ThirdApp_EightEventsActive()
-    // CLAIM: every event of a page extension on a list page fires a third app's subscriber and lists it as an active row of the base page; the base page is in the extension's app.
+    procedure EventRow_List_FriendApp_EightEventsActive()
+    // CLAIM: every event of a page extension on a list page fires the friend app's subscriber and lists it as an active row of the base page; the base page is in the extension's app.
     var
         Observer: Codeunit "Probe Observer";
         P: Page "XB EVR List";
@@ -208,7 +207,7 @@ codeunit 60354 "EVT EVR Row Tests"
     begin
         Initialize();
         P.RaiseAll(Log);
-        Observer.Observe('rows', PageCells(Codeunit::"XC EVR Third Subscribers", 'List', 'third.', Log));
+        Observer.Observe('rows', PageCells(Codeunit::"XC EVR Friend Subscribers", 'List', 'friend.', Log));
         Observer.Expect('rows',
             'fired,Integration,Page,54083,OnLocal,Yes,,Static-Automatic,0,AL Language XApp C;' +
             'fired,Integration,Page,54083,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
@@ -245,8 +244,8 @@ codeunit 60354 "EVT EVR Row Tests"
     end;
 
     [Test]
-    procedure EventRow_ListPart_FriendApp_EightEventsActive()
-    // CLAIM: every event of a page extension on a list part fires the friend app's subscriber and lists it as an active row of the base page; the base page is in the extension's app.
+    procedure EventRow_ListPart_ThirdApp_EightEventsActive()
+    // CLAIM: every event of a page extension on a list part fires a third app's subscriber and lists it as an active row of the base page; the base page is in the extension's app.
     var
         Observer: Codeunit "Probe Observer";
         P: Page "XB EVR Part";
@@ -254,7 +253,7 @@ codeunit 60354 "EVT EVR Row Tests"
     begin
         Initialize();
         P.RaiseAll(Log);
-        Observer.Observe('rows', PageCells(Codeunit::"EVT EVR Friend Subscribers", 'Part', 'friend.', Log));
+        Observer.Observe('rows', PageCells(Codeunit::"EVT EVR Third Subscribers", 'Part', 'third.', Log));
         Observer.Expect('rows',
             'fired,Integration,Page,54084,OnLocal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
             'fired,Integration,Page,54084,OnLocalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
@@ -268,8 +267,8 @@ codeunit 60354 "EVT EVR Row Tests"
     end;
 
     [Test]
-    procedure EventRow_ListPart_ThirdApp_EightEventsActive()
-    // CLAIM: every event of a page extension on a list part fires a third app's subscriber and lists it as an active row of the base page; the base page is in another app.
+    procedure EventRow_ListPart_FriendApp_EightEventsActive()
+    // CLAIM: every event of a page extension on a list part fires the friend app's subscriber and lists it as an active row of the base page; the base page is in another app.
     var
         Observer: Codeunit "Probe Observer";
         P: Page "XA EVR Part";
@@ -277,7 +276,7 @@ codeunit 60354 "EVT EVR Row Tests"
     begin
         Initialize();
         P.RaiseAll(Log);
-        Observer.Observe('rows', PageCells(Codeunit::"XC EVR Third Subscribers", 'Part', 'third.', Log));
+        Observer.Observe('rows', PageCells(Codeunit::"XC EVR Friend Subscribers", 'Part', 'friend.', Log));
         Observer.Expect('rows',
             'fired,Integration,Page,54101,OnLocal,Yes,,Static-Automatic,0,AL Language XApp C;' +
             'fired,Integration,Page,54101,OnLocalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
@@ -308,23 +307,6 @@ codeunit 60354 "EVT EVR Row Tests"
     end;
 
     [Test]
-    procedure EventRow_TableProtected_FriendApp_Active()
-    // CLAIM: the protected events of a table extension of a table in another app fire the friend app's subscriber and list it as active rows of the base table.
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "XA EVR Rec";
-        Log: Text;
-    begin
-        Initialize();
-        Rec.EvrRaise(Log);
-        Observer.Observe('rows', TableCells(Codeunit::"EVT EVR Friend Subscribers", 'friend.', Log));
-        Observer.Expect('rows',
-            'fired,Integration,Table,54074,OnProtected,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Table,54074,OnProtectedSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure EventRow_TableProtected_ThirdApp_Active()
     // CLAIM: the protected events of a table extension of a table in another app fire a third app's subscriber and list it as active rows of the base table.
     var
@@ -334,33 +316,27 @@ codeunit 60354 "EVT EVR Row Tests"
     begin
         Initialize();
         Rec.EvrRaise(Log);
-        Observer.Observe('rows', TableCells(Codeunit::"XC EVR Third Subscribers", 'third.', Log));
+        Observer.Observe('rows', TableCells(Codeunit::"EVT EVR Third Subscribers", 'third.', Log));
         Observer.Expect('rows',
-            'fired,Integration,Table,54074,OnProtected,Yes,,Static-Automatic,0,AL Language XApp C;' +
-            'fired,Integration,Table,54074,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp C;');
+            'fired,Integration,Table,54074,OnProtected,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Table,54074,OnProtectedSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;');
         Observer.Verify();
     end;
 
     [Test]
-    procedure EventRow_BaseTable_FriendApp_EightEventsActive()
-    // CLAIM: every event of a table extension of Base Application table Item Journal Line fires the friend app's subscriber and lists it as an active row of table 83.
+    procedure EventRow_TableProtected_FriendApp_Active()
+    // CLAIM: the protected events of a table extension of a table in another app fire the friend app's subscriber and list it as active rows of the base table.
     var
         Observer: Codeunit "Probe Observer";
-        Line: Record "Item Journal Line";
+        Rec: Record "XA EVR Rec";
         Log: Text;
     begin
         Initialize();
-        Line.XbEvrRaise(Log);
-        Observer.Observe('rows', JnlCells(Codeunit::"EVT EVR Friend Subscribers", 'friend.', Log));
+        Rec.EvrRaise(Log);
+        Observer.Observe('rows', TableCells(Codeunit::"XC EVR Friend Subscribers", 'friend.', Log));
         Observer.Expect('rows',
-            'fired,Integration,Table,83,OnXbEvrLocal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Table,83,OnXbEvrLocalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Table,83,OnXbEvrInternal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Table,83,OnXbEvrInternalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Table,83,OnXbEvrPublic,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Table,83,OnXbEvrPublicSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Table,83,OnXbEvrProtected,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
-            'fired,Integration,Table,83,OnXbEvrProtectedSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;');
+            'fired,Integration,Table,54074,OnProtected,Yes,,Static-Automatic,0,AL Language XApp C;' +
+            'fired,Integration,Table,54074,OnProtectedSender,Yes,,Static-Automatic,0,AL Language XApp C;');
         Observer.Verify();
     end;
 
@@ -374,7 +350,30 @@ codeunit 60354 "EVT EVR Row Tests"
     begin
         Initialize();
         Line.XbEvrRaise(Log);
-        Observer.Observe('rows', JnlCells(Codeunit::"XC EVR Third Subscribers", 'third.', Log));
+        Observer.Observe('rows', JnlCells(Codeunit::"EVT EVR Third Subscribers", 'third.', Log));
+        Observer.Expect('rows',
+            'fired,Integration,Table,83,OnXbEvrLocal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Table,83,OnXbEvrLocalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Table,83,OnXbEvrInternal,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Table,83,OnXbEvrInternalSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Table,83,OnXbEvrPublic,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Table,83,OnXbEvrPublicSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Table,83,OnXbEvrProtected,Yes,,Static-Automatic,0,AL Language Coverage Tests;' +
+            'fired,Integration,Table,83,OnXbEvrProtectedSender,Yes,,Static-Automatic,0,AL Language Coverage Tests;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EventRow_BaseTable_FriendApp_EightEventsActive()
+    // CLAIM: every event of a table extension of Base Application table Item Journal Line fires the friend app's subscriber and lists it as an active row of table 83.
+    var
+        Observer: Codeunit "Probe Observer";
+        Line: Record "Item Journal Line";
+        Log: Text;
+    begin
+        Initialize();
+        Line.XbEvrRaise(Log);
+        Observer.Observe('rows', JnlCells(Codeunit::"XC EVR Friend Subscribers", 'friend.', Log));
         Observer.Expect('rows',
             'fired,Integration,Table,83,OnXbEvrLocal,Yes,,Static-Automatic,0,AL Language XApp C;' +
             'fired,Integration,Table,83,OnXbEvrLocalSender,Yes,,Static-Automatic,0,AL Language XApp C;' +
@@ -395,8 +394,8 @@ codeunit 60354 "EVT EVR Row Tests"
     begin
         Initialize();
         Observer.Observe('own', Format(CountOf(Codeunit::"XB EVR Own Subscribers")));
-        Observer.Observe('friend', Format(CountOf(Codeunit::"EVT EVR Friend Subscribers")));
-        Observer.Observe('third', Format(CountOf(Codeunit::"XC EVR Third Subscribers")));
+        Observer.Observe('friend', Format(CountOf(Codeunit::"XC EVR Friend Subscribers")));
+        Observer.Observe('third', Format(CountOf(Codeunit::"EVT EVR Third Subscribers")));
         Observer.Expect('own', '26');
         Observer.Expect('friend', '34');
         Observer.Expect('third', '34');

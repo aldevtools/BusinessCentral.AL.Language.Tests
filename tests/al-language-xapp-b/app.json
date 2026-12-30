@@ -40,9 +40,9 @@
   "screenshots": [],
   "internalsVisibleTo": [
     {
-      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-      "name": "AL Language Coverage Tests",
-      "publisher": "AL Language"
+      "id": "0df0fadc-d339-4b0f-a1d5-51dc51f10900",
+      "name": "AL Language XApp C",
+      "publisher": "Bravo Probe Publisher"
     }
   ],
   "idRanges": [

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Publishers of the EVR event row cells (al-runner issue 8557). This app is the extension app: it declares the events, holds one subscriber
-// itself, and names the main app as friend (app.json). Cross-app fixture C is a third app. Base pages: three here, three in fixture A.
+// itself, and names cross-app fixture C as friend (app.json). The main app is a third app. Base pages: three here, three in fixture A.
 // Each page extension declares the same eight events: local, internal, public and protected, each with IncludeSender false and true.
 // Tests: tests/al-language/events/general/ExtensionEventRowCells.al.
 
