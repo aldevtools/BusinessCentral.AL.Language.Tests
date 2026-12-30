@@ -139,6 +139,20 @@
 //   Not measured by the Sib_* cells: other parts with no row or several rows outside P130, or without SubPageLink; Update(); Update(true)
 //               and the Variant procedure outside All, AGCR, GoTo; View and Trap on hosts other than All; the call from the action via Trap; OpenNew; RunModal;
 //               a sourceless part or a row trigger of the host declared by another app.
+//   cells Hidden_<host>_<from>_<call>_<route>_<result> and ShownLater_* (al-runner issue 10372): the part is hidden, because the global its
+//               Visible reads stays false, on hosts with row triggers, other parts, or both (the Sib pages), where the Sib_* cells show it.
+//               Hosts: RowTriggerHost, SubformHost, ListFactboxHost, AllPartsHost, CardHost and PostedDocHost are the Sib pages HostAGR, Sub,
+//               Box, All, Card and P130; PostedListHost is a List that is not editable over a sorted view, with a hidden list part that asks for
+//               its own Update too (HiddenNoSrcPartUpdatePages.al); TwoAppsHost is a page of XApp A (HspXaDoc.al): an extension of that app and
+//               one of this app each add a hidden part and hand the row to it from OnAfterGetCurrRecord.
+//               From: RowTrigger = the extension's OnAfterGetCurrRecord calls the part (its action then does not); Action = its action does.
+//               Calls: UpdateFalse, UpdateTrue, UpdateFalseVariant (the record in a Variant; on TwoAppsHost the text), NoUpdate (the control).
+//               Routes: OpenEdit, OpenView, Trapped (Page.Run with row 1). Steps: open, a move, the action, a move back, the action, the text
+//               of the hidden part, close; each gives the triggers it ran. ShownLater_*: the global becomes true before the second move.
+//               On TwoAppsHost a step gives the log of this app, then that of XApp A after 'xa:'.
+//   Result of the Hidden_* and ShownLater_* cells: not measured yet; each test reports what BC does (Observer.Finish) and fails on purpose.
+//               Not measured by the Hidden_* cells: a host Update or SaveRecord beside the ask, a part first shown inside the asking action,
+//               RunModal, OpenNew.
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -147,6 +161,7 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     var
         Log: Codeunit "TP NSU Log";
+        XaLog: Codeunit "XA HSP Log";
         ModalPartText: Text;
         ModalHostRow: Text;
         ModalLog: Text;
@@ -6608,5 +6623,5979 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('row', '1 []');
         Observer.Expect('close', '');
         Observer.Verify();
+    end;
+
+    // ---- al-runner issue 10372: cells Hidden_* and ShownLater_*, see the header.
+
+    local procedure HspMode(Site: Integer; Call: Integer; Show: Boolean)
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+    begin
+        Mode.Set(Site, Call, Show);
+        XaLog.Set(Call, Show);
+    end;
+
+    local procedure HspSeed()
+    var
+        XaRow: Record "XA HSP Row";
+        Id: Integer;
+    begin
+        SeedRows();
+        XaRow.DeleteAll();
+        for Id := 1 to 2 do begin
+            XaRow.Init();
+            XaRow.Id := Id;
+            XaRow.Message := 'Hello from R' + Format(Id);
+            XaRow.Insert();
+        end;
+        HspLog();
+    end;
+
+    local procedure HspLog() Result: Text
+    var
+        Other: Text;
+    begin
+        Result := Log.Take();
+        Other := XaLog.Take();
+        if Other <> '' then
+            Result += ' xa:' + Other;
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenEditHostAgr(var Host: TestPage "TP NSU Sib Agr Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenViewHostAgr(var Host: TestPage "TP NSU Sib Agr Doc")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryHspRunHostAgr(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Sib Agr Doc", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspGoToHostAgr(var Host: TestPage "TP NSU Sib Agr Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspActionHostAgr(var Host: TestPage "TP NSU Sib Agr Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryHspReadPartHostAgr(var Host: TestPage "TP NSU Sib Agr Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryHspCloseHostAgr(var Host: TestPage "TP NSU Sib Agr Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenEditSub(var Host: TestPage "TP NSU Sib Sub Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenViewSub(var Host: TestPage "TP NSU Sib Sub Doc")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryHspRunSub(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Sib Sub Doc", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspGoToSub(var Host: TestPage "TP NSU Sib Sub Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspActionSub(var Host: TestPage "TP NSU Sib Sub Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryHspReadPartSub(var Host: TestPage "TP NSU Sib Sub Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryHspCloseSub(var Host: TestPage "TP NSU Sib Sub Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenEditBox(var Host: TestPage "TP NSU Sib Box Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenViewBox(var Host: TestPage "TP NSU Sib Box Doc")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryHspRunBox(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Sib Box Doc", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspGoToBox(var Host: TestPage "TP NSU Sib Box Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspActionBox(var Host: TestPage "TP NSU Sib Box Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryHspReadPartBox(var Host: TestPage "TP NSU Sib Box Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryHspCloseBox(var Host: TestPage "TP NSU Sib Box Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenEditAll(var Host: TestPage "TP NSU Sib All Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenViewAll(var Host: TestPage "TP NSU Sib All Doc")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryHspRunAll(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Sib All Doc", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspGoToAll(var Host: TestPage "TP NSU Sib All Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspActionAll(var Host: TestPage "TP NSU Sib All Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryHspReadPartAll(var Host: TestPage "TP NSU Sib All Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryHspCloseAll(var Host: TestPage "TP NSU Sib All Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenEditCard(var Host: TestPage "TP NSU Sib All Card")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenViewCard(var Host: TestPage "TP NSU Sib All Card")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryHspRunCard(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Sib All Card", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspGoToCard(var Host: TestPage "TP NSU Sib All Card"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspActionCard(var Host: TestPage "TP NSU Sib All Card")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryHspReadPartCard(var Host: TestPage "TP NSU Sib All Card"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryHspCloseCard(var Host: TestPage "TP NSU Sib All Card")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenEditP130(var Host: TestPage "TP NSU Sib P130 Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenViewP130(var Host: TestPage "TP NSU Sib P130 Doc")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryHspRunP130(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Sib P130 Doc", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspGoToP130(var Host: TestPage "TP NSU Sib P130 Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspActionP130(var Host: TestPage "TP NSU Sib P130 Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryHspReadPartP130(var Host: TestPage "TP NSU Sib P130 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryHspCloseP130(var Host: TestPage "TP NSU Sib P130 Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenEditList(var Host: TestPage "HSP List Host")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenViewList(var Host: TestPage "HSP List Host")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryHspRunList(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"HSP List Host", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspGoToList(var Host: TestPage "HSP List Host"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspActionList(var Host: TestPage "HSP List Host")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryHspReadPartList(var Host: TestPage "HSP List Host"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryHspCloseList(var Host: TestPage "HSP List Host")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenEditTwo(var Host: TestPage "XA HSP Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryHspOpenViewTwo(var Host: TestPage "XA HSP Doc")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryHspRunTwo(Row: Record "XA HSP Row")
+    begin
+        Page.Run(Page::"XA HSP Doc", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspGoToTwo(var Host: TestPage "XA HSP Doc"; Row: Record "XA HSP Row"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryHspActionTwo(var Host: TestPage "XA HSP Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryHspReadPartTwo(var Host: TestPage "XA HSP Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryHspCloseTwo(var Host: TestPage "XA HSP Doc")
+    begin
+        Host.Close();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenViewHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenViewHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromRowTrigger_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenViewHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenViewHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_RowTriggerHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_RowTriggerHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromAction_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenViewHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromAction_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromAction_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenViewHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromAction_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenViewHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromAction_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_RowTriggerHost_FromAction_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenViewHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_RowTriggerHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_RowTriggerHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditHostAgr(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToHostAgr(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionHostAgr(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartHostAgr(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseHostAgr(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenViewSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenViewSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromRowTrigger_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenViewSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenViewSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_SubformHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_SubformHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromAction_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenViewSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromAction_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromAction_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenViewSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromAction_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenViewSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromAction_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_SubformHost_FromAction_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenViewSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_SubformHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_SubformHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditSub(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToSub(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionSub(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseSub(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenViewBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenViewBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromRowTrigger_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenViewBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenViewBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_ListFactboxHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_ListFactboxHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromAction_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenViewBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromAction_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromAction_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenViewBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromAction_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenViewBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromAction_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_ListFactboxHost_FromAction_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenViewBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_ListFactboxHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_ListFactboxHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditBox(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToBox(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionBox(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseBox(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenViewAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenViewAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromRowTrigger_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenViewAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenViewAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_AllPartsHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_AllPartsHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromAction_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenViewAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromAction_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromAction_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenViewAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromAction_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenViewAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromAction_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromAction_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenViewAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_AllPartsHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_AllPartsHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditAll(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromRowTrigger_UpdateFalse_Trapped()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Row.Get(1);
+        Host.Trap();
+        Ok := TryHspRunAll(Row);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_AllPartsHost_FromRowTrigger_NoUpdate_Trapped()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Row.Get(1);
+        Host.Trap();
+        Ok := TryHspRunAll(Row);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToAll(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionAll(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseAll(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromRowTrigger_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenViewCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromRowTrigger_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenViewCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromRowTrigger_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenViewCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenViewCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_CardHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_CardHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromAction_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenViewCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromAction_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromAction_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenViewCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromAction_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenViewCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromAction_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_CardHost_FromAction_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenViewCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_CardHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_CardHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditCard(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToCard(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionCard(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseCard(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenViewP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenViewP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromRowTrigger_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenViewP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenViewP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_PostedDocHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_PostedDocHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromAction_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenViewP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromAction_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromAction_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenViewP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromAction_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenViewP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromAction_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromAction_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenViewP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_PostedDocHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_PostedDocHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditP130(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromRowTrigger_UpdateFalse_Trapped()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Row.Get(1);
+        Host.Trap();
+        Ok := TryHspRunP130(Row);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedDocHost_FromRowTrigger_NoUpdate_Trapped()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Row.Get(1);
+        Host.Trap();
+        Ok := TryHspRunP130(Row);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionP130(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseP130(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenViewList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenViewList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromRowTrigger_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenViewList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenViewList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_PostedListHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 1, true);
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_PostedListHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 3, true);
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromAction_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenViewList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromAction_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromAction_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenViewList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromAction_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenViewList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromAction_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromAction_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenViewList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_PostedListHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 1, true);
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_PostedListHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditList(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 3, true);
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromRowTrigger_UpdateFalse_Trapped()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Row.Get(1);
+        Host.Trap();
+        Ok := TryHspRunList(Row);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_PostedListHost_FromRowTrigger_NoUpdate_Trapped()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "HSP List Host";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Row.Get(1);
+        Host.Trap();
+        Ok := TryHspRunList(Row);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToList(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionList(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartList(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseList(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenViewTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 2, false);
+        Ok := TryHspOpenViewTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromRowTrigger_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenViewTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromRowTrigger_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 4, false);
+        Ok := TryHspOpenViewTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_TwoAppsHost_FromRowTrigger_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 1, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_TwoAppsHost_FromRowTrigger_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(3, 3, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(3, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromAction_UpdateFalse_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenViewTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromAction_UpdateTrue_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromAction_UpdateTrue_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 2, false);
+        Ok := TryHspOpenViewTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromAction_NoUpdate_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenViewTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromAction_UpdateFalseVariant_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table is hidden and never shown; what BC does is reported, not asserted yet
+    [Test]
+    procedure Hidden_TwoAppsHost_FromAction_UpdateFalseVariant_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 4, false);
+        Ok := TryHspOpenViewTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_TwoAppsHost_FromAction_UpdateFalse_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 1, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 1, true);
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the part without a source table opens hidden and is shown from the second move on; what BC does is reported, not asserted yet
+    [Test]
+    procedure ShownLater_TwoAppsHost_FromAction_NoUpdate_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA HSP Row";
+        Host: TestPage "XA HSP Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        HspSeed();
+        HspMode(6, 3, false);
+        Ok := TryHspOpenEditTwo(Host);
+        SibSee(Observer, 'open', Ok, HspLog());
+        Row.Get(2);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'action', Ok, HspLog());
+        HspMode(6, 3, true);
+        Row.Get(1);
+        Ok := TryHspGoToTwo(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + HspLog() + ']');
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part shown', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspActionTwo(Host);
+        SibSee(Observer, 'second action', Ok, HspLog());
+        Ok := TryHspReadPartTwo(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + HspLog() + ']');
+        Ok := TryHspCloseTwo(Host);
+        SibSee(Observer, 'close', Ok, HspLog());
+        Observer.Finish();
     end;
 }
