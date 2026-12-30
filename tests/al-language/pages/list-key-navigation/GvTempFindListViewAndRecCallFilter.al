@@ -755,7 +755,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Expect('first-log', '');
         Observer.Expect('last-goto', 'Yes');
         Observer.Expect('last-shown', 'O125|Yes');
-        Observer.Expect('last-log', 'R:O119;R:O120;R:O121;R:O');
+        Observer.Expect('last-log', 'R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;');
         Observer.Verify();
     end;
 
