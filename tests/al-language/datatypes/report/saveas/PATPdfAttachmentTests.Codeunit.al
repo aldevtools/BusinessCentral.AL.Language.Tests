@@ -568,7 +568,7 @@ codeunit 97143 "PAT Pdf Attachment Tests"
     var
         Cleanup: Codeunit ALTFixtureCleanup;
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
         State.Reset();
     end;
 
