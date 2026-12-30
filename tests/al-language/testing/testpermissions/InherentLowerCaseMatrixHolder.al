@@ -765,6 +765,7 @@ codeunit 93087 "LT IM Matrix Holder"
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
+        Helper.ClearRecordLinks();
     end;
 
     local procedure Run(Cell: Text; CallName: Text; SetName: Text; What: Text; Code: Text)

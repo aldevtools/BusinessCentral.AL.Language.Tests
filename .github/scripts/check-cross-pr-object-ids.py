@@ -150,32 +150,46 @@ def open_prs(repo):
             for p in prs]
 
 
+_blob_decls = {}  # {blob id: [((kind, id), lineno, name)]}: every file content is read once per run
+
+
+def read_blobs(blobs):
+    """Fill _blob_decls for `blobs`. `git grep` reads the blobs without a checkout and without one process per file; its
+    output lines are `<blob>:<lineno>:<content>` (maxsplit: content may contain colons)."""
+    for i in range(0, len(blobs), 2000):
+        part = blobs[i:i + 2000]
+        p = run("git", "grep", "-I", "-n", "-E", GREP_ERE, *part, check=False)
+        if p.returncode not in (0, 1):
+            sys.exit(f"::error::git grep failed: {p.stderr.strip()}")
+        _blob_decls.update((blob, []) for blob in part)
+        for line in p.stdout.splitlines():
+            try:
+                blob, lineno, content = line.split(":", 2)
+            except ValueError:
+                continue
+            m = DECL.match(content)
+            if m and blob in _blob_decls:
+                _blob_decls[blob].append(((m.group("kind"), int(m.group("id"))), int(lineno), m.group("name").strip('"')))
+
+
 def decls_at(rev):
     """{(kind, id): [(path, lineno, name)]} for every AL declaration at `rev`.
 
-    Reads the revision through `git grep`, which needs no checkout and no
-    per-file subprocess. Output lines are `<rev>:<path>:<lineno>:<content>`;
-    the rev prefix is known so it is stripped, and path is split off with
-    maxsplit -- content may contain colons, paths in this repo do not.
+    The pull requests and their merge bases share nearly all file contents, so
+    only the contents no earlier revision had are read: reading every tree in
+    full took 12 minutes for 247 pull requests (December 28).
     """
-    p = run("git", "grep", "-I", "-n", "-E", GREP_ERE, rev, "--", "*.al",
-            check=False)
-    if p.returncode not in (0, 1):
-        sys.exit(f"::error::git grep failed at {rev}: {p.stderr.strip()}")
+    files = []
+    for entry in run("git", "ls-tree", "-r", "-z", rev).stdout.split("\0")[:-1]:
+        meta, path = entry.split("\t", 1)
+        _mode, kind, blob = meta.split(" ")
+        if kind == "blob" and path.endswith(".al"):
+            files.append((path, blob))
+    read_blobs(sorted({blob for _, blob in files} - _blob_decls.keys()))
     found = defaultdict(list)
-    prefix = f"{rev}:"
-    for line in p.stdout.splitlines():
-        if not line.startswith(prefix):
-            continue
-        try:
-            path, lineno, content = line[len(prefix):].split(":", 2)
-        except ValueError:
-            continue
-        m = DECL.match(content)
-        if not m:
-            continue
-        found[(m.group("kind"), int(m.group("id")))].append(
-            (path, int(lineno), m.group("name").strip('"')))
+    for path, blob in files:
+        for key, lineno, name in _blob_decls[blob]:
+            found[key].append((path, lineno, name))
     return found
 
 
@@ -209,15 +223,19 @@ def shared_decls(ref_a, ref_b):
     return shared
 
 
-def fetch_pr(repo_unused, number, sha):
-    ref = f"refs/remotes/xpr/{number}"
-    run("git", "fetch", "--no-tags", "--quiet", "origin",
-        f"refs/pull/{number}/head:{ref}", "--force")
-    have = run("git", "rev-parse", ref).stdout.strip()
-    if not have.startswith(sha[:8]) and not sha.startswith(have[:8]):
-        print(f"::notice::PR #{number} moved while this ran "
-              f"(API said {sha[:8]}, fetched {have[:8]}) — using the fetched head")
-    return ref
+def fetch_prs(prs):
+    """{number: ref}: the heads of the pull requests, fetched 100 at a time instead of with one connection each."""
+    refs = {p["number"]: f"refs/remotes/xpr/{p['number']}" for p in prs}
+    for i in range(0, len(prs), 100):
+        run("git", "fetch", "--no-tags", "--quiet", "--force", "origin",
+            *(f"refs/pull/{p['number']}/head:{refs[p['number']]}" for p in prs[i:i + 100]))
+    for p in prs:
+        number, sha = p["number"], p["sha"]
+        have = run("git", "rev-parse", refs[number]).stdout.strip()
+        if not have.startswith(sha[:8]) and not sha.startswith(have[:8]):
+            print(f"::notice::PR #{number} moved while this ran "
+                  f"(API said {sha[:8]}, fetched {have[:8]}) — using the fetched head")
+    return refs
 
 
 def main() -> int:
@@ -249,10 +267,9 @@ def main() -> int:
     # from the base -- including ones master renumbered after the PR branched --
     # are not claims.
     claimed = {}
-    refs = {}
+    refs = fetch_prs(prs)
     for pr in prs:
-        ref = fetch_pr(repo, pr["number"], pr["sha"])
-        refs[pr["number"]] = ref
+        ref = refs[pr["number"]]
         base_ids = base_decls(base, ref)
         ids = decls_at(ref)
         claimed[pr["number"]] = {k: v for k, v in ids.items() if k not in base_ids}
