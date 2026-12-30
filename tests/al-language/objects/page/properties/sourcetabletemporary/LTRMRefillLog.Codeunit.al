@@ -889,6 +889,62 @@ codeunit 88269 "LT RM Refill Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure TD_RefillShrink_NoCurrRecord_5To4()
+    begin
+        Log.Reset();
+        TdRunNoCur(5, 1, 4);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_RefillShrink_NoCurrRecord_10To4()
+    begin
+        Log.Reset();
+        TdRunNoCur(10, 1, 4);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_RefillShrink_NoCurrRecord_10To9()
+    begin
+        Log.Reset();
+        TdRunNoCur(10, 1, 9);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_RefillShrink_NoCurrRecord_25To4()
+    begin
+        Log.Reset();
+        TdRunNoCur(25, 1, 4);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_RefillShrink_NoCurrRecord_25To10()
+    begin
+        Log.Reset();
+        TdRunNoCur(25, 1, 10);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_RefillShrink_NoCurrRecord_25To19()
+    begin
+        Log.Reset();
+        TdRunNoCur(25, 1, 19);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_RefillShrink_NoCurrRecord_25To20()
+    begin
+        Log.Reset();
+        TdRunNoCur(25, 1, 20);
+        Observer.Finish();
+    end;
+
     // ---- Writer Y34, al-runner issue 6550 (follow-up to 5779): the same filter OnValidate refill (Reset, DeleteAll, insert numbered from 1,
     // FindFirst) on a collapsed tree Worksheet (ShowAsTree, TreeInitialState = CollapseAll, IndentationColumn Rec.Indent). Group letters:
     // upper case = a root row X with children X-1 and X-2, lower case = a root row without children, '*' = a child row *-1 with no root
