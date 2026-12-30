@@ -425,4 +425,58 @@ codeunit 69151 "RRA AutoCalc Handoff Tests"
     begin
         CheckSetTable(AllFieldsWalk(), 3, 4, true);
     end;
+
+    // RecordRef.SetTable(Target, true) between two temporary records.
+
+    [Test]
+    procedure SetTableShareTableDropsSourceAutoCalc()
+    begin
+        Assert.AreEqual('[A h=1/1 t=note A/ e=0 s=0]' + BareWalk(), Calls.SetTableShared(1, false), 'target of SetTable');
+    end;
+
+    [Test]
+    procedure SetTableShareTableDropsTargetAutoCalc()
+    begin
+        Assert.AreEqual('[A h=1/1 t=/ e=0 s=0]' + BareWalk(), Calls.SetTableShared(0, true), 'target of SetTable');
+    end;
+
+    [Test]
+    procedure SetTableShareTableDropsBothAutoCalcs()
+    begin
+        Assert.AreEqual('[A h=1/1 t=/ e=1 s=0]' + BareWalk(), Calls.SetTableShared(2, true), 'target of SetTable');
+    end;
+
+    // A temporary caller by value.
+
+    [Test]
+    procedure TemporaryMarkedByValueWithoutMarkedOnlyKeepsBuffer()
+    begin
+        Assert.AreEqual('[A h=1/1 t=/ e=1 s=0]' + BareWalk(), Calls.TemporaryByValue(2, 1), 'temporary record handed over by value');
+    end;
+
+    [Test]
+    procedure TemporarySetLoadFieldsByValueKeepsBuffer()
+    begin
+        Assert.AreEqual('[A h=1/1 t=note A/ e=0 s=0]' + BareWalk(), Calls.TemporaryByValue(1, 2), 'temporary record handed over by value');
+    end;
+
+    // A caller that filters in another filter group, and the report's own procedure.
+
+    [Test]
+    procedure ByValueUnderFilterGroup2DropsAutoCalc()
+    begin
+        Check('[B h=1/1 t=note B/ e=0 s=0]' + BareWalk(), 1, 19);
+    end;
+
+    [Test]
+    procedure ByValueUnderFilterGroup10DropsAutoCalc()
+    begin
+        Check('[B h=1/1 t=note B/ e=0 s=0]' + BareWalk(), 1, 20);
+    end;
+
+    [Test]
+    procedure ReportProcedureDropsBlobAutoCalcAndGroup3Filter()
+    begin
+        CheckOwn('[B h=1/1 t=note B/ e=0 s=0]' + BareWalk(), 1, 1);
+    end;
 }

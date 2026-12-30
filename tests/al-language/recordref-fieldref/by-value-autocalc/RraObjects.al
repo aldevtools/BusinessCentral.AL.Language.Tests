@@ -232,7 +232,8 @@ report 69149 "RRA Report"
 }
 
 // The report's own procedure takes the record by value. Setup(AutoSet, State): State 0 no filter,
-// 2 Name<>first, 3 Name<>first with the found record marked and MarkedOnly.
+// 1 Name<>first in filter group 3, 2 Name<>first, 3 Name<>first with the found record marked and
+// MarkedOnly.
 report 69151 "RRA Own Proc"
 {
     ProcessingOnly = true;
@@ -250,6 +251,11 @@ report 69151 "RRA Own Proc"
         Head: Record "RRA Head";
         Log: Codeunit "RRA Log";
     begin
+        if State = 1 then begin
+            Head.FilterGroup(3);
+            Head.SetFilter(Name, '<>first');
+            Head.FilterGroup(0);
+        end;
         if State in [2, 3] then
             Head.SetFilter(Name, '<>first');
         case AutoSet of
@@ -306,7 +312,16 @@ codeunit 69149 "RRA Calls"
             Report.Execute(Report::"RRA Report", '');
             exit(Log.Get());
         end;
+        // Path 19 and 20 filter in group 2 or 10 instead of group 0 and hand over by value.
+        case Path of
+            19:
+                Head.FilterGroup(2);
+            20:
+                Head.FilterGroup(10);
+        end;
         Head.SetFilter(Name, '<>first');
+        if Path = 20 then
+            Head.FilterGroup(0);
         if Path in [10, 11] then begin
             Head.SetCurrentKey(Name);
             Head.Ascending(false);
@@ -327,7 +342,7 @@ codeunit 69149 "RRA Calls"
         case Path of
             0:
                 exit(Export.Walk(Head));
-            1, 10, 12:
+            1, 10, 12, 19, 20:
                 exit(Export.OneHop(Head));
             2:
                 exit(Export.ThreeHops(Head));
@@ -422,6 +437,44 @@ codeunit 69149 "RRA Calls"
             Target.SetAutoCalcFields(Note2);
         RecRef.SetTable(Target);
         exit(Export.Walk(Target));
+    end;
+
+    // RecordRef.SetTable(Target, true) between two temporary records.
+    procedure SetTableShared(AutoSet: Integer; OwnAutoCalc: Boolean): Text
+    var
+        TempSource: Record "RRA Head" temporary;
+        TempTarget: Record "RRA Head" temporary;
+        Export: Codeunit "RRA Export";
+        RecRef: RecordRef;
+    begin
+        Data();
+        FillTemp(TempSource);
+        Auto(TempSource, AutoSet);
+        TempSource.FindFirst();
+        RecRef.GetTable(TempSource);
+        FillTemp(TempTarget);
+        if OwnAutoCalc then
+            TempTarget.SetAutoCalcFields(Note2);
+        RecRef.SetTable(TempTarget, true);
+        exit(Export.Walk(TempTarget));
+    end;
+
+    // A temporary caller by value without MarkedOnly and without a filter or direction.
+    // Kind: 1 the found record is marked, 2 SetLoadFields(Name).
+    procedure TemporaryByValue(AutoSet: Integer; Kind: Integer): Text
+    var
+        TempHead: Record "RRA Head" temporary;
+        Export: Codeunit "RRA Export";
+    begin
+        Data();
+        FillTemp(TempHead);
+        if Kind = 2 then
+            TempHead.SetLoadFields(Name);
+        Auto(TempHead, AutoSet);
+        TempHead.FindFirst();
+        if Kind = 1 then
+            TempHead.Mark(true);
+        exit(Export.OneHop(TempHead));
     end;
 
     // A temporary caller with a filter, a descending field, the found record marked and MarkedOnly.
