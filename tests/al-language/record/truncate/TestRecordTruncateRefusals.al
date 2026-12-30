@@ -645,3 +645,386 @@ codeunit 72200 "LT TRF Temporary Tests"
         Assert.AreEqual(1, TempRow.Count(), 'rows left');
     end;
 }
+
+codeunit 72201 "LT TRF Pair Tests"
+{
+    // Which text a refused Truncate() names when more than one reason holds (measured on BC 28.5):
+    // a used TryFunction, then a delete subscriber, then a Media or MediaSet field, then a FlowField filter.
+
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Assert: Codeunit Assert;
+        SubscribedErr: Label 'Truncate is not supported when the OnBeforeDelete and/or OnAfterDelete event is subscribed. Please remove the events subscriptions or use DeleteAll.', Locked = true;
+        MediaErr: Label 'Truncate is not supported when the field has Media and/or MediaSet fields.', Locked = true;
+        FlowFilterErr: Label 'Truncate does not support filters on FlowFields.', Locked = true;
+        TryErr: Label 'Truncate is not supported in try functions.', Locked = true;
+
+    local procedure AssertRefusal(ExpectedText: Text; Rows: Integer)
+    begin
+        Assert.AreEqual(ExpectedText, GetLastErrorText(), 'error text');
+        Assert.AreEqual('DB:Ok', GetLastErrorCode(), 'error code');
+        Assert.AreEqual(1, Rows, 'rows left');
+    end;
+
+    [Test]
+    procedure MediaAndStaticSubscriber_Used()
+    var
+        Row: Record "LT TRF MediaStatic";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        ClearLastError();
+        Ok := Row.Truncate();
+        Assert.IsFalse(Ok, 'result');
+        AssertRefusal(SubscribedErr, Row.Count());
+    end;
+
+    [Test]
+    procedure MediaAndStaticSubscriber_Statement()
+    var
+        Row: Record "LT TRF MediaStatic";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        asserterror Row.Truncate();
+        AssertRefusal(SubscribedErr, Row.Count());
+    end;
+
+    [Test]
+    procedure MediaSetAndStaticSubscriber_Used()
+    var
+        Row: Record "LT TRF SetStatic";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        ClearLastError();
+        Ok := Row.Truncate();
+        Assert.IsFalse(Ok, 'result');
+        AssertRefusal(SubscribedErr, Row.Count());
+    end;
+
+    [Test]
+    procedure MediaSetAndStaticSubscriber_Statement()
+    var
+        Row: Record "LT TRF SetStatic";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        asserterror Row.Truncate();
+        AssertRefusal(SubscribedErr, Row.Count());
+    end;
+
+    [Test]
+    procedure MediaAndManualSubscriber_Statement()
+    var
+        Row: Record "LT TRF MediaSub";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        asserterror Row.Truncate();
+        AssertRefusal(SubscribedErr, Row.Count());
+    end;
+
+    [Test]
+    procedure FlowFilterAndStaticSubscriber_Statement()
+    var
+        Row: Record "LT TRF FlowSub";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        Row.SetRange(Total, 0);
+        asserterror Row.Truncate();
+        Row.Reset();
+        AssertRefusal(SubscribedErr, Row.Count());
+    end;
+
+    [Test]
+    procedure FlowFilterAndManualSubscriber_Used()
+    var
+        Row: Record "LT TRF FlowManual";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Row.SetRange(Total, 0);
+        ClearLastError();
+        Ok := Row.Truncate();
+        Row.Reset();
+        Assert.IsFalse(Ok, 'result');
+        AssertRefusal(SubscribedErr, Row.Count());
+    end;
+
+    [Test]
+    procedure FlowFilterAndManualSubscriber_Statement()
+    var
+        Row: Record "LT TRF FlowManual";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        Row.SetRange(Total, 0);
+        asserterror Row.Truncate();
+        Row.Reset();
+        AssertRefusal(SubscribedErr, Row.Count());
+    end;
+
+    [Test]
+    procedure MediaFlowFilterAndStaticSubscriber_Used()
+    var
+        Row: Record "LT TRF MFStatic";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Row.SetRange(Total, 0);
+        ClearLastError();
+        Ok := Row.Truncate();
+        Row.Reset();
+        Assert.IsFalse(Ok, 'result');
+        AssertRefusal(SubscribedErr, Row.Count());
+    end;
+
+    [Test]
+    procedure MediaFlowFilterAndStaticSubscriber_Statement()
+    var
+        Row: Record "LT TRF MFStatic";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        Row.SetRange(Total, 0);
+        asserterror Row.Truncate();
+        Row.Reset();
+        AssertRefusal(SubscribedErr, Row.Count());
+    end;
+
+    [Test]
+    procedure StatementInUsedTry_MediaTable()
+    var
+        Row: Record "LT TRF Media";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        ClearLastError();
+        Assert.IsFalse(TryStatementMedia(), 'TryFunction result');
+        AssertRefusal(TryErr, Row.Count());
+    end;
+
+    [Test]
+    procedure UsedInUsedTry_FlowFilter()
+    var
+        Row: Record "LT TRF Flow";
+        Ok, Returned : Boolean;
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        ClearLastError();
+        Ok := true;
+        Returned := TryUsedFlow(Ok);
+        Assert.IsTrue(Returned, 'TryFunction result');
+        Assert.IsFalse(Ok, 'result');
+        AssertRefusal(TryErr, Row.Count());
+    end;
+
+    [Test]
+    procedure StatementInUsedTry_FlowFilter()
+    var
+        Row: Record "LT TRF Flow";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        ClearLastError();
+        Assert.IsFalse(TryStatementFlow(), 'TryFunction result');
+        AssertRefusal(TryErr, Row.Count());
+    end;
+
+    [Test]
+    procedure UsedInUsedTry_StaticSubscriber()
+    var
+        Row: Record "LT TRF Static";
+        Ok, Returned : Boolean;
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        ClearLastError();
+        Ok := true;
+        Returned := TryUsedStatic(Ok);
+        Assert.IsTrue(Returned, 'TryFunction result');
+        Assert.IsFalse(Ok, 'result');
+        AssertRefusal(TryErr, Row.Count());
+    end;
+
+    [Test]
+    procedure StatementInUsedTry_StaticSubscriber()
+    var
+        Row: Record "LT TRF Static";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        ClearLastError();
+        Assert.IsFalse(TryStatementStatic(), 'TryFunction result');
+        AssertRefusal(TryErr, Row.Count());
+    end;
+
+    [Test]
+    procedure UsedInUsedTry_MediaAndStaticSubscriber()
+    var
+        Row: Record "LT TRF MediaStatic";
+        Ok, Returned : Boolean;
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        ClearLastError();
+        Ok := true;
+        Returned := TryUsedMediaStatic(Ok);
+        Assert.IsTrue(Returned, 'TryFunction result');
+        Assert.IsFalse(Ok, 'result');
+        AssertRefusal(TryErr, Row.Count());
+    end;
+
+    [Test]
+    procedure StatementInUsedTry_MediaAndStaticSubscriber()
+    var
+        Row: Record "LT TRF MediaStatic";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Commit();
+        ClearLastError();
+        Assert.IsFalse(TryStatementMediaStatic(), 'TryFunction result');
+        AssertRefusal(TryErr, Row.Count());
+    end;
+
+    [Test]
+    procedure CodeunitRunAfterARefusedUsedTruncate_MediaTable()
+    var
+        Row: Record "LT TRF Media";
+        Ok, Ran : Boolean;
+    begin
+        Commit();
+        ClearLastError();
+        Ok := Row.Truncate();
+        Ran := Codeunit.Run(Codeunit::"LT TRF Noop");
+        Assert.IsFalse(Ok, 'result');
+        Assert.IsTrue(Ran, 'Codeunit.Run result');
+    end;
+
+    [Test]
+    procedure CodeunitRunAfterARefusedUsedTruncate_FlowFilter()
+    var
+        Row: Record "LT TRF Flow";
+        Ok, Ran : Boolean;
+    begin
+        Commit();
+        Row.SetRange(Total, 0);
+        ClearLastError();
+        Ok := Row.Truncate();
+        Ran := Codeunit.Run(Codeunit::"LT TRF Noop");
+        Assert.IsFalse(Ok, 'result');
+        Assert.IsTrue(Ran, 'Codeunit.Run result');
+    end;
+
+    [Test]
+    procedure CodeunitRunAfterARefusedUsedTruncate_InUsedTry()
+    var
+        Ok, Returned, Ran : Boolean;
+    begin
+        Commit();
+        ClearLastError();
+        Ok := true;
+        Returned := TryUsedStatic(Ok);
+        Ran := Codeunit.Run(Codeunit::"LT TRF Noop");
+        Assert.IsTrue(Returned, 'TryFunction result');
+        Assert.IsFalse(Ok, 'result');
+        Assert.IsTrue(Ran, 'Codeunit.Run result');
+    end;
+
+    [TryFunction]
+    local procedure TryStatementMedia()
+    var
+        Row: Record "LT TRF Media";
+    begin
+        Row.Truncate();
+    end;
+
+    [TryFunction]
+    local procedure TryUsedFlow(var Ok: Boolean)
+    var
+        Row: Record "LT TRF Flow";
+    begin
+        Row.SetRange(Total, 0);
+        Ok := Row.Truncate();
+    end;
+
+    [TryFunction]
+    local procedure TryStatementFlow()
+    var
+        Row: Record "LT TRF Flow";
+    begin
+        Row.SetRange(Total, 0);
+        Row.Truncate();
+    end;
+
+    [TryFunction]
+    local procedure TryUsedStatic(var Ok: Boolean)
+    var
+        Row: Record "LT TRF Static";
+    begin
+        Ok := Row.Truncate();
+    end;
+
+    [TryFunction]
+    local procedure TryStatementStatic()
+    var
+        Row: Record "LT TRF Static";
+    begin
+        Row.Truncate();
+    end;
+
+    [TryFunction]
+    local procedure TryUsedMediaStatic(var Ok: Boolean)
+    var
+        Row: Record "LT TRF MediaStatic";
+    begin
+        Ok := Row.Truncate();
+    end;
+
+    [TryFunction]
+    local procedure TryStatementMediaStatic()
+    var
+        Row: Record "LT TRF MediaStatic";
+    begin
+        Row.Truncate();
+    end;
+}
