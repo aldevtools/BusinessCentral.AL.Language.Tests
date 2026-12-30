@@ -1882,7 +1882,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_MarkerShownThenDeleteThenMarkerThenKey()
-    // CLAIM: After Delete of a shown replacement, Marker raises does-not-exist and Key then shows the row.
+    // CLAIM: After Delete of a shown replacement, Marker raises does-not-exist, Key shows the row, and Close raises a SystemId error.
     begin
         CheckMarkerAfterShownRemoval(true, false);
     end;
@@ -2108,14 +2108,33 @@ codeunit 59070 "PAG OpenNew Assist Tests"
             ClearLastError();
             if TryRepeatKey(Host) then
                 Error('Key unexpectedly succeeded after the failed Marker.');
-            if GetLastErrorText() <> 'Validation error for Field: ,  Message = ''The PAG ON Assist Detail Row does not exist. Identification fields and values: Code=''''DETAIL-A''''''' then
+            if GetLastErrorText() <> 'Validation error for Field: ,  Message = ''The PAG ON Assist Detail Row does not exist. Identification fields and values: Code=''DETAIL-A''''' then
                 Error('Unexpected key error [%1].', GetLastErrorText());
         end else
             Host.Detail.Code.AssistEdit();
         CheckOriginalDetail();
         CheckPart(Host, 'DETAIL-A', '1', 'LOCAL');
         CheckDuplicateKey(Host);
-        Host.Close();
+        if AllRows then begin
+            Host.Close();
+            exit;
+        end;
+        asserterror Host.Close();
+        CheckSystemIdCloseError();
+    end;
+
+    local procedure CheckSystemIdCloseError()
+    var
+        MessageText: Text;
+    begin
+        MessageText := GetLastErrorText();
+        if (GetLastErrorCode() <> 'TestWrapped') or
+           (StrPos(MessageText, 'You cannot change the value of the SystemId field.') = 0) or
+           (StrPos(MessageText, 'Table: PAG ON Assist Detail Row') = 0) or
+           (StrPos(MessageText, 'Identification fields and values:') = 0) or
+           (StrPos(MessageText, 'Code=''DETAIL-A''') = 0)
+        then
+            Error('Unexpected close error [%1] [%2].', GetLastErrorCode(), MessageText);
     end;
 
     local procedure CheckMoveBeforeRemoval(Move: Text; AllRows: Boolean)
