@@ -59,7 +59,11 @@ codeunit 52421 "LT RPC Log"
 
 // Steps are split at blanks: L<id> sets the language, R<name> sets the region, G reads the region back, T is Format(true),
 // F is Format(false), M the month text, W the weekday text, Dec is Format(Decimal), X<string><kind> a format string
-// (string 1..4; kind d Decimal variable, i Integer variable, f Decimal field), ED and EA evaluate a Decimal and a Date.
+// (string 1..4; kind d Decimal variable, i Integer variable, f Decimal field), ED and EA evaluate a Decimal and a Date,
+// EW a DateTime. TL, TU and TM are a grouped Integer in lower case, title case and upper case.
+// Evaluate of a text into a Decimal that starts as 7: K<text> and P<text> use the result (without a format number and with 9),
+// Z<text> and Q<text> are the statement form; H, V, J and Y do the same as K, P, Z and Q into a record field. EN, ES and EQ
+// take the text Format(Decimal) writes: used with 9, statement without a format number, statement with 9.
 report 52422 "LT RPC Run"
 {
     UsageCategory = None;
@@ -80,13 +84,84 @@ report 52422 "LT RPC Run"
         D: Date;
         DBack: Date;
         Ok: Boolean;
+        TempBack: Record "LT RPC Row" temporary;
+        DTBack: DateTime;
     begin
         D := DMY2Date(5, 3, 2024);
         Dec := 1234.5;
         I := 1234567;
         TempRow.D := 1234.5;
-        foreach Step in Log.Take().Split(' ') do
+        foreach Step in Log.Take().Split(' ') do begin
+            Back := 7;
+            TempBack.D := 7;
             case true of
+                Step = 'TL':
+                    Log.Add(Format(I, 0, '<integer thousand>'));
+                Step = 'TU':
+                    Log.Add(Format(I, 0, '<Integer Thousand>'));
+                Step = 'TM':
+                    Log.Add(Format(I, 0, '<INTEGER THOUSAND>'));
+                Step = 'EW':
+                    begin
+                        Txt := Format(CreateDateTime(D, 143000T));
+                        Ok := Evaluate(DTBack, Txt);
+                        Log.Add(Txt + '|' + Format(Ok, 0, 9) + '|' + Format(DTBack, 0, '<Day,2>.<Month,2>.<Year4> <Hours24,2>:<Minutes,2>'));
+                    end;
+                Step = 'EN':
+                    begin
+                        Ok := Evaluate(Back, Format(Dec), 9);
+                        Log.Add(Outcome(Ok, Back));
+                    end;
+                Step = 'ES':
+                    begin
+                        Evaluate(Back, Format(Dec));
+                        Log.Add(Name(Back));
+                    end;
+                Step = 'EQ':
+                    begin
+                        Evaluate(Back, Format(Dec), 9);
+                        Log.Add(Name(Back));
+                    end;
+                Step.StartsWith('K'):
+                    begin
+                        Ok := Evaluate(Back, Step.Substring(2));
+                        Log.Add(Outcome(Ok, Back));
+                    end;
+                Step.StartsWith('P'):
+                    begin
+                        Ok := Evaluate(Back, Step.Substring(2), 9);
+                        Log.Add(Outcome(Ok, Back));
+                    end;
+                Step.StartsWith('Z'):
+                    begin
+                        Evaluate(Back, Step.Substring(2));
+                        Log.Add(Name(Back));
+                    end;
+                Step.StartsWith('Q'):
+                    begin
+                        Evaluate(Back, Step.Substring(2), 9);
+                        Log.Add(Name(Back));
+                    end;
+                Step.StartsWith('H'):
+                    begin
+                        Ok := Evaluate(TempBack.D, Step.Substring(2));
+                        Log.Add(Outcome(Ok, TempBack.D));
+                    end;
+                Step.StartsWith('V'):
+                    begin
+                        Ok := Evaluate(TempBack.D, Step.Substring(2), 9);
+                        Log.Add(Outcome(Ok, TempBack.D));
+                    end;
+                Step.StartsWith('J'):
+                    begin
+                        Evaluate(TempBack.D, Step.Substring(2));
+                        Log.Add(Name(TempBack.D));
+                    end;
+                Step.StartsWith('Y'):
+                    begin
+                        Evaluate(TempBack.D, Step.Substring(2), 9);
+                        Log.Add(Name(TempBack.D));
+                    end;
                 Step = 'G':
                     Log.Add('[' + CurrReport.FormatRegion + ']');
                 Step = 'T':
@@ -140,6 +215,28 @@ report 52422 "LT RPC Run"
                 Step.StartsWith('R'):
                     CurrReport.FormatRegion := Step.Substring(2);
             end;
+        end;
+    end;
+
+    local procedure Outcome(Ok: Boolean; Value: Decimal): Text
+    begin
+        if Ok then
+            exit('true|' + Name(Value));
+        exit('false|' + Name(Value));
+    end;
+
+    // The value by name, so no Format of it goes into the expected text.
+    local procedure Name(Value: Decimal): Text
+    begin
+        case Value of
+            7:
+                exit('7');
+            1234.5:
+                exit('1234.5');
+            12345:
+                exit('12345');
+        end;
+        exit('other');
     end;
 }
 
@@ -690,6 +787,198 @@ codeunit 52424 "Test Report Culture Words"
     procedure Run_4108_frCH_Then1031_InvalidFormatStringsOnInteger()
     begin
         CheckInvalidOnInteger('L4108 Rfr-CH L1031');
+    end;
+
+    [Test]
+    procedure Run_2067_nlBE_enUS_ReadsBackEveryTime()
+    begin
+        CheckEnUSThreeTimes('L2067 Rnl-BE L1033');
+    end;
+
+    [Test]
+    procedure Run_2060_frBE_enUS_ReadsBackEveryTime()
+    begin
+        CheckEnUSThreeTimes('L2060 Rfr-BE L1033');
+    end;
+
+    [Test]
+    procedure Run_2055_deCH_Then1031_enUS_ReadsBackEveryTime()
+    begin
+        CheckEnUSThreeTimes('L2055 Rde-CH L1031');
+    end;
+
+    [Test]
+    procedure Run_4108_frCH_enUS_ReadsBackEveryTime()
+    begin
+        CheckEnUSThreeTimes('L4108 Rfr-CH L1033');
+    end;
+
+    [Test]
+    procedure Run_1031_deDE_enUS_ReadsBackEveryTime()
+    begin
+        CheckRun('L1031 Rde-DE G Ren-US G Dec Ren-US G Dec', '[de-DE];[en-US];1,234.5;[en-US];1,234.5;');
+    end;
+
+    [Test]
+    procedure Run_2067_nlBE_GroupedInteger()
+    begin
+        CheckRun('L2067 Rnl-BE TL TU TM L1030 Dec TL TU TM', '1.234.567;1.234.567;1.234.567;1.234,5;1.234.567;1.234.567;1.234.567;');
+    end;
+
+    [Test]
+    procedure Run_2060_frBE_GroupedInteger()
+    begin
+        CheckGroupedInteger('L2060 Rfr-BE', NarrowSpace());
+    end;
+
+    [Test]
+    procedure Run_2055_deCH_GroupedInteger()
+    begin
+        CheckGroupedInteger('L2055 Rde-CH', CurlyApostrophe());
+    end;
+
+    [Test]
+    procedure Run_2067_nlBE_EvaluateDecimal_Texts()
+    begin
+        CheckDecimalTexts('L2067 Rnl-BE');
+    end;
+
+    [Test]
+    procedure Run_2060_frBE_EvaluateDecimal_Texts()
+    begin
+        CheckDecimalTexts('L2060 Rfr-BE');
+    end;
+
+    [Test]
+    procedure Run_2055_deCH_EvaluateDecimal_Texts()
+    begin
+        CheckDecimalTexts('L2055 Rde-CH');
+    end;
+
+    [Test]
+    procedure Run_4108_frCH_EvaluateDecimal_Texts()
+    begin
+        CheckDecimalTexts('L4108 Rfr-CH');
+    end;
+
+    [Test]
+    procedure Run_2067_nlBE_EvaluateDecimal_StatementErrors()
+    begin
+        CheckDecimalErrors('L2067 Rnl-BE', '1.234,5');
+    end;
+
+    [Test]
+    procedure Run_2060_frBE_EvaluateDecimal_StatementErrors()
+    begin
+        CheckDecimalErrors('L2060 Rfr-BE', '1' + NarrowSpace() + '234,5');
+    end;
+
+    [Test]
+    procedure Run_2055_deCH_EvaluateDecimal_StatementErrors()
+    begin
+        CheckDecimalErrors('L2055 Rde-CH', '1' + CurlyApostrophe() + '234.5');
+    end;
+
+    [Test]
+    procedure Run_4108_frCH_EvaluateDecimal_StatementErrors()
+    begin
+        CheckDecimalErrors('L4108 Rfr-CH', '1' + NoBreakSpace() + '234,5');
+    end;
+
+    [Test]
+    procedure Run_2067_nlBE_EvaluateDecimal_Field()
+    begin
+        CheckDecimalField('L2067 Rnl-BE', '1.234,5');
+    end;
+
+    [Test]
+    procedure Run_2055_deCH_EvaluateDecimal_Field()
+    begin
+        CheckDecimalField('L2055 Rde-CH', '1' + CurlyApostrophe() + '234.5');
+    end;
+
+    [Test]
+    procedure Run_2067_nlBE_RegionFirst_EvaluateDateAndDateTime()
+    begin
+        CheckRun('Rnl-BE L2067 EA EW', '05/03/24|true|2024-03-05;05/03/24 14:30|true|05.03.2024 14:30;');
+    end;
+
+    [Test]
+    procedure Run_1031_deDE_RegionFirst_EvaluateDateAndDateTime()
+    begin
+        CheckRun('Rde-DE L1031 EA EW', '05.03.24|true|2024-03-05;05.03.24 14:30|true|05.03.2024 14:30;');
+    end;
+
+    [Test]
+    procedure Run_deDE_NoLanguage_EvaluateDateAndDateTime()
+    begin
+        CheckRun('Rde-DE EA EW', '05.03.24|true|2024-03-05;05.03.24 14:30|true|05.03.2024 14:30;');
+    end;
+
+    [Test]
+    procedure Run_1033_enUS_RegionFirst_EvaluateDateAndDateTime()
+    begin
+        CheckRun('Ren-US L1033 EA EW', '03/05/24|true|2024-03-05;03/05/24 02:30 PM|true|05.03.2024 14:30;');
+    end;
+
+    local procedure CheckEnUSThreeTimes(Pair: Text)
+    begin
+        CheckRun(Pair + ' Ren-US G Dec Ren-US G Dec Ren-US G Dec', '[en-US];1,234.5;[en-US];1,234.5;[en-US];1,234.5;');
+    end;
+
+    local procedure CheckGroupedInteger(Pair: Text; Group: Text)
+    var
+        Grouped: Text;
+    begin
+        Grouped := '1' + Group + '234' + Group + '567;';
+        CheckRun(Pair + ' TL TU TM L1031 TL TU', Grouped + Grouped + Grouped + Grouped + Grouped);
+    end;
+
+    // The same texts before and after a later trigger changed the language to 1031.
+    local procedure CheckDecimalTexts(Pair: Text)
+    var
+        Curly: Text;
+        Script: Text;
+        Expected: Text;
+    begin
+        Curly := '1' + CurlyApostrophe() + '234.5';
+        Script := ' K1234.5 K1234,5 K1,234.5 K' + Curly + ' P1234.5 P1234,5 P1,234.5 P' + Curly + ' EN Z1234.5 Z1234,5 Z1,234.5 Q1234.5';
+        Expected := 'true|1234.5;true|12345;true|1234.5;false|7;true|1234.5;false|7;false|7;false|7;false|7;1234.5;12345;1234.5;1234.5;';
+        CheckRun(Pair + Script, Expected);
+        CheckRun(Pair + ' L1031' + Script, Expected);
+    end;
+
+    local procedure CheckDecimalErrors(Pair: Text; Own: Text)
+    var
+        Curly: Text;
+    begin
+        Curly := '1' + CurlyApostrophe() + '234.5';
+        CheckRunError(Pair + ' ES', Own);
+        CheckRunError(Pair + ' EQ', Own);
+        CheckRunError(Pair + ' Z' + Curly, Curly);
+        CheckRunError(Pair + ' Q' + Curly, Curly);
+        CheckRunError(Pair + ' Q1234,5', '1234,5');
+        CheckRunError(Pair + ' Q1,234.5', '1,234.5');
+    end;
+
+    local procedure CheckDecimalField(Pair: Text; Own: Text)
+    var
+        Curly: Text;
+    begin
+        Curly := '1' + CurlyApostrophe() + '234.5';
+        CheckRun(Pair + ' H1234.5 H1234,5 H1,234.5 H' + Curly + ' V1234.5 V1234,5 J1234,5 Y1234.5',
+            'true|1234.5;true|12345;true|1234.5;false|7;true|1234.5;false|7;12345;1234.5;');
+        CheckRunError(Pair + ' J' + Curly, Curly);
+        CheckRunError(Pair + ' Y1234,5', '1234,5');
+        CheckRunError(Pair + ' J' + Own, Own);
+    end;
+
+    local procedure CheckRunError(Script: Text; Rejected: Text)
+    begin
+        // A step ends at a blank; the fr-BE and fr-CH group separators are no blanks.
+        Log.Start(Script);
+        asserterror Report.Run(Report::"LT RPC Run", false);
+        Assert.AreEqual('The value "' + Rejected + '" can''t be evaluated into type Decimal.', GetLastErrorText(), Script);
     end;
 
     local procedure CheckRun(Script: Text; Expected: Text)
