@@ -7,7 +7,7 @@
 //     that start them in the ways of MdtTests.al.
 // BC versions: 27 - 29
 
-report 61980 "LT MDT Limit"
+report 95840 "LT MDT Limit"
 {
     UsageCategory = None;
     UseRequestPage = false;
@@ -24,7 +24,7 @@ report 61980 "LT MDT Limit"
     }
 }
 
-report 61981 "LT MDT Proc"
+report 95841 "LT MDT Proc"
 {
     UsageCategory = None;
     UseRequestPage = false;
@@ -41,7 +41,7 @@ report 61981 "LT MDT Proc"
     }
 }
 
-report 61982 "LT MDT Raises"
+report 95842 "LT MDT Raises"
 {
     UsageCategory = None;
     UseRequestPage = false;
@@ -61,7 +61,7 @@ report 61982 "LT MDT Raises"
     }
 }
 
-report 61983 "LT MDT Outer"
+report 95843 "LT MDT Outer"
 {
     UsageCategory = None;
     UseRequestPage = false;
@@ -86,7 +86,7 @@ report 61983 "LT MDT Outer"
     }
 }
 
-report 61984 "LT MDT Quiet"
+report 95844 "LT MDT Quiet"
 {
     UsageCategory = None;
     UseRequestPage = false;
@@ -101,7 +101,7 @@ report 61984 "LT MDT Quiet"
     }
 }
 
-codeunit 61985 "LT MDT Log"
+codeunit 95845 "LT MDT Log"
 {
     SingleInstance = true;
 
@@ -124,7 +124,7 @@ codeunit 61985 "LT MDT Log"
     end;
 }
 
-codeunit 61986 "LT MDT Go"
+codeunit 95846 "LT MDT Go"
 {
     trigger OnRun()
     var
@@ -134,7 +134,7 @@ codeunit 61986 "LT MDT Go"
     end;
 }
 
-codeunit 61987 "LT MDT Try Go"
+codeunit 95847 "LT MDT Try Go"
 {
     trigger OnRun()
     var
@@ -147,7 +147,7 @@ codeunit 61987 "LT MDT Try Go"
     end;
 }
 
-codeunit 61988 "LT MDT Calls"
+codeunit 95848 "LT MDT Calls"
 {
     var
         Log: Codeunit "LT MDT Log";

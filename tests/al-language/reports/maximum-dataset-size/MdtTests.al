@@ -11,7 +11,7 @@
 // Every cell runs a quiet report before and after: BC 27 can raise the cancel once more in the next report run (MdsTests.al).
 // BC versions: 27 - 29
 
-codeunit 61989 "LT MDT Tests"
+codeunit 95849 "LT MDT Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
