@@ -3,8 +3,8 @@
 // Fixtures used: ALT Universal (60000)
 //
 // The table and pages of the Lnk_* cells of NoSrcPartOwnUpdate.al (al-runner issue 10372): a Document host with one linked subform
-// and one linked list factbox over a link table, each SubPageLink differing per host page. Each linked part has exactly one row on
-// each of the two host rows.
+// and one linked list factbox over a link table, each SubPageLink differing per host page. In the first Lnk_* cells each linked part has
+// exactly one row on each of the two host rows; the walk cells use more host rows and part rows.
 
 // local object: the rows of the linked parts, one per distinct linked value.
 table 69231 "TP NSU Link Row"
