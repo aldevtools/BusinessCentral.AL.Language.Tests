@@ -336,10 +336,11 @@ codeunit 58897 "Test Report Printer Rows"
         RequestPage.OK().Invoke();
     end;
 
+    // The tests share one instance of this codeunit, so the subscribers may be bound already.
     local procedure Start()
     begin
-        BindSubscription(ForwardSubs);
-        BindSubscription(PlatformSubs);
+        if BindSubscription(ForwardSubs) then;
+        if BindSubscription(PlatformSubs) then;
     end;
 
     local procedure NewCell()
