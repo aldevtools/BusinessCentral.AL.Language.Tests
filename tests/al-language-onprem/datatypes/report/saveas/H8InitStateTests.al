@@ -11,9 +11,8 @@
 // A step is <use><result><error><log><rows>; log: i(Own,P) is an OnInitReport run, d OnPreDataItem, H the request
 // page handler. Errors: !B 'init boom', !N ReportNoLayout, !U ReportUnsupportedFormat, !R ObjectHasAlreadyBeenRun.
 // Not measured: Run, RunModal and RunRequestPage after OnInitReport wrote a row and quit on the report with a request
-//   page, and RunRequestPage after a quit on any report (BC stops the transaction there); UseRequestPage(true),
-//   RunModal, Execute with parameters, RunRequestPage, Print and the Pdf, Excel, Word and file saves as next use;
-//   ClearAll and CLEAR; BC 27 and 29 (corpus CI runs them).
+//   page, and RunRequestPage after a quit on any report (BC stops the transaction there); the file saves as next use
+//   after a raise; ClearAll; BC 27 and 29 (corpus CI runs them).
 //
 // The Table_ tests run every sequence of p, n, e, h, H, l on one variable for three reports: Rdlc (no request page),
 // RdlcPage (RDLC and a request page), Page (request page, no layout). Expected() is the state machine those cells follow:
@@ -1093,6 +1092,203 @@ codeunit 98983 "H8 Init State Tests"
         Check(2, 'uRe', '000', 0, 'ui(,);R=emptyH;e!R;');
         Check(3, 'uRe', '000', 0, 'ui(,);R=emptyH;e!R;');
         Check(1, 'Une', '000', 0, 'Ui(,);nH;ei(,)d;');
+    end;
+
+    // The AfterRaise_ tests: OnInitReport raises in p, the next use runs it again (it returns, or it quits in the
+    // cells with mode 3), then n or H shows what that use left behind.
+    [Test]
+    [HandlerFunctions('RdlcPageHandler,PageHandler')]
+    procedure AfterRaise_RunModal()
+    begin
+        Check(1, 'pMne', '1000', 0, 'p!Bi(,);Mi(,)d;n!R;ei(,)d;');
+        Check(1, 'pMHe', '1000', 0, 'p!Bi(,);Mi(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pMne', '1300', 0, 'p!Bi(,);Mi(,);n!R;ei(,)d;');
+        Check(1, 'pMHe', '1300', 0, 'p!Bi(,);Mi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pMne', '1000', 0, 'p!Bi(,);Mi(,)H;n!R;ei(,)d;');
+        Check(2, 'pMHe', '1000', 0, 'p!Bi(,);Mi(,)H;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pMne', '1300', 0, 'p!Bi(,);Mi(,);n!R;ei(,)d;');
+        Check(2, 'pMHe', '1300', 0, 'p!Bi(,);Mi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pMne', '1000', 0, 'p!Bi(,);Mi(,)H;n!R;e!Ni(,);');
+        Check(3, 'pMHe', '1000', 0, 'p!Bi(,);Mi(,)H;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pMne', '1300', 0, 'p!Bi(,);Mi(,);n!R;e!Ni(,);');
+        Check(3, 'pMHe', '1300', 0, 'p!Bi(,);Mi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+    end;
+
+    [Test]
+    [HandlerFunctions('RdlcHandler,RdlcPageHandler,PageHandler')]
+    procedure AfterRaise_RunRequestPage()
+    begin
+        Check(1, 'pRne', '1000', 0, 'p!Bi(,);R=emptyi(,)H;n!R;ei(,)d;');
+        Check(1, 'pRHe', '1000', 0, 'p!Bi(,);R=emptyi(,)H;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pRne', '1300', 0, 'p!Bi(,);R=emptyi(,);n!R;ei(,)d;');
+        Check(1, 'pRHe', '1300', 0, 'p!Bi(,);R=emptyi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pRne', '1000', 0, 'p!Bi(,);R=emptyi(,)H;n!R;ei(,)d;');
+        Check(2, 'pRHe', '1000', 0, 'p!Bi(,);R=emptyi(,)H;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pRne', '1300', 0, 'p!Bi(,);R=emptyi(,);n!R;ei(,)d;');
+        Check(2, 'pRHe', '1300', 0, 'p!Bi(,);R=emptyi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pRne', '1000', 0, 'p!Bi(,);R=emptyi(,)H;n!R;e!Ni(,);');
+        Check(3, 'pRHe', '1000', 0, 'p!Bi(,);R=emptyi(,)H;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pRne', '1300', 0, 'p!Bi(,);R=emptyi(,);n!R;e!Ni(,);');
+        Check(3, 'pRHe', '1300', 0, 'p!Bi(,);R=emptyi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+    end;
+
+    [Test]
+    [HandlerFunctions('RdlcHandler,RdlcPageHandler,PageHandler')]
+    procedure AfterRaise_UseRequestPageOn()
+    begin
+        Check(1, 'pUne', '1000', 0, 'p!Bi(,);Ui(,);nH;ei(,)d;');
+        Check(1, 'pUHe', '1000', 0, 'p!Bi(,);Ui(,);H=F{ReportUnsupportedFormat};e!R;');
+        Check(1, 'pUne', '1300', 0, 'p!Bi(,);Ui(,);n;ei(,)d;');
+        Check(1, 'pUHe', '1300', 0, 'p!Bi(,);Ui(,);H=F;e!R;');
+        Check(2, 'pUne', '1000', 0, 'p!Bi(,);Ui(,);nH;ei(,)d;');
+        Check(2, 'pUHe', '1000', 0, 'p!Bi(,);Ui(,);H=F{ReportUnsupportedFormat};e!R;');
+        Check(2, 'pUne', '1300', 0, 'p!Bi(,);Ui(,);n;ei(,)d;');
+        Check(2, 'pUHe', '1300', 0, 'p!Bi(,);Ui(,);H=F;e!R;');
+        Check(3, 'pUne', '1000', 0, 'p!Bi(,);Ui(,);nH;e!Ni(,);');
+        Check(3, 'pUHe', '1000', 0, 'p!Bi(,);Ui(,);H=F{ReportNoLayout};e!R;');
+        Check(3, 'pUne', '1300', 0, 'p!Bi(,);Ui(,);n;e!Ni(,);');
+        Check(3, 'pUHe', '1300', 0, 'p!Bi(,);Ui(,);H=F;e!R;');
+    end;
+
+    [Test]
+    procedure AfterRaise_ExecuteAndPrint()
+    begin
+        Check(1, 'pEne', '1000', 0, 'p!Bi(,);Ei(,)d;n!R;ei(,)d;');
+        Check(1, 'pEHe', '1000', 0, 'p!Bi(,);Ei(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pEne', '1300', 0, 'p!Bi(,);Ei(,);n!R;ei(,)d;');
+        Check(1, 'pEHe', '1300', 0, 'p!Bi(,);Ei(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pEne', '1000', 0, 'p!Bi(,);Ei(,)d;n!R;ei(,)d;');
+        Check(2, 'pEHe', '1000', 0, 'p!Bi(,);Ei(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pEne', '1300', 0, 'p!Bi(,);Ei(,);n!R;ei(,)d;');
+        Check(2, 'pEHe', '1300', 0, 'p!Bi(,);Ei(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pEne', '1000', 0, 'p!Bi(,);E!Ni(,);n!R;e!Ni(,);');
+        Check(3, 'pEHe', '1000', 0, 'p!Bi(,);E!Ni(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pEne', '1300', 0, 'p!Bi(,);Ei(,);n!R;e!Ni(,);');
+        Check(3, 'pEHe', '1300', 0, 'p!Bi(,);Ei(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pPne', '1000', 0, 'p!Bi(,);Pi(,)d;n!R;ei(,)d;');
+        Check(1, 'pPHe', '1000', 0, 'p!Bi(,);Pi(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pPne', '1300', 0, 'p!Bi(,);Pi(,);n!R;ei(,)d;');
+        Check(1, 'pPHe', '1300', 0, 'p!Bi(,);Pi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pPne', '1000', 0, 'p!Bi(,);Pi(,)d;n!R;ei(,)d;');
+        Check(2, 'pPHe', '1000', 0, 'p!Bi(,);Pi(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pPne', '1300', 0, 'p!Bi(,);Pi(,);n!R;ei(,)d;');
+        Check(2, 'pPHe', '1300', 0, 'p!Bi(,);Pi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pPne', '1000', 0, 'p!Bi(,);P!Ni(,);n!R;e!Ni(,);');
+        Check(3, 'pPHe', '1000', 0, 'p!Bi(,);P!Ni(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pPne', '1300', 0, 'p!Bi(,);Pi(,);n!R;e!Ni(,);');
+        Check(3, 'pPHe', '1300', 0, 'p!Bi(,);Pi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+    end;
+
+    [Test]
+    procedure AfterRaise_SaveAsStatement()
+    begin
+        Check(1, 'pfne', '1000', 0, 'p!Bi(,);fi(,)d;n!R;ei(,)d;');
+        Check(1, 'pfHe', '1000', 0, 'p!Bi(,);fi(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pfne', '1300', 0, 'p!Bi(,);fi(,);n!R;ei(,)d;');
+        Check(1, 'pfHe', '1300', 0, 'p!Bi(,);fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pfne', '1000', 0, 'p!Bi(,);fi(,)d;n!R;ei(,)d;');
+        Check(2, 'pfHe', '1000', 0, 'p!Bi(,);fi(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pfne', '1300', 0, 'p!Bi(,);fi(,);n!R;ei(,)d;');
+        Check(2, 'pfHe', '1300', 0, 'p!Bi(,);fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pfne', '1000', 0, 'p!Bi(,);f!Ni(,);n!R;e!Ni(,);');
+        Check(3, 'pfHe', '1000', 0, 'p!Bi(,);f!Ni(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pfne', '1300', 0, 'p!Bi(,);fi(,);n!R;e!Ni(,);');
+        Check(3, 'pfHe', '1300', 0, 'p!Bi(,);fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pxne', '1000', 0, 'p!Bi(,);xi(,)d;n!R;ei(,)d;');
+        Check(1, 'pxHe', '1000', 0, 'p!Bi(,);xi(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pxne', '1300', 0, 'p!Bi(,);xi(,);n!R;ei(,)d;');
+        Check(1, 'pxHe', '1300', 0, 'p!Bi(,);xi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pxne', '1000', 0, 'p!Bi(,);xi(,)d;n!R;ei(,)d;');
+        Check(2, 'pxHe', '1000', 0, 'p!Bi(,);xi(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pxne', '1300', 0, 'p!Bi(,);xi(,);n!R;ei(,)d;');
+        Check(2, 'pxHe', '1300', 0, 'p!Bi(,);xi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pxne', '1000', 0, 'p!Bi(,);x!Ni(,);n!R;e!Ni(,);');
+        Check(3, 'pxHe', '1000', 0, 'p!Bi(,);x!Ni(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pxne', '1300', 0, 'p!Bi(,);xi(,);n!R;e!Ni(,);');
+        Check(3, 'pxHe', '1300', 0, 'p!Bi(,);xi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pwne', '1000', 0, 'p!Bi(,);wi(,)d;n!R;ei(,)d;');
+        Check(1, 'pwHe', '1000', 0, 'p!Bi(,);wi(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pwne', '1300', 0, 'p!Bi(,);wi(,);n!R;ei(,)d;');
+        Check(1, 'pwHe', '1300', 0, 'p!Bi(,);wi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pwne', '1000', 0, 'p!Bi(,);wi(,)d;n!R;ei(,)d;');
+        Check(2, 'pwHe', '1000', 0, 'p!Bi(,);wi(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pwne', '1300', 0, 'p!Bi(,);wi(,);n!R;ei(,)d;');
+        Check(2, 'pwHe', '1300', 0, 'p!Bi(,);wi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pwne', '1000', 0, 'p!Bi(,);w!Ni(,);n!R;e!Ni(,);');
+        Check(3, 'pwHe', '1000', 0, 'p!Bi(,);w!Ni(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pwne', '1300', 0, 'p!Bi(,);wi(,);n!R;e!Ni(,);');
+        Check(3, 'pwHe', '1300', 0, 'p!Bi(,);wi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+    end;
+
+    [Test]
+    procedure AfterRaise_SaveAsUsed()
+    begin
+        Check(1, 'pFne', '1000', 0, 'p!Bi(,);F=Ti(,)d;n!R;ei(,)d;');
+        Check(1, 'pFHe', '1000', 0, 'p!Bi(,);F=Ti(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pFne', '1300', 0, 'p!Bi(,);F=Fi(,);n!R;ei(,)d;');
+        Check(1, 'pFHe', '1300', 0, 'p!Bi(,);F=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pFne', '1000', 0, 'p!Bi(,);F=Ti(,)d;n!R;ei(,)d;');
+        Check(2, 'pFHe', '1000', 0, 'p!Bi(,);F=Ti(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pFne', '1300', 0, 'p!Bi(,);F=Fi(,);n!R;ei(,)d;');
+        Check(2, 'pFHe', '1300', 0, 'p!Bi(,);F=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pFne', '1000', 0, 'p!Bi(,);F=F{ReportNoLayout}i(,);n!R;e!Ni(,);');
+        Check(3, 'pFHe', '1000', 0, 'p!Bi(,);F=F{ReportNoLayout}i(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pFne', '1300', 0, 'p!Bi(,);F=Fi(,);n!R;e!Ni(,);');
+        Check(3, 'pFHe', '1300', 0, 'p!Bi(,);F=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pXne', '1000', 0, 'p!Bi(,);X=Ti(,)d;n!R;ei(,)d;');
+        Check(1, 'pXHe', '1000', 0, 'p!Bi(,);X=Ti(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pXne', '1300', 0, 'p!Bi(,);X=Fi(,);n!R;ei(,)d;');
+        Check(1, 'pXHe', '1300', 0, 'p!Bi(,);X=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pXne', '1000', 0, 'p!Bi(,);X=Ti(,)d;n!R;ei(,)d;');
+        Check(2, 'pXHe', '1000', 0, 'p!Bi(,);X=Ti(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pXne', '1300', 0, 'p!Bi(,);X=Fi(,);n!R;ei(,)d;');
+        Check(2, 'pXHe', '1300', 0, 'p!Bi(,);X=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pXne', '1000', 0, 'p!Bi(,);X=F{ReportNoLayout}i(,);n!R;e!Ni(,);');
+        Check(3, 'pXHe', '1000', 0, 'p!Bi(,);X=F{ReportNoLayout}i(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pXne', '1300', 0, 'p!Bi(,);X=Fi(,);n!R;e!Ni(,);');
+        Check(3, 'pXHe', '1300', 0, 'p!Bi(,);X=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pWne', '1000', 0, 'p!Bi(,);W=Ti(,)d;n!R;ei(,)d;');
+        Check(1, 'pWHe', '1000', 0, 'p!Bi(,);W=Ti(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pWne', '1300', 0, 'p!Bi(,);W=Fi(,);n!R;ei(,)d;');
+        Check(1, 'pWHe', '1300', 0, 'p!Bi(,);W=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pWne', '1000', 0, 'p!Bi(,);W=Ti(,)d;n!R;ei(,)d;');
+        Check(2, 'pWHe', '1000', 0, 'p!Bi(,);W=Ti(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pWne', '1300', 0, 'p!Bi(,);W=Fi(,);n!R;ei(,)d;');
+        Check(2, 'pWHe', '1300', 0, 'p!Bi(,);W=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pWne', '1000', 0, 'p!Bi(,);W=F{ReportNoLayout}i(,);n!R;e!Ni(,);');
+        Check(3, 'pWHe', '1000', 0, 'p!Bi(,);W=F{ReportNoLayout}i(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pWne', '1300', 0, 'p!Bi(,);W=Fi(,);n!R;e!Ni(,);');
+        Check(3, 'pWHe', '1300', 0, 'p!Bi(,);W=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pLne', '1000', 0, 'p!Bi(,);L=Ti(,)d;n!R;ei(,)d;');
+        Check(1, 'pLHe', '1000', 0, 'p!Bi(,);L=Ti(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'pLne', '1300', 0, 'p!Bi(,);L=Fi(,);n!R;ei(,)d;');
+        Check(1, 'pLHe', '1300', 0, 'p!Bi(,);L=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pLne', '1000', 0, 'p!Bi(,);L=Ti(,)d;n!R;ei(,)d;');
+        Check(2, 'pLHe', '1000', 0, 'p!Bi(,);L=Ti(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'pLne', '1300', 0, 'p!Bi(,);L=Fi(,);n!R;ei(,)d;');
+        Check(2, 'pLHe', '1300', 0, 'p!Bi(,);L=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pLne', '1000', 0, 'p!Bi(,);L=Ti(,)d;n!R;e!Ni(,);');
+        Check(3, 'pLHe', '1000', 0, 'p!Bi(,);L=Ti(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'pLne', '1300', 0, 'p!Bi(,);L=Fi(,);n!R;e!Ni(,);');
+        Check(3, 'pLHe', '1300', 0, 'p!Bi(,);L=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+    end;
+
+    [Test]
+    [HandlerFunctions('RdlcPageHandler,PageHandler')]
+    procedure AfterRaise_Clear()
+    begin
+        Check(1, 'pcne', '1000', 0, 'p!Bi(,);c;ni(,)d;ei(,)d;');
+        Check(1, 'pcHe', '1000', 0, 'p!Bi(,);c;H=F{ReportUnsupportedFormat}i(,);e!R;');
+        Check(1, 'pcne', '1300', 0, 'p!Bi(,);c;ni(,)d;ei(,)d;');
+        Check(1, 'pcHe', '1300', 0, 'p!Bi(,);c;H=F{ReportUnsupportedFormat}i(,);e!R;');
+        Check(2, 'pcne', '1000', 0, 'p!Bi(,);c;ni(,)H;ei(,)d;');
+        Check(2, 'pcHe', '1000', 0, 'p!Bi(,);c;H=F{ReportUnsupportedFormat}i(,);e!R;');
+        Check(2, 'pcne', '1300', 0, 'p!Bi(,);c;ni(,)H;ei(,)d;');
+        Check(2, 'pcHe', '1300', 0, 'p!Bi(,);c;H=F{ReportUnsupportedFormat}i(,);e!R;');
+        Check(3, 'pcne', '1000', 0, 'p!Bi(,);c;ni(,)H;e!Ni(,);');
+        Check(3, 'pcHe', '1000', 0, 'p!Bi(,);c;H=F{ReportNoLayout}i(,);e!R;');
+        Check(3, 'pcne', '1300', 0, 'p!Bi(,);c;ni(,)H;e!Ni(,);');
+        Check(3, 'pcHe', '1300', 0, 'p!Bi(,);c;H=F{ReportNoLayout}i(,);e!R;');
     end;
 
     [RequestPageHandler]
