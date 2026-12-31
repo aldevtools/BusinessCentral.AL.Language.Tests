@@ -662,6 +662,70 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal with its result assigned, from a called procedure.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure ProcedureRunModalResultAssigned()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunModalAssigned();
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RunModal with its result assigned, in the frame of the asserterror.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure SameFrameRunModalResultAssigned()
+    var
+        Opening: Page "PERM PageOpen Plain";
+        Answer: Action;
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Answer := Opening.RunModal();
+            Error('PERM opened %1', Answer);
+        end;
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RunModal with its result compared, from a called procedure.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure ProcedureRunModalResultCompared()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunModalCompared();
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RunModal with its result compared, in the frame of the asserterror.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure SameFrameRunModalResultCompared()
+    var
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            if Opening.RunModal() = Action::OK then
+                Error('PERM OK');
+            Error('PERM other');
+        end;
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
     [ModalPageHandler]
     procedure PlainCardHandler(var Opened: TestPage "PERM PageOpen PlainCard")
     begin
@@ -900,5 +964,22 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Opening: Page "PERM PageOpen PlainCard";
     begin
         Opening.RunModal();
+    end;
+
+    local procedure RunModalAssigned()
+    var
+        Opening: Page "PERM PageOpen Plain";
+        Answer: Action;
+    begin
+        Answer := Opening.RunModal();
+        Error('PERM opened %1', Answer);
+    end;
+
+    local procedure RunModalCompared()
+    var
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        if Opening.RunModal() = Action::OK then
+            Error('PERM OK');
     end;
 }
