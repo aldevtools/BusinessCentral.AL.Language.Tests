@@ -23,6 +23,8 @@
 //   'E.' = event subscriber; 'ok'/'raised' and 'err=' follow each TestPage step or RunModal. Cell names: E = OpenEdit,
 //   M = RunModal, DocE/DocM = a Document page; 2/1 = rows before the delete; q/c = OnQueryClosePageEvent /
 //   OnClosePageEvent; tq/tc = the page's own OnQueryClosePage / OnClosePage; _h, tqh, tch = with a MessageHandler.
+// Manually bound subscribers (cells Bnd*): a bound instance receives the close events; a subscriber unbound before the
+//   delete or by the deleting action receives none. A binding held by a global of the test codeunit lives across tests.
 // Not measured: BC 27.5 and 29.0; the page's own triggers raising the five kinds or showing UI; a page with a part.
 // BC versions: 27 to 29 (CI matrix)
 
@@ -34,6 +36,7 @@ codeunit 90573 "LT GRE Shape Tests"
     var
         Assert: Codeunit Assert;
         Log: Codeunit "LT GRE Log";
+        Manual: Codeunit "LT GRE Manual";
         SecondStep: Integer;
 
     // ----- OnClosePageEvent raises -----
@@ -897,6 +900,275 @@ codeunit 90573 "LT GRE Shape Tests"
     procedure Msg(Message: Text[1024])
     begin
         Log.Add('message ' + Message);
+    end;
+
+    // ----- manually bound subscribers on a card (90582) and a document (90583) page -----
+    // How the subscriber "LT GRE Manual" is bound: 'test' by this codeunit, 'unbound' bound and unbound before the delete,
+    // 'page' by the page in OnOpenPage, 'unbindAction' by the page and unbound by the action after the delete.
+    // The answer depends on which instances are bound when the page closes. Manual is a global of this codeunit, so a
+    // binding lives on into the next test; every cell unbinds it first.
+    // Not measured: two instances bound at once; a binding made by a local variable.
+
+    [Test]
+    procedure BoundByTestOpenEditTwoRows()
+    begin
+        Bound('BndTestE2', 'E', 251, 2, 'test');
+    end;
+
+    [Test]
+    procedure BoundByTestOpenEditOneRow()
+    begin
+        Bound('BndTestE1', 'E', 252, 1, 'test');
+    end;
+
+    [Test]
+    [HandlerFunctions('HCB')]
+    procedure BoundByTestRunModalTwoRows()
+    begin
+        Bound('BndTestM2', 'M', 253, 2, 'test');
+    end;
+
+    [Test]
+    [HandlerFunctions('HCB')]
+    procedure BoundByTestRunModalOneRow()
+    begin
+        Bound('BndTestM1', 'M', 254, 1, 'test');
+    end;
+
+    [Test]
+    procedure UnboundBeforeDeleteOpenEditTwoRows()
+    begin
+        Bound('BndUnboundE2', 'E', 255, 2, 'unbound');
+    end;
+
+    [Test]
+    procedure UnboundBeforeDeleteOpenEditOneRow()
+    begin
+        Bound('BndUnboundE1', 'E', 256, 1, 'unbound');
+    end;
+
+    [Test]
+    [HandlerFunctions('HCB')]
+    procedure UnboundBeforeDeleteRunModalTwoRows()
+    begin
+        Bound('BndUnboundM2', 'M', 257, 2, 'unbound');
+    end;
+
+    [Test]
+    [HandlerFunctions('HCB')]
+    procedure UnboundBeforeDeleteRunModalOneRow()
+    begin
+        Bound('BndUnboundM1', 'M', 258, 1, 'unbound');
+    end;
+
+    [Test]
+    procedure BoundByPageOpenEditTwoRows()
+    begin
+        Bound('BndPageE2', 'E', 259, 2, 'page');
+    end;
+
+    [Test]
+    procedure BoundByPageOpenEditOneRow()
+    begin
+        Bound('BndPageE1', 'E', 260, 1, 'page');
+    end;
+
+    [Test]
+    [HandlerFunctions('HCB')]
+    procedure BoundByPageRunModalTwoRows()
+    begin
+        Bound('BndPageM2', 'M', 261, 2, 'page');
+    end;
+
+    [Test]
+    [HandlerFunctions('HCB')]
+    procedure BoundByPageRunModalOneRow()
+    begin
+        Bound('BndPageM1', 'M', 262, 1, 'page');
+    end;
+
+    [Test]
+    procedure UnboundByActionOpenEditTwoRows()
+    begin
+        Bound('BndActE2', 'E', 263, 2, 'unbindAction');
+    end;
+
+    [Test]
+    procedure UnboundByActionOpenEditOneRow()
+    begin
+        Bound('BndActE1', 'E', 264, 1, 'unbindAction');
+    end;
+
+    [Test]
+    [HandlerFunctions('HCB')]
+    procedure UnboundByActionRunModalTwoRows()
+    begin
+        Bound('BndActM2', 'M', 265, 2, 'unbindAction');
+    end;
+
+    [Test]
+    [HandlerFunctions('HCB')]
+    procedure UnboundByActionRunModalOneRow()
+    begin
+        Bound('BndActM1', 'M', 266, 1, 'unbindAction');
+    end;
+
+    [Test]
+    procedure BoundByTestDocumentOpenEditTwoRows()
+    begin
+        Bound('DocBndTestE2', 'D', 267, 2, 'test');
+    end;
+
+    [Test]
+    procedure BoundByTestDocumentOpenEditOneRow()
+    begin
+        Bound('DocBndTestE1', 'D', 268, 1, 'test');
+    end;
+
+    [Test]
+    [HandlerFunctions('HDB')]
+    procedure BoundByTestDocumentRunModalTwoRows()
+    begin
+        Bound('DocBndTestM2', 'N', 269, 2, 'test');
+    end;
+
+    [Test]
+    [HandlerFunctions('HDB')]
+    procedure BoundByTestDocumentRunModalOneRow()
+    begin
+        Bound('DocBndTestM1', 'N', 270, 1, 'test');
+    end;
+
+    // Host: E card OpenEdit, M card RunModal, D document OpenEdit, N document RunModal.
+    local procedure Bound(Cell: Text; Host: Text; Base: Integer; Rows: Integer; How: Text)
+    var
+        Row: Record "LT GRE Head";
+        Actual: Text;
+        Events: Text;
+        Tail: Text;
+        State: Text;
+        NotOpen: Label 'raised;err=TestPageNotOpened|The TestPage is not open.;', Locked = true;
+    begin
+        State := '0 false';
+        if Rows = 2 then
+            State := Format(Base * 100 + 20) + ' true';
+        Events := 'T.close ' + State + ';';
+        if (How = 'test') or (How = 'page') then
+            Events := 'E.query ' + State + ';' + Events + 'E.close ' + State + ';';
+        Tail := NotOpen + NotOpen;
+        if (Host = 'M') or (Host = 'N') then
+            Tail := NotOpen + 'result LookupCancel;ok;err=|;';
+        case Host of
+            'E':
+                Actual := BoundCardLine(Base, Rows, How);
+            'D':
+                Actual := BoundDocLine(Base, Rows, How);
+            'M':
+                Actual := BoundModalLine(Base, Rows, How, Page::"LT GRE Card B");
+            'N':
+                Actual := BoundModalLine(Base, Rows, How, Page::"LT GRE Doc B");
+        end;
+        Assert.AreEqual('rows=' + Format(Rows - 1) + ' ' + Events + 'ok;err=PageCloseRequest|;' + Tail, Actual, 'Cell ' + Cell);
+    end;
+
+    local procedure BindBy(How: Text)
+    begin
+        Log.SetBind(How);
+        if UnbindSubscription(Manual) then;
+        if (How = 'test') or (How = 'unbound') then
+            BindSubscription(Manual);
+        if How = 'unbound' then
+            UnbindSubscription(Manual);
+    end;
+
+    local procedure BoundCardLine(Base: Integer; Rows: Integer; How: Text): Text
+    var
+        Row: Record "LT GRE Head";
+        P: TestPage "LT GRE Card B";
+        Step: Integer;
+    begin
+        Log.Init(Row, Base, Rows, '', '');
+        BindBy(How);
+        P.OpenEdit();
+        P.GoToRecord(Row);
+        Log.Take();
+        for Step := 1 to 3 do
+            Log.Done(StepCardB(P, Step));
+        exit(Log.Finish());
+    end;
+
+    local procedure BoundDocLine(Base: Integer; Rows: Integer; How: Text): Text
+    var
+        Row: Record "LT GRE Head";
+        P: TestPage "LT GRE Doc B";
+        Step: Integer;
+    begin
+        Log.Init(Row, Base, Rows, '', '');
+        BindBy(How);
+        P.OpenEdit();
+        P.GoToRecord(Row);
+        Log.Take();
+        for Step := 1 to 3 do
+            Log.Done(StepDocB(P, Step));
+        exit(Log.Finish());
+    end;
+
+    local procedure BoundModalLine(Base: Integer; Rows: Integer; How: Text; PageId: Integer): Text
+    var
+        Row: Record "LT GRE Head";
+    begin
+        Log.Init(Row, Base, Rows, '', '');
+        BindBy(How);
+        Log.Done(BoundModalTry(PageId, Row));
+        exit(Log.Finish());
+    end;
+
+    [TryFunction]
+    local procedure BoundModalTry(PageId: Integer; var Row: Record "LT GRE Head")
+    begin
+        Log.Add('result ' + Format(Page.RunModal(PageId, Row)));
+    end;
+
+    [TryFunction]
+    local procedure StepCardB(var P: TestPage "LT GRE Card B"; Step: Integer)
+    begin
+        case Step of
+            1:
+                P.Delete.Invoke();
+            2:
+                Log.Add('shown ' + P.IdCtl.Value());
+            3:
+                P.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure StepDocB(var P: TestPage "LT GRE Doc B"; Step: Integer)
+    begin
+        case Step of
+            1:
+                P.Delete.Invoke();
+            2:
+                Log.Add('shown ' + P.IdCtl.Value());
+            3:
+                P.Close();
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure HCB(var P: TestPage "LT GRE Card B")
+    begin
+        Log.Take();
+        Log.Done(StepCardB(P, 1));
+        Log.Done(StepCardB(P, 2));
+    end;
+
+    [ModalPageHandler]
+    procedure HDB(var P: TestPage "LT GRE Doc B")
+    begin
+        Log.Take();
+        Log.Done(StepDocB(P, 1));
+        Log.Done(StepDocB(P, 2));
     end;
 
     [MessageHandler]
