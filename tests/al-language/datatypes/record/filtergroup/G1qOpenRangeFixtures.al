@@ -2,7 +2,7 @@
 // Scope: in-scope
 // The log, login and install codeunits of G1qOpenRangeEvents.al. The global database triggers are on for the tables of
 // G1qOpenRangeTables.al only.
-codeunit 82401 "LT G1Q Ctx"
+codeunit 77102 "LT G1Q Ctx"
 {
     SingleInstance = true;
 
@@ -275,7 +275,7 @@ codeunit 82401 "LT G1Q Ctx"
     end;
 }
 
-codeunit 82402 "LT G1Q Login"
+codeunit 77103 "LT G1Q Login"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterLogin', '', false, false)]
     local procedure OnAfterLogin()
@@ -290,30 +290,30 @@ codeunit 82402 "LT G1Q Login"
     end;
 }
 
-codeunit 82403 "LT G1Q Install"
+codeunit 77104 "LT G1Q Install"
 {
     Subtype = Install;
 
     trigger OnInstallAppPerCompany()
     begin
         // The second number is the field the set of the table's test filters (2 = Qty, 1 = "No.": no further field).
-        Seed(82401, 6); Seed(82402, 6); Seed(82403, 6); Seed(82404, 6); Seed(82405, 6); Seed(82406, 6);
-        Seed(82407, 16); Seed(82408, 16); Seed(82409, 16); Seed(82410, 16); Seed(82411, 16); Seed(82412, 16);
-        Seed(82413, 11); Seed(82414, 11); Seed(82415, 11); Seed(82416, 11); Seed(82417, 11); Seed(82418, 11);
-        Seed(82419, 5); Seed(82420, 5); Seed(82421, 5); Seed(82422, 5); Seed(82423, 5); Seed(82424, 5);
-        Seed(82425, 4); Seed(82426, 4); Seed(82427, 4); Seed(82428, 4); Seed(82429, 4); Seed(82430, 4);
-        Seed(82431, 1); Seed(82432, 1); Seed(82433, 1); Seed(82434, 1); Seed(82435, 1); Seed(82436, 1);
-        Seed(82437, 6); Seed(82438, 6); Seed(82439, 6); Seed(82440, 6); Seed(82441, 6); Seed(82442, 6);
-        Seed(82443, 6); Seed(82444, 6); Seed(82445, 6); Seed(82446, 6); Seed(82447, 6); Seed(82448, 6);
-        Seed(82449, 16); Seed(82450, 16); Seed(82451, 16); Seed(82452, 16);
-        Seed(82453, 11); Seed(82454, 11); Seed(82455, 11); Seed(82456, 11);
-        Seed(82457, 5); Seed(82458, 5); Seed(82459, 5); Seed(82460, 5);
-        Seed(82461, 4); Seed(82462, 4); Seed(82463, 4); Seed(82464, 4);
-        Seed(82465, 1); Seed(82466, 1); Seed(82467, 1); Seed(82468, 1);
-        Seed(82469, 6); Seed(82470, 6); Seed(82471, 6);
-        Seed(82472, 2); Seed(82473, 2); Seed(82474, 2); Seed(82475, 2); Seed(82476, 2); Seed(82477, 2);
-        Seed(82478, 2); Seed(82479, 2); Seed(82480, 2); Seed(82481, 2); Seed(82482, 2); Seed(82483, 2);
-        Seed(82484, 2); Seed(82485, 2); Seed(82486, 2); Seed(82487, 2);
+        Seed(77101, 6); Seed(77102, 6); Seed(77103, 6); Seed(77104, 6); Seed(77105, 6); Seed(77106, 6);
+        Seed(77107, 16); Seed(77108, 16); Seed(77109, 16); Seed(77110, 16); Seed(77111, 16); Seed(77112, 16);
+        Seed(77113, 11); Seed(77114, 11); Seed(77115, 11); Seed(77116, 11); Seed(77117, 11); Seed(77118, 11);
+        Seed(77119, 5); Seed(77120, 5); Seed(77121, 5); Seed(77122, 5); Seed(77123, 5); Seed(77124, 5);
+        Seed(77125, 4); Seed(77126, 4); Seed(77127, 4); Seed(77128, 4); Seed(77129, 4); Seed(77130, 4);
+        Seed(77131, 1); Seed(77132, 1); Seed(77133, 1); Seed(77134, 1); Seed(77135, 1); Seed(77136, 1);
+        Seed(77137, 6); Seed(77138, 6); Seed(77139, 6); Seed(77140, 6); Seed(77141, 6); Seed(77142, 6);
+        Seed(77143, 6); Seed(77144, 6); Seed(77145, 6); Seed(77146, 6); Seed(77147, 6); Seed(77148, 6);
+        Seed(77149, 16); Seed(77150, 16); Seed(77151, 16); Seed(77152, 16);
+        Seed(77153, 11); Seed(77154, 11); Seed(77155, 11); Seed(77156, 11);
+        Seed(77157, 5); Seed(77158, 5); Seed(77159, 5); Seed(77160, 5);
+        Seed(77161, 4); Seed(77162, 4); Seed(77163, 4); Seed(77164, 4);
+        Seed(77165, 1); Seed(77166, 1); Seed(77167, 1); Seed(77168, 1);
+        Seed(77169, 6); Seed(77170, 6); Seed(77171, 6);
+        Seed(77172, 2); Seed(77173, 2); Seed(77174, 2); Seed(77175, 2); Seed(77176, 2); Seed(77177, 2);
+        Seed(77178, 2); Seed(77179, 2); Seed(77180, 2); Seed(77181, 2); Seed(77182, 2); Seed(77183, 2);
+        Seed(77184, 2); Seed(77185, 2); Seed(77186, 2); Seed(77187, 2);
     end;
 
     // Rows 1 to 8; rows 3, 5, 7 and 8 carry the matching values of Cd, Txt and Dt.
