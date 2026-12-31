@@ -56,7 +56,7 @@ report 60152 "PNT Two"
             trigger OnPostDataItem() begin L.Add('B>'); end;
         }
     }
-    rendering { layout(Lay) { Type = RDLC; LayoutFile = 'PntL.rdlc'; } }
+    rendering { layout(Lay) { Type = RDLC; LayoutFile = 'PntTwoL.rdlc'; } }
     trigger OnPreReport() begin L.Add('PRE'); end;
     trigger OnPostReport() begin L.Add('POST'); end;
     var
@@ -84,7 +84,7 @@ report 60153 "PNT Detail"
             trigger OnPostDataItem() begin L.Add('A>'); end;
         }
     }
-    rendering { layout(Lay) { Type = RDLC; LayoutFile = 'PntL.rdlc'; } }
+    rendering { layout(Lay) { Type = RDLC; LayoutFile = 'PntDetailL.rdlc'; } }
     trigger OnPreReport() begin L.Add('PRE'); end;
     trigger OnPostReport() begin L.Add('POST'); end;
     var
@@ -105,7 +105,7 @@ report 60154 "PNT Detail Alone"
             trigger OnPostDataItem() begin L.Add('A>'); end;
         }
     }
-    rendering { layout(Lay) { Type = RDLC; LayoutFile = 'PntL.rdlc'; } }
+    rendering { layout(Lay) { Type = RDLC; LayoutFile = 'PntDetailAloneL.rdlc'; } }
     trigger OnPreReport() begin L.Add('PRE'); end;
     trigger OnPostReport() begin L.Add('POST'); end;
     var
@@ -132,7 +132,7 @@ report 60155 "PNT Detail Off"
             trigger OnPostDataItem() begin L.Add('A>'); end;
         }
     }
-    rendering { layout(Lay) { Type = RDLC; LayoutFile = 'PntL.rdlc'; } }
+    rendering { layout(Lay) { Type = RDLC; LayoutFile = 'PntDetailOffL.rdlc'; } }
     trigger OnPreReport() begin L.Add('PRE'); end;
     trigger OnPostReport() begin L.Add('POST'); end;
     var

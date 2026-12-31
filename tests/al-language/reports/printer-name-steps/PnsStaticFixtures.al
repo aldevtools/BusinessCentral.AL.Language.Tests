@@ -92,7 +92,7 @@ report 60156 "PNS Rdlc"
             column(N; No) { }
         }
     }
-    rendering { layout(Lay) { Type = RDLC; LayoutFile = 'PntL.rdlc'; } }
+    rendering { layout(Lay) { Type = RDLC; LayoutFile = 'PnsL.rdlc'; } }
 
     trigger OnPreReport()
     var
