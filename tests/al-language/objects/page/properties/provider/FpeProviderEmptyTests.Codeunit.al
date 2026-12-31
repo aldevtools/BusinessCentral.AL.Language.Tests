@@ -865,6 +865,176 @@ codeunit 68171 "FPE Provider Empty Tests"
     end;
 
     [Test]
+    procedure NoUpdate_ProviderRowsReturn_FirstOnAHiddenByFindPart()
+    // CLAIM: First() after the rows of a part left without a row return without an Update.
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideUpdFalse_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_ShowOnly_FPECard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoUpdate_ProviderFilterRemoved_First()
+    // CLAIM: First() after the filter that emptied the part is removed without an Update.
+    var
+        Page: TestPage "FPE Plain Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_FilterUpdFalse_FPEPlainCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UnfilterOnly_FPEPlainCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoUpdate_ProviderRowsInserted_First()
+    // CLAIM: First() after rows are inserted into an emptied part without an Update.
+    var
+        Page: TestPage "FPE Plain Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_DeleteUpdFalse_FPEPlainCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_RefillOnly_FPEPlainCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure UpdateFalse_TwoRowProviderHidesAll_FactBoxFollows()
+    // CLAIM: Update(false) of a two-row part that hides all its rows.
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_TwoRows_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_HideUpdFalse_FPECard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure UpdateFalse_FourRowProviderHidesAll_FactBoxFollows()
+    // CLAIM: Update(false) of a four-row part that hides all its rows.
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_FourRows_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_HideUpdFalse_FPECard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure UpdateFalse_TwoRowProvider_ReadsItsRowsAgain()
     // CLAIM: Update(false) of a Provider part standing on the first of two rows asks OnFindRecord(=>), reads the row below and steps back once; the FactBox runs nothing.
     var
@@ -1150,6 +1320,24 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TrySet_UpdFalse_FPEStoredCard(var Page: TestPage "FPE Stored Card")
     begin
         Page.UpdFalse.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_ShowOnly_FPECard(var Page: TestPage "FPE Card")
+    begin
+        Page.ShowOnly.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_UnfilterOnly_FPEPlainCard(var Page: TestPage "FPE Plain Card")
+    begin
+        Page.UnfilterOnly.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_RefillOnly_FPEPlainCard(var Page: TestPage "FPE Plain Card")
+    begin
+        Page.RefillOnly.SetValue(true);
     end;
 
     [TryFunction]
