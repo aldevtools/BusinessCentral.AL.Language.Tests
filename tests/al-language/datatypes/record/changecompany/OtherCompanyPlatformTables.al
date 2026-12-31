@@ -30,10 +30,20 @@ codeunit 74546 "LT OC Company Table Tests"
     local procedure TablesWithRows(): Text
     var
         Meta: Record "Table Metadata";
-        RecRef: RecordRef;
         Ids: TextBuilder;
     begin
-        Meta.SetFilter(ID, '<%1|>%2', 50000, 99999);
+        // The two ranges leave out 50000..99999, where every object of the corpus apps lies.
+        Meta.SetRange(ID, 1, 49999);
+        AppendTablesWithRows(Meta, Ids);
+        Meta.SetRange(ID, 100000, 2147483647);
+        AppendTablesWithRows(Meta, Ids);
+        exit(Ids.ToText());
+    end;
+
+    local procedure AppendTablesWithRows(var Meta: Record "Table Metadata"; var Ids: TextBuilder)
+    var
+        RecRef: RecordRef;
+    begin
         Meta.SetRange(DataPerCompany, true);
         Meta.SetRange(TableType, Meta.TableType::Normal);
         Meta.SetFilter(ObsoleteState, '<>%1', Meta.ObsoleteState::Removed);
@@ -44,7 +54,6 @@ codeunit 74546 "LT OC Company Table Tests"
                 Ids.Append(Format(Meta.ID, 0, 9) + ' ');
             RecRef.Close();
         until Meta.Next() = 0;
-        exit(Ids.ToText());
     end;
 
     [Test]
