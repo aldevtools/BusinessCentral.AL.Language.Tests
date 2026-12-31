@@ -5,8 +5,9 @@
 // Probe: al-runner 12177. Which per-company tables of the platform and the Microsoft apps hold a row in "My Company", the other
 //   company of the CI database (LT BF Install Tests: Companies_OfTheDatabase_NamesInKeyOrder), and what a read of an empty one answers.
 // Which tables the sweep reads: every table of "Table Metadata" with DataPerCompany = true, TableType = Normal and ObsoleteState
-//   not Removed, whose id is below 50000 or above 99999. The corpus apps take their object ids from 50000..99999, so this excludes
-//   every corpus table whatever other tests put into it. Each table is opened with RecordRef.Open(Id, false, 'My Company') and
+//   not Removed, with an id in 1..49999, 100000..196855 or 12586757..2147483647. No app.json of this repository has an idRange
+//   there, so no corpus table is read whatever other tests put into it. The ids left out (50000..99999, 196856..12586756) held
+//   no other table with a row in the measurement. Each table is opened with RecordRef.Open(Id, false, 'My Company') and
 //   listed when IsEmpty is false. The assertion is the list of table ids, not row counts.
 // Other corpus tests: none writes a Microsoft table of "My Company" with ChangeCompany. Company-open code of a session started
 //   there could; on 28.5 the list was the same after a session started in "My Company" had ended.
@@ -32,10 +33,13 @@ codeunit 74546 "LT OC Company Table Tests"
         Meta: Record "Table Metadata";
         Ids: TextBuilder;
     begin
-        // The two ranges leave out 50000..99999, where every object of the corpus apps lies.
+        // The three ranges hold no id of any app.json of this repository: the corpus apps use 50000..99999 and ids
+        // from 196856 to 12586756.
         Meta.SetRange(ID, 1, 49999);
         AppendTablesWithRows(Meta, Ids);
-        Meta.SetRange(ID, 100000, 2147483647);
+        Meta.SetRange(ID, 100000, 196855);
+        AppendTablesWithRows(Meta, Ids);
+        Meta.SetRange(ID, 12586757, 2147483647);
         AppendTablesWithRows(Meta, Ids);
         exit(Ids.ToText());
     end;
