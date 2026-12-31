@@ -16,9 +16,9 @@
 //   accepted, or the error text and code.
 // Probe QC: conditions filter() on the field's own value, written with a quoted value made of quote characters (own tables 67801 and
 //   67802, TableRelationQuotedCondition.Objects.al; QC_ tests in codeunit 74068): Validate, TestPage SetValue, FieldRef.Relation
-//   and a rename of the target. Result on BC 27.5, 28.5 and 29.0: the AL string is read first and the filter grammar reads the
-//   result, so filter(<> '''''''''''''') compares with two quote characters; a condition on the validated field itself is tested
-//   with the new value (QC_OwnField_ tests, also fields NeCode and Arms).
+//   and a rename of the target. Result on BC 27.5, 28.5 and 29.0: filter(<> '''''''''''''') compares with two quote
+//   characters (the AL string read once more as a filter value); Validate and a TestPage SetValue test a condition on the field
+//   itself with the new value (QC_OwnField_ tests, also fields NeCode and Arms).
 // BC versions: 27, 28, 29 by CI
 
 enum 74065 "LT TQ Kind"
@@ -1346,7 +1346,7 @@ codeunit 74068 "LT Table Relation Quotes"
 
     [Test]
     procedure QC_NotEqualTwoQuotes_RelationIsZeroOnlyForTwoQuotes()
-    // CLAIM: FieldRef.Relation is 0 for two quote characters and the target otherwise; a missing code raises the related-table error.
+    // CLAIM: FieldRef.Relation of NeQ2 is 0 for two quote characters and the target otherwise, and 0 for NeQ0 while blank; a missing code raises the related-table error.
     var
         Setup: Record "REC QC Setup";
         Ref: RecordRef;
@@ -1598,7 +1598,7 @@ codeunit 74068 "LT Table Relation Quotes"
 
     [Test]
     procedure QC_OwnField_NotEqualTwoQuotes_ValidateTestsTheNewValue()
-    // CLAIM: Validate of NeQ2 tests its condition with the new value, whatever the record held; a refused value is not stored.
+    // CLAIM: Validate of NeQ2 tests its condition with the new value, whatever the record held; a refused value is not kept in the record.
     begin
         QcObserveFromOld(4);
         Obs.Expect('from ', '[>'''' ok holds ''''] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X DB:PrimRecordNotFound holds ] [> ok holds ] ');
@@ -1609,7 +1609,7 @@ codeunit 74068 "LT Table Relation Quotes"
 
     [Test]
     procedure QC_OwnField_EqualTwoQuotes_ValidateTestsTheNewValue()
-    // CLAIM: Validate of EqQ2 tests its condition with the new value, whatever the record held; a refused value is not stored.
+    // CLAIM: Validate of EqQ2 tests its condition with the new value, whatever the record held; a refused value is not kept in the record.
     begin
         QcObserveFromOld(6);
         Obs.Expect('from ', '[>'''' DB:PrimRecordNotFound holds ] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X ok holds X] [> ok holds ] ');
@@ -1620,7 +1620,7 @@ codeunit 74068 "LT Table Relation Quotes"
 
     [Test]
     procedure QC_OwnField_NotEqualCode_ValidateTestsTheNewValue()
-    // CLAIM: Validate of NeCode tests its condition with the new value, whatever the record held; a refused value is not stored.
+    // CLAIM: Validate of NeCode tests its condition with the new value, whatever the record held; a refused value is not kept in the record.
     begin
         QcObserveFromOld(7);
         Obs.Expect('from ', '[>'''' DB:PrimRecordNotFound holds ] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X DB:PrimRecordNotFound holds ] [> ok holds ] ');
@@ -1631,7 +1631,7 @@ codeunit 74068 "LT Table Relation Quotes"
 
     [Test]
     procedure QC_OwnField_TwoArms_ValidateTestsTheNewValue()
-    // CLAIM: Validate of Arms picks its arm by the new value, whatever the record held; a refused value is not stored.
+    // CLAIM: Validate of Arms picks its arm by the new value, whatever the record held; a refused value is not kept in the record.
     begin
         QcObserveFromOld(8);
         Obs.Expect('from ', '[>'''' DB:PrimRecordNotFound holds ] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X DB:PrimRecordNotFound holds ] [> ok holds ] ');
