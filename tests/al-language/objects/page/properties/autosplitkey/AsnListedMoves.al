@@ -1,3 +1,7 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autosplitkey-property
+// Scope: in-scope
+// Fixtures used: ASN Lm Row (94410), ASN Lm Head (94411), ASN Lm List (94434), ASN Lm Part (94435), ASN Lm Card (94436)
+// BC versions: 27 to 29 (CI matrix)
 // Where the moves and searches of a TestPage lead after a line typed out of key order, or with blank lines: rows 10 (A),
 // 20 (B) and 30 (C), a line 35 (X) typed below 10. The page lists 10, 35, 20, 30. Each expected text is BC 28.5's own answer.
 table 94410 "ASN Lm Row"
@@ -525,31 +529,9 @@ codeunit 94411 "ASN Listed Moves"
     end;
 
     [Test]
-    procedure List_BlankAbove_FP_A()
+    procedure List_BlankAbove_GoToKey20_Raises()
     begin
-        CheckList('new key:20 find:FindPreviousField:A',
-            'The row does not exist on the TestPage.');
-    end;
-
-    [Test]
-    procedure List_BlankAbove_FP_Z()
-    begin
-        CheckList('new key:20 find:FindPreviousField:Z',
-            'The row does not exist on the TestPage.');
-    end;
-
-    [Test]
-    procedure List_BlankAbove_FF_B()
-    begin
-        CheckList('new key:20 find:FindFirstField:B',
-            'The row does not exist on the TestPage.');
-    end;
-
-    [Test]
-    procedure List_BlankAbove_FN_C()
-    begin
-        CheckList('new key:20 find:FindNextField:C',
-            'The row does not exist on the TestPage.');
+        CheckList('new key:20', 'The row does not exist on the TestPage.');
     end;
 
     [Test]
@@ -1008,31 +990,9 @@ codeunit 94411 "ASN Listed Moves"
     end;
 
     [Test]
-    procedure Part_BlankAbove_FP_A()
+    procedure Part_BlankAbove_GoToKey20_Raises()
     begin
-        CheckPart('new key:20 find:FindPreviousField:A',
-            'The row does not exist on the TestPage.');
-    end;
-
-    [Test]
-    procedure Part_BlankAbove_FP_Z()
-    begin
-        CheckPart('new key:20 find:FindPreviousField:Z',
-            'The row does not exist on the TestPage.');
-    end;
-
-    [Test]
-    procedure Part_BlankAbove_FF_B()
-    begin
-        CheckPart('new key:20 find:FindFirstField:B',
-            'The row does not exist on the TestPage.');
-    end;
-
-    [Test]
-    procedure Part_BlankAbove_FN_C()
-    begin
-        CheckPart('new key:20 find:FindNextField:C',
-            'The row does not exist on the TestPage.');
+        CheckPart('new key:20', 'The row does not exist on the TestPage.');
     end;
 
     [Test]
