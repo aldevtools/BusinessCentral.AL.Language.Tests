@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-manual-binding
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); XApp A tests/al-language-xapp-a/LbXaLoginBinding.al (publisher, subscribers, holders,
-//   table 99160, page 99160, codeunits 99160-99192); XApp B tests/al-language-xapp-b/LbXbLoginBinding.al (52400-52403);
-//   codeunits 71950-71955 of this app (below).
+//   table 99198, page 99198, codeunits 99162-99197); XApp B tests/al-language-xapp-b/LbXbLoginBinding.al (52400-52402, 52405);
+//   codeunits 71945, 71950, 71952-71954 and 71956 of this app (below).
 // Probe (al-runner issue 10624): a manual event binding made during login and kept by a SingleInstance codeunit (or a
 //   SingleInstance subscriber), seen from the tests. Codeunit A runs first, codeunit B after it in the same session.
 // The login subscribers run for every test codeunit of the run. They do nothing for other tests: they only bind subscribers and
@@ -41,7 +41,7 @@ codeunit 71950 "LT LB Sub Own"
 }
 
 // singleinstance-shared-on-purpose: both test codeunits reach what the login bound through this holder.
-codeunit 71951 "LT LB Hold Own"
+codeunit 71945 "LT LB Hold Own"
 {
     SingleInstance = true;
 
@@ -310,7 +310,7 @@ codeunit 71954 "LT LB Login Binding A"
     end;
 }
 
-codeunit 71955 "LT LB Login Binding B"
+codeunit 71956 "LT LB Login Binding B"
 {
     Subtype = Test;
     TestPermissions = Disabled;

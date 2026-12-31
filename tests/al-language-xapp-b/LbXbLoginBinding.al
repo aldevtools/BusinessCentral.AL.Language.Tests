@@ -61,7 +61,7 @@ codeunit 52402 "LT LB XB Hold List"
     end;
 }
 
-codeunit 52403 "LT LB XB Login"
+codeunit 52405 "LT LB XB Login"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterLogin', '', false, false)]
     local procedure OnAfterLogin()

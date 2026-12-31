@@ -6,7 +6,7 @@
 // subscribers and fills lists, it writes nothing to the database, and every bound subscriber listens to an event of
 // "LT LB XA Pub" or filters to this file's own table or caption area.
 
-codeunit 99160 "LT LB XA Pub"
+codeunit 99193 "LT LB XA Pub"
 {
     procedure Ask(Cell: Text): Text
     var
@@ -135,7 +135,7 @@ codeunit 99160 "LT LB XA Pub"
     end;
 }
 
-codeunit 99161 "LT LB XA Sub G"
+codeunit 99194 "LT LB XA Sub G"
 {
     EventSubscriberInstance = Manual;
 
@@ -251,7 +251,7 @@ codeunit 99165 "LT LB XA Sub Arr"
     end;
 }
 
-codeunit 99166 "LT LB XA Sub Deep"
+codeunit 99195 "LT LB XA Sub Deep"
 {
     EventSubscriberInstance = Manual;
 
@@ -365,7 +365,7 @@ codeunit 99173 "LT LB XA Sub Main"
 }
 
 // held by the app under test, bound by its own login subscriber
-codeunit 99174 "LT LB XA Sub Main2"
+codeunit 99196 "LT LB XA Sub Main2"
 {
     EventSubscriberInstance = Manual;
 
@@ -544,7 +544,7 @@ codeunit 99181 "LT LB XA Hold Unbind"
 }
 
 // one codeunit and one Boolean
-codeunit 99182 "LT LB XA Hold Plain"
+codeunit 99197 "LT LB XA Hold Plain"
 {
     SingleInstance = true;
 
@@ -675,7 +675,7 @@ codeunit 99186 "LT LB XA Log"
     end;
 }
 
-table 99160 "LT LB XA Row"
+table 99198 "LT LB XA Row"
 {
     DataClassification = SystemMetadata;
 
@@ -694,7 +694,7 @@ table 99160 "LT LB XA Row"
     }
 }
 
-page 99160 "LT LB XA Row Card"
+page 99198 "LT LB XA Row Card"
 {
     PageType = Card;
     SourceTable = "LT LB XA Row";
