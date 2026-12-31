@@ -14,15 +14,15 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `../datatypes/page/data-type/`: page methods called without CurrPage (2 AL files).
 - `../datatypes/page/data-type/`, `../datatypes/testpage/data-type/`: client-only features seen in a test session (role centers, camera) (1 AL file).
 - `close-errors/`: where an error is raised when a page closes (OnQueryClosePage, OnClosePage, OnModifyRecord, table triggers, handlers, an unhandled Confirm) crossed with how the page closes and the page shape.
-- `controls/`: page controls and their properties (7 AL files).
+- `controls/`: page controls and their properties (11 AL files).
 - `../objects/page/properties/visible/`: visibility of cues (1 AL file).
-- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (104 AL files).
+- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (27 AL files).
 - `delegated-validation/`: saving a new Document before variable validation delegates a stored-header lookup.
 - `../datatypes/page/update/`: a page that is open when its rows are deleted (1 AL file).
 - `../datatypes/testpage/data-type/`: moving through a page after its rows are deleted (1 AL file).
 - `../objects/page/triggers/onqueryclosepage/`: a page handler returns while OnQueryClosePage refuses the close (Run and RunModal, StandardDialog and Card, OK, Cancel and Close in the handler, a second Run) (1 AL file).
 - `../datatypes/dialog/error/`, `../datatypes/testpage/cancel/`: errors with an empty text in page actions and validation (2 AL files).
-- `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (3 AL files).
+- `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (4 AL files).
 - `../datatypes/testpage/visible/`, `../objects/page/properties/visible/`, `../datatypes/testpart/data-type/`: refreshing Visible and other expressions after a change (4 AL files).
 - `extensions/`: extension objects of this object type (85 AL files).
 - `filtered-card-close/`: unavailable-record messages after a trapped temporary Card leaves its view during an action.

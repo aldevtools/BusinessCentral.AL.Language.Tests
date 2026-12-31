@@ -1295,6 +1295,7 @@ codeunit 93382 "LT IX Row By Row"
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
+        Helper.ClearRecordLinks();
     end;
 
     local procedure Check(Cell: Text; Company: Text; What: Text; Code: Text)
