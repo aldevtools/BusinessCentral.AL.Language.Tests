@@ -233,7 +233,7 @@ report 52965 "LT RPS Shape Rdlc Prop"
     end;
 }
 
-report 52971 "LT RPS Shape Req"
+report 52975 "LT RPS Shape Req"
 {
     UsageCategory = None;
     ProcessingOnly = true;
