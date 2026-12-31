@@ -316,23 +316,29 @@ codeunit 92240 "EVT GoneClose Tests"
     end;
 
     // BC keeps a page open after a veto, also when the TestPage of the test is gone. Such a page moves to the rows of a later test, closes when that
-    // test deletes a row, and writes in its log. With the veto off, a delete on another page of the table closes all of them. The second delete
-    // returns the log: only the lines of its own page, when nothing is left open.
+    // test deletes a row, and writes in its log. With the veto off, a delete on another page of the table closes them; some of them only close when that
+    // page was opened with Page.Run, not with OpenEdit. So both delete a row, and then both do it again and return the log: only the lines of their own
+    // page, when nothing is left open.
     local procedure CloseLeftOpen(): Text
     begin
         Trace.SetAnswer('allow', true);
-        DeleteOnCard();
-        exit(DeleteOnCard());
+        DeleteOnCard(false);
+        DeleteOnCard(true);
+        exit(DeleteOnCard(false) + DeleteOnCard(true));
     end;
 
-    local procedure DeleteOnCard(): Text
+    local procedure DeleteOnCard(WithRun: Boolean): Text
     var
         Row: Record "LT Y80 Row";
         Target: TestPage "EVT GoneClose Card";
     begin
         Row.DeleteAll();
         Add(901, 1);
-        Target.OpenEdit();
+        if WithRun then begin
+            Target.Trap();
+            Page.Run(Page::"EVT GoneClose Card");
+        end else
+            Target.OpenEdit();
         Trace.Take();
         Target.Delete.Invoke();
         exit(Trace.Take());
@@ -656,7 +662,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -686,7 +692,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=47 stored=Yes view=Num: 1 count=1;event query allow=Yes id=47 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -716,7 +722,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
         Observer.Expect('close events', '');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -939,7 +945,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -969,7 +975,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=97 stored=Yes view=Num: 1 count=1;event query allow=Yes id=97 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -999,7 +1005,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
         Observer.Expect('close events', '');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -1230,7 +1236,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -1261,7 +1267,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=147 stored=Yes view=Num: 1 count=1;event query allow=Yes id=147 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -1292,7 +1298,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
         Observer.Expect('close events', '');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -1474,7 +1480,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('action', 'returned, read returned');
         Observer.Expect('events', 'agr 191;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;handler acted;shown ;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -1499,7 +1505,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('action', 'returned, read returned');
         Observer.Expect('events', 'agr 196;agr 197;trigger query LookupCancel id=197 stored=Yes view=Num: 1 count=1;event query allow=Yes id=197 stored=Yes view=Num: 1 count=1;agr 197;agcr 197;handler acted;shown 197;trigger query LookupCancel id=197 stored=Yes view=Num: 1 count=1;event query allow=Yes id=197 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -1524,7 +1530,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('action', 'returned, read returned');
         Observer.Expect('events', 'trigger query LookupOK id=201 stored=Yes view=Num: 1 count=1;event query allow=Yes id=201 stored=Yes view=Num: 1 count=1;handler acted;shown 201;trigger query LookupCancel id=201 stored=Yes view=Num: 1 count=1;event query allow=Yes id=201 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -1744,7 +1750,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -1774,7 +1780,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'event query allow=Yes id=247 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -1804,7 +1810,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
         Observer.Expect('close events', '');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2024,7 +2030,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2054,7 +2060,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'event query allow=Yes id=297 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2084,7 +2090,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
         Observer.Expect('close events', '');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2311,7 +2317,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2342,7 +2348,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'event query allow=Yes id=347 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2373,7 +2379,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
         Observer.Expect('close events', '');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2552,7 +2558,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('action', 'returned, read returned');
         Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;handler acted;shown ;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2577,7 +2583,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('action', 'returned, read returned');
         Observer.Expect('events', 'event query allow=Yes id=397 stored=Yes view=Num: 1 count=1;handler acted;shown 397;event query allow=Yes id=397 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2602,7 +2608,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('action', 'returned, read returned');
         Observer.Expect('events', 'event query allow=Yes id=401 stored=Yes view=Num: 1 count=1;handler acted;shown 401;event query allow=Yes id=401 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2825,7 +2831,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2855,7 +2861,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=447 stored=Yes view=Num: 1 count=1;event query allow=Yes id=447 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -2885,7 +2891,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
         Observer.Expect('close events', '');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -3108,7 +3114,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -3138,7 +3144,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=497 stored=Yes view=Num: 1 count=1;event query allow=Yes id=497 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -3168,7 +3174,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
         Observer.Expect('close events', '');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -3400,7 +3406,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -3431,7 +3437,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'returned');
         Observer.Expect('close events', 'trigger query OK id=547 stored=Yes view=Num: 1 count=1;event query allow=Yes id=547 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -3462,7 +3468,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
         Observer.Expect('close events', '');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -3645,7 +3651,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('action', 'returned, read returned');
         Observer.Expect('events', 'agr 591;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;handler acted;shown ;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
         Observer.Expect('rows', '1');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -3670,7 +3676,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('action', 'returned, read returned');
         Observer.Expect('events', 'agr 596;agr 597;trigger query LookupCancel id=597 stored=Yes view=Num: 1 count=1;event query allow=Yes id=597 stored=Yes view=Num: 1 count=1;agr 597;agcr 597;handler acted;shown 597;trigger query LookupCancel id=597 stored=Yes view=Num: 1 count=1;event query allow=Yes id=597 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 
@@ -3695,7 +3701,7 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Expect('action', 'returned, read returned');
         Observer.Expect('events', 'trigger query LookupOK id=601 stored=Yes view=Num: 1 count=1;event query allow=Yes id=601 stored=Yes view=Num: 1 count=1;handler acted;shown 601;trigger query LookupCancel id=601 stored=Yes view=Num: 1 count=1;event query allow=Yes id=601 stored=Yes view=Num: 1 count=1;');
         Observer.Expect('rows', '2');
-        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('left open', 'agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;agr 901;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
         Observer.Verify();
     end;
 }
