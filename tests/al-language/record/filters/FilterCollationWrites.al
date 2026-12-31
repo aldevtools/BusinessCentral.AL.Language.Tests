@@ -671,4 +671,295 @@ codeunit 99803 "Write Collation Pairs"
     begin
         Check(Fold(TwoCodeAll(R), NotFoundText(R.TableCaption(), 'A=''1'',')), CodeExpected(true));
     end;
+
+    // Which spelling the row holds depends on how the variable came to the row. Every cell below: the row holds the first
+    // spelling (rows are not committed), the variable gets the other one assigned to the key and F := 2, then writes.
+    // The literal is the key of the row with F = 2.
+
+    local procedure Arrive(var V: Record "FC WriteText"; Arrival: Text; Stored: Text)
+    var
+        W: Record "FC WriteText";
+        Ref: RecordRef;
+    begin
+        W.DeleteAll();
+        // a plain Insert() with no other row and no later read: the variable holds no row version yet
+        if Arrival <> 'insert' then
+            SeedRow('Zulu', 7);
+        if Arrival = 'findset' then
+            SeedRow('0', 8);
+        if not (Arrival in ['insert', 'insertif', 'insertcount', 'rename']) then
+            SeedRow(Stored, 1);
+        if Arrival = 'rename' then
+            SeedRow('Other', 1);
+        Clear(V);
+        case Arrival of
+            'get':
+                V.Get(Stored);
+            'findfirst':
+                V.FindFirst();
+            'find':
+                begin
+                    V.K := CopyStr(Stored, 1, 20);
+                    V.Find('=');
+                end;
+            'findset':
+                begin
+                    V.FindSet();
+                    V.Next();
+                end;
+            'insert', 'insertif', 'insertcount':
+                begin
+                    V.K := CopyStr(Stored, 1, 20);
+                    V.F := 1;
+                    if Arrival = 'insertif' then begin
+                        if V.Insert() then;
+                    end else
+                        V.Insert();
+                    if Arrival = 'insertcount' then
+                        if W.Count() = 0 then;
+                end;
+            'validate':
+                begin
+                    V.K := CopyStr(Stored, 1, 20);
+                    V.Validate(F, 1);
+                    V.Modify();
+                end;
+            'rename':
+                begin
+                    V.Get('Other');
+                    V.Rename(Stored);
+                end;
+            'none':
+                begin
+                    V.K := CopyStr(Stored, 1, 20);
+                    V.F := 1;
+                end;
+            'assign':
+                begin
+                    W.Get(Stored);
+                    V := W;
+                end;
+            'copy':
+                begin
+                    W.Get(Stored);
+                    V.Copy(W);
+                end;
+            'transferfields', 'transferfields+lock':
+                begin
+                    W.Get(Stored);
+                    V.TransferFields(W);
+                    if Arrival = 'transferfields+lock' then
+                        V.LockTable();
+                end;
+            'recordref':
+                begin
+                    W.Get(Stored);
+                    Ref.GetTable(W);
+                    Ref.SetTable(V);
+                end;
+            'systemid':
+                begin
+                    W.Get(Stored);
+                    V.GetBySystemId(W.SystemId);
+                end;
+        end;
+    end;
+
+    local procedure SeedRow(K: Text; F: Integer)
+    var
+        S: Record "FC WriteText";
+    begin
+        S.K := CopyStr(K, 1, 20);
+        S.F := F;
+        S.Insert();
+    end;
+
+    local procedure WriteOther(var V: Record "FC WriteText"; Other: Text): Text
+    var
+        S: Record "FC WriteText";
+    begin
+        V.K := CopyStr(Other, 1, 20);
+        V.F := 2;
+        V.Modify();
+        S.SetRange(F, 2);
+        S.FindFirst();
+        exit('[' + S.K + ']');
+    end;
+
+    local procedure ArrivalCell(Arrival: Text; Stored: Text; Other: Text): Text
+    var
+        V: Record "FC WriteText";
+    begin
+        Arrive(V, Arrival, Stored);
+        exit(Arrival + WriteOther(V, Other) + ' ');
+    end;
+
+    local procedure PassedByValue(V: Record "FC WriteText"; Other: Text): Text
+    begin
+        exit(WriteOther(V, Other));
+    end;
+
+    local procedure PassedByVar(var V: Record "FC WriteText"; Other: Text): Text
+    begin
+        exit(WriteOther(V, Other));
+    end;
+
+    [Test]
+    procedure KeptSpellingByArrival()
+    var
+        V: Record "FC WriteText";
+        Observed: Text;
+        Arrival: Text;
+    begin
+        foreach Arrival in 'get,findfirst,find,findset,insert,insertif,insertcount,validate,rename,none,assign,copy,transferfields,transferfields+lock,recordref,systemid'.Split(',') do
+            Observed += ArrivalCell(Arrival, 'Straße', 'Strasse');
+        Arrive(V, 'get', 'Straße');
+        Observed += 'byvalue' + PassedByValue(V, 'Strasse') + ' ';
+        Arrive(V, 'get', 'Straße');
+        Observed += 'byvar' + PassedByVar(V, 'Strasse') + ' ';
+        Check(Observed,
+            'get[Straße] findfirst[Straße] find[Straße] findset[Straße] insert[Strasse] insertif[Straße] insertcount[Straße] ' +
+            'validate[Straße] rename[Straße] none[Strasse] assign[Straße] copy[Straße] transferfields[Strasse] ' +
+            'transferfields+lock[Straße] recordref[Straße] systemid[Straße] byvalue[Straße] byvar[Straße] ');
+    end;
+
+    local procedure StepCell(Step: Text): Text
+    var
+        V: Record "FC WriteText";
+        W: Record "FC WriteText";
+    begin
+        Arrive(V, 'get', 'Straße');
+        case Step of
+            'range-in':
+                V.SetRange(F, 1);
+            'range-out':
+                V.SetFilter(F, '99');
+            'range-key':
+                V.SetRange(K, 'Straße');
+            'filter-key':
+                V.SetFilter(K, '<>x');
+            'reset':
+                V.Reset();
+            'init':
+                V.Init();
+            'recfilter':
+                V.SetRecFilter();
+            'locktable':
+                V.LockTable();
+            'getmissing':
+                if V.Get('Nope') then;
+            'ownmodify':
+                V.Modify();
+            'clear':
+                Clear(V);
+            'getother':
+                V.Get('Zulu');
+            'otherwrite':
+                begin
+                    W.Get('Straße');
+                    W.F := 3;
+                    W.Modify();
+                end;
+        end;
+        exit(Step + WriteOther(V, 'Strasse') + ' ');
+    end;
+
+    local procedure FilteredReadCell(Arrival: Text): Text
+    var
+        V: Record "FC WriteText";
+    begin
+        V.DeleteAll();
+        SeedRow('Zulu', 7);
+        SeedRow('Straße', 1);
+        V.SetRange(F, 99);
+        if Arrival = 'get-filtered' then begin
+            if V.Get('Straße') then;
+        end else
+            if V.FindFirst() then;
+        exit(Arrival + WriteOther(V, 'Strasse') + ' ');
+    end;
+
+    [Test]
+    procedure KeptSpellingByStepAfterGet()
+    var
+        Observed: Text;
+        Step: Text;
+    begin
+        foreach Step in 'range-in,range-out,range-key,filter-key,reset,init,recfilter,locktable,getmissing,ownmodify,clear,getother,otherwrite'.Split(',') do
+            Observed += StepCell(Step);
+        Observed += FilteredReadCell('get-filtered') + FilteredReadCell('findfirst-filtered');
+        Check(Observed,
+            'range-in[Straße] range-out[Straße] range-key[Straße] filter-key[Straße] reset[Straße] init[Straße] recfilter[Straße] ' +
+            'locktable[Straße] getmissing[Straße] ownmodify[Straße] clear[Strasse] getother[Strasse] otherwrite[Strasse] ' +
+            'get-filtered[Straße] findfirst-filtered[Strasse] ');
+    end;
+
+    [Test]
+    procedure KeptSpellingTrailingBlank()
+    var
+        T: Record "FC WriteText" temporary;
+        Observed: Text;
+    begin
+        Observed := ArrivalCell('get', 'AB', 'AB ') + ArrivalCell('none', 'AB', 'AB ') +
+            ArrivalCell('get', 'AB ', 'AB') + ArrivalCell('none', 'AB ', 'AB') +
+            ArrivalCell('get', 'Straße', 'Straße ');
+        T.K := 'AB';
+        T.F := 1;
+        T.Insert();
+        T.Get('AB');
+        T.K := 'AB ';
+        T.F := 2;
+        T.Modify();
+        T.FindFirst();
+        Observed += 'temporary[' + T.K + ']';
+        Check(Observed, 'get[AB] none[AB ] get[AB ] none[AB] get[Straße] temporary[AB ]');
+    end;
+
+    [Test]
+    procedure SpellingAfterOtherWritesOfAReadRow()
+    var
+        V: Record "FC WriteText";
+        S: Record "FC WriteText";
+        T: Record "FC WriteText" temporary;
+        Observed: Text;
+    begin
+        Arrive(V, 'get', 'Straße');
+        V.K := 'Strasse';
+        V.F := 2;
+        V.Delete();
+        V.Insert();
+        S.SetRange(F, 2);
+        S.FindFirst();
+        Observed := 'delete+insert[' + S.K + '] ';
+        Arrive(V, 'get', 'Straße');
+        V.F := 2;
+        V.Rename('Strasse');
+        S.SetRange(F, 2);
+        S.FindFirst();
+        Observed += 'rename[' + S.K + '] ';
+        Arrive(V, 'get', 'Straße');
+        V.SetRange(K, 'Strasse');
+        V.ModifyAll(F, 2);
+        S.SetRange(F, 2);
+        S.FindFirst();
+        Observed += 'modifyall[' + S.K + '] ';
+        T.K := 'Straße';
+        T.Insert();
+        T.Get('Straße');
+        T.K := 'Strasse';
+        T.Modify();
+        T.FindFirst();
+        Observed += 'temporary[' + T.K + '] ';
+        Arrive(V, 'get', 'Straße');
+        V.K := 'Strasse';
+        asserterror begin
+            V.Insert();
+            // a plain Insert() may be sent later; the read sends it
+            if S.Count() = 0 then;
+        end;
+        Observed += 'insert:' + GetLastErrorText();
+        Check(Observed,
+            'delete+insert[Strasse] rename[Strasse] modifyall[Straße] temporary[Strasse] insert:' +
+            StrSubstNo('The record in table %1 already exists. Identification fields and values: K=''Strasse''', V.TableCaption()));
+    end;
 }
