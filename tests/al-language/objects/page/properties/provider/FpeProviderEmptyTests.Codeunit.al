@@ -667,6 +667,74 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure UpdateFalse_TwoRowProvider_ReadsItsRowsAgain()
+    // CLAIM: Update(false) of a Provider part standing on the first of two rows reads its rows again; the FactBox runs nothing.
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_TwoRows_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UpdFalse_FPECard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure UpdateFalse_FourRowProvider_ReadsItsRowsAgain()
+    // CLAIM: Update(false) of a Provider part standing on the first of four rows reads its rows again; the FactBox runs nothing.
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_FourRows_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UpdFalse_FPECard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Host: Record "FPE Host";
@@ -847,5 +915,17 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TryNext_FPECard(var Page: TestPage "FPE Card"; var Shown: Boolean)
     begin
         Shown := Page.Lines.Next();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_TwoRows_FPECard(var Page: TestPage "FPE Card")
+    begin
+        Page.TwoRows.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_FourRows_FPECard(var Page: TestPage "FPE Card")
+    begin
+        Page.FourRows.SetValue(true);
     end;
 }
