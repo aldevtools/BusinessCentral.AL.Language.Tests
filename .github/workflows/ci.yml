@@ -499,12 +499,12 @@ jobs:
       # Slim app (CONTRIBUTING.md, "Slim app in pull requests"). Publishing al-language is most of a leg's time, so a pull request
       # whose selection is a subset run builds the same app without the .al files its test codeunits cannot reach. A full run
       # (master, schedule, dispatch, bump, label full-run), a change to a CI file, app.json, a shared fixture or a file with a
-      # global effect, and any failure of this step build the full app. The leg falls back to the full app when the slim run fails.
+      # global effect, and any failure of this step build the full app. The leg falls back to the full app when the slim run fails for more than failed tests (bc-leg.yml, slim_check).
       # The side apps (OnPrem, OnPrem DotNet, Test Libraries, Try Writes, Install Session, Login Session, Implied Application,
       # Subscriber Order, de-DE) depend
       # on al-language for a few objects each, and used to publish all of it. They get the slim app: the files that declare what they
       # name, plus everything slim-app.json keeps always. A side app with a test that reads a listing of the whole app takes the full
-      # app, and every leg falls back to it when its slim run fails (bc-leg.yml). The step runs in every event, also on master; outside
+      # app, and every leg falls back to it when its slim run fails for more than failed tests (bc-leg.yml). The step runs in every event, also on master; outside
       # a pull request it asks what reads a listing per file, the wider rule, because that run checks the slim runs of pull requests.
       - id: slim_side
         name: Plan the slim al-language of the side apps
@@ -576,11 +576,10 @@ jobs:
           fi
 
       # Publish once: the versions that need the base database (a leg that uses it has a shard to run), and the apps the base
-      # publishes. No base in a pull request with a slim app: its legs publish the slim app themselves. A failed step leaves no
-      # base, and every leg publishes its own apps, as before this job existed.
+      # publishes. No base in a pull request with a slim app: its legs publish the slim app themselves. A failed step fails this
+      # job: without the plan every leg would publish the full app itself (45 shards of about 70 minutes).
       - id: base
         name: Plan the base database
-        continue-on-error: true
         env:
           MATRIX: ${{ steps.set.outputs.matrix }}
           SHARDS: ${{ steps.skip.outputs.shards || steps.shards.outputs.shards }}
@@ -672,47 +671,19 @@ jobs:
       pre_compile_script:     bash .github/scripts/add-swap.sh
       # Temporary, only until al-language is split into several main apps: the pull request that lands the last step of the split
       # sets publish_timeout back to 5400 s and timeout_minutes back to 140, here and in bc-leg.yml (its comment has the numbers).
-      timeout_minutes:        200
+      timeout_minutes:        240
       # The same limit per test codeunit as the shards (bc-leg.yml, shard_slim). No tests run in this job today.
       codeunit_timeout_minutes: 20
-      publish_timeout:        "9000"
+      publish_timeout:        "10800"
       rdlc_renderer:          true
       rdlc_trust_layouts:     true
 
-  # The BC versions whose base database exists, as a JSON list. `needs.base.result` is one result for all versions: when one version
-  # failed, the legs of every version published all apps themselves. If this job cannot read the results, the list is empty and
-  # the legs publish their own apps.
-  base-ready:
-    name: Base databases that exist
-    needs: [prepare, base]
-    if: ${{ !cancelled() && needs.prepare.outputs.base_any == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read
-    outputs:
-      versions: ${{ steps.list.outputs.versions }}
-    steps:
-      - id: list
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for try in 1 2 3; do
-            if names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100&filter=latest" \
-                --jq '.jobs[] | select(.conclusion == "success") | .name'); then
-              versions=$(sed -nE 's|^Base database ([0-9.]+) / test$|\1|p' <<<"$names" | jq -Rnc '[inputs]')
-              echo "base databases: $versions"
-              echo "versions=$versions" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            sleep 20
-          done
-          echo "::warning::The results of the base database jobs could not be read. Every leg publishes its own apps."
-
   test:
     name: BC ${{ matrix.bc_version }}
-    needs: [prepare, base, base-ready]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    needs: [prepare, base]
+    # Runs whatever the result of the job base. When the base of any version failed, no leg that needs it starts a shard and its check
+    # fails at once (bc-leg.yml, base_result): "Re-run failed jobs" runs the failed base again and then every leg of every version
+    # again (all of them need the job base), so shards run before that would run twice.
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -726,10 +697,12 @@ jobs:
       actions: write
     with:
       leg: test
-      # Publish once: the database of the job base (every app of its list, al-language last, is in it), or '' to publish them here.
+      # Publish once: the database of the job base (every app of its list, al-language last, is in it). '' only when no base was
+      # planned (a pull request with a slim app). A base that failed never means "publish them here": see base_result in bc-leg.yml.
       # bc-linux skips al-language.app in the test run too (skip_publish_app_ids, PR 288): a restored al-language.app is not
       # byte-equal to this shard's own build, and publishing it again took 581 s and ended in HTTP 100.
-      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1551,8 +1524,8 @@ jobs:
   # Not a required status check yet: its checks are named "BC Install Session <ver> / test".
   test-install-session:
     name: BC Install Session ${{ matrix.bc_version }}
-    needs: [prepare, base, base-ready]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    needs: [prepare, base]
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1564,7 +1537,8 @@ jobs:
     with:
       leg: test-install-session
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1639,8 +1613,8 @@ jobs:
   # Not a required status check: its checks are named "BC Login Session <ver> / test".
   test-login-session:
     name: BC Login Session ${{ matrix.bc_version }}
-    needs: [prepare, base, base-ready]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    needs: [prepare, base]
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1652,7 +1626,8 @@ jobs:
     with:
       leg: test-login-session
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1780,8 +1755,8 @@ jobs:
   # Not a required status check: its checks are named "BC Implied App <ver> / test".
   test-implied-app:
     name: BC Implied App ${{ matrix.bc_version }}
-    needs: [prepare, base, base-ready]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    needs: [prepare, base]
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1793,7 +1768,8 @@ jobs:
     with:
       leg: test-implied-app
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1886,8 +1862,8 @@ jobs:
   # Not a required status check: its checks are named "BC Login Narrowed <ver> / test".
   test-login-narrowed:
     name: BC Login Narrowed ${{ matrix.bc_version }}
-    needs: [prepare, base, base-ready]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    needs: [prepare, base]
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1899,7 +1875,8 @@ jobs:
     with:
       leg: test-login-narrowed
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1973,8 +1950,8 @@ jobs:
   # Not a required status check: its checks are named "BC Subscriber Order <ver> / test".
   test-subscriber-order:
     name: BC Subscriber Order ${{ matrix.bc_version }}
-    needs: [prepare, base, base-ready]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    needs: [prepare, base]
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1986,7 +1963,8 @@ jobs:
     with:
       leg: test-subscriber-order
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -2144,8 +2122,8 @@ jobs:
   # Not a required status check yet: its checks are named "BC de-DE <ver> / test".
   test-de-de:
     name: BC de-DE ${{ matrix.bc_version }}
-    needs: [prepare, base, base-ready]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    needs: [prepare, base]
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -2157,7 +2135,8 @@ jobs:
     with:
       leg: test-de-de
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
