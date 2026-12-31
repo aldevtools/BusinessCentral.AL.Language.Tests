@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 69363, reports 69363-69366 and 69370, reportextensions 69363-69364, test codeunit 69363; the "LT RqBlank" enums of EnumBlankRequestPage.al
+// Fixtures used: Probe Observer (69160); table 69363, reports 69363-69366 and 69370-69371, reportextensions 69363-69365, test codeunit 69363; the "LT RqBlank" enums of EnumBlankRequestPage.al
 // Probe: al-runner issue 12585. A text of spaces typed into an Enum control on a request page that is bound to a record field, an array
-// element or a variable of the requestpage section, or that a reportextension adds. Measured on BC 27.5, 28.5 and 29.0 with the same values.
+// element or a variable of the requestpage section, or that a reportextension adds (over its own or its requestpage section's variable). Measured on BC 27.5, 28.5 and 29.0 with the same values.
 // Result: one, two and ten spaces select the blank member (ordinal 0 or 1000): the control shows ' ' and OnValidate reads the
 //   member's ordinal, on every binding.
 // BC versions: 27, 28, 29
@@ -291,6 +291,48 @@ reportextension 69364 "LT RqBind Ext Section" extends "LT RqBind Base Two"
         Seen: Text;
 }
 
+// local object: the report the third reportextension extends
+report 69371 "LT RqBind Base Three"
+{
+    ProcessingOnly = true;
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                group(Base) { }
+            }
+        }
+    }
+
+    var
+        Unused: Boolean;
+}
+
+// local object: controls without OnValidate that a reportextension adds directly to the content area
+reportextension 69365 "LT RqBind Ext Direct" extends "LT RqBind Base Three"
+{
+    requestpage
+    {
+        layout
+        {
+            addlast(Content)
+            {
+                field(Ext; ExtVar) { ApplicationArea = All; }
+                field(Large; LargeVar) { ApplicationArea = All; }
+            }
+        }
+
+        var
+            LargeVar: Enum "LT RqBlank Large";
+    }
+
+    var
+        ExtVar: Enum "LT RqBlank Ext";
+}
+
 codeunit 69363 "LT RqBind Tests"
 {
     Subtype = Test;
@@ -369,6 +411,19 @@ codeunit 69363 "LT RqBind Tests"
         Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
         Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
         Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: one, two and ten spaces into a control without OnValidate that a reportextension adds directly to the content area select the blank member.
+    [Test]
+    [HandlerFunctions('ExtensionDirectHandler')]
+    procedure TestRequestPage_SetValue_SpacesOnExtensionDirectControl_SelectsBlank()
+    begin
+        Clear(Observer);
+        if not TryRun(Report::"LT RqBind Base Three") then
+            Observer.ObserveError('run');
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
         Observer.Verify();
     end;
 
@@ -570,6 +625,46 @@ codeunit 69363 "LT RqBind Tests"
 
     [TryFunction]
     local procedure TryExtensionSection(var Page: TestRequestPage "LT RqBind Base Two"; Ctl: Integer; Entry: Text)
+    begin
+        if Ctl = 1 then
+            Page.Ext.SetValue(Entry)
+        else
+            Page.Large.SetValue(Entry);
+    end;
+
+    [RequestPageHandler]
+    procedure ExtensionDirectHandler(var Page: TestRequestPage "LT RqBind Base Three")
+    var
+        Entry: Text;
+        Got: Text;
+    begin
+        Got := '';
+        foreach Entry in Entries() do begin
+            if not TryExtensionDirect(Page, 1, 'First') then
+                Got += 'reset!' + GetLastErrorText();
+            if TryExtensionDirect(Page, 1, Entry) then
+                Got += 'ok'
+            else
+                Got += GetLastErrorCode() + ': ' + GetLastErrorText();
+            Got += '[' + Page.Ext.Value() + '];';
+        end;
+        Observer.Observe('Ext', Got);
+        Got := '';
+        foreach Entry in Entries() do begin
+            if not TryExtensionDirect(Page, 2, 'Alpha') then
+                Got += 'reset!' + GetLastErrorText();
+            if TryExtensionDirect(Page, 2, Entry) then
+                Got += 'ok'
+            else
+                Got += GetLastErrorCode() + ': ' + GetLastErrorText();
+            Got += '[' + Page.Large.Value() + '];';
+        end;
+        Observer.Observe('Large', Got);
+        Page.OK().Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryExtensionDirect(var Page: TestRequestPage "LT RqBind Base Three"; Ctl: Integer; Entry: Text)
     begin
         if Ctl = 1 then
             Page.Ext.SetValue(Entry)
