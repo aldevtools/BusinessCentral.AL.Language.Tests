@@ -1151,5 +1151,118 @@ codeunit 76134 "HNT Tests"
         Check('open[C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] close[]');
     end;
 
+    local procedure ReadListPlus()
+    var
+        P: TestPage "HNT LP";
+    begin
+        P.OpenEdit(); Step('open'); P.New(); Step('new');
+        Step('read=' + P.Lines.DescrCtl.Value()); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump');
+        P.Close(); Step('close');
+    end;
+
+    local procedure ReadList()
+    var
+        P: TestPage "HNT List";
+    begin
+        P.OpenEdit(); Step('open'); P.New(); Step('new');
+        Step('read=' + P.Lines.DescrCtl.Value()); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump');
+        P.Close(); Step('close');
+    end;
+
+    local procedure ReadWorksheet()
+    var
+        P: TestPage "HNT Ws";
+    begin
+        P.OpenEdit(); Step('open'); P.New(); Step('new');
+        Step('read=' + P.Lines.DescrCtl.Value()); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump');
+        P.Close(); Step('close');
+    end;
+
+    local procedure ReadConstLink()
+    var
+        P: TestPage "HNT HConst";
+    begin
+        P.OpenEdit(); Step('open'); P.New(); Step('new');
+        Step('read=' + P.Lines.DescrCtl.Value()); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump');
+        P.Close(); Step('close');
+    end;
+
+    local procedure ReadFilterLink()
+    var
+        P: TestPage "HNT HFilt";
+    begin
+        P.OpenEdit(); Step('open'); P.New(); Step('new');
+        Step('read=' + P.Lines.DescrCtl.Value()); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump');
+        P.Close(); Step('close');
+    end;
+
+    local procedure Hidden(Mode: Code[1]; Call: Code[10])
+    var
+        P: TestPage "HNT HVis";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); end;
+        Step('open'); P.New(); Step('new');
+        if Call = 'NK' then begin
+            P.NameCtl.SetValue('x'); Step('NK');
+        end;
+        P.Close(); Step('close');
+    end;
+
+    [Test]
+    procedure HostNewTiming_ListPlus_Edit_PartRead()
+    begin
+        Initialize(); ReadListPlus();
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] read=[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Worksheet_Edit_PartRead()
+    begin
+        Initialize(); ReadWorksheet();
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] read=[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_List_Edit_PartRead()
+    begin
+        Initialize(); ReadList();
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] read=[p.N:/x=;p.C:/0;] hno=[] dump[proc:/0//;C:H1;N:;C:;p.N:/x=;p.C:/0;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_ConstLink_Edit_PartRead()
+    begin
+        Initialize(); ReadConstLink();
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] read=L1[I:;]h2l1 hno=[]h2l1 dump[proc:H1/10000/L1/A;C:;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FilterLink_Edit_PartRead()
+    begin
+        Initialize(); ReadFilterLink();
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] read=L1[I:;]h2l1 hno=[]h2l1 dump[proc:H1/10000/L1/A;C:;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Hidden_View_HostField()
+    begin
+        Initialize(); Hidden('V', 'NK');
+        Check('open[C:H1;] new[N:;C:;] NK[] close[I:;]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Hidden_View_Close()
+    begin
+        Initialize(); Hidden('V', 'CL');
+        Check('open[C:H1;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Hidden_Edit_HostField()
+    begin
+        Initialize(); Hidden('E', 'NK');
+        Check('open[C:H1;] new[N:;C:;] NK[I:;]h2l1 close[]h2l1');
+    end;
+
     // END OF CELLS
 }
