@@ -3,7 +3,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testisolation-property
 // Scope: whether it matters for a number sequence that was there before the tests how deep a Commit(), a Codeunit.Run, a trapped error or a report is
 //   inside a report or a run, by which call the report was started, and whether a Commit() stands before a draw after a row under
-//   TransactionModel::AutoRollback; under a test runner codeunit with TestIsolation = Function ("Isol Probe Runner Function", 61300).
+//   TransactionModel::AutoRollback, or such a row or a report stands between the draws and the reads; under a test runner codeunit with TestIsolation = Function ("Isol Probe Runner Function", 61300).
 //   SqReportStepsFunction.al has these steps one level deep.
 // Fixtures used: the helpers of SqCodeunitRunFunction.al ("LT SQPR Cell"), of SqTrappedErrorFunction.al ("LT SQTE Errors"), of
 //   SqReportsAndDrawsFunction.al ("LT SQBR Blob") and of SqReportStepsFunction.al ("LT SQRP State" and the runs and reports "LT SQRP ..."); the
@@ -29,10 +29,12 @@
 //   S5 C: A: Range(3), a guarded run that starts the reports of R2 F to R6 F.
 //   M2 C: A: a row under TransactionModel::AutoRollback. B: Range(3), without a Commit() before it.
 //   M3 F: A and B: each a row under TransactionModel::AutoRollback. C: Next, a row, Range(3).
+//   M4 C: A: Range(3). B: a processing-only report and the report that commits and takes a Next, and passes.
+//   M5 F: A: Range(3). B: reads Current and inserts a row under TransactionModel::AutoRollback.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it. nostart = no number is drawn yet.
 // Every expected value is a prediction until the job "BC WebService" has run: no number is undone at any level.
 // Not in this file: a report with a request page; SaveAs as Pdf, Word or Excel; a page; another isolation than Function.
-// Object ids: codeunits 56377-56381 and 56389 and reports 56382-56388 (helpers), codeunits 52656-52672, the cells in the order above.
+// Object ids: codeunits 56377-56381 and 56389 and reports 56382-56388 (helpers), codeunits 52656-52674, the cells in the order above.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // A run around the run that starts "LT SQRP Commit Report".
@@ -1103,5 +1105,112 @@ codeunit 52672 "LT SQRL M3 F"
     //   c=1 d=0 e=0 z=0.
     begin
         Cell.VerifyCell('RLM3F', 'a:nostart; | b:nostart;nostart; | c:nostart;next=S+0;range(3)=S+1;cur=S+3; | d:cur=S+3;next=S+4; | e:cur=S+4;next=S+5; | z:cur=S+5; # a=1 b=1 c=1 d=0 e=0 z=0');
+    end;
+}
+
+// M4 C: A: Range(3). B: a processing-only report and the report that commits and takes a Next, and passes.
+codeunit 52673 "LT SQRL M4 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        State: Codeunit "LT SQRP State";
+
+    trigger OnRun()
+    begin
+        Cell.Make('RLM4C');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('RLM4C', 'a');
+        Cell.TakeRange(3);
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Reports()
+    begin
+        Cell.OpenAndRead('RLM4C', 'b');
+        State.StartCell('RLM4C');
+        Report.Run(Report::"LT SQBR Quiet Report", false);
+        Report.Run(Report::"LT SQRP Commit Report", false);
+        Cell.AddSteps(State.Take());
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('RLM4C', 'c');
+    end;
+
+    [Test]
+    procedure D_ReadAndNext()
+    begin
+        Cell.ReadThenNext('RLM4C', 'd');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    // CLAIM: the cell reads a: Range(3) starts at S+0, Current is S+2; b: Current is S+2, Next gives S+3, Current is S+3; c: Current is S+3, Next
+    //   gives S+4; d: Current is S+4, Next gives S+5; z: Current is S+5; rows a=0 b=0 c=0 d=0 z=0.
+    begin
+        Cell.VerifyCell('RLM4C', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3;cur=S+3; | c:cur=S+3;next=S+4; | d:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 d=0 z=0');
+    end;
+}
+
+// M5 F: A: Range(3). B: reads Current and inserts a row under TransactionModel::AutoRollback.
+codeunit 52674 "LT SQRL M5 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('RLM5F');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('RLM5F', 'a');
+        Cell.TakeRange(3);
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure B_AutoRollbackWritesRow()
+    begin
+        Cell.OpenAndRead('RLM5F', 'b');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('RLM5F', 'c');
+    end;
+
+    [Test]
+    procedure D_ReadAndNext()
+    begin
+        Cell.ReadThenNext('RLM5F', 'd');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    // CLAIM: the cell reads a: Range(3) starts at S+0, Current is S+2; b: Current is S+2, Current is S+2; c: Current is S+2, Next gives S+3; d:
+    //   Current is S+3, Next gives S+4; z: Current is S+4; rows a=0 b=1 c=0 d=0 z=0.
+    begin
+        Cell.VerifyCell('RLM5F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;cur=S+2; | c:cur=S+2;next=S+3; | d:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=1 c=0 d=0 z=0');
     end;
 }
