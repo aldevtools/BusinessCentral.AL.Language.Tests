@@ -9,7 +9,7 @@
 //   handler of the report with the same number it fails as not supported for TestPages.
 // Each expected value is the log of the test: the buttons, the triggers that ran, what the trigger held and the errors.
 
-codeunit 98810 "QCL Tests"
+codeunit 99624 "QCL Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -432,7 +432,7 @@ codeunit 98810 "QCL Tests"
     procedure Port_Fall_NoHandler()
     begin
         Port('fall', 'none');
-        Check('[none];init;error=Unhandled UI: RequestPage 98806;');
+        Check('[none];init;error=Unhandled UI: RequestPage 99620;');
     end;
 
     [Test]

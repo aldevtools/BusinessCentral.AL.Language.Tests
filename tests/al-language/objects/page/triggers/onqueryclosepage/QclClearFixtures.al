@@ -1,8 +1,8 @@
-// Fixtures for QclClearTests.al (test codeunit 98810 "QCL Tests"): table 98800, pages 98802 and 98803, page extension 98804,
-// report 98805, and xmlport 98806 with a report of the same number. The log codeunit "QCL State" (98801) is SingleInstance and
-// used only by test codeunit 98810.
+// Fixtures for QclClearTests.al (test codeunit 99624 "QCL Tests"): table 99614, pages 99616 and 99617, page extension 99618,
+// report 99619, and xmlport 99620 with a report of the same number. The log codeunit "QCL State" (99615) is SingleInstance and
+// used only by test codeunit 99624.
 
-table 98800 "QCL Row"
+table 99614 "QCL Row"
 {
     DataClassification = SystemMetadata;
 
@@ -20,7 +20,7 @@ table 98800 "QCL Row"
 
 // The log of one test, the step the trigger takes, the button a handler presses, and procedures that take a Boolean by
 // reference.
-codeunit 98801 "QCL State"
+codeunit 99615 "QCL State"
 {
     SingleInstance = true;
 
@@ -77,7 +77,7 @@ codeunit 98801 "QCL State"
     end;
 }
 
-page 98802 "QCL Card"
+page 99616 "QCL Card"
 {
     PageType = Card;
     SourceTable = "QCL Row";
@@ -133,7 +133,7 @@ page 98802 "QCL Card"
         State: Codeunit "QCL State";
 }
 
-page 98803 "QCL Host"
+page 99617 "QCL Host"
 {
     PageType = Card;
     SourceTable = "QCL Row";
@@ -156,7 +156,7 @@ page 98803 "QCL Host"
         State: Codeunit "QCL State";
 }
 
-pageextension 98804 "QCL Host Ext" extends "QCL Host"
+pageextension 99618 "QCL Host Ext" extends "QCL Host"
 {
     trigger OnQueryClosePage(CloseAction: Action) Result: Boolean
     begin
@@ -195,7 +195,7 @@ pageextension 98804 "QCL Host Ext" extends "QCL Host"
         ExtState: Codeunit "QCL State";
 }
 
-report 98805 "QCL Report"
+report 99619 "QCL Report"
 {
     UsageCategory = None;
     ProcessingOnly = true;
@@ -259,8 +259,8 @@ report 98805 "QCL Report"
         Choice: Text[30];
 }
 
-// The xmlport and the report 98806 share their number: a RequestPageHandler can name the report only.
-xmlport 98806 "QCL Port"
+// The xmlport and the report 99620 share their number: a RequestPageHandler can name the report only.
+xmlport 99620 "QCL Port"
 {
     Direction = Export;
     Format = VariableText;
@@ -323,7 +323,7 @@ xmlport 98806 "QCL Port"
         Choice: Text[30];
 }
 
-report 98806 "QCL Port Number"
+report 99620 "QCL Port Number"
 {
     UsageCategory = None;
     ProcessingOnly = true;
