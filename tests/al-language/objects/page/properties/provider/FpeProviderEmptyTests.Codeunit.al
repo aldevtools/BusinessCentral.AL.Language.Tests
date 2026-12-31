@@ -8,7 +8,7 @@
 //   is read and the FactBox stays.
 // After Update(false), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
 // The reads at the open are not asserted: the host fills the part before its first read, which al-runner issue 12634 measures.
-// Not measured: a part with five rows or more; a part that keeps rows on a Document host, over a stored table, without OnFindRecord, with row triggers, or after Update(true); an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
+// Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that gets rows back after Update(true), on a Document host, over a stored table or without OnFindRecord; a part that keeps rows and has row triggers; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
 //   and Document; a host opened with OpenView or run by a handler; a Provider part that allows insert.
 // BC versions: 27.5+
 
@@ -669,7 +669,7 @@ codeunit 68171 "FPE Provider Empty Tests"
 
     [Test]
     procedure UpdateTrue_ProviderKeepsItsRow()
-    // CLAIM: Update(true) of a Provider part that still has its row.
+    // CLAIM: Update(true) of a Provider part that still has its row reads the part again and runs nothing on the FactBox.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -695,12 +695,18 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.next(1)=0;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure UpdateFalse_DocumentHost_ProviderKeepsItsRow()
-    // CLAIM: Update(false) of a Provider part that still has its row, on a Document host.
+    // CLAIM: a Document host does the same for a Provider part that still has its row.
     var
         Page: TestPage "FPE Document";
         Shown: Boolean;
@@ -726,12 +732,18 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.next(1)=0;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure UpdateFalse_ProviderWithoutFindKeepsItsRow()
-    // CLAIM: Update(false) of a Provider part without OnFindRecord that still has its row.
+    // CLAIM: Update(false) of a Provider part without OnFindRecord that still has its row runs nothing, and the FactBox stays.
     var
         Page: TestPage "FPE Plain Card";
         Shown: Boolean;
@@ -757,12 +769,18 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', '');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure UpdateFalse_StoredProviderKeepsItsRow()
-    // CLAIM: Update(false) of a Provider part over a stored table that still has its row.
+    // CLAIM: the same for a Provider part over a stored table.
     var
         Page: TestPage "FPE Stored Card";
         Shown: Boolean;
@@ -788,12 +806,18 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', '');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure UpdateFalse_ThreeRowProviderOnThirdRow_ReadsFromThatRow()
-    // CLAIM: Update(false) of a Provider part on the third of three rows.
+    // CLAIM: Update(false) of a Provider part on the third of three rows reads from that row down and up, and the FactBox runs nothing at it.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -828,7 +852,16 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=)=true:20000;L.find(=)=true:30000;');
+        Observer.Expect('set1', 'true B.find(-):10000[20000];B.row:20000[20000];B.curr:20000[20000];');
+        Observer.Expect('set2', 'true B.find(-):20000[30000];B.row:30000[30000];B.curr:30000[30000];');
+        Observer.Expect('set3', 'L.find(=>)=true:30000;L.next(1)=0;L.next(-1)=-1;L.next(-1)=-1;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true B.find(-):30000[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
