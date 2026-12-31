@@ -228,6 +228,18 @@ def containers(starts, company_starts, cids):
     return out
 
 
+def run_containers(used, app, major, cids):
+    """containers() of one BC major of a run that used the shards file `used` (parsed), or None when it did not shard the
+    app: unit shards hold the codeunits of their chapters, span shards an id range."""
+    company = used.get('company', {}).get(app, {}).get(major)
+    by_unit = unit_shard_ids(used, app, major, unit_tests(app)) if app in used.get('units', {}) else None
+    if by_unit:
+        out = [functools.partial(lambda ids, i: i in ids and i not in cids, ids) for ids in by_unit[0]]
+        return out + [functools.partial(lambda lo, hi, i: lo <= i <= hi and i in cids, lo, hi) for lo, hi in shard_spans(company or [0])]
+    starts = used.get('apps', {}).get(app, {}).get(major)
+    return containers(starts, company, cids) if starts else None
+
+
 def wall_costs(path, groups=None):
     """{codeunit id: seconds}: time from its start to the next codeunit's start, in run order. For the merged JUnit of a
     sharded run, `groups` are the containers that run used (containers()): the next start is taken within the
@@ -345,10 +357,11 @@ def pack(costs, n):
     return [sorted(s[1]) for s in shards if s[1]]
 
 
-def slim_units(app, units):
-    """The units of `units` (unit_tests(app)) whose test files reach no listing of the whole app, by the rule slim-app.py applies to
+def slim_units(app, units, whole_files):
+    """The units of `units` (unit_tests(app)) whose test codeunits reach no listing of the whole app, by the rule slim-app.py applies to
     a pull request and to a side app (reads_whole_app, the keep ratio): their shard may publish a slim app. The empty set when
-    slim-app.py or its config is not there or fails: every shard then publishes the full app."""
+    slim-app.py or its config is not there or fails: every shard then publishes the full app.
+    whole_files: ask what reads a listing per file (slim-app.py reached), the wider rule of a full run that is no pull request."""
     try:
         spec = importlib.util.spec_from_file_location('slim_app', os.path.join(HERE, 'slim-app.py'))
         sa = importlib.util.module_from_spec(spec)
@@ -362,8 +375,8 @@ def slim_units(app, units):
         out = set()
         for u, ids in units.items():
             seeds = {f for f in ids.values() if f in tree.files}
-            reached = sa.closure(tree, seeds, always, with_always=False)
-            if seeds and not sa.whole_app_reasons(tree, reached, config) \
+            start = sa.start_objects(tree, [], [{'id': i, 'file': f} for i, f in ids.items() if f in tree.files])
+            if seeds and not sa.whole_app_reasons(tree, sa.reached(tree, start, whole_files), config) \
                     and len(sa.closure(tree, seeds, always)) <= config.get('max_keep_ratio', 0.6) * len(tree.files):
                 out.add(u)
         return out
@@ -576,7 +589,6 @@ def main(argv=None):
     if a.cmd == 'measure':
         conf = json.load(open(a.file)) if os.path.exists(a.file) else {}
         used = json.load(open(a.sharded_by)) if a.sharded_by else {}
-        used_app, used_comp = used.get('apps', {}).get(a.app, {}), used.get('company', {}).get(a.app, {})
         app, comp = {}, {}
         counts = {k: int(v) for k, _, v in (x.partition('=') for x in a.shards_for)}
         ccounts = {k: int(v) for k, _, v in (x.partition('=') for x in a.company_shards_for)}
@@ -586,7 +598,7 @@ def main(argv=None):
         ckeep = joined({i: f for i, f in files.items() if i in cids})
         for spec in a.junit:
             major, _, path = spec.partition('=')
-            groups = containers(used_app[major], used_comp.get(major), cids) if major in used_app else None
+            groups = run_containers(used, a.app, major, cids)
             cost = wall_costs(path, groups)
             for out, n, mine, start, k in ((app, counts.get(major, a.shards), {i: c for i, c in cost.items() if i not in cids}, a.range_start, keep),
                                            (comp, ccounts.get(major, a.company_shards), {i: c for i, c in cost.items() if i in cids}, 0, ckeep)):
@@ -614,7 +626,9 @@ def main(argv=None):
         conf = json.load(open(a.file))
         units = {k: unit_tests(k) for k in {j['key'] or j['test_app_dirs'][0] for j in jobs} if k in conf.get('units', {})}
         # Seeds go only to shards of a full run; the closure of every unit is the slow part, so a subset run skips it.
-        slim = {k: slim_units(k, u) for k, u in units.items()} if (sel or {}).get('mode') != 'subset' else {}
+        # A full run that is no pull request checks the slim runs of pull requests, so it takes the wider rule (whole files).
+        whole_files = a.event != 'pull_request'
+        slim = {k: slim_units(k, u, whole_files) for k, u in units.items()} if (sel or {}).get('mode') != 'subset' else {}
         out = plan(sel, jobs, json.loads(a.versions), conf, a.event, company=company, units=units, slim=slim)
         text = summary(out)
         print(text)
@@ -627,7 +641,6 @@ def main(argv=None):
     elif a.cmd == 'measure-units':
         conf = json.load(open(a.file)) if os.path.exists(a.file) else {}
         used = json.load(open(a.sharded_by)) if a.sharded_by else {}
-        used_app, used_comp = used.get('apps', {}).get(a.app, {}), used.get('company', {}).get(a.app, {})
         cids = set(company_codeunits([a.app]))
         units = unit_tests(a.app)
         of = {i: u for u, ids in units.items() for i in ids}
@@ -635,7 +648,7 @@ def main(argv=None):
         out = {}
         for spec in a.junit:
             major, _, path = spec.partition('=')
-            groups = containers(used_app[major], used_comp.get(major), cids) if major in used_app else None
+            groups = run_containers(used, a.app, major, cids)
             cost = {}
             for i, c in wall_costs(path, groups).items():
                 if i in of and i not in cids:
