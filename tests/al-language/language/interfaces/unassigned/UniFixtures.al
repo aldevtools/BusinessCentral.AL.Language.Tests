@@ -13,6 +13,11 @@ interface "LT UNI IOther"
     procedure Name(): Text;
 }
 
+interface "LT UNI IExt" extends "LT UNI IShape"
+{
+    procedure Extra(): Text;
+}
+
 codeunit 76040 "LT UNI A" implements "LT UNI IShape"
 {
     procedure Name(): Text
@@ -27,6 +32,38 @@ codeunit 76041 "LT UNI B" implements "LT UNI IShape"
     begin
         exit('b');
     end;
+}
+
+codeunit 81721 "LT UNI C" implements "LT UNI IExt"
+{
+    procedure Name(): Text
+    begin
+        exit('c');
+    end;
+
+    procedure Extra(): Text
+    begin
+        exit('x');
+    end;
+}
+
+table 81721 "LT UNI Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; T; Text[250]) { }
+        field(3; C; Code[250]) { }
+        field(4; G; Guid) { }
+        field(5; I; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
 }
 
 // Used by "LT UNI Uses Tests" only.
@@ -77,6 +114,56 @@ codeunit 81713 "LT UNI Events"
     [IntegrationEvent(false, false)]
     procedure OnSubscribedByVar(var S: Interface "LT UNI IShape"; var Ran: Boolean)
     begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnVariantNone(V: Variant; var Ran: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnVariantOmit(V: Variant; var Ran: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnVariantUnused(V: Variant; var Ran: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnVariantRead(V: Variant; var Ran: Boolean; var Info: Text)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnInterfaceOmitted(S: Interface "LT UNI IShape"; var Ran: Boolean)
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT UNI Events", OnVariantOmit, '', false, false)]
+    local procedure VariantOmitSubscriber(var Ran: Boolean)
+    begin
+        Ran := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT UNI Events", OnVariantUnused, '', false, false)]
+    local procedure VariantUnusedSubscriber(V: Variant; var Ran: Boolean)
+    begin
+        Ran := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT UNI Events", OnVariantRead, '', false, false)]
+    local procedure VariantReadSubscriber(V: Variant; var Ran: Boolean; var Info: Text)
+    begin
+        Ran := true;
+        Info := 'cu=' + Format(V.IsCodeunit()) + ' fmt=' + Format(V);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT UNI Events", OnInterfaceOmitted, '', false, false)]
+    local procedure InterfaceOmitSubscriber(var Ran: Boolean)
+    begin
+        Ran := true;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT UNI Events", OnSubscribed, '', false, false)]

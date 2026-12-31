@@ -5,6 +5,10 @@
 // "Interface not initialized" and leaves the target as it was. Passing it by var, raising an event without a
 // subscriber and `is` raise nothing. The same holds for a variable that was never assigned, one that was cleared,
 // an unfilled array element and a global of a SingleInstance codeunit.
+// Further claims (helpers in UniUsesCells.al): `in` of assigned interfaces compares the left side with the first
+// element only; List searches stay unsupported with a parenthesized argument while Add and AddRange read the value;
+// a Variant parameter of a publisher reads it, an interface parameter that no subscriber takes does not; an assigned
+// codeunit is its object id in Message, Error, StrSubstNo, FieldRef.Value and filters.
 // Not measured: Dictionary.Get(Key, var Intf), List.Get(Index, var Intf) and Evaluate(Intf, Text) (the AL compiler
 // accepts them, the server cannot compile the object).
 
@@ -430,6 +434,7 @@ codeunit 81716 "LT UNI Uses Tests"
 
     var
         CompareAssigned: Label 'Unable to compare operands of type Codeunit%1 with Codeunit%2.|InvalidComparison', Locked = true;
+        LastMessage: Text;
 
     [Test]
     procedure Interface_NeverAssigned_EveryReadThrows()
@@ -538,5 +543,368 @@ codeunit 81716 "LT UNI Uses Tests"
         Observer.Expect('indexOf', Uses.NoListSearch());
         Observer.Expect('remove', Uses.NoListSearch());
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_Assigned_InComparesLeftWithFirstElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI In";
+    begin
+        Cells.Setup(Observer);
+        Cells.Cell('one');
+        Cells.Cell('selfOne');
+        Cells.Cell('two');
+        Cells.Cell('selfFirst');
+        Cells.Cell('selfSecond');
+        Cells.Cell('five');
+        Cells.Cell('fiveSelfFirst');
+        Cells.Cell('range');
+        Observer.Expect('one|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76041.');
+        Observer.Expect('one|code', 'InvalidComparison');
+        Observer.Expect('selfOne|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76040.');
+        Observer.Expect('selfOne|code', 'InvalidComparison');
+        Observer.Expect('two|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76041.');
+        Observer.Expect('two|code', 'InvalidComparison');
+        Observer.Expect('selfFirst|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76040.');
+        Observer.Expect('selfFirst|code', 'InvalidComparison');
+        Observer.Expect('selfSecond|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76041.');
+        Observer.Expect('selfSecond|code', 'InvalidComparison');
+        Observer.Expect('five|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76041.');
+        Observer.Expect('five|code', 'InvalidComparison');
+        Observer.Expect('fiveSelfFirst|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76040.');
+        Observer.Expect('fiveSelfFirst|code', 'InvalidComparison');
+        Observer.Expect('range|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76041.');
+        Observer.Expect('range|code', 'InvalidComparison');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_Unset_InReadsOnlyLeftAndFirstElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI In";
+    begin
+        Cells.Setup(Observer);
+        Cells.Cell('leftUnset');
+        Cells.Cell('leftUnsetOne');
+        Cells.Cell('firstUnset');
+        Cells.Cell('lastUnset');
+        Cells.Cell('selfThenUnset');
+        Cells.Cell('fiveMiddleUnset');
+        Cells.Cell('fiveLastUnset');
+        Observer.Expect('leftUnset|text', 'Interface not initialized');
+        Observer.Expect('leftUnset|code', 'InvalidOperation');
+        Observer.Expect('leftUnsetOne|text', 'Interface not initialized');
+        Observer.Expect('leftUnsetOne|code', 'InvalidOperation');
+        Observer.Expect('firstUnset|text', 'Interface not initialized');
+        Observer.Expect('firstUnset|code', 'InvalidOperation');
+        Observer.Expect('lastUnset|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76041.');
+        Observer.Expect('lastUnset|code', 'InvalidComparison');
+        Observer.Expect('selfThenUnset|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76040.');
+        Observer.Expect('selfThenUnset|code', 'InvalidComparison');
+        Observer.Expect('fiveMiddleUnset|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76041.');
+        Observer.Expect('fiveMiddleUnset|code', 'InvalidComparison');
+        Observer.Expect('fiveLastUnset|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76041.');
+        Observer.Expect('fiveLastUnset|code', 'InvalidComparison');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_InWithExtendingInterface_NamesNavInterfaceHandle()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI In";
+    begin
+        Cells.Setup(Observer);
+        Cells.Cell('extRight');
+        Cells.Cell('extInSet');
+        Cells.Cell('extSelf');
+        Cells.Cell('extUnsetRight');
+        Observer.Expect('extRight|text', 'Unable to compare operands of type Codeunit76040 with NavInterfaceHandle.');
+        Observer.Expect('extRight|code', 'InvalidComparison');
+        Observer.Expect('extInSet|text', 'Unable to compare operands of type Codeunit76040 with Codeunit76041.');
+        Observer.Expect('extInSet|code', 'InvalidComparison');
+        Observer.Expect('extSelf|text', 'Unable to compare operands of type Codeunit81721 with Codeunit81721.');
+        Observer.Expect('extSelf|code', 'InvalidComparison');
+        Observer.Expect('extUnsetRight|text', 'Interface not initialized');
+        Observer.Expect('extUnsetRight|code', 'InvalidOperation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_ListSearchWithParenthesizedArgument_NotSupported()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI List";
+    begin
+        Cells.Setup(Observer);
+        Cells.Cell('parenContains.unset');
+        Cells.Cell('parenContains.in');
+        Cells.Cell('parenContains.out');
+        Cells.Cell('parenIndexOf.unset');
+        Cells.Cell('parenIndexOf.in');
+        Cells.Cell('doubleParenContains.unset');
+        Cells.Cell('parenIfRemove.unset');
+        Cells.Cell('parenIfRemove.in');
+        Cells.Cell('parenIfRemove.out');
+        Observer.Expect('parenContains.unset|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('parenContains.unset|code', 'NotSupportedOperation');
+        Observer.Expect('parenContains.unset.count', '1');
+        Observer.Expect('parenContains.in|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('parenContains.in|code', 'NotSupportedOperation');
+        Observer.Expect('parenContains.in.count', '1');
+        Observer.Expect('parenContains.out|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('parenContains.out|code', 'NotSupportedOperation');
+        Observer.Expect('parenContains.out.count', '1');
+        Observer.Expect('parenIndexOf.unset|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('parenIndexOf.unset|code', 'NotSupportedOperation');
+        Observer.Expect('parenIndexOf.unset.count', '1');
+        Observer.Expect('parenIndexOf.in|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('parenIndexOf.in|code', 'NotSupportedOperation');
+        Observer.Expect('parenIndexOf.in.count', '1');
+        Observer.Expect('doubleParenContains.unset|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('doubleParenContains.unset|code', 'NotSupportedOperation');
+        Observer.Expect('doubleParenContains.unset.count', '1');
+        Observer.Expect('parenIfRemove.unset|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('parenIfRemove.unset|code', 'NotSupportedOperation');
+        Observer.Expect('parenIfRemove.unset.count', '1');
+        Observer.Expect('parenIfRemove.in|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('parenIfRemove.in|code', 'NotSupportedOperation');
+        Observer.Expect('parenIfRemove.in.count', '1');
+        Observer.Expect('parenIfRemove.out|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('parenIfRemove.out|code', 'NotSupportedOperation');
+        Observer.Expect('parenIfRemove.out.count', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_ListAddAndAddRangeWithParenthesizedArgument_ReadTheValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI List";
+    begin
+        Cells.Setup(Observer);
+        Cells.Cell('parenAddRange.unset');
+        Cells.Cell('parenAddRange.assigned');
+        Cells.Cell('parenAdd.unset');
+        Observer.Expect('parenAddRange.unset|text', 'Interface not initialized');
+        Observer.Expect('parenAddRange.unset|code', 'InvalidOperation');
+        Observer.Expect('parenAddRange.unset.count', '2');
+        Observer.Expect('parenAddRange.assigned', '');
+        Observer.Expect('parenAddRange.assigned.count', '3');
+        Observer.Expect('parenAdd.unset|text', 'Interface not initialized');
+        Observer.Expect('parenAdd.unset|code', 'InvalidOperation');
+        Observer.Expect('parenAdd.unset.count', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_ListRemoveStatementAndLastIndexOf_NotSupported()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI List";
+    begin
+        Cells.Setup(Observer);
+        Cells.Cell('stmtRemove.unset');
+        Cells.Cell('stmtRemove.in');
+        Cells.Cell('stmtRemove.out');
+        Cells.Cell('stmtParenRemove.unset');
+        Cells.Cell('lastIndexOf.unset');
+        Cells.Cell('lastIndexOf.in');
+        Cells.Cell('lastIndexOf.out');
+        Observer.Expect('stmtRemove.unset|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('stmtRemove.unset|code', 'NotSupportedOperation');
+        Observer.Expect('stmtRemove.unset.count', '1');
+        Observer.Expect('stmtRemove.in|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('stmtRemove.in|code', 'NotSupportedOperation');
+        Observer.Expect('stmtRemove.in.count', '1');
+        Observer.Expect('stmtRemove.out|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('stmtRemove.out|code', 'NotSupportedOperation');
+        Observer.Expect('stmtRemove.out.count', '1');
+        Observer.Expect('stmtParenRemove.unset|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('stmtParenRemove.unset|code', 'NotSupportedOperation');
+        Observer.Expect('stmtParenRemove.unset.count', '1');
+        Observer.Expect('lastIndexOf.unset|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('lastIndexOf.unset|code', 'NotSupportedOperation');
+        Observer.Expect('lastIndexOf.unset.count', '1');
+        Observer.Expect('lastIndexOf.in|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('lastIndexOf.in|code', 'NotSupportedOperation');
+        Observer.Expect('lastIndexOf.in.count', '1');
+        Observer.Expect('lastIndexOf.out|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('lastIndexOf.out|code', 'NotSupportedOperation');
+        Observer.Expect('lastIndexOf.out.count', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_EmptyListSearch_NotSupported()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI List";
+    begin
+        Cells.Setup(Observer);
+        Cells.EmptyList();
+
+        Observer.Expect('emptyStmtRemove|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('empty.lastIndexOf|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('empty.lastIndexOf|code', 'NotSupportedOperation');
+        Observer.Expect('empty.contains|text', 'The function is not supported on lists of type ''Microsoft.Dynamics.Nav.Runtime.NavInterfaceHandle''.');
+        Observer.Expect('empty.contains|code', 'NotSupportedOperation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_PublisherParameter_VariantReadsTheValueInterfaceDoesNot()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI Raise";
+    begin
+        Cells.Setup(Observer);
+        Cells.Cell('none.unset');
+        Cells.Cell('none.assigned');
+        Cells.Cell('omit.unset');
+        Cells.Cell('omit.assigned');
+        Cells.Cell('unused.unset');
+        Cells.Cell('unused.assigned');
+        Cells.Cell('read.unset');
+        Cells.Cell('read.assigned');
+        Cells.Cell('itfOmit.unset');
+        Cells.Cell('itfOmit.assigned');
+        Observer.Expect('none.unset|text', 'Interface not initialized');
+        Observer.Expect('none.unset|code', 'InvalidOperation');
+        Observer.Expect('none.unset.ran', 'false');
+        Observer.Expect('none.assigned', '');
+        Observer.Expect('none.assigned.ran', 'false');
+        Observer.Expect('omit.unset|text', 'Interface not initialized');
+        Observer.Expect('omit.unset|code', 'InvalidOperation');
+        Observer.Expect('omit.unset.ran', 'false');
+        Observer.Expect('omit.assigned', '');
+        Observer.Expect('omit.assigned.ran', 'true');
+        Observer.Expect('unused.unset|text', 'Interface not initialized');
+        Observer.Expect('unused.unset|code', 'InvalidOperation');
+        Observer.Expect('unused.unset.ran', 'false');
+        Observer.Expect('unused.assigned', '');
+        Observer.Expect('unused.assigned.ran', 'true');
+        Observer.Expect('read.unset|text', 'Interface not initialized');
+        Observer.Expect('read.unset|code', 'InvalidOperation');
+        Observer.Expect('read.unset.ran', 'false');
+        Observer.Expect('read.assigned', 'cu=Yes fmt=76040');
+        Observer.Expect('read.assigned.ran', 'true');
+        Observer.Expect('itfOmit.unset', '');
+        Observer.Expect('itfOmit.unset.ran', 'true');
+        Observer.Expect('itfOmit.assigned', '');
+        Observer.Expect('itfOmit.assigned.ran', 'true');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TextMessage')]
+    procedure Interface_Assigned_MessageShowsTheCodeunitId()
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Codeunit "LT UNI A";
+        B: Codeunit "LT UNI B";
+        S: Interface "LT UNI IShape";
+        V: Variant;
+    begin
+        S := A;
+        V := S;
+        Message('[%1]', S);
+        Observer.Observe('message.itf', LastMessage);
+        Message('[%1]', V);
+        Observer.Observe('message.variant', LastMessage);
+        Message('[%1]', B);
+        Observer.Observe('message.cu', LastMessage);
+
+        Observer.Expect('message.itf', '[76040]');
+        Observer.Expect('message.variant', '[76040]');
+        Observer.Expect('message.cu', '[76041]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_Assigned_ErrorStrSubstNoAndDialogShowTheCodeunitId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI Texts";
+    begin
+        Cells.Setup(Observer);
+        Cells.Cell('error.itf');
+        Cells.Cell('error.variant');
+        Cells.Cell('error.cu');
+        Cells.Cell('subst.itf');
+        Cells.Cell('subst.variant');
+        Cells.Cell('subst.variantCu');
+        Cells.Cell('subst.cu');
+        Cells.Cell('dialogOpen.variant');
+        Cells.Cell('dialogUpdate.variant');
+        Cells.Cell('dialogUpdate.itf');
+        Observer.Expect('error.itf|text', '[76040]');
+        Observer.Expect('error.itf|code', 'Dialog');
+        Observer.Expect('error.variant|text', '[76040]');
+        Observer.Expect('error.variant|code', 'Dialog');
+        Observer.Expect('error.cu|text', '[76041]');
+        Observer.Expect('error.cu|code', 'Dialog');
+        Observer.Expect('subst.itf', '[76040]');
+        Observer.Expect('subst.variant', '[76040]');
+        Observer.Expect('subst.variantCu', '[76041]');
+        Observer.Expect('subst.cu', '[76041]');
+        Observer.Expect('dialogOpen.variant', 'ok');
+        Observer.Expect('dialogUpdate.variant', 'ok');
+        Observer.Expect('dialogUpdate.itf', 'ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_Assigned_IntoFieldRefValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI Texts";
+    begin
+        Cells.Setup(Observer);
+        Cells.Cell('fieldRefText.variant');
+        Cells.Cell('fieldRefCode.variant');
+        Cells.Cell('fieldRefGuid.variant');
+        Cells.Cell('fieldRefInt.variant');
+        Cells.Cell('fieldRefText.itf');
+        Observer.Expect('fieldRefText.variant', '76040');
+        Observer.Expect('fieldRefCode.variant', '76040');
+        Observer.Expect('fieldRefGuid.variant|text', 'The value "76040" can''t be evaluated into type GUID.');
+        Observer.Expect('fieldRefGuid.variant|code', 'Evaluate:Argument');
+        Observer.Expect('fieldRefInt.variant|text', 'The value "76040" can''t be evaluated into type Integer.');
+        Observer.Expect('fieldRefInt.variant|code', 'Evaluate:Conversion');
+        Observer.Expect('fieldRefText.itf', '76040');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Interface_Assigned_AsFilterValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "LT UNI Texts";
+    begin
+        Cells.Setup(Observer);
+        Cells.Cell('fieldRefSetRangeText.variant');
+        Cells.Cell('fieldRefSetFilterText.variant');
+        Cells.Cell('fieldRefSetRangeInt.variant');
+        Cells.Cell('recSetRangeText.variant');
+        Cells.Cell('recSetFilterText.variant');
+        Cells.Cell('recSetRangeInt.variant');
+        Observer.Expect('fieldRefSetRangeText.variant', '76040');
+        Observer.Expect('fieldRefSetFilterText.variant', '76040');
+        Observer.Expect('fieldRefSetRangeInt.variant|text', 'The value "76040" can''t be evaluated into type Integer.');
+        Observer.Expect('fieldRefSetRangeInt.variant|code', 'Evaluate:Conversion');
+        Observer.Expect('recSetRangeText.variant', '76040');
+        Observer.Expect('recSetFilterText.variant', '76040');
+        Observer.Expect('recSetRangeInt.variant|text', 'The value "76040" can''t be evaluated into type Integer.');
+        Observer.Expect('recSetRangeInt.variant|code', 'Evaluate:Conversion');
+        Observer.Verify();
+    end;
+
+    [MessageHandler]
+    procedure TextMessage(Msg: Text[1024])
+    begin
+        LastMessage := Msg;
     end;
 }
