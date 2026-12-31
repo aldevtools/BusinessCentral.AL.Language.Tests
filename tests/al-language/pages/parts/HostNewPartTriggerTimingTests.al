@@ -1,0 +1,885 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
+// Scope: in-scope
+// Fixtures: HostNewPartTriggerTiming.al (tables, log, subscriber, parts) and HostNewPartTriggerTimingHosts.al (hosts).
+// Probe (al-runner issue 12042): after TestPage.New() on a host whose linked part shows no row, which triggers does the part run, and
+//   at which later call? Follows codeunit "HNE Tests" (New() itself) and the calls after New() of corpus pull request 3161.
+// Results (measured on 28.5):
+//   New() runs no part trigger, and Close right after it runs none. The first call that needs the page runs the deferred triggers: 3
+//   rounds (OnNewRecord, OnAfterGetCurrRecord) on a host opened for edit, 1 on a view host, 2 when the part control or its group is not
+//   editable on an edit host. A value typed in a host field runs the deferred rounds and its own. An OnFindRecord part runs one extra
+//   p.F before each pass. A List host runs 1 round and does not store the host; ListPlus and Worksheet store it and run 3. A part linked
+//   by const or filter stores the host and runs no round. A hidden part (constant Visible) runs nothing.
+// Cells: the test name is HostNewTiming_Part_Mode_Call.
+//   Part: FindNew, FindCurr, FindNewCurr = OnFindRecord with OnNewRecord, OnAfterGetCurrRecord or both; New, Curr, NewCurr = their
+//     controls without OnFindRecord. Every other name says what differs from the control host and part ("HNT H0" and "HNT P0").
+//   Mode: Edit = OpenEdit, View = OpenView, OpenNew = OpenNew.
+//   Call after New(): HostKey = a key typed, HostField = a non-key field typed, HostAction, PartAction, PartRead, PartNew = New() on the
+//     part, Close, NewHostKeyPartLine = a key typed, then a value in a part line.
+//   Stored before each test: host H1 with one line, unless InitTwoHosts is used.
+// Observed: each step is name[entries since the step before], then h<hosts>l<lines> when the counts are not 1 and 1.
+// Log: N / C = OnNewRecord / OnAfterGetCurrRecord of the host with Rec."No."; I = OnInsert of the host table; p.O, p.F, p.N, p.R, p.C =
+//   OnOpenPage, OnFindRecord (Which, link value of Rec, result), OnNewRecord (link value of Rec and xRec), OnAfterGetRecord and
+//   OnAfterGetCurrRecord (link value, Line No.) of the part; s.N = the OnNewRecord subscriber; act / proc = the part's row, dumped by
+//   the part's action or by the host's action (link value/Line No./Descr/Kind).
+
+codeunit 75061 "HNT Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "HNT Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "HNT Host";
+        Line: Record "HNT Line";
+    begin
+        Host.DeleteAll();
+        Line.DeleteAll();
+        Host."No." := 'H1';
+        Host.Name := 'L1';
+        Host.Insert();
+        Line."Host No." := 'H1';
+        Line."Line No." := 10000;
+        Line.Descr := 'L1';
+        Line.Kind := 'A';
+        Line.Insert();
+        Log.Reset();
+    end;
+
+    local procedure Step(Name: Text)
+    var
+        Host: Record "HNT Host";
+        Line: Record "HNT Line";
+        Counts: Text;
+    begin
+        if (Host.Count() <> 1) or (Line.Count() <> 1) then
+            Counts := 'h' + Format(Host.Count()) + 'l' + Format(Line.Count());
+        Log.Keep(Name, Counts);
+    end;
+
+    local procedure Check(Expected: Text)
+    begin
+        Assert.AreEqual(Expected, Log.Result(), 'trigger log per step');
+    end;
+
+    // The part's New() on a view host: the error, and the triggers it ran before.
+    local procedure CheckInsertNotAllowed(PageName: Text; PageId: Integer; Expected: Text)
+    begin
+        Assert.ExpectedError('New method failed because Insert is not allowed. Page = ' + PageName + ', Id = ' + Format(PageId, 0, 9) + '.');
+        Check(Expected);
+    end;
+
+    local procedure FindNew(Mode: Code[1]; Call: Code[10])
+    var
+        P: TestPage "HNT HFN";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); 'N': P.OpenNew(); end;
+        Step('open'); P.New(); Step('new');
+        case Call of
+            'K': P.NoCtl.SetValue('N1');
+            'NK': P.NameCtl.SetValue('x');
+            'HA': P.DumpAct.Invoke();
+            'PA': P.Lines.DumpAct.Invoke();
+            'PR': Step('read=' + P.Lines.DescrCtl.Value());
+            'PN': P.Lines.New();
+            'REP': begin P.NoCtl.SetValue('N1'); Step('key'); P.Lines.DescrCtl.SetValue('line'); end;
+        end;
+        if Call <> 'CL' then begin
+            Step(Call); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump'); Step('d=' + P.Lines.DescrCtl.Value());
+        end;
+        P.Close(); Step('close');
+    end;
+
+    local procedure FindNewViewPartNew()
+    var
+        P: TestPage "HNT HFN";
+    begin
+        P.OpenView(); Step('open'); P.New(); Step('new');
+        asserterror P.Lines.New();
+        CheckInsertNotAllowed('HNT FN', 76953, 'open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] p.F:=></H1/No;p.N:/x=;');
+        P.Close();
+    end;
+
+    local procedure FindCurr(Mode: Code[1]; Call: Code[10])
+    var
+        P: TestPage "HNT HFC";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); 'N': P.OpenNew(); end;
+        Step('open'); P.New(); Step('new');
+        case Call of
+            'K': P.NoCtl.SetValue('N1');
+            'NK': P.NameCtl.SetValue('x');
+            'HA': P.DumpAct.Invoke();
+            'PA': P.Lines.DumpAct.Invoke();
+            'PR': Step('read=' + P.Lines.DescrCtl.Value());
+            'PN': P.Lines.New();
+            'REP': begin P.NoCtl.SetValue('N1'); Step('key'); P.Lines.DescrCtl.SetValue('line'); end;
+        end;
+        if Call <> 'CL' then begin
+            Step(Call); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump'); Step('d=' + P.Lines.DescrCtl.Value());
+        end;
+        P.Close(); Step('close');
+    end;
+
+    local procedure FindCurrViewPartNew()
+    var
+        P: TestPage "HNT HFC";
+    begin
+        P.OpenView(); Step('open'); P.New(); Step('new');
+        asserterror P.Lines.New();
+        CheckInsertNotAllowed('HNT FC', 76954, 'open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] p.F:=></H1/No;p.C:/0;');
+        P.Close();
+    end;
+
+    local procedure FindNewCurr(Mode: Code[1]; Call: Code[10])
+    var
+        P: TestPage "HNT HFNC";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); 'N': P.OpenNew(); end;
+        Step('open'); P.New(); Step('new');
+        case Call of
+            'K': P.NoCtl.SetValue('N1');
+            'NK': P.NameCtl.SetValue('x');
+            'HA': P.DumpAct.Invoke();
+            'PA': P.Lines.DumpAct.Invoke();
+            'PR': Step('read=' + P.Lines.DescrCtl.Value());
+            'PN': P.Lines.New();
+            'REP': begin P.NoCtl.SetValue('N1'); Step('key'); P.Lines.DescrCtl.SetValue('line'); end;
+        end;
+        if Call <> 'CL' then begin
+            Step(Call); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump'); Step('d=' + P.Lines.DescrCtl.Value());
+        end;
+        P.Close(); Step('close');
+    end;
+
+    local procedure FindNewCurrViewPartNew()
+    var
+        P: TestPage "HNT HFNC";
+    begin
+        P.OpenView(); Step('open'); P.New(); Step('new');
+        asserterror P.Lines.New();
+        CheckInsertNotAllowed('HNT FNC', 76955, 'open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] p.F:=></H1/No;p.N:/x=;p.C:/0;');
+        P.Close();
+    end;
+
+    local procedure NewOnly(Mode: Code[1]; Call: Code[10])
+    var
+        P: TestPage "HNT HEN";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); 'N': P.OpenNew(); end;
+        Step('open'); P.New(); Step('new');
+        case Call of
+            'K': P.NoCtl.SetValue('N1');
+            'NK': P.NameCtl.SetValue('x');
+            'HA': P.DumpAct.Invoke();
+            'PA': P.Lines.DumpAct.Invoke();
+            'PR': Step('read=' + P.Lines.DescrCtl.Value());
+            'PN': P.Lines.New();
+            'REP': begin P.NoCtl.SetValue('N1'); Step('key'); P.Lines.DescrCtl.SetValue('line'); end;
+        end;
+        if Call <> 'CL' then begin
+            Step(Call); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump'); Step('d=' + P.Lines.DescrCtl.Value());
+        end;
+        P.Close(); Step('close');
+    end;
+
+    local procedure NewViewPartNew()
+    var
+        P: TestPage "HNT HEN";
+    begin
+        P.OpenView(); Step('open'); P.New(); Step('new');
+        asserterror P.Lines.New();
+        CheckInsertNotAllowed('HNT EN', 76956, 'open[C:H1;] new[N:;C:;] p.N:/x=;');
+        P.Close();
+    end;
+
+    local procedure CurrOnly(Mode: Code[1]; Call: Code[10])
+    var
+        P: TestPage "HNT HEC";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); 'N': P.OpenNew(); end;
+        Step('open'); P.New(); Step('new');
+        case Call of
+            'K': P.NoCtl.SetValue('N1');
+            'NK': P.NameCtl.SetValue('x');
+            'HA': P.DumpAct.Invoke();
+            'PA': P.Lines.DumpAct.Invoke();
+            'PR': Step('read=' + P.Lines.DescrCtl.Value());
+            'PN': P.Lines.New();
+            'REP': begin P.NoCtl.SetValue('N1'); Step('key'); P.Lines.DescrCtl.SetValue('line'); end;
+        end;
+        if Call <> 'CL' then begin
+            Step(Call); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump'); Step('d=' + P.Lines.DescrCtl.Value());
+        end;
+        P.Close(); Step('close');
+    end;
+
+    local procedure CurrViewPartNew()
+    var
+        P: TestPage "HNT HEC";
+    begin
+        P.OpenView(); Step('open'); P.New(); Step('new');
+        asserterror P.Lines.New();
+        CheckInsertNotAllowed('HNT EC', 76957, 'open[C:H1;p.C:H1/10000;] new[N:;C:;] p.C:/0;');
+        P.Close();
+    end;
+
+    local procedure NewCurr(Mode: Code[1]; Call: Code[10])
+    var
+        P: TestPage "HNT HENC";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); 'N': P.OpenNew(); end;
+        Step('open'); P.New(); Step('new');
+        case Call of
+            'K': P.NoCtl.SetValue('N1');
+            'NK': P.NameCtl.SetValue('x');
+            'HA': P.DumpAct.Invoke();
+            'PA': P.Lines.DumpAct.Invoke();
+            'PR': Step('read=' + P.Lines.DescrCtl.Value());
+            'PN': P.Lines.New();
+            'REP': begin P.NoCtl.SetValue('N1'); Step('key'); P.Lines.DescrCtl.SetValue('line'); end;
+        end;
+        if Call <> 'CL' then begin
+            Step(Call); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump'); Step('d=' + P.Lines.DescrCtl.Value());
+        end;
+        P.Close(); Step('close');
+    end;
+
+    local procedure NewCurrViewPartNew()
+    var
+        P: TestPage "HNT HENC";
+    begin
+        P.OpenView(); Step('open'); P.New(); Step('new');
+        asserterror P.Lines.New();
+        CheckInsertNotAllowed('HNT ENC', 76958, 'open[C:H1;p.C:H1/10000;] new[N:;C:;] p.N:/x=;p.C:/0;');
+        P.Close();
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_Edit_HostKey()
+    begin
+        Initialize(); FindNew('E', 'K');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] K[p.F:=></H1/No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;p.F:=><//No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.F:=>//No;p.F:=><//No;p.N:N1/x=H1;p.N:N1/x=;p.N:N1/x=H1;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_Edit_HostField()
+    begin
+        Initialize(); FindNew('E', 'NK');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] NK[I:;p.F:=></H1/No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;p.F:=><//No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_Edit_HostAction()
+    begin
+        Initialize(); FindNew('E', 'HA');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] HA[p.F:=></H1/No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;proc:/0//;] hno=[] dump[proc:/0//;] d=[I:;p.F:=><//No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_Edit_PartAction()
+    begin
+        Initialize(); FindNew('E', 'PA');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] PA[I:;p.F:=></H1/No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;act:/0//;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_Edit_PartRead()
+    begin
+        Initialize(); FindNew('E', 'PR');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] read=[I:;p.F:=></H1/No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 PR[]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_Edit_PartNew()
+    begin
+        Initialize(); FindNew('E', 'PN');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] PN[I:;p.F:=></H1/No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;p.N:/x=H1;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_Edit_Close()
+    begin
+        Initialize(); FindNew('E', 'CL');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_View_HostKey()
+    begin
+        Initialize(); FindNew('V', 'K');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] K[p.F:=></H1/No;p.N:/x=;p.F:=><//No;p.N:/x=;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.F:=><//No;p.N:N1/x=;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_View_HostField()
+    begin
+        Initialize(); FindNew('V', 'NK');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] NK[p.F:=></H1/No;p.N:/x=;p.F:=><//No;p.N:/x=;] hno=[] dump[I:;proc:/0//;C:;p.F:=><//No;p.N:/x=;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_View_HostAction()
+    begin
+        Initialize(); FindNew('V', 'HA');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] HA[p.F:=></H1/No;p.N:/x=;proc:/0//;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_View_PartAction()
+    begin
+        Initialize(); FindNew('V', 'PA');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] PA[p.F:=></H1/No;p.N:/x=;act:/0//;p.F:=><//No;p.N:/x=;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_View_PartRead()
+    begin
+        Initialize(); FindNew('V', 'PR');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] read=[p.F:=></H1/No;p.N:/x=;] PR[] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_View_PartNew()
+    begin
+        Initialize(); FindNewViewPartNew();
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_View_Close()
+    begin
+        Initialize(); FindNew('V', 'CL');
+        Check('open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNew_OpenNew_NewHostKeyPartLine()
+    begin
+        Initialize(); FindNew('N', 'REP');
+        Check('open[N:;C:;p.F:=><//No;p.N:/x=;p.N:/x=;p.N:/x=;] new[N:;C:;] key[p.F:=><//No;p.N:/x=;p.N:/x=;p.N:/x=;p.F:=><//No;p.N:/x=;p.N:/x=;p.N:/x=;] REP[I:N1;p.F:=><//No;p.N:N1/x=;p.N:N1/x=;p.N:N1/x=;]h2l1 hno=N1[]h2l1 dump[proc:N1/10000/line/;C:N1;p.F:=>/N1/Yes;]h2l2 d=line[]h2l2 close[]h2l2');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_Edit_HostKey()
+    begin
+        Initialize(); FindCurr('E', 'K');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] K[p.F:=></H1/No;p.C:/0;p.C:/0;p.C:/0;p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.F:=>//No;p.F:=><//No;p.C:N1/0;p.C:N1/0;p.C:N1/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_Edit_HostField()
+    begin
+        Initialize(); FindCurr('E', 'NK');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] NK[I:;p.F:=></H1/No;p.C:/0;p.C:/0;p.C:/0;p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_Edit_HostAction()
+    begin
+        Initialize(); FindCurr('E', 'HA');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] HA[p.F:=></H1/No;p.C:/0;p.C:/0;p.C:/0;proc:/0//;] hno=[] dump[proc:/0//;] d=[I:;p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_Edit_PartAction()
+    begin
+        Initialize(); FindCurr('E', 'PA');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] PA[I:;p.F:=></H1/No;p.C:/0;p.C:/0;p.C:/0;act:/0//;p.F:=>//No;p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_Edit_PartRead()
+    begin
+        Initialize(); FindCurr('E', 'PR');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] read=[I:;p.F:=></H1/No;p.C:/0;p.C:/0;p.C:/0;]h2l1 PR[]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_Edit_PartNew()
+    begin
+        Initialize(); FindCurr('E', 'PN');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] PN[I:;p.F:=></H1/No;p.C:/0;p.C:/0;p.C:/0;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_Edit_Close()
+    begin
+        Initialize(); FindCurr('E', 'CL');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_View_HostKey()
+    begin
+        Initialize(); FindCurr('V', 'K');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] K[p.F:=></H1/No;p.C:/0;p.F:=><//No;p.C:/0;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.F:=><//No;p.C:N1/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_View_HostField()
+    begin
+        Initialize(); FindCurr('V', 'NK');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] NK[p.F:=></H1/No;p.C:/0;p.F:=><//No;p.C:/0;] hno=[] dump[I:;proc:/0//;C:;p.F:=><//No;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_View_HostAction()
+    begin
+        Initialize(); FindCurr('V', 'HA');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] HA[p.F:=></H1/No;p.C:/0;proc:/0//;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_View_PartAction()
+    begin
+        Initialize(); FindCurr('V', 'PA');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] PA[p.F:=></H1/No;p.C:/0;act:/0//;p.F:=><//No;p.C:/0;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_View_PartRead()
+    begin
+        Initialize(); FindCurr('V', 'PR');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] read=[p.F:=></H1/No;p.C:/0;] PR[] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_View_PartNew()
+    begin
+        Initialize(); FindCurrViewPartNew();
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_View_Close()
+    begin
+        Initialize(); FindCurr('V', 'CL');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindCurr_OpenNew_NewHostKeyPartLine()
+    begin
+        Initialize(); FindCurr('N', 'REP');
+        Check('open[N:;C:;p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;] new[N:;C:;] key[p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;p.F:=><//No;p.C:/0;p.C:/0;p.C:/0;] REP[I:N1;p.F:=><//No;p.C:N1/0;p.C:N1/0;p.C:N1/0;]h2l1 hno=N1[]h2l1 dump[proc:N1/10000/line/;C:N1;p.F:=>/N1/Yes;p.F:=/N1/Yes;p.C:N1/10000;]h2l2 d=line[]h2l2 close[]h2l2');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_Edit_HostKey()
+    begin
+        Initialize(); FindNewCurr('E', 'K');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] K[p.F:=></H1/No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;p.F:=><//No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.F:=>//No;p.F:=><//No;p.N:N1/x=H1;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=H1;p.C:N1/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_Edit_HostField()
+    begin
+        Initialize(); FindNewCurr('E', 'NK');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] NK[I:;p.F:=></H1/No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;p.F:=><//No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_Edit_HostAction()
+    begin
+        Initialize(); FindNewCurr('E', 'HA');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] HA[p.F:=></H1/No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;proc:/0//;] hno=[] dump[proc:/0//;] d=[I:;p.F:=><//No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_Edit_PartAction()
+    begin
+        Initialize(); FindNewCurr('E', 'PA');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] PA[I:;p.F:=></H1/No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;act:/0//;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_Edit_PartRead()
+    begin
+        Initialize(); FindNewCurr('E', 'PR');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] read=[I:;p.F:=></H1/No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 PR[]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_Edit_PartNew()
+    begin
+        Initialize(); FindNewCurr('E', 'PN');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] PN[I:;p.F:=></H1/No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_Edit_Close()
+    begin
+        Initialize(); FindNewCurr('E', 'CL');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_View_HostKey()
+    begin
+        Initialize(); FindNewCurr('V', 'K');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] K[p.F:=></H1/No;p.N:/x=;p.C:/0;p.F:=><//No;p.N:/x=;p.C:/0;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.F:=><//No;p.N:N1/x=;p.C:N1/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_View_HostField()
+    begin
+        Initialize(); FindNewCurr('V', 'NK');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] NK[p.F:=></H1/No;p.N:/x=;p.C:/0;p.F:=><//No;p.N:/x=;p.C:/0;] hno=[] dump[I:;proc:/0//;C:;p.F:=><//No;p.N:/x=;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_View_HostAction()
+    begin
+        Initialize(); FindNewCurr('V', 'HA');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] HA[p.F:=></H1/No;p.N:/x=;p.C:/0;proc:/0//;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_View_PartAction()
+    begin
+        Initialize(); FindNewCurr('V', 'PA');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] PA[p.F:=></H1/No;p.N:/x=;p.C:/0;act:/0//;p.F:=><//No;p.N:/x=;p.C:/0;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_View_PartRead()
+    begin
+        Initialize(); FindNewCurr('V', 'PR');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] read=[p.F:=></H1/No;p.N:/x=;p.C:/0;] PR[] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_View_PartNew()
+    begin
+        Initialize(); FindNewCurrViewPartNew();
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_View_Close()
+    begin
+        Initialize(); FindNewCurr('V', 'CL');
+        Check('open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_FindNewCurr_OpenNew_NewHostKeyPartLine()
+    begin
+        Initialize(); FindNewCurr('N', 'REP');
+        Check('open[N:;C:;p.F:=><//No;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] new[N:;C:;] key[p.F:=><//No;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.F:=><//No;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] REP[I:N1;p.F:=><//No;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;]h2l1 hno=N1[]h2l1 dump[proc:N1/10000/line/;C:N1;p.F:=>/N1/Yes;p.F:=/N1/Yes;p.C:N1/10000;]h2l2 d=line[]h2l2 close[]h2l2');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_Edit_HostKey()
+    begin
+        Initialize(); NewOnly('E', 'K');
+        Check('open[C:H1;] new[N:;C:;] K[p.N:/x=H1;p.N:/x=;p.N:/x=H1;p.N:/x=H1;p.N:/x=;p.N:/x=H1;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.N:N1/x=H1;p.N:N1/x=;p.N:N1/x=H1;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_Edit_HostField()
+    begin
+        Initialize(); NewOnly('E', 'NK');
+        Check('open[C:H1;] new[N:;C:;] NK[I:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_Edit_HostAction()
+    begin
+        Initialize(); NewOnly('E', 'HA');
+        Check('open[C:H1;] new[N:;C:;] HA[p.N:/x=H1;p.N:/x=;p.N:/x=H1;proc:/0//;] hno=[] dump[proc:/0//;] d=[I:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_Edit_PartAction()
+    begin
+        Initialize(); NewOnly('E', 'PA');
+        Check('open[C:H1;] new[N:;C:;] PA[I:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;act:/0//;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_Edit_PartRead()
+    begin
+        Initialize(); NewOnly('E', 'PR');
+        Check('open[C:H1;] new[N:;C:;] read=[I:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 PR[]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_Edit_PartNew()
+    begin
+        Initialize(); NewOnly('E', 'PN');
+        Check('open[C:H1;] new[N:;C:;] PN[I:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;p.N:/x=H1;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_Edit_Close()
+    begin
+        Initialize(); NewOnly('E', 'CL');
+        Check('open[C:H1;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_View_HostKey()
+    begin
+        Initialize(); NewOnly('V', 'K');
+        Check('open[C:H1;] new[N:;C:;] K[p.N:/x=;p.N:/x=;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.N:N1/x=;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_View_HostField()
+    begin
+        Initialize(); NewOnly('V', 'NK');
+        Check('open[C:H1;] new[N:;C:;] NK[p.N:/x=;p.N:/x=;] hno=[] dump[I:;proc:/0//;C:;p.N:/x=;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_View_HostAction()
+    begin
+        Initialize(); NewOnly('V', 'HA');
+        Check('open[C:H1;] new[N:;C:;] HA[p.N:/x=;proc:/0//;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_View_PartAction()
+    begin
+        Initialize(); NewOnly('V', 'PA');
+        Check('open[C:H1;] new[N:;C:;] PA[p.N:/x=;act:/0//;p.N:/x=;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_View_PartRead()
+    begin
+        Initialize(); NewOnly('V', 'PR');
+        Check('open[C:H1;] new[N:;C:;] read=[p.N:/x=;] PR[] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_View_PartNew()
+    begin
+        Initialize(); NewViewPartNew();
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_View_Close()
+    begin
+        Initialize(); NewOnly('V', 'CL');
+        Check('open[C:H1;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_New_OpenNew_NewHostKeyPartLine()
+    begin
+        Initialize(); NewOnly('N', 'REP');
+        Check('open[N:;C:;p.N:/x=;p.N:/x=;p.N:/x=;] new[N:;C:;] key[p.N:/x=;p.N:/x=;p.N:/x=;p.N:/x=;p.N:/x=;p.N:/x=;] REP[I:N1;p.N:N1/x=;p.N:N1/x=;p.N:N1/x=;]h2l1 hno=N1[]h2l1 dump[proc:N1/10000/line/;C:N1;]h2l2 d=line[]h2l2 close[]h2l2');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_Edit_HostKey()
+    begin
+        Initialize(); CurrOnly('E', 'K');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] K[p.C:/0;p.C:/0;p.C:/0;p.C:/0;p.C:/0;p.C:/0;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.C:N1/0;p.C:N1/0;p.C:N1/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_Edit_HostField()
+    begin
+        Initialize(); CurrOnly('E', 'NK');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] NK[I:;p.C:/0;p.C:/0;p.C:/0;p.C:/0;p.C:/0;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.C:/0;p.C:/0;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_Edit_HostAction()
+    begin
+        Initialize(); CurrOnly('E', 'HA');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] HA[p.C:/0;p.C:/0;p.C:/0;proc:/0//;] hno=[] dump[proc:/0//;] d=[I:;p.C:/0;p.C:/0;p.C:/0;]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_Edit_PartAction()
+    begin
+        Initialize(); CurrOnly('E', 'PA');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] PA[I:;p.C:/0;p.C:/0;p.C:/0;act:/0//;p.C:/0;p.C:/0;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.C:/0;p.C:/0;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_Edit_PartRead()
+    begin
+        Initialize(); CurrOnly('E', 'PR');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] read=[I:;p.C:/0;p.C:/0;p.C:/0;]h2l1 PR[]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.C:/0;p.C:/0;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_Edit_PartNew()
+    begin
+        Initialize(); CurrOnly('E', 'PN');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] PN[I:;p.C:/0;p.C:/0;p.C:/0;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.C:/0;p.C:/0;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_Edit_Close()
+    begin
+        Initialize(); CurrOnly('E', 'CL');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_View_HostKey()
+    begin
+        Initialize(); CurrOnly('V', 'K');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] K[p.C:/0;p.C:/0;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.C:N1/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_View_HostField()
+    begin
+        Initialize(); CurrOnly('V', 'NK');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] NK[p.C:/0;p.C:/0;] hno=[] dump[I:;proc:/0//;C:;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_View_HostAction()
+    begin
+        Initialize(); CurrOnly('V', 'HA');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] HA[p.C:/0;proc:/0//;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_View_PartAction()
+    begin
+        Initialize(); CurrOnly('V', 'PA');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] PA[p.C:/0;act:/0//;p.C:/0;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_View_PartRead()
+    begin
+        Initialize(); CurrOnly('V', 'PR');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] read=[p.C:/0;] PR[] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_View_PartNew()
+    begin
+        Initialize(); CurrViewPartNew();
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_View_Close()
+    begin
+        Initialize(); CurrOnly('V', 'CL');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_Curr_OpenNew_NewHostKeyPartLine()
+    begin
+        Initialize(); CurrOnly('N', 'REP');
+        Check('open[N:;C:;p.C:/0;p.C:/0;p.C:/0;] new[N:;C:;] key[p.C:/0;p.C:/0;p.C:/0;p.C:/0;p.C:/0;p.C:/0;] REP[I:N1;p.C:N1/0;p.C:N1/0;p.C:N1/0;]h2l1 hno=N1[]h2l1 dump[proc:N1/10000/line/;C:N1;p.C:N1/10000;]h2l2 d=line[]h2l2 close[]h2l2');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_Edit_HostKey()
+    begin
+        Initialize(); NewCurr('E', 'K');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] K[p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.N:N1/x=H1;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=H1;p.C:N1/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_Edit_HostField()
+    begin
+        Initialize(); NewCurr('E', 'NK');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] NK[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_Edit_HostAction()
+    begin
+        Initialize(); NewCurr('E', 'HA');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] HA[p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;proc:/0//;] hno=[] dump[proc:/0//;] d=[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_Edit_PartAction()
+    begin
+        Initialize(); NewCurr('E', 'PA');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] PA[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;act:/0//;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_Edit_PartRead()
+    begin
+        Initialize(); NewCurr('E', 'PR');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] read=[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 PR[]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_Edit_PartNew()
+    begin
+        Initialize(); NewCurr('E', 'PN');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] PN[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 hno=[]h2l1 dump[proc:/0//;C:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_Edit_Close()
+    begin
+        Initialize(); NewCurr('E', 'CL');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_View_HostKey()
+    begin
+        Initialize(); NewCurr('V', 'K');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] K[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.N:N1/x=;p.C:N1/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_View_HostField()
+    begin
+        Initialize(); NewCurr('V', 'NK');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] NK[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hno=[] dump[I:;proc:/0//;C:;p.N:/x=;p.C:/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_View_HostAction()
+    begin
+        Initialize(); NewCurr('V', 'HA');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] HA[p.N:/x=;p.C:/0;proc:/0//;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_View_PartAction()
+    begin
+        Initialize(); NewCurr('V', 'PA');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] PA[p.N:/x=;p.C:/0;act:/0//;p.N:/x=;p.C:/0;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_View_PartRead()
+    begin
+        Initialize(); NewCurr('V', 'PR');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] read=[p.N:/x=;p.C:/0;] PR[] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_View_PartNew()
+    begin
+        Initialize(); NewCurrViewPartNew();
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_View_Close()
+    begin
+        Initialize(); NewCurr('V', 'CL');
+        Check('open[C:H1;p.C:H1/10000;] new[N:;C:;] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_NewCurr_OpenNew_NewHostKeyPartLine()
+    begin
+        Initialize(); NewCurr('N', 'REP');
+        Check('open[N:;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] new[N:;C:;] key[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] REP[I:N1;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;]h2l1 hno=N1[]h2l1 dump[proc:N1/10000/line/;C:N1;p.C:N1/10000;]h2l2 d=line[]h2l2 close[]h2l2');
+    end;
+    // END OF CELLS
+}
