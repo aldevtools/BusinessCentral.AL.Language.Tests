@@ -1,6 +1,6 @@
 // Objects for TestPageSetValueExprInsert_Tests.al: when TestPage.New's row is inserted around a SetValue on a control bound
 // to a page variable. Every page logs what runs; DecH and DecN are header controls, DecR is in the repeater.
-codeunit 88170 "SVI Log"
+codeunit 51834 "SVI Log"
 {
     SingleInstance = true;
 
@@ -75,7 +75,7 @@ codeunit 88170 "SVI Log"
     end;
 }
 
-table 88172 "SVI Line"
+table 51836 "SVI Line"
 {
     fields
     {
@@ -99,7 +99,7 @@ table 88172 "SVI Line"
     end;
 }
 
-table 88173 "SVI Buf"
+table 51837 "SVI Buf"
 {
     fields
     {
@@ -111,7 +111,7 @@ table 88173 "SVI Buf"
     keys { key(PK; "No.") { } }
 }
 
-page 88174 "SVI Sheet"
+page 51838 "SVI Sheet"
 {
     PageType = Worksheet;
     SourceTable = "SVI Line";
@@ -144,7 +144,7 @@ page 88174 "SVI Sheet"
         Log: Codeunit "SVI Log";
 }
 
-page 88175 "SVI Sheet Instant"
+page 51839 "SVI Sheet Instant"
 {
     PageType = Worksheet;
     SourceTable = "SVI Line";
@@ -175,7 +175,7 @@ page 88175 "SVI Sheet Instant"
         Log: Codeunit "SVI Log";
 }
 
-page 88176 "SVI Sheet Temp"
+page 51840 "SVI Sheet Temp"
 {
     PageType = Worksheet;
     SourceTable = "SVI Line";
@@ -211,7 +211,7 @@ page 88176 "SVI Sheet Temp"
 }
 
 // The shape of Item Tracking Lines: OnInsertRecord stores the temporary row itself and returns false.
-page 88177 "SVI Sheet Tracking"
+page 51841 "SVI Sheet Tracking"
 {
     PageType = Worksheet;
     SourceTable = "SVI Line";
@@ -248,7 +248,7 @@ page 88177 "SVI Sheet Tracking"
         Log: Codeunit "SVI Log";
 }
 
-page 88178 "SVI Plain List"
+page 51842 "SVI Plain List"
 {
     PageType = List;
     SourceTable = "SVI Line";
@@ -277,7 +277,7 @@ page 88178 "SVI Plain List"
         Log: Codeunit "SVI Log";
 }
 
-page 88179 "SVI Part"
+page 51843 "SVI Part"
 {
     PageType = ListPart;
     SourceTable = "SVI Line";
@@ -309,7 +309,7 @@ page 88179 "SVI Part"
         Log: Codeunit "SVI Log";
 }
 
-page 88180 "SVI Part Instant"
+page 51844 "SVI Part Instant"
 {
     PageType = ListPart;
     SourceTable = "SVI Line";
@@ -336,19 +336,19 @@ page 88180 "SVI Part Instant"
         Log: Codeunit "SVI Log";
 }
 
-page 88181 "SVI Host"
+page 51845 "SVI Host"
 {
     PageType = Card;
     layout { area(Content) { part(Lines; "SVI Part") { ApplicationArea = All; } } }
 }
 
-page 88182 "SVI Host Instant"
+page 51846 "SVI Host Instant"
 {
     PageType = Card;
     layout { area(Content) { part(Lines; "SVI Part Instant") { ApplicationArea = All; } } }
 }
 
-page 88183 "SVI Document"
+page 51847 "SVI Document"
 {
     PageType = Document;
     SourceTable = "SVI Line";
@@ -376,7 +376,7 @@ page 88183 "SVI Document"
         Log: Codeunit "SVI Log";
 }
 
-page 88184 "SVI Document Instant"
+page 51848 "SVI Document Instant"
 {
     PageType = Document;
     SourceTable = "SVI Line";

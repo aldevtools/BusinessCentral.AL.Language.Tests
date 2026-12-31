@@ -9,7 +9,7 @@
 // a second control while nothing is typed on a modal page; OpenNew, OpenView and Trap.
 // BC versions: 28 (27 and 29 by CI)
 
-codeunit 88171 "TPG SetValueExprInsert Tests"
+codeunit 51835 "TPG SetValueExprInsert Tests"
 {
     Subtype = Test;
 
