@@ -6,10 +6,10 @@
 //   read denial, DB:ClientReadDenied.
 // - With the asserterror above the procedure that opens the page (also two calls above, a procedure of another codeunit, OnRun
 //   through Codeunit.Run) it is "Page <caption> has to close.", FormAbort:Permission, and no close trigger runs.
-// - RunModal, its result not used, gives the denial text with ClientPageAbort:FormAbort in either place.
+// - RunModal, its result used or not, gives the denial text with ClientPageAbort:FormAbort in either place.
 // - A page procedure run on the variable before Run (changing nothing, or filtering Rec) changes neither answer, on a List or a Card.
 // - Page.RunModal without a variable, and RunModal of a Card variable, give ClientPageAbort:FormAbort too.
-// Not measured: a RunModal whose result is used, a TryFunction or a Codeunit.Run whose result is used as the catcher, OpenNew, a page handler, a record handed to the page, another
+// Not measured: a TryFunction or a Codeunit.Run whose result is used as the catcher, OpenNew, a page handler, a record handed to the page, another
 // trigger, page type or page extension.
 // BC versions: 27, 28, 29
 
@@ -680,7 +680,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Finally();
         // The denied open raises before the handler runs; this granted open runs it.
         Page.RunModal(Page::"PERM PageOpen Plain");
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
@@ -701,7 +701,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Finally();
         // The denied open raises before the handler runs; this granted open runs it.
         Page.RunModal(Page::"PERM PageOpen Plain");
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
@@ -716,7 +716,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Finally();
         // The denied open raises before the handler runs; this granted open runs it.
         Page.RunModal(Page::"PERM PageOpen Plain");
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
@@ -737,7 +737,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Finally();
         // The denied open raises before the handler runs; this granted open runs it.
         Page.RunModal(Page::"PERM PageOpen Plain");
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
