@@ -558,9 +558,11 @@ codeunit 68520 "W7 XmlPort Probes"
     // Measured on BC 27.5, 28.5 and 29.0: the same bytes on all three versions and for both ports (none and MSDOS).
     // Not code page 437 alone: 437 characters keep their 437 byte, and the 1252 characters 437 lacks write bytes that 437 gives
     // to characters 1252 lacks (U+00F0 writes F7, which is U+2248 in 437, while U+2248 itself writes C8; U+00A6 writes DD,
-    // which is U+258C in 437; also U+00A4 -> 0F, U+20AC -> B1). The three 437-only characters follow no one rule:
-    // U+2591 -> DD (not B0), U+03A3 -> 53 (S), U+2248 -> C8 (not F7), so the table is not one to one and the other 437-only
-    // characters (box drawing, U+2592, U+2593, Greek, math signs) cannot be derived from it.
+    // which is U+258C in 437; also U+00A4 -> 0F, U+20AC -> B1). The three 437-only characters do not keep
+    // their 437 byte: U+2591 -> DD (not B0), U+03A3 -> 53 (S), U+2248 -> C8 (not F7).
+    // One rule gives every byte of this sweep, of XmlPortExport_Cp437OnlySweep_* and of XmlPortExport_NonCp437Chars_* (none and MSDOS):
+    // first the best fit to code page 1252 (Microsoft's table bestfit1252.txt; U+2591 -> U+00A6, U+03A3 -> S, U+2248 -> U+02DC), then the
+    // byte that this sweep shows for that 1252 character (U+00A6 -> DD, U+02DC -> C8). A character without a best fit writes 3F.
     local procedure ExportChars(PortId: Integer; Points: List of [Integer]): Text
     var
         Row: Record "W7 XP Row";
