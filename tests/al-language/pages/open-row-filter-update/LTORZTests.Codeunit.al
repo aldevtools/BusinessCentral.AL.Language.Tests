@@ -366,6 +366,47 @@ codeunit 79900 "LT ORZ Tests"
         Assert.AreEqual(Expected, HResult, 'triggers, shown row and action');
     end;
 
+    // ListRep. Batches: the batch of each entry, one digit each. The saved value is 1. The test stands on entry 3
+    // (GoToKey) and sets First (0 = none) and then Second in the header control.
+    local procedure Rep(Batches: Text; First: Integer; Second: Integer; Expected: Text)
+    var
+        Entry: Record "LT ORZ Entry";
+        Style: Record "LT ORZ Style";
+        P: TestPage "LT ORZ ListRep";
+        I: Integer;
+        Batch: Integer;
+    begin
+        Log.Reset();
+        Entry.DeleteAll();
+        Style.DeleteAll();
+        for I := 1 to StrLen(Batches) do begin
+            Evaluate(Batch, CopyStr(Batches, I, 1));
+            Entry."Entry No." := I;
+            Entry.Batch := Batch;
+            Entry.Insert();
+        end;
+        Style.Batch := 1;
+        Style.Style := 'Strong';
+        Style.Insert();
+        P.OpenEdit();
+        P.SelCtl.SetValue(1);
+        P.Close();
+        Log.Take();
+        P.OpenEdit();
+        if StrLen(Batches) >= 3 then
+            P.GoToKey(3);
+        HResult := 'o=' + Log.Take() + '|' + P.NoCtl.Value() + Log.Take();
+        if First <> 0 then begin
+            P.SelCtl.SetValue(First);
+            HResult += ' s=' + Log.Take() + '|' + P.NoCtl.Value() + Log.Take();
+        end;
+        P.SelCtl.SetValue(Second);
+        HResult += ' s=' + Log.Take() + '|' + P.NoCtl.Value() + Log.Take();
+        HResult += ' v=' + Format(P.Look.Visible()) + Log.Take();
+        P.Close();
+        Assert.AreEqual(Expected, HResult, 'triggers, shown row and action');
+    end;
+
     [ModalPageHandler]
     procedure SheetHandler(var Sheet: TestPage "LT ORZ Sheet")
     var
@@ -651,4 +692,12 @@ codeunit 79900 "LT ORZ Tests"
     [Test] [HandlerFunctions('SheetHandler')] procedure N_W2_2_kept() begin S(1, 2, 2, 1); Go('o=O;R2-1;|2/D2 s=R2;V2x2;v2x2;R2;|2/D2 a=R2;A2x2;see=2,;sel=2,;R2;R2;|2/D2', 'Tag: M'); end;
     [Test] [HandlerFunctions('SheetHandler')] procedure N_W2_2_prev() begin S(1, 2, 2, 3); Go('o=O;R2-1;|2/D3 s=R2;V2x2;v2x2;R1;|1/D2 a=R1;A1x1;see=1,;sel=1,;R1;R1;|1/D2', 'Tag: M'); end;
     [Test] [HandlerFunctions('SheetHandler')] procedure N_W2_2_none() begin S(1, 2, 2, 4); Go('o=O;R2-1;|2/D3 s=R2;V2x2;v2x2;|/ a=A0x0;see=;sel=;|/', 'Tag: M'); end;
+
+    // O: ListRep; keep = the same value again, next/prev = the new batch has only later/earlier entries
+    [Test] procedure O_Rep_kept() begin Rep('11111', 0, 1, 'o=O;R1-5;R1;|3 s=R3;V3x3;v3x3;R3-5;R3-1;|3 v=Yes'); end;
+    [Test] procedure O_Rep_next() begin Rep('11122', 0, 2, 'o=O;R1-3;R1;|3 s=R3;V3x3;v3x3;R4-5;R4;|4 v=Yes'); end;
+    [Test] procedure O_Rep_prev() begin Rep('22111', 0, 2, 'o=O;R3-5;R3;|3 s=V3x3;v3x3;R2-1;|2 v=Yes'); end;
+    [Test] procedure O_Rep_none() begin Rep('11111', 0, 9, 'o=O;R1-5;R1;|3 s=R3;V3x3;v3x3;N;N;|0 v=No'); end;
+    [Test] procedure O_Rep_empty() begin Rep('', 0, 2, 'o=O;N;N;|0 s=V0x0;v0x0;N;N;|0 v=Yes'); end;
+    [Test] procedure O_Rep_same_none() begin Rep('11111', 1, 9, 'o=O;R1-5;R1;|3 s=R3;V3x3;v3x3;R3-5;R3-1;|3 s=R3;V3x3;v3x3;N;N;|0 v=No'); end;
 }
