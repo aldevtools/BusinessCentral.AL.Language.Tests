@@ -4,7 +4,7 @@
 // `R4` = OnAfterGetRecord of row 4, `N0` = OnNewRecord, `C4` = OnAfterGetCurrRecord, `V1`/`v1` = the header control's
 // OnValidate before and after, with Rec."No.", `A4` = the action, followed by Rec.GetFilters().
 
-table 79766 "LT ORS Row"
+table 79917 "LT ORS Row"
 {
     DataClassification = SystemMetadata;
 
