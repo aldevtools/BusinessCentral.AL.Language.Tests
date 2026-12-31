@@ -22,11 +22,21 @@ codeunit 69783 "CARMRunning Close Tests" implements "CARMClearer"
     var
         CloseStore: Codeunit "CARMCClose Store";
         ItemStore: Codeunit "CARMCItem Store";
-        Base: Codeunit "CARMBase";
 
     procedure DoClear()
     begin
         ClearAll();
+    end;
+
+    // One table row. Not "CARMBase": the fixture-owner check would tie "CARMCtl" to this codeunit through it.
+    local procedure OneRow()
+    var
+        Row: Record "CARMRow";
+    begin
+        Row.DeleteAll();
+        Row."No." := 1;
+        Row.Insert();
+        Commit();
     end;
 
     // The request page's OnQueryClosePage returns true; the handler closes the page by OK or Cancel.
@@ -34,7 +44,7 @@ codeunit 69783 "CARMRunning Close Tests" implements "CARMClearer"
     var
         Ctl: Codeunit "CARMCCtl";
     begin
-        Base.Setup(1);
+        OneRow();
         Clear(CloseStore);
         Ctl.Start(this);
         Ctl.SetClose(Cancel, true);
@@ -57,7 +67,7 @@ codeunit 69783 "CARMRunning Close Tests" implements "CARMClearer"
     var
         Ctl: Codeunit "CARMCCtl";
     begin
-        Base.Setup(1);
+        OneRow();
         Clear(ItemStore);
         Ctl.Start(this);
         ItemStore.Use(Rep);

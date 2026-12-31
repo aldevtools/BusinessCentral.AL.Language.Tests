@@ -1,5 +1,5 @@
-// Fixtures of ClearAllRunningReportCloseTests.al. The table "CARMRow", the interface "CARMClearer" and the codeunit
-// "CARMBase" come from ClearAllRunningReportRouteObjects.al.
+// Fixtures of ClearAllRunningReportCloseTests.al. The table "CARMRow" and the interface "CARMClearer" come from
+// ClearAllRunningReportRouteObjects.al.
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 
 codeunit 69784 "CARMCCtl"
