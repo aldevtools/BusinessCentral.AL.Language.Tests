@@ -1550,5 +1550,131 @@ codeunit 76134 "HNT Tests"
         Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] NK[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hno=[] dump[I:;proc:/0//;C:;p.N:/x=;p.C:/0;]h2l1 close[]h2l1');
     end;
 
+    local procedure TwoLinks(Mode: Code[1]; Call: Code[10])
+    var
+        P: TestPage "HNT HL2";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); end;
+        Step('open'); P.New(); Step('new');
+        case Call of 'K': P.NoCtl.SetValue('N1'); 'HA': P.DumpAct.Invoke(); end;
+        Step(Call); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump'); Step('d=' + P.Lines.DescrCtl.Value());
+        P.Close(); Step('close');
+    end;
+
+    local procedure ConstAndFieldLink(Mode: Code[1]; Call: Code[10])
+    var
+        P: TestPage "HNT HL2C";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); end;
+        Step('open'); P.New(); Step('new');
+        case Call of 'K': P.NoCtl.SetValue('N1'); 'HA': P.DumpAct.Invoke(); end;
+        Step(Call); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump'); Step('d=' + P.Lines.DescrCtl.Value());
+        P.Close(); Step('close');
+    end;
+
+    local procedure ThreeLinks(Mode: Code[1]; Call: Code[10])
+    var
+        P: TestPage "HNT HL3";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); end;
+        Step('open'); P.New(); Step('new');
+        case Call of 'K': P.NoCtl.SetValue('N1'); 'HA': P.DumpAct.Invoke(); end;
+        Step(Call); Step('hno=' + P.NoCtl.Value()); P.DumpAct.Invoke(); Step('dump'); Step('d=' + P.Lines.DescrCtl.Value());
+        P.Close(); Step('close');
+    end;
+
+    // The log of a host key typed and of a host action, the same for two and three link lines.
+    local procedure CheckLinksEditKey()
+    begin
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] K[p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.N:N1/x=H1;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=H1;p.C:N1/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    local procedure CheckLinksEditAction()
+    begin
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] HA[p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;proc:/0//;] hno=[] dump[proc:/0//;] d=[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l1 close[]h2l1');
+    end;
+
+    local procedure CheckLinksViewKey()
+    begin
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] K[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;] hno=N1[] dump[I:N1;proc:/0//;C:N1;p.N:N1/x=;p.C:N1/0;]h2l1 d=[]h2l1 close[]h2l1');
+    end;
+
+    local procedure CheckLinksViewAction()
+    begin
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;] new[N:;C:;] HA[p.N:/x=;p.C:/0;proc:/0//;] hno=[] dump[proc:/0//;] d=[] close[]');
+    end;
+
+    [Test]
+    procedure HostNewTiming_TwoLinks_Edit_HostKey()
+    begin
+        Initialize(); TwoLinks('E', 'K'); CheckLinksEditKey();
+    end;
+
+    [Test]
+    procedure HostNewTiming_TwoLinks_Edit_HostAction()
+    begin
+        Initialize(); TwoLinks('E', 'HA'); CheckLinksEditAction();
+    end;
+
+    [Test]
+    procedure HostNewTiming_TwoLinks_View_HostKey()
+    begin
+        Initialize(); TwoLinks('V', 'K'); CheckLinksViewKey();
+    end;
+
+    [Test]
+    procedure HostNewTiming_TwoLinks_View_HostAction()
+    begin
+        Initialize(); TwoLinks('V', 'HA'); CheckLinksViewAction();
+    end;
+
+    [Test]
+    procedure HostNewTiming_ConstAndFieldLink_Edit_HostKey()
+    begin
+        Initialize(); ConstAndFieldLink('E', 'K'); CheckLinksEditKey();
+    end;
+
+    [Test]
+    procedure HostNewTiming_ConstAndFieldLink_Edit_HostAction()
+    begin
+        Initialize(); ConstAndFieldLink('E', 'HA'); CheckLinksEditAction();
+    end;
+
+    [Test]
+    procedure HostNewTiming_ConstAndFieldLink_View_HostKey()
+    begin
+        Initialize(); ConstAndFieldLink('V', 'K'); CheckLinksViewKey();
+    end;
+
+    [Test]
+    procedure HostNewTiming_ConstAndFieldLink_View_HostAction()
+    begin
+        Initialize(); ConstAndFieldLink('V', 'HA'); CheckLinksViewAction();
+    end;
+
+    [Test]
+    procedure HostNewTiming_ThreeLinks_Edit_HostKey()
+    begin
+        Initialize(); ThreeLinks('E', 'K'); CheckLinksEditKey();
+    end;
+
+    [Test]
+    procedure HostNewTiming_ThreeLinks_Edit_HostAction()
+    begin
+        Initialize(); ThreeLinks('E', 'HA'); CheckLinksEditAction();
+    end;
+
+    [Test]
+    procedure HostNewTiming_ThreeLinks_View_HostKey()
+    begin
+        Initialize(); ThreeLinks('V', 'K'); CheckLinksViewKey();
+    end;
+
+    [Test]
+    procedure HostNewTiming_ThreeLinks_View_HostAction()
+    begin
+        Initialize(); ThreeLinks('V', 'HA'); CheckLinksViewAction();
+    end;
+
     // END OF CELLS
 }
