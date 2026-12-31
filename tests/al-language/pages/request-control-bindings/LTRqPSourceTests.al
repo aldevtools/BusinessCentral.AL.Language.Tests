@@ -485,7 +485,7 @@ codeunit 62221 "LT PQ Source Tests"
     begin
         P := BindParameters();
         L.Restart();
-        Report.RunRequestPage(62220, P);
+        P := Report.RunRequestPage(62220, P);
     end;
 
     local procedure SaveAsBind()
