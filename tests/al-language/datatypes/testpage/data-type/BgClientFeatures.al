@@ -1,11 +1,14 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); Microsoft's page 9022 "Business Manager Role Center", page 1310 "O365 Activities" (Base Application), codeunit 1907 Camera and page 1908 Camera (System Application); self-contained codeunits 81351 and 81352
-// Probe: pages and modules that ask the client for a device feature (RunOnClient DotNet: UserTours.IsAvailable in page 1310 OnInit, CameraProvider.IsAvailable in the Camera module) in a test session.
+// Fixtures used: Probe Observer (69160); local page 68098 (host of System Application's page 1990 "Checklist Banner"); Microsoft's page 9022 "Business Manager Role Center", page 1310 "O365 Activities" (Base Application), codeunit 1907 Camera and page 1908 Camera (System Application); self-contained codeunits 81351 and 81352
+// Probe: pages and modules that ask the client for a device feature (RunOnClient DotNet: UserTours.IsAvailable in page 1310 OnInit, CameraProvider.IsAvailable in the Camera module, Tour.IsAvailable in page 1990 "Checklist Banner" OnOpenPage) in a test session.
 // The test client answers like Microsoft's web client for a session without these features. Before MsDyn365Bc.On.Linux PR #130 the Linux test runner answered such calls with a null handle,
 // and opening the Business Manager Role Center ended with a NullReferenceException.
 // Expected values: measured on official Microsoft Windows containers (onprem artifact, w1, en-US), BC 27.5 and 29.0, corpus runs 39216765049 and 39216768276 (both gave the same values).
+// BG_TestPage_HostOfChecklistBannerPart_Opens (AL Runner issue 12430): measured by corpus CI on BC 27.5, 28.5 and 29.0 (Linux BC containers).
 // BC versions: 27, 28, 29
+using System.Environment.Configuration;
+
 codeunit 81351 "LT BG Role Center Open"
 {
     Subtype = Test;
@@ -54,6 +57,40 @@ codeunit 81351 "LT BG Role Center Open"
         Observer.Expect('open o365 activities', 'ok');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure BG_TestPage_HostOfChecklistBannerPart_Opens()
+    // CLAIM: a TestPage opens and closes a page that holds System Application's "Checklist Banner" part.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PAG ClientFeat Banner Host";
+    begin
+        // Not in a TryFunction, so an error fails the test with BC's text.
+        Host.OpenView();
+        Host.Close();
+        Observer.Observe('open checklist banner host', 'ok');
+        Observer.Expect('open checklist banner host', 'ok');
+        Observer.Verify();
+    end;
+}
+
+// local object: the test checks that a page holding System Application's "Checklist Banner" part (page 1990) opens.
+page 68098 "PAG ClientFeat Banner Host"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            part(Banner; "Checklist Banner")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
 }
 
 codeunit 81352 "LT BG Camera Availability"
