@@ -3,7 +3,7 @@ namespace ALLanguage.IsolationProbe;
 using System.TestTools.TestRunner;
 
 // Fixtures of SqInsertedSequence.al (AL Runner issue 9473).
-table 77060 "LT SQT Row"
+table 66840 "LT SQT Row"
 {
     DataClassification = SystemMetadata;
 
@@ -15,7 +15,7 @@ table 77060 "LT SQT Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 77061 "LT SQT Trigger Row"
+table 66841 "LT SQT Trigger Row"
 {
     DataClassification = SystemMetadata;
 
@@ -33,7 +33,7 @@ table 77061 "LT SQT Trigger Row"
     end;
 }
 
-codeunit 77062 "LT SQT Steps"
+codeunit 66842 "LT SQT Steps"
 {
     procedure Write(Cell: Text)
     var
@@ -105,7 +105,7 @@ codeunit 77062 "LT SQT Steps"
     end;
 }
 
-codeunit 77063 "LT SQT Subscriber"
+codeunit 66843 "LT SQT Subscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT SQT Steps", OnIsolated, '', false, false)]
     local procedure HandleIsolated()
@@ -119,24 +119,24 @@ codeunit 77063 "LT SQT Subscriber"
         Steps: Codeunit "LT SQT Steps";
     begin
         case true of
-            (CodeunitID = 77084) and (FunctionName = 'Q1a'):
+            (CodeunitID = 66864) and (FunctionName = 'Q1a'):
                 begin
                     Steps.Write('Q1');
                     Commit();
                 end;
-            (CodeunitID = 77085) and (FunctionName = 'Q3b'):
+            (CodeunitID = 66865) and (FunctionName = 'Q3b'):
                 begin
                     Steps.Write('Q3');
                     Commit();
                 end;
-            (CodeunitID = 77086) and (FunctionName = 'Q3b'):
+            (CodeunitID = 66866) and (FunctionName = 'Q3b'):
                 Steps.Write('Q3W');
-            (CodeunitID = 77087) and (FunctionName = 'Q3b'):
+            (CodeunitID = 66867) and (FunctionName = 'Q3b'):
                 Commit();
         end;
     end;
 }
 
-codeunit 77093 "LT SQT Nothing"
+codeunit 66873 "LT SQT Nothing"
 {
 }

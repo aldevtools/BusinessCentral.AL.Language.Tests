@@ -12,7 +12,7 @@ namespace ALLanguage.IsolationProbe;
 // TH1, TH2, TJ1, TK0 and TL2 are H1, H2, J1, K0 and L2 with the error trapped by asserterror: the same readings.
 
 // H0: W C / I W
-codeunit 77064 "LT SQT H0"
+codeunit 66844 "LT SQT H0"
 {
     Subtype = Test;
 
@@ -36,7 +36,7 @@ codeunit 77064 "LT SQT H0"
 }
 
 // H1: W C / I W X
-codeunit 77065 "LT SQT H1"
+codeunit 66845 "LT SQT H1"
 {
     Subtype = Test;
 
@@ -60,7 +60,7 @@ codeunit 77065 "LT SQT H1"
 }
 
 // H2: I W / W C W X
-codeunit 77066 "LT SQT H2"
+codeunit 66846 "LT SQT H2"
 {
     Subtype = Test;
 
@@ -84,7 +84,7 @@ codeunit 77066 "LT SQT H2"
 }
 
 // H5: W C / I, trigger insert, RecordRef Open and Close, C W X
-codeunit 77067 "LT SQT H5"
+codeunit 66847 "LT SQT H5"
 {
     Subtype = Test;
 
@@ -108,7 +108,7 @@ codeunit 77067 "LT SQT H5"
 }
 
 // J0: W C / W C I / W
-codeunit 77068 "LT SQT J0"
+codeunit 66848 "LT SQT J0"
 {
     Subtype = Test;
 
@@ -135,7 +135,7 @@ codeunit 77068 "LT SQT J0"
 }
 
 // J1: W C / W C I / W X
-codeunit 77069 "LT SQT J1"
+codeunit 66849 "LT SQT J1"
 {
     Subtype = Test;
 
@@ -162,7 +162,7 @@ codeunit 77069 "LT SQT J1"
 }
 
 // J2: J1 with a trapped error in a test before the insert
-codeunit 77070 "LT SQT J2"
+codeunit 66850 "LT SQT J2"
 {
     Subtype = Test;
 
@@ -192,7 +192,7 @@ codeunit 77070 "LT SQT J2"
 }
 
 // J3: J1 with a trapped error in a test after the insert
-codeunit 77071 "LT SQT J3"
+codeunit 66851 "LT SQT J3"
 {
     Subtype = Test;
 
@@ -222,7 +222,7 @@ codeunit 77071 "LT SQT J3"
 }
 
 // J4: J1 with a trapped error inside the failing test
-codeunit 77072 "LT SQT J4"
+codeunit 66852 "LT SQT J4"
 {
     Subtype = Test;
 
@@ -249,7 +249,7 @@ codeunit 77072 "LT SQT J4"
 }
 
 // K0: I C / W X
-codeunit 77073 "LT SQT K0"
+codeunit 66853 "LT SQT K0"
 {
     Subtype = Test;
 
@@ -273,7 +273,7 @@ codeunit 77073 "LT SQT K0"
 }
 
 // K1: K0 with the insert trigger that calls IsolatedStorage
-codeunit 77074 "LT SQT K1"
+codeunit 66854 "LT SQT K1"
 {
     Subtype = Test;
 
@@ -297,7 +297,7 @@ codeunit 77074 "LT SQT K1"
 }
 
 // K2: W C I C / W X
-codeunit 77075 "LT SQT K2"
+codeunit 66855 "LT SQT K2"
 {
     Subtype = Test;
 
@@ -321,7 +321,7 @@ codeunit 77075 "LT SQT K2"
 }
 
 // K3: K2 with the insert trigger that calls IsolatedStorage
-codeunit 77076 "LT SQT K3"
+codeunit 66856 "LT SQT K3"
 {
     Subtype = Test;
 
@@ -345,7 +345,7 @@ codeunit 77076 "LT SQT K3"
 }
 
 // L0: I X, in the first test
-codeunit 77077 "LT SQT L0"
+codeunit 66857 "LT SQT L0"
 {
     Subtype = Test;
 
@@ -366,7 +366,7 @@ codeunit 77077 "LT SQT L0"
 }
 
 // L1: I, RecordRef Open and Close, X, in the first test
-codeunit 77078 "LT SQT L1"
+codeunit 66858 "LT SQT L1"
 {
     Subtype = Test;
 
@@ -387,7 +387,7 @@ codeunit 77078 "LT SQT L1"
 }
 
 // L2: W C / I X
-codeunit 77079 "LT SQT L2"
+codeunit 66859 "LT SQT L2"
 {
     Subtype = Test;
 
@@ -411,7 +411,7 @@ codeunit 77079 "LT SQT L2"
 }
 
 // L3: W C / I, RecordRef Open and Close, X
-codeunit 77080 "LT SQT L3"
+codeunit 66860 "LT SQT L3"
 {
     Subtype = Test;
 
@@ -435,7 +435,7 @@ codeunit 77080 "LT SQT L3"
 }
 
 // N3: W C I, guarded Codeunit.Run, X
-codeunit 77081 "LT SQT N3"
+codeunit 66861 "LT SQT N3"
 {
     Subtype = Test;
 
@@ -464,7 +464,7 @@ codeunit 77081 "LT SQT N3"
 }
 
 // N4: W C I, isolated event, X
-codeunit 77082 "LT SQT N4"
+codeunit 66862 "LT SQT N4"
 {
     Subtype = Test;
 
@@ -485,7 +485,7 @@ codeunit 77082 "LT SQT N4"
 }
 
 // Q0: W I / W X
-codeunit 77083 "LT SQT Q0"
+codeunit 66863 "LT SQT Q0"
 {
     Subtype = Test;
 
@@ -509,7 +509,7 @@ codeunit 77083 "LT SQT Q0"
 }
 
 // Q1: W I / (subscriber: W C) / W X
-codeunit 77084 "LT SQT Q1"
+codeunit 66864 "LT SQT Q1"
 {
     Subtype = Test;
 
@@ -533,7 +533,7 @@ codeunit 77084 "LT SQT Q1"
 }
 
 // Q3: W C / W C I / (subscriber: W C) / W X. J1 is the same without the subscriber.
-codeunit 77085 "LT SQT Q3"
+codeunit 66865 "LT SQT Q3"
 {
     Subtype = Test;
 
@@ -560,7 +560,7 @@ codeunit 77085 "LT SQT Q3"
 }
 
 // Q3W: control, the subscriber writes and does not commit
-codeunit 77086 "LT SQT Q3W"
+codeunit 66866 "LT SQT Q3W"
 {
     Subtype = Test;
 
@@ -587,7 +587,7 @@ codeunit 77086 "LT SQT Q3W"
 }
 
 // Q3C: control, the subscriber commits and does not write
-codeunit 77087 "LT SQT Q3C"
+codeunit 66867 "LT SQT Q3C"
 {
     Subtype = Test;
 
@@ -614,7 +614,7 @@ codeunit 77087 "LT SQT Q3C"
 }
 
 // TH1: H1 with the error trapped
-codeunit 77088 "LT SQT TH1"
+codeunit 66868 "LT SQT TH1"
 {
     Subtype = Test;
 
@@ -638,7 +638,7 @@ codeunit 77088 "LT SQT TH1"
 }
 
 // TH2: H2 with the error trapped
-codeunit 77089 "LT SQT TH2"
+codeunit 66869 "LT SQT TH2"
 {
     Subtype = Test;
 
@@ -662,7 +662,7 @@ codeunit 77089 "LT SQT TH2"
 }
 
 // TJ1: J1 with the error trapped
-codeunit 77090 "LT SQT TJ1"
+codeunit 66870 "LT SQT TJ1"
 {
     Subtype = Test;
 
@@ -689,7 +689,7 @@ codeunit 77090 "LT SQT TJ1"
 }
 
 // TK0: K0 with the error trapped
-codeunit 77091 "LT SQT TK0"
+codeunit 66871 "LT SQT TK0"
 {
     Subtype = Test;
 
@@ -713,7 +713,7 @@ codeunit 77091 "LT SQT TK0"
 }
 
 // TL2: L2 with the error trapped
-codeunit 77092 "LT SQT TL2"
+codeunit 66872 "LT SQT TL2"
 {
     Subtype = Test;
 
