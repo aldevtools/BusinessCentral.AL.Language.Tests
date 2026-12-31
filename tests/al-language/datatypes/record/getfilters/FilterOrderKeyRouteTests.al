@@ -137,6 +137,7 @@ codeunit 88923 "GFS Key Route Tests"
         Other.Copy(Row);
         RecordForms('Copy', Other, 'A,Id');
         IndexToRecord(3, Row);
+        Clear(Other);
         Other := Row;
         RecordForms('record assignment', Other, 'Id');
         Row.Reset();
