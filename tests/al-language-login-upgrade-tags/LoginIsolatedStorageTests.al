@@ -1,17 +1,21 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/isolatedstorage/isolatedstorage-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), tests/al-language-login-upgrade-fixture (LoginIsolatedStorage.al: install code, two
-//   OnAfterLogin subscribers, codeunit "LUT Iso Api").
-// Probe: al-runner issue 12677. What isolated storage a dependency app's login leaves for the tests. Install code stores keys; the login
-//   then sets a new key, sets over an install key, deletes install keys, calls SetEncrypted, sets one key from two subscribers, sets one
-//   through a helper codeunit, sets one after a record Insert, and sets one key in each of the scopes Company, User, CompanyAndUser.
-// Observed: Get, Contains, Delete's return value and Set over it in the first tests; after asserterror; in a later test codeunit; after a
-//   test changed, deleted or re-created a key (next test, next codeunit) with RequiredTestIsolation Codeunit, Function and Disabled; in a
-//   page background task; in a background session; in a codeunit with TestPermissions NonRestrictive (locally another session).
+// Fixtures used: Probe Observer (codeunit 69160), tests/al-language-login-upgrade-fixture (LoginIsolatedStorage.al: two OnAfterLogin
+//   subscribers, codeunit "LUT Iso Api").
+// Probe: al-runner issue 12677. What isolated storage a dependency app's login leaves for the tests. The login sets keys, deletes keys,
+//   calls SetEncrypted, sets one key from two subscribers, sets one through a helper codeunit, sets one after a record Insert, and sets
+//   one key in each of the scopes Company, User, CompanyAndUser.
+// Observed: Get, Contains, Delete's return value and Set over it in the first tests; after asserterror; after a test changed, deleted or
+//   re-created a key (next test, next codeunit) with RequiredTestIsolation Codeunit, Function and Disabled; in a page background task; in
+//   a background session, whose own login sets over and deletes keys a test had committed; in a codeunit with TestPermissions
+//   NonRestrictive (locally another session).
 // "LUT Iso Seen" tells a codeunit whether an earlier one ran in its session: a value that depends on that is asserted against it.
 // Measured on BC 28.5 (standalone apps, local observe), 2026-12-31. The corpus CI run is the evidence for 27.5 and 29.0.
-// Not measured: a key only one login ever wrote (every session logs in again); Delete and Set over an install key in the scopes other
-//   than Module; a session of another user or company.
+// Not in the corpus: keys stored by install code and then changed, deleted or left alone by the login. They need an install codeunit,
+//   which the corpus gate check-install-triggers.py does not allow without an owner decision. Measured locally on BC 28.5 with the same
+//   objects: the login's Set over the install key is read, the key it deleted is gone, the key it left keeps the install value.
+// Not measured: a key only one login ever wrote (every session logs in again); Delete and Set over a key in the scopes other than
+//   Module; a session of another user or company.
 // BC versions: 27 - 29
 
 page 98160 "LUT Iso Host"
@@ -21,7 +25,7 @@ page 98160 "LUT Iso Host"
     // The base keys as a session reads them after the logins, with the order in which its two subscribers ran.
     procedure Base(Order: Text): Text
     begin
-        exit('mNew=Yes:vNew mOver=Yes:login mDel=No:- mKeep=Yes:inst mEnc=Yes:vEnc mEncOk=Yes:Yes mTwo=Yes:two order=' + Order +
+        exit('mNew=Yes:vNew mOver=Yes:login mDel=No:- mEnc=Yes:vEnc mEncOk=Yes:Yes mTwo=Yes:two order=' + Order +
             ' mHelp=Yes:vHelp mIns=Yes:vIns sCo=Yes:vCo sUs=Yes:vUs sCU=Yes:vCU ');
     end;
 
@@ -41,6 +45,7 @@ page 98160 "LUT Iso Host"
 codeunit 98162 "LUT Iso First"
 {
     Subtype = Test;
+    RequiredTestIsolation = Codeunit;
     TestPermissions = Disabled;
 
     [Test]
@@ -90,44 +95,32 @@ codeunit 98162 "LUT Iso First"
         Observer.Expect('delete deleted by login', 'No');
         Observer.Expect('delete set over by login', 'Yes');
         Observer.Expect('keys',
-            'mNew=No:- mOver=Yes:test mDel=Yes:test mKeep=Yes:inst mEnc=Yes:vEnc mEncOk=Yes:Yes mTwo=Yes:two order=AB ' +
+            'mNew=No:- mOver=Yes:test mDel=Yes:test mEnc=Yes:vEnc mEncOk=Yes:Yes mTwo=Yes:two order=AB ' +
             'mHelp=Yes:vHelp mIns=Yes:vIns sCo=Yes:vCo sUs=Yes:vUs sCU=Yes:vCU ');
         Observer.Verify();
     end;
-}
-
-codeunit 98163 "LUT Iso Change Codeunit"
-{
-    Subtype = Test;
-    RequiredTestIsolation = Codeunit;
-    TestPermissions = Disabled;
 
     [Test]
-    procedure Isolated_T1_ChangeTheKeys()
+    procedure Isolated_LoginKeys_TestChangesThem()
     var
         Api: Codeunit "LUT Iso Api";
         Observer: Codeunit "Probe Observer";
         Host: Page "LUT Iso Host";
     begin
-        // The codeunit before this one deleted and set over three of these keys.
-        Observer.Observe('keys in a later codeunit', Api.Dump());
         Observer.Observe('before', Api.DumpIso('C'));
         Observer.Observe('delete', Api.Mutate('C'));
-        Observer.Expect('keys in a later codeunit', Host.Base('AB'));
         Observer.Expect('before', Host.FromLogin('C'));
         Observer.Expect('delete', 'Yes');
         Observer.Verify();
     end;
 
     [Test]
-    procedure Isolated_T2_NextTest()
+    procedure Isolated_LoginKeys_TestChangesStayInTheCodeunit()
     var
         Api: Codeunit "LUT Iso Api";
-        Seen: Codeunit "LUT Iso Seen";
         Observer: Codeunit "Probe Observer";
         Host: Page "LUT Iso Host";
     begin
-        Seen.Mark('C');
         Observer.Observe('next test', Api.DumpIso('C'));
         Observer.Expect('next test', Host.FromTest('C'));
         Observer.Verify();
@@ -147,7 +140,10 @@ codeunit 98164 "LUT Iso Read Codeunit"
         Observer: Codeunit "Probe Observer";
         Host: Page "LUT Iso Host";
     begin
+        // Two codeunits before this one deleted and set over keys of both dumps.
+        Observer.Observe('keys', Api.Dump());
         Observer.Observe('next codeunit', Api.DumpIso('C'));
+        Observer.Expect('keys', Host.Base('AB'));
         Observer.Expect('next codeunit', Host.FromLogin('C'));
         Observer.Verify();
     end;
@@ -301,6 +297,10 @@ codeunit 98168 "LUT Iso Read Disabled"
     begin
         if Row.Get('BG') then
             Row.Delete();
+        // Committed: the other session's login meets a key to set over, one it deleted before and one to delete.
+        Api.Mutate('D');
+        Observer.Observe('committed by the test', Api.DumpIso('D'));
+        Observer.Expect('committed by the test', Host.FromTest('D'));
         Commit();
         Seen.Mark('BG');
         Observer.Observe('started', Format(StartSession(SessionNo, Codeunit::"LUT Iso Api")));

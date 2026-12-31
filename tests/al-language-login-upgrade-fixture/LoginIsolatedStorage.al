@@ -1,8 +1,8 @@
 // Fixture of the login isolated storage probe (al-runner issue 12677; corpus tests/al-language-login-upgrade-tags, LoginIsolatedStorageTests.al).
-// Role: a dependency app of another publisher than Microsoft. Install code stores keys, two OnAfterLogin subscribers then change the
-//   isolated storage of this app: a new key, a key over an install key, Delete of install keys, SetEncrypted, one key set by both
-//   subscribers, a Set made by a helper codeunit, a Set after a record Insert, and one key in each of the other DataScopes. Isolated
-//   storage belongs to one app, so tests reach it through codeunit "LUT Iso Api".
+// Role: a dependency app of another publisher than Microsoft. Two OnAfterLogin subscribers change the isolated storage of this app in
+//   every session that logs in: Set, Delete (mDel and gone-*), SetEncrypted, one key set by both subscribers, a Set made by a helper
+//   codeunit, a Set after a record Insert, and one key in each of the other DataScopes. Isolated storage belongs to one app, so tests
+//   reach it through codeunit "LUT Iso Api".
 // Published only by the CI job test-login-upgrade-tags.
 table 98150 "LUT Iso Row"
 {
@@ -20,21 +20,6 @@ table 98150 "LUT Iso Row"
     {
         key(PK; "Code") { Clustered = true; }
     }
-}
-
-codeunit 98154 "LUT Iso Install"
-{
-    Subtype = Install;
-
-    trigger OnInstallAppPerCompany()
-    begin
-        IsolatedStorage.Set('mOver', 'inst', DataScope::Module);
-        IsolatedStorage.Set('mDel', 'inst', DataScope::Module);
-        IsolatedStorage.Set('mKeep', 'inst', DataScope::Module);
-        IsolatedStorage.Set('gone-F', 'inst', DataScope::Module);
-        IsolatedStorage.Set('gone-C', 'inst', DataScope::Module);
-        IsolatedStorage.Set('gone-D', 'inst', DataScope::Module);
-    end;
 }
 
 codeunit 98155 "LUT Iso Login"
@@ -146,7 +131,7 @@ codeunit 98158 "LUT Iso Api"
         exit(KeyName + '=' + State(KeyName, Scope) + ' ');
     end;
 
-    // The keys the logins and the install code leave.
+    // The keys the logins leave.
     procedure Dump(): Text
     var
         Order: Text;
@@ -154,7 +139,7 @@ codeunit 98158 "LUT Iso Api"
         if not IsolatedStorage.Get('o-' + Format(SessionId()), DataScope::Module, Order) then
             Order := '-';
         exit(One('mNew', DataScope::Module) + One('mOver', DataScope::Module) + One('mDel', DataScope::Module) +
-            One('mKeep', DataScope::Module) + One('mEnc', DataScope::Module) + One('mEncOk', DataScope::Module) +
+            One('mEnc', DataScope::Module) + One('mEncOk', DataScope::Module) +
             One('mTwo', DataScope::Module) + 'order=' + Order + ' ' + One('mHelp', DataScope::Module) +
             One('mIns', DataScope::Module) + One('sCo', DataScope::Company) + One('sUs', DataScope::User) +
             One('sCU', DataScope::CompanyAndUser));
