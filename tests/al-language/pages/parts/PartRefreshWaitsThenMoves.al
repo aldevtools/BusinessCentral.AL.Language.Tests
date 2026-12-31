@@ -1,7 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); tests/al-language-xapp-a/PartRefreshWaitsXaObjects.al (tables 77490 and 77491, walker
-//   codeunit 77490, lines parts pages 77490 and 77491, hosts pages 77492 to 77495, list page 77496, hidden part page 77497)
+//   codeunit 77490, lines parts pages 77490 and 77491, hosts pages 77492 to 77495, list page 77496, hidden part page 77497),
+//   PartRefreshSubscriberXaObjects.al (pages 78710 to 78712) and PartRefreshSubscriber.al (the subscriber, codeunit 78715,
+//   and extensions 78713 and 78714)
 // local object: the trigger shape of the lines (OnOpenPage, OnFindRecord, OnNextRecord, OnAfterGetRecord over a temporary table),
 //   the procedures that ask CurrPage.Update(false) with and without refilling, and another app's extensions of the host and the
 //   lines are what the tests measure.
@@ -29,6 +31,11 @@
 //     (0) before the part reads.
 //   - Every host calls SetLength, which asks CurrPage.Update(false), in its OnAfterGetRecord. A test without a later update
 //     still has that one from the open.
+// Subscriber and read cells (the last six tests, observe round, no values asserted yet): the UpdateOnly shape with the lines
+//   extension and with both extensions, with another app's subscriber to the lines' integration event (E<day> in the log),
+//   with reads before the host's SetValue (step Q), with both, and with a subscriber that changes the shown Allocated.
+//   Not measured with these facts: a refill, OpenEdit, the plain part, the host extension alone, a top-level list, First,
+//   Last and Next() onto the last row held.
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
@@ -228,6 +235,7 @@ codeunit 77693 "PAG RFW Moves Tests"
         Walker: Codeunit "XA RFW Walker";
         Script: Text;
         StepNo: Integer;
+        Subscriber: Codeunit "PAG RFS Line Subscriber";
 
     local procedure Initialize(NewScript: Text)
     var
@@ -1093,8 +1101,357 @@ codeunit 77693 "PAG RFW Moves Tests"
         Observer.Verify();
     end;
 
+    // The cells below differ from the UpdateOnly cells with the lines extension and with both extensions above in another app's
+    // subscriber to the lines' integration event (pages 78710 to 78712), in reads before the host's SetValue (step Q: Again's
+    // Value and Editable, then Visible of the columns and, with the host extension, of the hidden part), or in both.
 
+    local procedure CurrentSubL(var P: TestPage "XA RFS Host L"): Text
+    begin
+        exit(P.Lines."Day No.".Value() + '|' + P.Lines.Capacity.Value() + '|' + P.Lines.Allocated.Value());
+    end;
 
+    [TryFunction]
+    local procedure TrySubL(var P: TestPage "XA RFS Host L"; Op: Text; var Value: Text)
+    var
+        Result: Boolean;
+    begin
+        case Op of
+            'Q':
+                Value := P.Again.Value() + '|' + Format(P.Again.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
+                    Format(P.Lines.Capacity.Visible());
+            'A':
+                Value := CurrentSubL(P);
+            'P':
+                begin
+                    Result := P.Lines.Previous();
+                    Value := Format(Result) + '|' + CurrentSubL(P);
+                end;
+            'N':
+                begin
+                    Result := P.Lines.Next();
+                    Value := Format(Result) + '|' + CurrentSubL(P);
+                end;
+        end;
+    end;
 
+    [ModalPageHandler]
+    procedure HandlerSubL(var P: TestPage "XA RFS Host L")
+    var
+        Op: Text;
+        Value: Text;
+    begin
+        Step('open', CurrentSubL(P));
+        foreach Op in Script.Split(',') do begin
+            if Op = 'A' then
+                P.Again.SetValue(true);
+            if TrySubL(P, Op, Value) then
+                Step(Op, Value)
+            else
+                Observer.ObserveError(Op);
+        end;
+        P.OK().Invoke();
+    end;
 
+    local procedure CurrentSubB(var P: TestPage "XA RFS Host B"): Text
+    begin
+        exit(P.Lines."Day No.".Value() + '|' + P.Lines.Capacity.Value() + '|' + P.Lines.Allocated.Value());
+    end;
+
+    [TryFunction]
+    local procedure TrySubB(var P: TestPage "XA RFS Host B"; Op: Text; var Value: Text)
+    var
+        Result: Boolean;
+    begin
+        case Op of
+            'Q':
+                Value := P.Again.Value() + '|' + Format(P.Again.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
+                    Format(P.Lines.Capacity.Visible()) + ',' + Format(P.Side.Visible());
+            'A':
+                Value := CurrentSubB(P);
+            'P':
+                begin
+                    Result := P.Lines.Previous();
+                    Value := Format(Result) + '|' + CurrentSubB(P);
+                end;
+            'N':
+                begin
+                    Result := P.Lines.Next();
+                    Value := Format(Result) + '|' + CurrentSubB(P);
+                end;
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerSubB(var P: TestPage "XA RFS Host B")
+    var
+        Op: Text;
+        Value: Text;
+    begin
+        Step('open', CurrentSubB(P));
+        foreach Op in Script.Split(',') do begin
+            if Op = 'A' then
+                P.Again.SetValue(true);
+            if TrySubB(P, Op, Value) then
+                Step(Op, Value)
+            else
+                Observer.ObserveError(Op);
+        end;
+        P.OK().Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadsL(var P: TestPage "XA RFW Host L"; Op: Text; var Value: Text)
+    var
+        Result: Boolean;
+    begin
+        case Op of
+            'Q':
+                Value := P.Again.Value() + '|' + Format(P.Again.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
+                    Format(P.Lines.Capacity.Visible());
+            'A':
+                Value := CurrentLinesExt(P);
+            'P':
+                begin
+                    Result := P.Lines.Previous();
+                    Value := Format(Result) + '|' + CurrentLinesExt(P);
+                end;
+            'N':
+                begin
+                    Result := P.Lines.Next();
+                    Value := Format(Result) + '|' + CurrentLinesExt(P);
+                end;
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerReadsL(var P: TestPage "XA RFW Host L")
+    var
+        Op: Text;
+        Value: Text;
+    begin
+        Step('open', CurrentLinesExt(P));
+        foreach Op in Script.Split(',') do begin
+            if Op = 'A' then
+                P.Again.SetValue(true);
+            if TryReadsL(P, Op, Value) then
+                Step(Op, Value)
+            else
+                Observer.ObserveError(Op);
+        end;
+        P.OK().Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadsB(var P: TestPage "XA RFW Host B"; Op: Text; var Value: Text)
+    var
+        Result: Boolean;
+    begin
+        case Op of
+            'Q':
+                Value := P.Again.Value() + '|' + Format(P.Again.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
+                    Format(P.Lines.Capacity.Visible()) + ',' + Format(P.Side.Visible());
+            'A':
+                Value := CurrentBoth(P);
+            'P':
+                begin
+                    Result := P.Lines.Previous();
+                    Value := Format(Result) + '|' + CurrentBoth(P);
+                end;
+            'N':
+                begin
+                    Result := P.Lines.Next();
+                    Value := Format(Result) + '|' + CurrentBoth(P);
+                end;
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerReadsB(var P: TestPage "XA RFW Host B")
+    var
+        Op: Text;
+        Value: Text;
+    begin
+        Step('open', CurrentBoth(P));
+        foreach Op in Script.Split(',') do begin
+            if Op = 'A' then
+                P.Again.SetValue(true);
+            if TryReadsB(P, Op, Value) then
+                Step(Op, Value)
+            else
+                Observer.ObserveError(Op);
+        end;
+        P.OK().Invoke();
+    end;
+
+    // CLAIM: (observe round) with the lines extension and the subscriber: what the update, two Previous() and one Next() over the rows held answer and run.
+    [Test]
+    [HandlerFunctions('HandlerSubL')]
+    procedure LinesExtSub_RunModal_UpdateOnly_ThenWalk()
+    begin
+        Initialize('A,P,P,N');
+        Subscriber.SetAddToAllocated(false);
+        RunModalHost(Page::"XA RFS Host L");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesExtSub_RunModal_UpdateOnly_ThenWalk_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure LinesExtSub_RunModal_UpdateOnly_ThenWalk_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure LinesExtSub_RunModal_UpdateOnly_ThenWalk_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) with both extensions and the subscriber: what the update, two Previous() and one Next() over the rows held answer and run.
+    [Test]
+    [HandlerFunctions('HandlerSubB')]
+    procedure BothSub_RunModal_UpdateOnly_ThenWalk()
+    begin
+        Initialize('A,P,P,N');
+        Subscriber.SetAddToAllocated(false);
+        RunModalHost(Page::"XA RFS Host B");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BothSub_RunModal_UpdateOnly_ThenWalk_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure BothSub_RunModal_UpdateOnly_ThenWalk_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure BothSub_RunModal_UpdateOnly_ThenWalk_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) with the lines extension and the reads first: what the update, two Previous() and one Next() over the rows held answer and run.
+    [Test]
+    [HandlerFunctions('HandlerReadsL')]
+    procedure LinesExtReads_RunModal_UpdateOnly_ThenWalk()
+    begin
+        Initialize('Q,A,P,P,N');
+        RunModalHost(Page::"XA RFW Host L");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesExtReads_RunModal_UpdateOnly_ThenWalk_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure LinesExtReads_RunModal_UpdateOnly_ThenWalk_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure LinesExtReads_RunModal_UpdateOnly_ThenWalk_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) with both extensions and the reads first: what the update, two Previous() and one Next() over the rows held answer and run.
+    [Test]
+    [HandlerFunctions('HandlerReadsB')]
+    procedure BothReads_RunModal_UpdateOnly_ThenWalk()
+    begin
+        Initialize('Q,A,P,P,N');
+        RunModalHost(Page::"XA RFW Host B");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BothReads_RunModal_UpdateOnly_ThenWalk_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure BothReads_RunModal_UpdateOnly_ThenWalk_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure BothReads_RunModal_UpdateOnly_ThenWalk_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) with both extensions and a subscriber that adds 1 to Allocated: what the update, two Previous() and one Next() over the rows held answer and run.
+    [Test]
+    [HandlerFunctions('HandlerSubB')]
+    procedure BothSubSets_RunModal_UpdateOnly_ThenWalk()
+    begin
+        Initialize('A,P,P,N');
+        Subscriber.SetAddToAllocated(true);
+        RunModalHost(Page::"XA RFS Host B");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BothSubSets_RunModal_UpdateOnly_ThenWalk_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure BothSubSets_RunModal_UpdateOnly_ThenWalk_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure BothSubSets_RunModal_UpdateOnly_ThenWalk_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) with both extensions, the subscriber and the reads first: what the update, two Previous() and one Next() over the rows held answer and run.
+    [Test]
+    [HandlerFunctions('HandlerSubB')]
+    procedure BothSubReads_RunModal_UpdateOnly_ThenWalk()
+    begin
+        Initialize('Q,A,P,P,N');
+        Subscriber.SetAddToAllocated(false);
+        RunModalHost(Page::"XA RFS Host B");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BothSubReads_RunModal_UpdateOnly_ThenWalk_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure BothSubReads_RunModal_UpdateOnly_ThenWalk_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure BothSubReads_RunModal_UpdateOnly_ThenWalk_More3()
+    begin
+        Observer.More();
+    end;
 }
