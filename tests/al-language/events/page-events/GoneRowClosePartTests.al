@@ -32,7 +32,7 @@ codeunit 75033 "LT GRP Part Tests"
     local procedure Check(Expected: Text; Actual: Text)
     begin
         Expected := Expected.Replace('~g', 'raised;err=TestPageNotOpened|The TestPage is not open.;');
-        Expected := Expected.Replace('~w', 'raised;err=TestWrapped|One or more errors occurred while closing the page.\');
+        Expected := Expected.Replace('~w', 'raised;err=TestWrapped|One or more errors occurred while closing the page.\\');
         Expected := Expected.Replace('~o', 'ok;err=PageCloseRequest|;');
         Expected := Expected.Replace('~m', 'result LookupCancel;ok;err=|;');
         Expected := Expected.Replace('~u', 'Unhandled UI: Message ');
