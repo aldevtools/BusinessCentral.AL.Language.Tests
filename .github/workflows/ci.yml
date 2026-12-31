@@ -499,12 +499,12 @@ jobs:
       # Slim app (CONTRIBUTING.md, "Slim app in pull requests"). Publishing al-language is most of a leg's time, so a pull request
       # whose selection is a subset run builds the same app without the .al files its test codeunits cannot reach. A full run
       # (master, schedule, dispatch, bump, label full-run), a change to a CI file, app.json, a shared fixture or a file with a
-      # global effect, and any failure of this step build the full app. The leg falls back to the full app when the slim run fails.
+      # global effect, and any failure of this step build the full app. The leg falls back to the full app when the slim run fails for more than failed tests (bc-leg.yml, slim_check).
       # The side apps (OnPrem, OnPrem DotNet, Test Libraries, Try Writes, Install Session, Login Session, Implied Application,
       # Subscriber Order, de-DE) depend
       # on al-language for a few objects each, and used to publish all of it. They get the slim app: the files that declare what they
       # name, plus everything slim-app.json keeps always. A side app with a test that reads a listing of the whole app takes the full
-      # app, and every leg falls back to it when its slim run fails (bc-leg.yml). The step runs in every event, also on master; outside
+      # app, and every leg falls back to it when its slim run fails for more than failed tests (bc-leg.yml). The step runs in every event, also on master; outside
       # a pull request it asks what reads a listing per file, the wider rule, because that run checks the slim runs of pull requests.
       - id: slim_side
         name: Plan the slim al-language of the side apps

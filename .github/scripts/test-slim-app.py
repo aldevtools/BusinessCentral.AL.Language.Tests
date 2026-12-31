@@ -5,7 +5,9 @@ import pathlib
 import importlib.util
 import json
 import os
+import subprocess
 import tempfile
+import textwrap
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -403,6 +405,74 @@ with tempfile.TemporaryDirectory() as d:
     check('check: command line, no shard list: the leg range', sa.main(['check', '--shards', 'null', '--range', '100', a]) == 0
           and sa.main(['check', '--shards', 'null', '--range', '101', a]) == 1)
 
+
+# --- a slim run that is red with test failures and nothing else ends the leg red (bc-leg.yml); any other red runs the full app
+with tempfile.TemporaryDirectory() as d:
+    def junit(name, *suites):
+        """suites: (codeunit id, [(test, '' | 'failure' | 'error')])."""
+        f = Path(d) / name
+        f.write_text('<testsuites>%s</testsuites>' % ''.join(
+            '<testsuite name="Codeunit %d" tests="%d" failures="%d" errors="%d">%s</testsuite>' % (
+                cid, len(cases), sum(k == 'failure' for _, k in cases), sum(k == 'error' for _, k in cases),
+                ''.join('<testcase name="%s">%s</testcase>' % (n, '<%s message="m"/>' % k if k else '') for n, k in cases))
+            for cid, cases in suites), encoding='utf-8')
+        return str(f)
+    texts = {'a.al': 'codeunit 100 "A"\n{\n    [Test]\n    procedure One()\n    begin\n    end;\n    [Test]\n    procedure Two()\n    begin\n    end;\n}\n'
+                     'codeunit 200 "B"\n{\n    [Test]\n    procedure Three()\n    begin\n    end;\n}\n'}
+    one, both = ['100'], ['100', '200']
+    red = lambda files, ranges: sa.red_tests(files, ranges, texts, [])[0]
+    a = junit('a.xml', (100, [('One', 'failure'), ('Two', '')]))
+    b = junit('b.xml', (200, [('Three', '')]))
+    b_red = junit('b_red.xml', (200, [('Three', 'failure')]))
+    green = junit('g.xml', (100, [('One', ''), ('Two', '')]))
+    check('red: the failed tests are named', red([a], one) == ['100 One'], red([a], one))
+    check('red: every shard has results, the failures of all are named', red([a, b_red], both) == ['100 One', '200 Three'], red([a, b_red], both))
+    check('red: a codeunit that did not run to its end is not a test failure',
+          red([junit('e.xml', (100, [('One', 'failure'), ('Two', ''), ('(codeunit run)', 'error')]))], one) is None)
+    check('red: a test without a result is not a test failure only', red([junit('m.xml', (100, [('One', 'failure')]))], one) is None)
+    check('red: a codeunit of the range without a result', red([a], ['100|200']) is None)
+    check('red: a shard without results', red([a], both) is None)
+    check('red: no file', red([], one) is None)
+    check('red: no failed test', red([green], one) is None)
+    check('red: an unreadable file', red([str(Path(d) / 'missing.xml')], one) is None)
+    check('red: the newest result of a codeunit counts', red([a, green], one) is None and red([green, a], one) == ['100 One'])
+    check('red: no range given, every codeunit is expected', red([a], ['']) is None and red([a, b], ['']) == ['100 One'])
+    check('red: ranges of the side apps', red([a, b], ['100, 200']) == ['100 One'])
+    app = Path(d) / 'repo' / APP
+    (app).mkdir(parents=True)
+    (app / 'app.json').write_text('{}')
+    (app / 'a.al').write_text(texts['a.al'])
+    out = Path(d) / 'gh.txt'
+    os.environ['GITHUB_OUTPUT'] = str(out)
+    base = ['red', '--repo', str(Path(d) / 'repo'), '--apps', APP, '--shards', 'null', '--range', '100', '--github']
+    check('red: command line, test failures: outputs for the leg', sa.main(base + [a]) == 0
+          and out.read_text() == 'red=true\nfailed=100 One\n', out.read_text() if out.exists() else '')
+    out.write_text('')
+    check('red: command line, anything else: no output', sa.main(base + [green]) == 1 and out.read_text() == '')
+    del os.environ['GITHUB_OUTPUT']
+
+leg = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text(encoding='utf-8')
+job = lambda name: leg.split('\n  %s:\n' % name)[1].split('\n\n')[0]
+check('leg: slim_check asks for red only after a failed slim job, on the first attempt, without per-shard seeds',
+      '[ "$SLIM_RESULT" = "failure" ] && [ "$GITHUB_RUN_ATTEMPT" = "1" ] && [ "$PER_SHARD" != "true" ] || exit 0' in job('slim_check')
+      and 'slim-app.py red ' in job('slim_check') and 'red: ${{ steps.check.outputs.red }}' in job('slim_check')
+      and 'failed: ${{ steps.check.outputs.failed }}' in job('slim_check'))
+for name in ('list_slim_results', 'shard'):
+    cond = [x for x in job(name).splitlines() if x.startswith('    if: ')][0]
+    check('leg: %s does not run when the slim run is red' % name, "needs.slim_check.outputs.red != 'true'" in cond, cond)
+result = leg.split('      - name: Leg result\n')[1]
+block = result.split('if [ "$SLIM_RED" = "true" ]; then\n')[1].split('\n          fi\n')[0]
+check('leg: a red slim run fails the leg, names the tests and says how to get the full app',
+      'exit 1' in block and 'exit 0' not in block and '$SLIM_FAILED' in block and 'Re-run failed jobs' in block
+      and result.index('"$SLIM_RED"') < result.index('[ "$RESULT" = "success" ]'), block)
+script = textwrap.dedent(result.split('        run: |\n')[1])
+for name, env, want in (('a red slim run is never green, also with green shards', {'SLIM_RED': 'true', 'RESULT': 'success'}, 1),
+                        ('a green slim run', {'SLIM_OK': 'true', 'RESULT': 'skipped'}, 0),
+                        ('the full run decides otherwise', {'RESULT': 'success', 'SLIM_RESULT': 'success'}, 0)):
+    base = {'PATH': os.environ['PATH'], 'GITHUB_STEP_SUMMARY': os.devnull, 'SLIM_OK': '', 'SLIM_RED': '', 'SLIM_FAILED': '',
+            'SLIM_RESULT': '', 'SHARDS': 'null', 'BASE_DATABASE': '', 'BASE_RESULT': ''}
+    run = subprocess.run(['bash', '-eo', 'pipefail', '-c', script], env={**base, **env}, capture_output=True, text=True)
+    check('leg result: ' + name, run.returncode == want, (run.returncode, run.stdout, run.stderr))
 
 # --- side apps (OnPrem, OnPrem DotNet, Test Libraries): the seeds are what the side app names
 with tempfile.TemporaryDirectory() as d:
