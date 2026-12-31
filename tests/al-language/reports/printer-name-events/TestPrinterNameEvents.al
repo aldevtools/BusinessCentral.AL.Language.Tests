@@ -277,12 +277,17 @@ codeunit 52178 "Test Printer Name Events"
             LayoutName + '",layoutmimetype="",layoutapplicationid="00000000-0000-0000-0000-00000,}');
     end;
 
+    local procedure ToInteger(Digits: Text) Result: Integer
+    begin
+        Evaluate(Result, Digits);
+    end;
+
     local procedure TooLong(LengthAndMax: Text): Text
     var
         Parts: List of [Text];
     begin
         Parts := LengthAndMax.Split(',');
         exit('ERR ' + CopyStr('The length of the string is ' + Parts.Get(1) + ', but it must be less than or equal to ' +
-            Parts.Get(2) + ' characters. Value: ' + PadStr('', 200, 'x'), 1, 200));
+            Parts.Get(2) + ' characters. Value: ' + PadStr('', 251, 'x').Substring(1, ToInteger(Parts.Get(1))), 1, 200));
     end;
 }
