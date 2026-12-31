@@ -585,7 +585,7 @@ codeunit 90877 "LT OVN Modal Tests"
         end;
         Ended('run');
         R += ' dbK2=' + Db('K2'); R += ' ' + Counts();
-        Done('oth=ok end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90920 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=MOD QOK C', 'M_Card_ref_Close');
+        Done('oth=ok end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90870 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=MOD QOK C', 'M_Card_ref_Close');
     end;
 
     [ModalPageHandler]
@@ -667,7 +667,7 @@ codeunit 90877 "LT OVN Modal Tests"
         end;
         Ended('run');
         R += ' dbK2=' + Db('K2'); R += ' ' + Counts();
-        Done('oth=ok long=ok trig!TestValidation[VE:Trig M=''LEN:12<=10 v=abcdefghijkl (R)''] end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90920 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_Card_v_Close');
+        Done('oth=ok long=ok trig!TestValidation[VE:Trig M=''LEN:12<=10 v=abcdefghijkl (R)''] end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90870 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_Card_v_Close');
     end;
 
     [ModalPageHandler]
@@ -717,7 +717,7 @@ codeunit 90877 "LT OVN Modal Tests"
         end;
         Ended('run');
         R += ' dbK2=' + Db('K2'); R += ' ' + Counts();
-        Done('oth=ok long=ok next=No end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90920 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_Card_s_Close');
+        Done('oth=ok long=ok next=No end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90870 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_Card_s_Close');
     end;
 
     [ModalPageHandler]
@@ -2055,7 +2055,7 @@ codeunit 90877 "LT OVN Modal Tests"
         end;
         Ended('run');
         R += ' dbK2=' + Db('K2'); R += ' ' + Counts();
-        Done('oth=ok end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90921 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=MOD QOK C', 'M_List_ref_Close');
+        Done('oth=ok end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90871 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=MOD QOK C', 'M_List_ref_Close');
     end;
 
     [ModalPageHandler]
@@ -2137,7 +2137,7 @@ codeunit 90877 "LT OVN Modal Tests"
         end;
         Ended('run');
         R += ' dbK2=' + Db('K2'); R += ' ' + Counts();
-        Done('oth=ok long=ok trig!TestValidation[VE:Trig M=''LEN:12<=10 v=abcdefghijkl''] end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90921 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_List_v_Close');
+        Done('oth=ok long=ok trig!TestValidation[VE:Trig M=''LEN:12<=10 v=abcdefghijkl''] end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90871 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_List_v_Close');
     end;
 
     [ModalPageHandler]
@@ -2187,7 +2187,7 @@ codeunit 90877 "LT OVN Modal Tests"
         end;
         Ended('run');
         R += ' dbK2=' + Db('K2'); R += ' ' + Counts();
-        Done('oth=ok long=ok next=No end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90921 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_List_s_Close');
+        Done('oth=ok long=ok next=No end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90871 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_List_s_Close');
     end;
 
     [ModalPageHandler]
@@ -3525,7 +3525,7 @@ codeunit 90877 "LT OVN Modal Tests"
         end;
         Ended('run');
         R += ' dbK2=' + Db('K2'); R += ' ' + Counts();
-        Done('oth=ok end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90922 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=MOD QCancel C', 'M_Std_ref_Close');
+        Done('oth=ok end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90872 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=MOD QCancel C', 'M_Std_ref_Close');
     end;
 
     [ModalPageHandler]
@@ -3607,7 +3607,7 @@ codeunit 90877 "LT OVN Modal Tests"
         end;
         Ended('run');
         R += ' dbK2=' + Db('K2'); R += ' ' + Counts();
-        Done('oth=ok long=ok trig!TestValidation[VE:Trig M=''LEN:12<=10 v=abcdefghijkl''] end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90922 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_Std_v_Close');
+        Done('oth=ok long=ok trig!TestValidation[VE:Trig M=''LEN:12<=10 v=abcdefghijkl''] end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90872 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_Std_v_Close');
     end;
 
     [ModalPageHandler]
@@ -3657,7 +3657,7 @@ codeunit 90877 "LT OVN Modal Tests"
         end;
         Ended('run');
         R += ' dbK2=' + Db('K2'); R += ' ' + Counts();
-        Done('oth=ok long=ok next=No end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90922 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_Std_s_Close');
+        Done('oth=ok long=ok next=No end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90872 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=', 'M_Std_s_Close');
     end;
 
     [ModalPageHandler]
@@ -4671,7 +4671,7 @@ codeunit 90877 "LT OVN Modal Tests"
         end;
         Ended('run');
         R += ' dbK2=' + Db('K2'); R += ' ' + Counts();
-        Done('oth=ok end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90923 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=QCancel C', 'M_Conf_ref_Close');
+        Done('oth=ok end=ok run!TestCodeUnit[The RunModal procedure could not close the page 90873 as it has already been closed.] dbK2=||||||| rows=7 heads=2 h1=| log=QCancel C', 'M_Conf_ref_Close');
     end;
 
     [ModalPageHandler]
