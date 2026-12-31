@@ -17,7 +17,7 @@
 //   Activate or SetValue nothing is inserted. The host properties change nothing on the target.
 // BC versions: 27-29
 
-codeunit 93102 "LT CDD Cell"
+codeunit 98002 "LT CDD Cell"
 {
     var
         Log: Codeunit "LT CDD Log";
@@ -274,7 +274,7 @@ codeunit 93102 "LT CDD Cell"
     end;
 }
 
-codeunit 93101 "LT CDD Tests"
+codeunit 98001 "LT CDD Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
