@@ -6,7 +6,8 @@
 // No Initialize(): ObserveWrite empties both tables and commits before and after each cell.
 // Probe (AL Runner issue 10598): the lock states of StaleWriteFilteredRefLock.al and StaleWriteLockHeldState.al, combined, repeated and in chains
 //   with another company: does a lock through a RecordRef still read as the same lock through a Record?
-// PREDICTED, not measured yet: it does. A lock of the table in the buffer's company lets the write through; other locks do not.
+// It does: a lock of the table in the buffer's company lets the write through; other locks do not.
+// Measured by CI run 52940506195 on BC 27.5, 28.5 and 29.0: every cell reads as expected, alike on each version.
 // Every cell: rows 1 (Kind A), 2 (B) and 3 (C); one variable inserts row 1, another variable modifies it (Body 'other'), Commit, the lock steps,
 //   then the write through the first variable (Body 'stale'). The value: 'written' or the error code, then Body of the stored row, or 'no row'.
 // Lock steps, separated by ';': <rec or ref> <row: the table, side: another table> <here: the company of the session, other: another company>: <locks>.
