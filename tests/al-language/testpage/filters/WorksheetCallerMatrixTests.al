@@ -11,7 +11,7 @@
 // row) and ids (a walk from First), each with the subscribers ('sub') and OnNewRecord runs ('new') since the previous step.
 // BC versions: 27.5, 28.5, 29.0
 
-codeunit 65319 "XA R2 WCM Tests"
+codeunit 83169"XA R2 WCM Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
