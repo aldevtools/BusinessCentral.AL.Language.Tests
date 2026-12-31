@@ -12,9 +12,11 @@
 //   Calls: UpdateFalse, UpdateTrue, UpdateFalseVariant (the record in a Variant), NoUpdate (the control without an Update).
 //   Routes: OpenEdit, OpenView, Trapped (Page.Run with row 1).
 // Steps: open, move to row 2, next line of the subform, ask, read the line and the linked part, move to row 1, ask, read the linked part and the
-//   asking part, close. Each step gives the triggers it ran: Ho, Hr = OnOpenPage and OnAfterGetRecord of the host; Eo, Ec = OnOpenPage and
-//   OnAfterGetCurrRecord of the extension; Dp = the call to the linked part; Ps, Pu = the asking part got the text, its Update returned; L<n>, Lc<n> =
-//   OnAfterGetRecord and OnAfterGetCurrRecord of the subform on row n; D<n>, Dc<n> = of the linked part; Act, End = the action.
+//   asking part, close. The next line and the read of the line are only in the tests with a shown subform (DetailHidden, DetailShown), the reads of
+//   the linked part only in those where it is shown (DetailShown, LinesHidden). Each step gives the triggers it ran: Ho, Hr = OnOpenPage and
+//   OnAfterGetRecord of the host; Eo, Ec = OnOpenPage and OnAfterGetCurrRecord of the extension; Dp = the call to the linked part; Ps, Pu = the
+//   asking part got the text, its Update returned; L<n>, Lc<n> = OnAfterGetRecord and OnAfterGetCurrRecord of the subform on row n; D<n>, Dc<n> =
+//   of the linked part; Act, End = the action.
 // Result (measured on 27.5, 28.5 and 29.0, the same on all three): CurrPage.Update of the hidden part does nothing that a test can see, also beside a
 //   part with a Provider link. From the row trigger and from the action, with false and with true, on both hosts and on every route, each step
 //   succeeds and runs exactly the triggers of its NoUpdate control (_SameAsNoUpdate). The subform keeps its current line and the linked part keeps the
