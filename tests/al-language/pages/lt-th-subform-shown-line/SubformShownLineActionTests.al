@@ -15,7 +15,7 @@
 //   action that committed; a long, grown, descending or filtered view; a raising trigger on the OnAfterGetRecord part or on the
 //   Provider part; the part's lines after a failing action that committed, on the OnAfterGetRecord part.
 
-codeunit 85489"LT SL Action Tests"
+codeunit 85489 "LT SL Action Tests"
 {
     Subtype = Test;
 
