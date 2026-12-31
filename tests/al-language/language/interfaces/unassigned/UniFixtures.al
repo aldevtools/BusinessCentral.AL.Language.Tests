@@ -30,7 +30,7 @@ codeunit 76041 "LT UNI B" implements "LT UNI IShape"
 }
 
 // Used by "LT UNI Uses Tests" only.
-codeunit 76042 "LT UNI Single Instance"
+codeunit 81712 "LT UNI Single Instance"
 {
     SingleInstance = true;
 
@@ -62,7 +62,7 @@ codeunit 76042 "LT UNI Single Instance"
     end;
 }
 
-codeunit 76043 "LT UNI Events"
+codeunit 81713 "LT UNI Events"
 {
     [IntegrationEvent(false, false)]
     procedure OnNoSubscriber(S: Interface "LT UNI IShape")
@@ -92,7 +92,7 @@ codeunit 76043 "LT UNI Events"
     end;
 }
 
-codeunit 76044 "LT UNI Other"
+codeunit 81714 "LT UNI Other"
 {
     procedure Take(S: Interface "LT UNI IShape")
     begin

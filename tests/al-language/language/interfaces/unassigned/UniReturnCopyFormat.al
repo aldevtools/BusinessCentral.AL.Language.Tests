@@ -5,7 +5,7 @@
 // interface arrays copies element by element and stops at the first unfilled one. An assigned interface, a codeunit
 // variable and a Variant that holds one of them format as the codeunit id.
 
-codeunit 76047 "LT UNI Return Tests"
+codeunit 81717 "LT UNI Return Tests"
 {
     Subtype = Test;
 
@@ -152,7 +152,7 @@ codeunit 76047 "LT UNI Return Tests"
     end;
 }
 
-codeunit 76048 "LT UNI CopyArray Tests"
+codeunit 81718 "LT UNI CopyArray Tests"
 {
     Subtype = Test;
 
@@ -366,7 +366,7 @@ codeunit 76048 "LT UNI CopyArray Tests"
     end;
 }
 
-codeunit 76049 "LT UNI Format Tests"
+codeunit 81719 "LT UNI Format Tests"
 {
     Subtype = Test;
 

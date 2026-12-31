@@ -8,7 +8,7 @@
 // Not measured: Dictionary.Get(Key, var Intf), List.Get(Index, var Intf) and Evaluate(Intf, Text) (the AL compiler
 // accepts them, the server cannot compile the object).
 
-codeunit 76045 "LT UNI Uses"
+codeunit 81715 "LT UNI Uses"
 {
     var
         Prefix: Text;
@@ -424,7 +424,7 @@ codeunit 76045 "LT UNI Uses"
     end;
 }
 
-codeunit 76046 "LT UNI Uses Tests"
+codeunit 81716 "LT UNI Uses Tests"
 {
     Subtype = Test;
 
