@@ -1,6 +1,6 @@
-// Facts: what BC reads in a list part that its host filled before the part's first read, leaving the part's Rec past the first row.
+// Facts: what BC reads in a list part that was filled before the part's first read (by its host or its own OnOpenPage), with a row-one control.
 // Fixtures: local objects (no fixture library page has a part with logging OnFindRecord and OnNextRecord).
-// local object: its triggers and properties are what the tests check (the hosts' table)
+// local object: the tests need their own host table, linked by SubPageLink
 table 68821 "PHF Host"
 {
     DataClassification = CustomerContent;
@@ -11,7 +11,7 @@ table 68821 "PHF Host"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-// local object: its triggers and properties are what the tests check (rows of the parts)
+// local object: the parts' rows, which the tests count and position
 table 68822 "PHF Row"
 {
     DataClassification = CustomerContent;
@@ -23,7 +23,7 @@ table 68822 "PHF Row"
     keys { key(PK; "Line No.") { Clustered = true; } }
 }
 
-// local object: its triggers and properties are what the tests check (what the test configures and what the page triggers report)
+// local object: holds each test's setup, read by the page triggers, and their log
 codeunit 68821 "PHF Log"
 {
     SingleInstance = true;
