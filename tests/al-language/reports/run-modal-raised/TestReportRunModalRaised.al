@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-runmodal-method
 // Scope: in-scope
-// Fixtures used: local log codeunit 53801, reports 53800 to 53802, table 53800 (temporary variable of report 53800)
+// Fixtures used: local log codeunit 53802, reports 53800 to 53802, table 53800 (temporary variable of report 53800)
 // local object: the reports and their log belong to this topic only.
 // What a report variable holds after its report failed. BC measured, session language 1033:
 //   1. RunModal raises an error: the variable holds a new instance. OnInitReport runs again at the next use;
@@ -16,7 +16,7 @@
 // variable as a return value; a by-value parameter or assigned variable with Execute; other error places of Run and
 // Execute than OnPreReport and the data item.
 
-codeunit 53801 "LT RMR Log"
+codeunit 53802 "LT RMR Log"
 {
     SingleInstance = true;
 
