@@ -242,6 +242,89 @@ codeunit 95601 "HNPA Tests"
         Check(SheetGT(true, true), OpenLines() + RoundsKPALines());
     end;
 
+    // Document host, part action after New() beside a part with OnNewRecord alone: BC stores the host.
+    [Test]
+    procedure Doc_NewOnly_PartAction()
+    var
+        P: TestPage "HNPA Doc New";
+    begin
+        Log.InitOne();
+        P.OpenEdit();
+        Log.CountStep('open');
+        P.New();
+        Log.CountStep('new');
+        P.Lines.DumpAct.Invoke();
+        Log.CountStep('PA');
+        Log.CountStep('hno=' + P.NoCtl.Value());
+        P.DumpAct.Invoke();
+        Log.CountStep('dump');
+        Log.CountStep('d=' + P.Lines.DescrCtl.Value());
+        P.Close();
+        Log.CountStep('close');
+        Assert.AreEqual('open[C:H1;]h1l1 new[N:;C:;]h1l1 PA[I:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;act:h=,l=0,d=,k=,a=0,f=false;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 hno=[]h2l1 dump[proc:h=,l=0,d=,k=,a=0,f=false;C:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1 ', Log.KeptText(), 'triggers and row counts per step');
+    end;
+
+    [Test]
+    procedure Doc_NewAndFind_PartAction()
+    var
+        P: TestPage "HNPA Doc Find";
+    begin
+        Log.InitOne();
+        P.OpenEdit();
+        Log.CountStep('open');
+        P.New();
+        Log.CountStep('new');
+        P.Lines.DumpAct.Invoke();
+        Log.CountStep('PA');
+        Log.CountStep('hno=' + P.NoCtl.Value());
+        P.DumpAct.Invoke();
+        Log.CountStep('dump');
+        Log.CountStep('d=' + P.Lines.DescrCtl.Value());
+        P.Close();
+        Log.CountStep('close');
+        Assert.AreEqual('open[C:H1;p.F:=></H1/Yes;]h1l1 new[N:;C:;]h1l1 PA[I:;p.F:=></H1/No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;act:h=,l=0,d=,k=,a=0,f=false;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 hno=[]h2l1 dump[proc:h=,l=0,d=,k=,a=0,f=false;C:;p.F:=>//No;p.F:=><//No;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1 ', Log.KeptText(), 'triggers and row counts per step');
+    end;
+
+    [Test]
+    procedure Doc_Subscriber_PartAction()
+    var
+        P: TestPage "HNPA Doc Sub";
+    begin
+        Log.InitOne();
+        P.OpenEdit();
+        Log.CountStep('open');
+        P.New();
+        Log.CountStep('new');
+        P.Lines.DumpAct.Invoke();
+        Log.CountStep('PA');
+        Log.CountStep('hno=' + P.NoCtl.Value());
+        P.DumpAct.Invoke();
+        Log.CountStep('dump');
+        Log.CountStep('d=' + P.Lines.DescrCtl.Value());
+        P.Close();
+        Log.CountStep('close');
+        Assert.AreEqual('open[C:H1;]h1l1 new[N:;C:;]h1l1 PA[I:;s.N:/x=H1;s.N:/x=;s.N:/x=H1;act:h=,l=0,d=,k=,a=0,f=false;s.N:/x=H1;s.N:/x=;s.N:/x=H1;]h2l1 hno=[]h2l1 dump[proc:h=,l=0,d=,k=,a=0,f=false;C:;s.N:/x=H1;s.N:/x=;s.N:/x=H1;]h2l1 d=[]h2l1 close[]h2l1 ', Log.KeptText(), 'triggers and row counts per step');
+    end;
+
+    // A host action before the part action runs rounds but stores nothing; the part action then stores the host.
+    [Test]
+    procedure Doc_NewOnly_HostActionThenPartAction()
+    var
+        P: TestPage "HNPA Doc Plain";
+    begin
+        Log.InitOne();
+        P.OpenEdit();
+        P.New();
+        Log.CountStep('new');
+        P.DumpAct.Invoke();
+        Log.CountStep('proc');
+        P.Lines.DumpAct.Invoke();
+        Log.CountStep('act');
+        P.Close();
+        Log.CountStep('close');
+        Assert.AreEqual('new[C:H1;N:;C:;]h1l1 proc[p.N:/x=H1;p.N:/x=;p.N:/x=H1;proc:h=,l=0,d=,k=,a=0,f=false;]h1l1 act[I:;p.N:/x=H1;p.N:/x=;p.N:/x=H1;act:h=,l=0,d=,k=,a=0,f=false;p.N:/x=H1;p.N:/x=;p.N:/x=H1;]h2l1 close[]h2l1 ', Log.KeptText(), 'triggers and row counts per step');
+    end;
+
     // The open step. No line, part editable: three rounds per host row.
     local procedure OpenPlain(): Text
     begin

@@ -32,6 +32,9 @@ table 95601 "HNPA Line"
         field(1; "Host No."; Code[20]) { }
         field(2; "Line No."; Integer) { }
         field(3; Descr; Text[30]) { }
+        field(4; Kind; Code[10]) { }
+        field(5; Amount; Decimal) { }
+        field(6; Flag; Boolean) { }
     }
     keys
     {
@@ -88,6 +91,45 @@ codeunit 95600 "HNPA Log"
     procedure Step(Name: Text)
     begin
         Kept += Name + '[' + Take() + ']{' + Stored() + '} ';
+    end;
+
+    // The Document host cells: one host H1 with one line, and after each step only the row counts.
+    procedure InitOne()
+    var
+        Host: Record "HNPA Host";
+        Line: Record "HNPA Line";
+    begin
+        Host.DeleteAll();
+        Line.DeleteAll();
+        Host."No." := 'H1';
+        Host.Name := 'L1';
+        Host.Insert();
+        Line."Host No." := 'H1';
+        Line."Line No." := 10000;
+        Line.Descr := 'L1';
+        Line.Kind := 'A';
+        Line.Insert();
+        Trace := '';
+        Kept := '';
+    end;
+
+    procedure CountStep(Name: Text)
+    var
+        Host: Record "HNPA Host";
+        Line: Record "HNPA Line";
+    begin
+        Kept += Name + '[' + Take() + ']h' + Format(Host.Count()) + 'l' + Format(Line.Count()) + ' ';
+    end;
+
+    procedure KeptText(): Text
+    begin
+        exit(Kept);
+    end;
+
+    procedure Dump(Tag: Text; Rec: Record "HNPA Line")
+    begin
+        Add(Tag + ':h=' + Rec."Host No." + ',l=' + Format(Rec."Line No.") + ',d=' + Rec.Descr + ',k=' + Rec.Kind +
+            ',a=' + Format(Rec.Amount, 0, 9) + ',f=' + Format(Rec.Flag, 0, 9));
     end;
 
     procedure Result(): Text
