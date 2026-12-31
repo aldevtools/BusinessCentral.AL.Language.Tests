@@ -114,17 +114,18 @@ codeunit 97803 "QCF Quoted Filter Tests"
     procedure TextThatIsNoValueOfTheFieldTypeRaisesAtCalcFields()
     var
         H: Record "QCF Head";
-        R: Record "QCF Row";
     begin
+        // Each asserterror rolls the rows back, so every step seeds again.
         Seed(H);
-        R.DeleteAll();
-
         asserterror H.CalcFields(BadInteger);
         Assert.ExpectedError('The value "abc" can''t be evaluated into type Integer.');
+        Seed(H);
         asserterror H.CalcFields(BadWildcard);
         Assert.ExpectedError('The value "2*" can''t be evaluated into type Decimal.');
+        Seed(H);
         asserterror H.CalcFields(BadEmpty);
         Assert.ExpectedError('The value "" can''t be evaluated into type Integer.');
+        Seed(H);
         asserterror H.CalcFields(BadOption);
         Assert.ExpectedError('''Zzz'' is not an option. The existing options are: First,Second,Third');
     end;
@@ -135,9 +136,9 @@ codeunit 97803 "QCF Quoted Filter Tests"
         H: Record "QCF Head";
     begin
         Seed(H);
-
         asserterror H.CalcFields(AtOption);
         Assert.ExpectedError('''@beta'' is not an option. The existing options are: First,Second,Third');
+        Seed(H);
         asserterror H.CalcFields(AtDate);
         Assert.ExpectedError('The format of the Date ''@2026-02-01'' does not match your device''s date settings.');
     end;
@@ -148,11 +149,12 @@ codeunit 97803 "QCF Quoted Filter Tests"
         H: Record "QCF Head";
     begin
         Seed(H);
-
         asserterror H.CalcFields(OpenParCode);
         Assert.ExpectedError('A '')'' is missing.');
+        Seed(H);
         asserterror H.CalcFields(OpenParInteger);
         Assert.ExpectedError('A '')'' is missing.');
+        Seed(H);
         asserterror H.CalcFields(MonthThirteen);
         Assert.ExpectedError('The format of the Date ''2026-13-01'' does not match your device''s date settings.');
     end;
@@ -163,9 +165,9 @@ codeunit 97803 "QCF Quoted Filter Tests"
         H: Record "QCF Head";
     begin
         Seed(H);
-
         asserterror H.CalcFields(TooLong);
         Assert.ExpectedError('The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJ0123456789X');
+        Seed(H);
         asserterror H.CalcFields(OpenBar);
         Assert.ExpectedError('The right side of ''|'' operators cannot be empty.');
     end;
@@ -176,11 +178,13 @@ codeunit 97803 "QCF Quoted Filter Tests"
         H: Record "QCF Head";
     begin
         Seed(H);
-        H.CalcFields(Total, Rows, Any, Lowest, Highest, First);
+        H.CalcFields(Total, Rows, Any, AnyNone, Mean, Lowest, Highest, First);
 
         Assert.AreEqual(4878, H.Total, 'sum');
         Assert.AreEqual(6, H.Rows, 'count');
-        Assert.IsTrue(H.Any, 'exist');
+        Assert.IsTrue(H.Any, 'exist: no row holds the text, the range has rows');
+        Assert.IsFalse(H.AnyNone, 'exist: the range has no rows');
+        Assert.AreEqual(813, H.Mean, 'average');
         Assert.AreEqual(2, H.Lowest, 'min');
         Assert.AreEqual(4096, H.Highest, 'max');
         Assert.AreEqual('A.1', H.First, 'lookup');
@@ -217,10 +221,45 @@ codeunit 97803 "QCF Quoted Filter Tests"
         S.DeleteAll();
         H.Validate(VOr, 7);
         S.FindFirst();
-        Assert.AreEqual('A.1', S.C, 'lowest alternative');
+        Assert.AreEqual('A.1', S.C, 'lowest alternative, written last');
 
-        // With the row of the step above still there, 'A.1' matches 'A.*' and no error is raised.
         S.DeleteAll();
+        H.Validate(VOrReverse, 7);
+        S.FindFirst();
+        Assert.AreEqual('A.1', S.C, 'lowest alternative, written first');
+    end;
+
+    local procedure SourceRow(V: Code[20]; A: Decimal)
+    var
+        S: Record "QCF Src";
+    begin
+        S.DeleteAll();
+        S."Entry No." := 1;
+        S.C := V;
+        S.Amount := A;
+        S.Insert();
+    end;
+
+    [Test]
+    procedure ValidateOnAWildcardRaisesOnlyWhenTheValueChanges()
+    var
+        H: Record "QCF Head";
+        S: Record "QCF Src";
+    begin
+        // A matching row already sums to the validated value: no error, and the rows stay as they are.
+        SourceRow('A.1', 7);
+        H.Validate(VStar, 7);
+        Assert.AreEqual(7, H.VStar, 'same value');
+        Assert.AreEqual(1, S.Count(), 'no row added');
+        S.FindFirst();
+        Assert.AreEqual(7, S.Amount, 'row unchanged');
+
+        SourceRow('A.1', 3);
+        asserterror H.Validate(VStar, 7);
+        Assert.ExpectedError('The expression ''A.*'' must be a single value or an inclusive range of permitted values such as A..Z.');
+
+        // A row outside the filter does not count.
+        SourceRow('AB', 7);
         asserterror H.Validate(VStar, 7);
         Assert.ExpectedError('The expression ''A.*'' must be a single value or an inclusive range of permitted values such as A..Z.');
     end;

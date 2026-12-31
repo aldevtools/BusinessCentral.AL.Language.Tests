@@ -56,13 +56,17 @@ table 97801 "QCF Head"
         field(29; MonthThirteen; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(DT = filter('2026-13-01'))); }
         field(30; Total; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(C = filter('A.1..AB'))); }
         field(31; Rows; Integer) { FieldClass = FlowField; CalcFormula = count("QCF Row" where(C = filter('A.1..AB'))); }
-        field(32; Any; Boolean) { FieldClass = FlowField; CalcFormula = exist("QCF Row" where(C = filter('A.1..AB'))); }
+        // No row holds the text 'AB..AC' or 'C..D'. The range 'AB..AC' has rows, the range 'C..D' has none.
+        field(32; Any; Boolean) { FieldClass = FlowField; CalcFormula = exist("QCF Row" where(C = filter('AB..AC'))); }
+        field(36; AnyNone; Boolean) { FieldClass = FlowField; CalcFormula = exist("QCF Row" where(C = filter('C..D'))); }
+        field(37; Mean; Integer) { FieldClass = FlowField; CalcFormula = average("QCF Row".W where(C = filter('A.1..AB'))); }
         field(33; Lowest; Integer) { FieldClass = FlowField; CalcFormula = min("QCF Row".W where(C = filter('A.1..AB'))); }
         field(34; Highest; Integer) { FieldClass = FlowField; CalcFormula = max("QCF Row".W where(C = filter('A.1..AB'))); }
         field(35; First; Code[20]) { FieldClass = FlowField; CalcFormula = lookup("QCF Row".C where(C = filter('A.1..AB'))); }
         field(40; VRange; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCF Src".Amount where(C = filter('A.1..AB'))); }
         field(41; VOr; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCF Src".Amount where(C = filter('AB|A.1'))); }
         field(42; VStar; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCF Src".Amount where(C = filter('A.*'))); }
+        field(43; VOrReverse; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCF Src".Amount where(C = filter('A.1|AB'))); }
     }
     keys
     {
