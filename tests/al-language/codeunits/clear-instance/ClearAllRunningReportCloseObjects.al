@@ -2,7 +2,7 @@
 // "CARMBase" come from ClearAllRunningReportRouteObjects.al.
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 
-codeunit 69780 "CARMCCtl"
+codeunit 69784 "CARMCCtl"
 {
     SingleInstance = true;
 
@@ -406,7 +406,7 @@ codeunit 69781 "CARMCClose Store"
     end;
 }
 
-codeunit 69782 "CARMCItem Store"
+codeunit 69785 "CARMCItem Store"
 {
     var
         TempRow: Record "CARMRow" temporary;
