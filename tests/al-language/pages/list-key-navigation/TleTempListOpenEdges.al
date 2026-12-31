@@ -3456,7 +3456,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Find_21Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, First() then Next(): the open stands on 1 and reads 1..20, 1; First() shows 1 and reads nothing; Next() shows 2 and reads nothing
     var
         P: TestPage "LT TE Find List";
     begin
@@ -3474,7 +3474,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Find_21Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, Last() then Previous(): the open stands on 1 and reads 1..20, 1; Last() shows 21 and reads 20..21; Previous() shows 20 and reads nothing
     var
         P: TestPage "LT TE Find List";
     begin
@@ -3492,7 +3492,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Find_21Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on 1 and reads 1..20, 1; the walk shows 20 and reads 19..21; the next move shows 21 and reads nothing; the one after answers false, shows 21 and reads nothing
     var
         P: TestPage "LT TE Find List";
     begin
@@ -3512,7 +3512,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Find_45Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, First() then Next(): the open stands on 1 and reads 1..20, 1; First() shows 1 and reads nothing; Next() shows 2 and reads nothing
     var
         P: TestPage "LT TE Find List";
     begin
@@ -3530,7 +3530,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Find_45Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, Last() then Previous(): the open stands on 1 and reads 1..20, 1; Last() shows 45 and reads 20..45; Previous() shows 44 and reads nothing
     var
         P: TestPage "LT TE Find List";
     begin
@@ -3548,7 +3548,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Find_45Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on 1 and reads 1..20, 1; the walk shows 20 and reads 19..40; the next move shows 21 and reads nothing; the one after shows 22 and reads nothing
     var
         P: TestPage "LT TE Find List";
     begin
@@ -3568,7 +3568,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Plain_21Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, First() then Next(): the open stands on 1 and reads 1..20, 1; First() shows 1 and reads nothing; Next() shows 2 and reads nothing
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -3586,7 +3586,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Plain_21Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Last() then Previous(): the open stands on 1 and reads 1..20, 1; Last() shows 21 and reads 20..21; Previous() shows 20 and reads nothing
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -3604,7 +3604,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Plain_21Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on 1 and reads 1..20, 1; the walk shows 20 and reads 19..21; the next move shows 21 and reads nothing; the one after answers false, shows 21 and reads nothing
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -3624,7 +3624,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Plain_45Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, First() then Next(): the open stands on 1 and reads 1..20, 1; First() shows 1 and reads nothing; Next() shows 2 and reads nothing
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -3642,7 +3642,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Plain_45Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Last() then Previous(): the open stands on 1 and reads 1..20, 1; Last() shows 45 and reads 20..45; Previous() shows 44 and reads nothing
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -3660,7 +3660,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Plain_45Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on 1 and reads 1..20, 1; the walk shows 20 and reads 19..40; the next move shows 21 and reads nothing; the one after shows 22 and reads nothing
     var
         P: TestPage "LT TE Plain List";
     begin

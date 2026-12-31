@@ -11,11 +11,15 @@
 //   forward, 20 at most; GoToRecord to a held match runs neither trigger, and to a match past them reads up to it.
 // Log: F:<row Rec stood on><which>=<answer>@<row after> for OnFindRecord, R:<row> for OnAfterGetRecord.
 // Not measured: OnFindRecord's log for a page with the SourceTableView or the codeunit call alone; a SourceTableView with a filter, another key or descending, OpenEdit, OnNextRecord, OnAfterGetCurrRecord.
+// Not measured, round 2: row counts other than 45, Next() from row 45, OnFindRecord's log on these four lists.
 // Probe (al-runner issue 12535, round 2): the same lists (and one handing Rec to a non-temporary Record parameter) with
 //   OnOpenPage leaving Rec on row 1, 23 or 45 of 45: what the open and the moves past the rows held read.
 // Result, round 2 (27.5, 28.5, 29.0 alike): the open stands on Rec's row and reads forward, 20 at most, and from a row past
-//   the first it then reads up to 20 rows before it. A move to a row already held reads nothing; a move past the held rows
-//   reads them in the move's direction. Each cell pins its own rows.
+//   the first it then reads up to 20 rows before it; from row 1 it reads row 1 again. A move to a row already held reads nothing, with one exception: Next() onto the bottom
+//   row held, with rows below, reads from the row before it and up to 20 rows below. From rows 23 and 45, First() and Last()
+//   past the held rows read the current row first; Last() from row 1 does not. Previous() on the top row held with only two
+//   rows above reads both, answers false and stays; with 20 or more above it reads 20, answers true and moves one up.
+//   Each cell pins its own rows.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
@@ -868,7 +872,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 1, Last() then Previous(): the open stands on O101 and reads O101..O120, O101; Last() shows O145 and reads O120..O145; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV View List";
     begin
@@ -887,7 +891,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 1, First() then Next(): the open stands on O101 and reads O101..O120, O101; First() shows O101 and reads nothing; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV View List";
     begin
@@ -906,7 +910,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on O101 and reads O101..O120, O101; the walk shows O120 and reads O119..O140; the next move shows O121 and reads nothing; the one after shows O122 and reads nothing
     var
         P: TestPage "LT GV View List";
         I: Integer;
@@ -930,7 +934,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow23_LastThenPrevious()
-    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, Last() then Previous()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, Last() then Previous(): the open stands on O123 and reads O123..O142, O123..O103; Last() shows O145 and reads O123, O142..O145; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV View List";
     begin
@@ -949,7 +953,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow23_FirstThenNext()
-    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, First() then Next()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, First() then Next(): the open stands on O123 and reads O123..O142, O123..O103; First() shows O101 and reads O123, O103..O101; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV View List";
     begin
@@ -968,7 +972,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow23_NextPastTheHeldRows()
-    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, Next() 19 times, then twice more
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, Next() 19 times, then twice more: the open stands on O123 and reads O123..O142, O123..O103; the walk shows O142 and reads O141..O145; the next move shows O143 and reads nothing; the one after shows O144 and reads nothing
     var
         P: TestPage "LT GV View List";
         I: Integer;
@@ -992,7 +996,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow45_LastThenPrevious()
-    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 45, Last() then Previous()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 45, Last() then Previous(): the open stands on O145 and reads O145..O125; Last() shows O145 and reads nothing; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV View List";
     begin
@@ -1011,7 +1015,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow45_FirstThenNext()
-    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 45, First() then Next()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 45, First() then Next(): the open stands on O145 and reads O145..O125; First() shows O101 and reads O145, O125..O101; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV View List";
     begin
@@ -1030,7 +1034,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow45_PreviousPastTheHeldRows()
-    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 45, Previous() 20 times, then twice more: the open stands on O145 and reads O145..O125; the walk shows O125 and reads nothing; the next move shows O124 and reads O124..O105; the one after shows O123 and reads nothing
     var
         P: TestPage "LT GV View List";
         I: Integer;
@@ -1054,7 +1058,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow23_PreviousPastTheHeldRows()
-    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, Previous() 20 times, then twice more: the open stands on O123 and reads O123..O142, O123..O103; the walk shows O103 and reads nothing; the next move answers false, shows O103 and reads O102..O101; the one after shows O102 and reads nothing
     var
         P: TestPage "LT GV View List";
         I: Integer;
@@ -1078,7 +1082,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_45Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, Last() then Previous(): the open stands on O101 and reads O101..O120, O101; Last() shows O145 and reads O120..O145; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1097,7 +1101,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_45Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, First() then Next(): the open stands on O101 and reads O101..O120, O101; First() shows O101 and reads nothing; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1116,7 +1120,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_45Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on O101 and reads O101..O120, O101; the walk shows O120 and reads O119..O140; the next move shows O121 and reads nothing; the one after shows O122 and reads nothing
     var
         P: TestPage "LT GV Call List";
         I: Integer;
@@ -1140,7 +1144,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_45Rows_RecOnRow23_LastThenPrevious()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Last() then Previous(): the open stands on O123 and reads O123..O142, O123..O103; Last() shows O145 and reads O123, O142..O145; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1159,7 +1163,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_45Rows_RecOnRow23_FirstThenNext()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, First() then Next(): the open stands on O123 and reads O123..O142, O123..O103; First() shows O101 and reads O123, O103..O101; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1178,7 +1182,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_45Rows_RecOnRow23_NextPastTheHeldRows()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Next() 19 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Next() 19 times, then twice more: the open stands on O123 and reads O123..O142, O123..O103; the walk shows O142 and reads O141..O145; the next move shows O143 and reads nothing; the one after shows O144 and reads nothing
     var
         P: TestPage "LT GV Call List";
         I: Integer;
@@ -1202,7 +1206,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_45Rows_RecOnRow45_LastThenPrevious()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, Last() then Previous(): the open stands on O145 and reads O145..O125; Last() shows O145 and reads nothing; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1221,7 +1225,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_45Rows_RecOnRow45_FirstThenNext()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, First() then Next(): the open stands on O145 and reads O145..O125; First() shows O101 and reads O145, O125..O101; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1240,7 +1244,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_45Rows_RecOnRow45_PreviousPastTheHeldRows()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, Previous() 20 times, then twice more: the open stands on O145 and reads O145..O125; the walk shows O125 and reads nothing; the next move shows O124 and reads O124..O105; the one after shows O123 and reads nothing
     var
         P: TestPage "LT GV Call List";
         I: Integer;
@@ -1264,7 +1268,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Call_45Rows_RecOnRow23_PreviousPastTheHeldRows()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Previous() 20 times, then twice more: the open stands on O123 and reads O123..O142, O123..O103; the walk shows O103 and reads nothing; the next move answers false, shows O103 and reads O102..O101; the one after shows O102 and reads nothing
     var
         P: TestPage "LT GV Call List";
         I: Integer;
@@ -1288,7 +1292,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_45Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: on the list with both, 45 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 1, Last() then Previous(): the open stands on O101 and reads O101..O120, O101; Last() shows O145 and reads O120..O145; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1307,7 +1311,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_45Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: on the list with both, 45 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 1, First() then Next(): the open stands on O101 and reads O101..O120, O101; First() shows O101 and reads nothing; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1326,7 +1330,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_45Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: on the list with both, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on the list with both, 45 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on O101 and reads O101..O120, O101; the walk shows O120 and reads O119..O140; the next move shows O121 and reads nothing; the one after shows O122 and reads nothing
     var
         P: TestPage "LT GV Both List";
         I: Integer;
@@ -1350,7 +1354,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_45Rows_RecOnRow23_LastThenPrevious()
-    // CLAIM: on the list with both, 45 rows and Rec left on row 23, Last() then Previous()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 23, Last() then Previous(): the open stands on O123 and reads O123..O142, O123..O103; Last() shows O145 and reads O123, O142..O145; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1369,7 +1373,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_45Rows_RecOnRow23_FirstThenNext()
-    // CLAIM: on the list with both, 45 rows and Rec left on row 23, First() then Next()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 23, First() then Next(): the open stands on O123 and reads O123..O142, O123..O103; First() shows O101 and reads O123, O103..O101; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1388,7 +1392,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_45Rows_RecOnRow23_NextPastTheHeldRows()
-    // CLAIM: on the list with both, 45 rows and Rec left on row 23, Next() 19 times, then twice more
+    // CLAIM: on the list with both, 45 rows and Rec left on row 23, Next() 19 times, then twice more: the open stands on O123 and reads O123..O142, O123..O103; the walk shows O142 and reads O141..O145; the next move shows O143 and reads nothing; the one after shows O144 and reads nothing
     var
         P: TestPage "LT GV Both List";
         I: Integer;
@@ -1412,7 +1416,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_45Rows_RecOnRow45_LastThenPrevious()
-    // CLAIM: on the list with both, 45 rows and Rec left on row 45, Last() then Previous()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 45, Last() then Previous(): the open stands on O145 and reads O145..O125; Last() shows O145 and reads nothing; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1431,7 +1435,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_45Rows_RecOnRow45_FirstThenNext()
-    // CLAIM: on the list with both, 45 rows and Rec left on row 45, First() then Next()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 45, First() then Next(): the open stands on O145 and reads O145..O125; First() shows O101 and reads O145, O125..O101; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1450,7 +1454,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_45Rows_RecOnRow45_PreviousPastTheHeldRows()
-    // CLAIM: on the list with both, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
+    // CLAIM: on the list with both, 45 rows and Rec left on row 45, Previous() 20 times, then twice more: the open stands on O145 and reads O145..O125; the walk shows O125 and reads nothing; the next move shows O124 and reads O124..O105; the one after shows O123 and reads nothing
     var
         P: TestPage "LT GV Both List";
         I: Integer;
@@ -1474,7 +1478,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Both_45Rows_RecOnRow23_PreviousPastTheHeldRows()
-    // CLAIM: on the list with both, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    // CLAIM: on the list with both, 45 rows and Rec left on row 23, Previous() 20 times, then twice more: the open stands on O123 and reads O123..O142, O123..O103; the walk shows O103 and reads nothing; the next move answers false, shows O103 and reads O102..O101; the one after shows O102 and reads nothing
     var
         P: TestPage "LT GV Both List";
         I: Integer;
@@ -1498,7 +1502,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Param_45Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, Last() then Previous(): the open stands on O101 and reads O101..O120, O101; Last() shows O145 and reads O120..O145; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1517,7 +1521,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Param_45Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, First() then Next(): the open stands on O101 and reads O101..O120, O101; First() shows O101 and reads nothing; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1536,7 +1540,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Param_45Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on O101 and reads O101..O120, O101; the walk shows O120 and reads O119..O140; the next move shows O121 and reads nothing; the one after shows O122 and reads nothing
     var
         P: TestPage "LT GV Row Param List";
         I: Integer;
@@ -1560,7 +1564,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Param_45Rows_RecOnRow23_LastThenPrevious()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Last() then Previous(): the open stands on O123 and reads O123..O142, O123..O103; Last() shows O145 and reads O123, O142..O145; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1579,7 +1583,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Param_45Rows_RecOnRow23_FirstThenNext()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, First() then Next(): the open stands on O123 and reads O123..O142, O123..O103; First() shows O101 and reads O123, O103..O101; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1598,7 +1602,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Param_45Rows_RecOnRow23_NextPastTheHeldRows()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Next() 19 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Next() 19 times, then twice more: the open stands on O123 and reads O123..O142, O123..O103; the walk shows O142 and reads O141..O145; the next move shows O143 and reads nothing; the one after shows O144 and reads nothing
     var
         P: TestPage "LT GV Row Param List";
         I: Integer;
@@ -1622,7 +1626,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Param_45Rows_RecOnRow45_LastThenPrevious()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, Last() then Previous(): the open stands on O145 and reads O145..O125; Last() shows O145 and reads nothing; Previous() shows O144 and reads nothing
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1641,7 +1645,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Param_45Rows_RecOnRow45_FirstThenNext()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, First() then Next(): the open stands on O145 and reads O145..O125; First() shows O101 and reads O145, O125..O101; Next() shows O102 and reads nothing
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1660,7 +1664,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Param_45Rows_RecOnRow45_PreviousPastTheHeldRows()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, Previous() 20 times, then twice more: the open stands on O145 and reads O145..O125; the walk shows O125 and reads nothing; the next move shows O124 and reads O124..O105; the one after shows O123 and reads nothing
     var
         P: TestPage "LT GV Row Param List";
         I: Integer;
@@ -1684,7 +1688,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure Param_45Rows_RecOnRow23_PreviousPastTheHeldRows()
-    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Previous() 20 times, then twice more: the open stands on O123 and reads O123..O142, O123..O103; the walk shows O103 and reads nothing; the next move answers false, shows O103 and reads O102..O101; the one after shows O102 and reads nothing
     var
         P: TestPage "LT GV Row Param List";
         I: Integer;
