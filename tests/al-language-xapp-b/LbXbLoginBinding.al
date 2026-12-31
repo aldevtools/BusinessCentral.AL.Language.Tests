@@ -30,6 +30,7 @@ codeunit 52401 "LT LB XB Hold OtherG"
     end;
 }
 
+// singleinstance-shared-on-purpose: what the second test codeunit sees of the first one's List.Add is the probe.
 codeunit 52402 "LT LB XB Hold List"
 {
     SingleInstance = true;
