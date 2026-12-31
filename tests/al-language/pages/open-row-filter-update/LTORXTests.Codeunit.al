@@ -5,6 +5,7 @@
 // Facts: which rows a page reads, in which order, after a header filter and CurrPage.Update(false), after the next
 //   action and at the platform close. The cells sit on both sides of the limits: rows above and after the shown row,
 //   the row the page stood on before, whether the page had read the last row, InsertAllowed, OnAfterGetCurrRecord.
+//   Also: a filter that drops the row, and an OnValidate that inserts a row before it removes the filter.
 // Method names: `Above<n>After<m>` = rows above and after the shown row in the filtered view. `Stood<n>` = n rows
 //   above the row the page stood on in the view before. `FirstRow` = that view started with the row.
 // Each text: the value after open and after each step, then the trace. `O` open, `|G` GoToKey, `|F` filter (`V`/`v`
@@ -21,10 +22,12 @@ codeunit 79840 "LT ORX Tests"
         Log: Codeunit "LT ORX Log";
         Todo: List of [Text];
         Out: Text;
+        Without9999: Boolean;
 
     local procedure Arrange(Count: Integer; Pos: Integer; Initial: Text; Steps: Text)
     begin
-        Log.Start(Count, true, Pos, Initial);
+        Log.Start(Count, not Without9999, Pos, Initial);
+        Without9999 := false;
         Todo := Steps.Split(';');
         Out := '';
     end;
@@ -467,5 +470,145 @@ codeunit 79840 "LT ORX Tests"
     procedure CurrRecord_OneRowViewAfterAction()
     begin
         SheetCurr(1, 1, 'F<>9999;A', '1>1>1 O;R1;R9999;R1;R1;C1;|F;V1;v1;R1;R1;C1;=;|A;R1;A1[<>9999];R1;R1;R1;C1;=;|X;');
+    end;
+
+    // GoToKey to a row with 59 or 39 rows above it (the last one: 4), and the filter drops that row.
+    [Test]
+    procedure GoTo60_RowDropped_LastNotRead()
+    begin
+        ListCell(100, 0, '', 'G60;F<>9999&<>60;A', '1>60>61>61 O;R1-20;R1;|G;R19-40;R39-60;R59-80;=;|F;R60;V60;v60;R61-80;R61;R59-40;=;|A;R61;R61;A61[<>9999&<>60];R61;R61-80;R61;R59-40;=;|X;R61;');
+    end;
+
+    [Test]
+    procedure GoTo95Then40_RowDropped_LastNotRead()
+    begin
+        ListCell(100, 0, '', 'G95;G40;F<>9999&<>40;A', '1>95>40>41>41 O;R1-20;R1;|G;R19-40;R39-60;R59-80;R79-100;=;|G;=;|F;R40;V40;v40;R41-60;R41;R39-20;=;|A;R41;R41;A41[<>9999&<>40];R41;R41-60;R41;R39-20;=;|X;R41;');
+    end;
+
+    [Test]
+    procedure GoTo100Then60_RowDropped_LastRead()
+    begin
+        ListCell(100, 0, '', 'G100;G60;F<>9999&<>60;A', '1>100>60>61>61 O;R1-20;R1;|G;R19-40;R39-60;R59-80;R79-100;R99-100;R9999;=;|G;=;|F;R60;V60;v60;R61-80;R61;R59-40;R61;R40-1;=;|A;R61;R61;A61[<>9999&<>60];R61;R61-80;R61;R59-40;R61;R40-1;=;|X;R61;');
+    end;
+
+    [Test]
+    procedure GoTo100Then5_RowDropped_LastReadLoadsDown()
+    begin
+        ListCell(100, 0, '', 'G100;G5;F<>9999&<>5;A', '1>100>5>6>6 O;R1-20;R1;|G;R19-40;R39-60;R59-80;R79-100;R99-100;R9999;=;|G;=;|F;R5;V5;v5;R6-25;R6;R4-1;R6;R25-45;=;|A;R6;R6;A6[<>9999&<>5];R6;R6-25;R6;R4-1;R6;R25-45;=;|X;R6;');
+    end;
+
+    [Test]
+    [HandlerFunctions('SheetNoInsHandler')]
+    procedure Close_NoInsertWorksheet2()
+    begin
+        SheetNoIns(2, 2, '', 'F<>9999', '2>2 O;R2;R9999;R2-1;|F;R2;V2;v2;R2-1;=;|X;R2;');
+    end;
+
+    [Test]
+    [HandlerFunctions('SheetNoInsHandler')]
+    procedure Close_NoInsertWorksheet2ShownFirst_NoRead()
+    begin
+        SheetNoIns(2, 1, '', 'F<>9999', '1>1 O;R1-2;R9999;R1;|F;V1;v1;R1-2;R1;=;|X;');
+    end;
+
+    // Rows 1..Count without row 9999; GoToKey, then the filter drops the row or keeps the view at its bound.
+    [Test]
+    procedure RowDropped_GoTo45()
+    begin
+        Without9999 := true;
+        ListCell(60, 0, '', 'G45;F<>45;A', '1>45>46>46 O;R1-20;R1;|G;R19-40;R39-60;=;|F;R45;V45;v45;R46-60;R46;R44-25;=;|A;R46;R46;A46[<>45];R46;R46-60;R46;R44-25;R46;R25-1;=;|X;R46;');
+    end;
+
+    [Test]
+    procedure OpenedFiltered_RowDropped_ShortRest()
+    begin
+        Without9999 := true;
+        ListCell(60, 0, '..40', 'G35;F..34;A', '1>35>34>34 O;R1-20;R1;|G;R19-40;=;|F;R35;V35;v35;R34-14;=;|A;R34;R34;A34[..34];R34;R34-14;R34;R14-1;=;|X;R34;');
+    end;
+
+    [Test]
+    procedure OpenedFiltered_AtTheBound()
+    begin
+        Without9999 := true;
+        ListCell(80, 0, '..60', 'G30;F..29;A', '1>30>29>29 O;R1-20;R1;|G;R19-40;=;|F;R30;V30;v30;R29-9;=;|A;R29;R29;A29[..29];R29;R29-9;R29;R9-1;=;|X;R29;');
+    end;
+
+    [Test]
+    procedure OpenedFilteredNewRecord_AtTheBound()
+    var
+        P: TestPage "LT ORX ListNew";
+    begin
+        Without9999 := true;
+        Arrange(80, 0, '..60', '');
+        P.OpenEdit();
+        Out := P.NoCtl.Value();
+        Log.Add('|G');
+        P.GoToKey(30);
+        Log.Add('=');
+        Out += '>' + P.NoCtl.Value();
+        Log.Add('|F');
+        Log.SetExpr('..29');
+        P.SelCtl.SetValue(1);
+        Log.Add('=');
+        Out += '>' + P.NoCtl.Value();
+        Log.Add('|A');
+        P.Look.Invoke();
+        Log.Add('=');
+        Out += '>' + P.NoCtl.Value();
+        Log.Add('|X');
+        P.Close();
+        Check('1>30>29>29 O;R1-20;R1;|G;R19-40;=;|F;R30;V30;v30;R29-9;=;|A;R29;R29;A29[..29];R29;R29-9;R29;R9-1;=;|X;R29;');
+    end;
+
+    // Opened on ViewCount rows; the filter's OnValidate inserts row InsertNo (0 = none) and removes the filter, and 60
+    // more rows follow. The down load after the shown row's loads tells that the page had read the end of its view.
+    local procedure ListInsertCell(ViewCount: Integer; InsertNo: Integer; Expected: Text)
+    var
+        P: TestPage "LT ORX ListInsert";
+    begin
+        Log.StartSplit(ViewCount, InsertNo, 1);
+        P.OpenEdit();
+        Out := P.NoCtl.Value();
+        Log.Add('|F');
+        P.SelCtl.SetValue(1);
+        Log.Add('=');
+        Out += '>' + P.NoCtl.Value();
+        Log.Add('|A');
+        P.Look.Invoke();
+        Log.Add('=');
+        Out += '>' + P.NoCtl.Value();
+        Log.Add('|X');
+        P.Close();
+        Check(Expected);
+    end;
+
+    [Test]
+    procedure Opened20_FilterRemoved_NoInsert()
+    begin
+        ListInsertCell(20, 0, '11>11>11 O;R11-30;R11;|F;V11;v11;R11-30;R11;R30;R101-120;=;|A;R11;R11;A11;R11;R11-30;R11;R30;R101-120;=;|X;R11;');
+    end;
+
+    [Test]
+    procedure Opened20_FilterRemoved_InsertAfterView()
+    begin
+        ListInsertCell(20, 50, '11>11>11 O;R11-30;R11;|F;V11;v11;R11-30;R11;R30;R50;R101-119;=;|A;R11;R11;A11;R11;R11-30;R11;R30;R50;R101-119;=;|X;R11;');
+    end;
+
+    [Test]
+    procedure Opened20_FilterRemoved_InsertAtTableEnd()
+    begin
+        ListInsertCell(20, 999, '11>11>11 O;R11-30;R11;|F;V11;v11;R11-30;R11;R30;R101-120;=;|A;R11;R11;A11;R11;R11-30;R11;R30;R101-120;=;|X;R11;');
+    end;
+
+    [Test]
+    procedure Opened20_FilterRemoved_InsertBeforeFirst()
+    begin
+        ListInsertCell(20, 5, '11>11>11 O;R11-30;R11;|F;V11;v11;R11-30;R11;R5;R11;R30;R101-120;=;|A;R11;R11;A11;R11;R11-30;R11;R5;R11;R30;R101-120;=;|X;R11;');
+    end;
+
+    [Test]
+    procedure Opened21_FilterRemoved_NoInsert_NoDownLoad()
+    begin
+        ListInsertCell(21, 0, '11>11>11 O;R11-30;R11;|F;V11;v11;R11-30;R11;=;|A;R11;A11;R11;R11-30;R11;=;|X;');
     end;
 }

@@ -30,6 +30,8 @@ codeunit 79841 "LT ORX Log"
         FromNo: Integer;
         ToNo: Integer;
         Step: Integer;
+        InsertNo: Integer;
+        InsertBatch: Integer;
 
     // The rows of one test: 1..Count, plus row 9999 when asked. No. and Batch hold the same number.
     procedure Start(Count: Integer; With9999: Boolean; NewPos: Integer; NewInitial: Text)
@@ -56,6 +58,40 @@ codeunit 79841 "LT ORX Log"
     begin
         Row."No." := I;
         Row.Batch := I;
+        Row.Insert();
+    end;
+
+    // The rows of "LT ORX ListInsert": 11..10+ViewCount with Batch 1, then 101..160 with Batch 2. NewInsertNo = the row
+    // the filter's OnValidate inserts (0 = none), with NewInsertBatch.
+    procedure StartSplit(ViewCount: Integer; NewInsertNo: Integer; NewInsertBatch: Integer)
+    var
+        Row: Record "LT ORX Row";
+        I: Integer;
+    begin
+        Row.DeleteAll();
+        for I := 11 to 10 + ViewCount do
+            PutBatch(I, 1);
+        for I := 101 to 160 do
+            PutBatch(I, 2);
+        Commit();
+        Trace := '';
+        Kind := '';
+        InsertNo := NewInsertNo;
+        InsertBatch := NewInsertBatch;
+    end;
+
+    procedure InsertNew()
+    begin
+        if InsertNo <> 0 then
+            PutBatch(InsertNo, InsertBatch);
+    end;
+
+    local procedure PutBatch(No: Integer; Batch: Integer)
+    var
+        Row: Record "LT ORX Row";
+    begin
+        Row."No." := No;
+        Row.Batch := Batch;
         Row.Insert();
     end;
 
@@ -470,6 +506,132 @@ page 79854 "LT ORX SheetCurr"
     trigger OnAfterGetCurrRecord()
     begin
         Log.Trg('C', Rec."No.");
+    end;
+
+    var
+        Log: Codeunit "LT ORX Log";
+        Sel: Integer;
+}
+
+// Opened on the rows with Batch 1; the header control may insert one row and then removes that filter.
+page 79855 "LT ORX ListInsert"
+{
+    PageType = List;
+    SourceTable = "LT ORX Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(SelCtl; Sel)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                begin
+                    Log.Add('V' + Format(Rec."No."));
+                    Log.InsertNew();
+                    Rec.SetRange(Batch);
+                    CurrPage.Update(false);
+                    Log.Add('v' + Format(Rec."No."));
+                end;
+            }
+            repeater(Lines)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(Look)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('A' + Format(Rec."No."));
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('O');
+        Rec.SetRange(Batch, 1);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Trg('R', Rec."No.");
+    end;
+
+    var
+        Log: Codeunit "LT ORX Log";
+        Sel: Integer;
+}
+
+page 79856 "LT ORX ListNew"
+{
+    PageType = List;
+    SourceTable = "LT ORX Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(SelCtl; Sel)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                begin
+                    Log.Add('V' + Format(Rec."No."));
+                    Rec.SetFilter(Batch, Log.GetExpr());
+                    CurrPage.Update(false);
+                    Log.Add('v' + Format(Rec."No."));
+                end;
+            }
+            repeater(Lines)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(Look)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('A' + Format(Rec."No.") + '[' + ConvertStr(Rec.GetFilter(Batch), '|', '/') + ']');
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('O');
+        if Log.GetInitial() <> '' then
+            Rec.SetFilter(Batch, Log.GetInitial());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Trg('N', Rec."No.");
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Trg('R', Rec."No.");
     end;
 
     var
