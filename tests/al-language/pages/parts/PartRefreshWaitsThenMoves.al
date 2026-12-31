@@ -31,11 +31,13 @@
 //     (0) before the part reads.
 //   - Every host calls SetLength, which asks CurrPage.Update(false), in its OnAfterGetRecord. A test without a later update
 //     still has that one from the open.
-// Subscriber and read cells (the last six tests, observe round, no values asserted yet): the UpdateOnly shape with the lines
+// Subscriber and read cells (the last seven tests, observe round, no values asserted yet): the UpdateOnly shape with the lines
 //   extension and with both extensions, with another app's subscriber to the lines' integration event (E<day> in the log),
-//   with reads before the host's SetValue (step Q), with both, and with a subscriber that changes the shown Allocated.
-//   Not measured with these facts: a refill, OpenEdit, the plain part, the host extension alone, a top-level list, First,
-//   Last and Next() onto the last row held.
+//   with reads before the host's SetValue (step Q: Value and Editable of the host control not set next, and Visible of the
+//   columns and the hidden part), with both, and with a subscriber that changes the shown Allocated; and a refill from
+//   PeriodLen with both extensions, the subscriber and the reads (step QA).
+//   Not measured with these facts: a refill with the subscriber alone or the reads alone, OpenEdit, the plain part, the host
+//   extension alone, a top-level list, First, Last and Next() onto the last row held.
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
@@ -1101,9 +1103,10 @@ codeunit 77693 "PAG RFW Moves Tests"
         Observer.Verify();
     end;
 
-    // The cells below differ from the UpdateOnly cells with the lines extension and with both extensions above in another app's
-    // subscriber to the lines' integration event (pages 78710 to 78712), in reads before the host's SetValue (step Q: Again's
-    // Value and Editable, then Visible of the columns and, with the host extension, of the hidden part), or in both.
+    // The cells below differ from the cells with the lines extension and with both extensions above in another app's subscriber
+    // to the lines' integration event (pages 78710 to 78712), in reads before the host's SetValue, or in both. A read step reads
+    // Value and Editable of the host control that is not set next (Q: PeriodLen, before Again; QA: Again, before the refill from
+    // PeriodLen), then Visible of the columns and, with the host extension, of the hidden part.
 
     local procedure CurrentSubL(var P: TestPage "XA RFS Host L"): Text
     begin
@@ -1117,7 +1120,7 @@ codeunit 77693 "PAG RFW Moves Tests"
     begin
         case Op of
             'Q':
-                Value := P.Again.Value() + '|' + Format(P.Again.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
+                Value := P.PeriodLen.Value() + '|' + Format(P.PeriodLen.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
                     Format(P.Lines.Capacity.Visible());
             'A':
                 Value := CurrentSubL(P);
@@ -1164,9 +1167,12 @@ codeunit 77693 "PAG RFW Moves Tests"
     begin
         case Op of
             'Q':
+                Value := P.PeriodLen.Value() + '|' + Format(P.PeriodLen.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
+                    Format(P.Lines.Capacity.Visible()) + ',' + Format(P.Side.Visible());
+            'QA':
                 Value := P.Again.Value() + '|' + Format(P.Again.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
                     Format(P.Lines.Capacity.Visible()) + ',' + Format(P.Side.Visible());
-            'A':
+            'A', 'L2':
                 Value := CurrentSubB(P);
             'P':
                 begin
@@ -1191,6 +1197,8 @@ codeunit 77693 "PAG RFW Moves Tests"
         foreach Op in Script.Split(',') do begin
             if Op = 'A' then
                 P.Again.SetValue(true);
+            if Op = 'L2' then
+                P.PeriodLen.SetValue('2');
             if TrySubB(P, Op, Value) then
                 Step(Op, Value)
             else
@@ -1206,7 +1214,7 @@ codeunit 77693 "PAG RFW Moves Tests"
     begin
         case Op of
             'Q':
-                Value := P.Again.Value() + '|' + Format(P.Again.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
+                Value := P.PeriodLen.Value() + '|' + Format(P.PeriodLen.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
                     Format(P.Lines.Capacity.Visible());
             'A':
                 Value := CurrentLinesExt(P);
@@ -1248,7 +1256,7 @@ codeunit 77693 "PAG RFW Moves Tests"
     begin
         case Op of
             'Q':
-                Value := P.Again.Value() + '|' + Format(P.Again.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
+                Value := P.PeriodLen.Value() + '|' + Format(P.PeriodLen.Editable()) + '|' + Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' +
                     Format(P.Lines.Capacity.Visible()) + ',' + Format(P.Side.Visible());
             'A':
                 Value := CurrentBoth(P);
@@ -1451,6 +1459,36 @@ codeunit 77693 "PAG RFW Moves Tests"
 
     [Test]
     procedure BothSubReads_RunModal_UpdateOnly_ThenWalk_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) with both extensions, the subscriber and the reads first (Again's Value and Editable): what a refill
+    //  to length 2 from PeriodLen, two Previous() and one Next() over the rows held answer and run.
+    [Test]
+    [HandlerFunctions('HandlerSubB')]
+    procedure BothSubReads_RunModal_Refill_ThenWalk()
+    begin
+        Initialize('QA,L2,P,P,N');
+        Subscriber.SetAddToAllocated(false);
+        RunModalHost(Page::"XA RFS Host B");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BothSubReads_RunModal_Refill_ThenWalk_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure BothSubReads_RunModal_Refill_ThenWalk_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure BothSubReads_RunModal_Refill_ThenWalk_More3()
     begin
         Observer.More();
     end;

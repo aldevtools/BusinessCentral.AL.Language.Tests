@@ -3,6 +3,8 @@
 // part and the hosts of PartRefreshWaitsXaObjects.al (pages 77491, 77494, 77495) again, with one difference: the lines'
 // OnAfterGetRecord raises an integration event that the test app subscribes to. Separate pages, so the subscriber reaches
 // none of the older cells. Object ids: pages 78710 to 78712.
+// local object: the event raised from the lines' OnAfterGetRecord, on the triggers of the older pages, is what the cells
+//   measure.
 // BC versions: 27-29
 
 page 78710 "XA RFS Lines"
