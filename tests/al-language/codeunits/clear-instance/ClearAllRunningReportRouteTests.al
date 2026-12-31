@@ -17,7 +17,7 @@
 // Not measured: CurrReport.Skip, Break and Quit on routes other than Run; CurrReport.Skip and Break in request page
 //   triggers; a report procedure called while the report runs; a later use of the old temporary record.
 
-codeunit 67030 "CARMRunning Route Tests" implements "CARMClearer"
+codeunit 68742 "CARMRunning Route Tests" implements "CARMClearer"
 {
     Subtype = Test;
     TestPermissions = Disabled;

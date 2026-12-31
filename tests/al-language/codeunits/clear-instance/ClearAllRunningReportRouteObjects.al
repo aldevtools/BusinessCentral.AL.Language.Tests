@@ -1,7 +1,7 @@
 // Fixtures of ClearAllRunningReportRouteTests.al.
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 
-table 67025 "CARMRow"
+table 68739 "CARMRow"
 {
     fields
     {
@@ -16,7 +16,7 @@ interface "CARMClearer"
     procedure DoClear();
 }
 
-codeunit 67027 "CARMCtl"
+codeunit 68739 "CARMCtl"
 {
     SingleInstance = true;
 
@@ -67,7 +67,7 @@ codeunit 67027 "CARMCtl"
     end;
 }
 
-codeunit 67028 "CARMBase"
+codeunit 68740 "CARMBase"
 {
     procedure Setup(Rows: Integer)
     var
@@ -588,7 +588,7 @@ report 67033 "CARM N1"
     end;
 }
 
-codeunit 67029 "CARMStore"
+codeunit 68741 "CARMStore"
 {
     var
         TempRow: Record "CARMRow" temporary;
