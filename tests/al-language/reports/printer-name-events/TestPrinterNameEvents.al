@@ -8,6 +8,8 @@
 // Test names:
 //   AbP/AbF  a GetPrinterName / OnAfterGetPrinterName subscriber binds the target during its own call; 1 = it also
 //            writes the printer name. AwP is the Word report. Afull binds every logger that way.
+//   Ac/Ap    a logger bound before the run / in the report's OnPreReport; 1 = a GetPrinterName subscriber also
+//            writes the printer name.
 //   P*/F*    subscriber declaring PrinterName Text[250], Text, Text[100] or Text[300]; _w<n> writes n characters.
 //   C<r|w|m> only ReportManagement subscribers: RDLC, Word or RunModal; _r0 is a run without a data row.
 //   D        report extension: column only, added layout, added layout selected (sel).
@@ -65,6 +67,39 @@ codeunit 52178 "Test Printer Name Events"
     [Test] procedure AfullP1() begin Chk(60113, 1, 'bP', 'name,x=LP+LF+tSP+tDL+tFN+tPR+tSLC+tFBL+tGPT+tGPN', 'b.GPN(60113,);t.GPN(60113,PROBE PRINTER);GPN(60113,PROBE PRINTER);fSP;t.SP(0);SP(0);fTR(60113,000);t.GPT(60113,0,0,0);GPT(60113,000);MS(60113,Lay);fFN;t.FN(60113,PNE Rdlc,.pdf,PNE Rdlc.pdf,false);FN(60113,PNE Rdlc,.pdf,PNE Rdlc.pdf);Tpre;Tagr;RDY(60113#0;);fPRDY;t.PRDY(60113,false#1;);PRDY(60113#1;);fDL;t.DL(60113,false#0;);DL(60113#0;);Tpost|ok'); end;
     [Test] procedure AfullF0() begin Chk(60113, 1, 'bF', 'x=LP+LF+tSP+tDL+tFN+tPR+tSLC+tFBL+tGPT+tGPN', 'b.fPN(60113,);fPN(60113,,);t.GPN(60113,);GPN(60113,);fTR(60113,000);t.GPT(60113,0,0,0);GPT(60113,000);MS(60113,Lay);fSP;t.SP(0);SP(0);fFN;t.FN(60113,PNE Rdlc,.pdf,PNE Rdlc.pdf,false);FN(60113,PNE Rdlc,.pdf,PNE Rdlc.pdf);Tpre;Tagr;RDY(60113#0;);fDL;t.DL(60113,false#0;);DL(60113#0;);Tpost|ok'); end;
     [Test] procedure AfullF1() begin Chk(60113, 1, 'bF', 'name,x=LP+LF+tSP+tDL+tFN+tPR+tSLC+tFBL+tGPT+tGPN', 'b.fPN(60113,);fPN(60113,PROBE PRINTER,);t.GPN(60113,PROBE PRINTER);GPN(60113,PROBE PRINTER);fSP;t.SP(0);SP(0);fTR(60113,000);t.GPT(60113,0,0,0);GPT(60113,000);MS(60113,Lay);fFN;t.FN(60113,PNE Rdlc,.pdf,PNE Rdlc.pdf,false);FN(60113,PNE Rdlc,.pdf,PNE Rdlc.pdf);Tpre;Tagr;RDY(60113#0;);fPRDY;t.PRDY(60113,false#1;);PRDY(60113#1;);fDL;t.DL(60113,false#0;);DL(60113#0;);Tpost|ok'); end;
+
+    [Test] procedure Ac0_SP() begin Chk(60113, 1, 'tSP', '', 't.SP(0);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac0_DL() begin Chk(60113, 1, 'tDL', '', 'Tpre;Tagr;t.DL(60113,false#0;);Tpost|ok'); end;
+    [Test] procedure Ac0_FN() begin Chk(60113, 1, 'tFN', '', 't.FN(60113,PNE Rdlc,.pdf,PNE Rdlc.pdf,false);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac0_PR() begin Chk(60113, 1, 'tPR', '', 'Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac0_SLC() begin Chk(60113, 1, 'tSLC', '', 't.SLC(60113,,false);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac0_FBL() begin Chk(60113, 1, 'tFBL', '', 'Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac0_GPT() begin Chk(60113, 1, 'tGPT', '', 't.GPT(60113,0,0,0);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac0_GPN() begin Chk(60113, 1, 'tGPN', '', 't.GPN(60113,);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac1_SP() begin Chk(60113, 1, 'tSP+bP', 'name', 'b.GPN(60113,);t.SP(0);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac1_DL() begin Chk(60113, 1, 'tDL+bP', 'name', 'b.GPN(60113,);Tpre;Tagr;t.DL(60113,false#0;);Tpost|ok'); end;
+    [Test] procedure Ac1_FN() begin Chk(60113, 1, 'tFN+bP', 'name', 'b.GPN(60113,);t.FN(60113,PNE Rdlc,.pdf,PNE Rdlc.pdf,false);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac1_PR() begin Chk(60113, 1, 'tPR+bP', 'name', 'b.GPN(60113,);Tpre;Tagr;t.PRDY(60113,false#1;);Tpost|ok'); end;
+    [Test] procedure Ac1_SLC() begin Chk(60113, 1, 'tSLC+bP', 'name', 't.SLC(60113,,false);b.GPN(60113,);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac1_FBL() begin Chk(60113, 1, 'tFBL+bP', 'name', 'b.GPN(60113,);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac1_GPT() begin Chk(60113, 1, 'tGPT+bP', 'name', 'b.GPN(60113,);t.GPT(60113,0,0,0);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ac1_GPN() begin Chk(60113, 1, 'tGPN+bP', 'name', 'b.GPN(60113,);t.GPN(60113,PROBE PRINTER);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap0_SP() begin Chk(60113, 1, '', 'pre=tSP', 'Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap0_DL() begin Chk(60113, 1, '', 'pre=tDL', 'Tpre;Tagr;t.DL(60113,false#0;);Tpost|ok'); end;
+    [Test] procedure Ap0_FN() begin Chk(60113, 1, '', 'pre=tFN', 'Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap0_PR() begin Chk(60113, 1, '', 'pre=tPR', 'Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap0_SLC() begin Chk(60113, 1, '', 'pre=tSLC', 'Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap0_FBL() begin Chk(60113, 1, '', 'pre=tFBL', 'Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap0_GPT() begin Chk(60113, 1, '', 'pre=tGPT', 'Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap0_GPN() begin Chk(60113, 1, '', 'pre=tGPN', 'Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap1_SP() begin Chk(60113, 1, 'bP', 'name,pre=tSP', 'b.GPN(60113,);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap1_DL() begin Chk(60113, 1, 'bP', 'name,pre=tDL', 'b.GPN(60113,);Tpre;Tagr;t.DL(60113,false#0;);Tpost|ok'); end;
+    [Test] procedure Ap1_FN() begin Chk(60113, 1, 'bP', 'name,pre=tFN', 'b.GPN(60113,);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap1_PR() begin Chk(60113, 1, 'bP', 'name,pre=tPR', 'b.GPN(60113,);Tpre;Tagr;t.PRDY(60113,false#1;);Tpost|ok'); end;
+    [Test] procedure Ap1_SLC() begin Chk(60113, 1, 'bP', 'name,pre=tSLC', 'b.GPN(60113,);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap1_FBL() begin Chk(60113, 1, 'bP', 'name,pre=tFBL', 'b.GPN(60113,);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap1_GPT() begin Chk(60113, 1, 'bP', 'name,pre=tGPT', 'b.GPN(60113,);Tpre;Tagr;Tpost|ok'); end;
+    [Test] procedure Ap1_GPN() begin Chk(60113, 1, 'bP', 'name,pre=tGPN', 'b.GPN(60113,);Tpre;Tagr;Tpost|ok'); end;
 
     [Test] procedure P250_len() begin Chk(60113, 1, 'P250', '', 'P250 max=250 in=0;Tpre;Tagr;Tpost|ok'); end;
     [Test] procedure P250_in13() begin Chk(60113, 1, 'bP+P250', 'name', 'b.GPN(60113,);P250 max=250 in=13;Tpre;Tagr;Tpost|ok'); end;
