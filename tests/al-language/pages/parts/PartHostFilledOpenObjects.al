@@ -1,6 +1,6 @@
 // Facts: what BC reads in a list part that its host filled before the part's first read, leaving the part's Rec past the first row.
 // Fixtures: local objects (no fixture library page has a part with logging OnFindRecord and OnNextRecord).
-table 67870 "PHF Host"
+table 68821 "PHF Host"
 {
     DataClassification = CustomerContent;
     fields
@@ -11,7 +11,7 @@ table 67870 "PHF Host"
 }
 
 // local object: rows of the parts
-table 67871 "PHF Row"
+table 68822 "PHF Row"
 {
     DataClassification = CustomerContent;
     fields
@@ -23,7 +23,7 @@ table 67871 "PHF Row"
 }
 
 // local object: what the test configures and what the page triggers report
-codeunit 67870 "PHF Log"
+codeunit 68821 "PHF Log"
 {
     SingleInstance = true;
 
@@ -51,9 +51,9 @@ codeunit 67870 "PHF Log"
         exit(Pos);
     end;
 
-    procedure FillsAt(Trigger: Text): Boolean
+    procedure FillsAt(FillTrigger: Text): Boolean
     begin
-        exit(At = Trigger);
+        exit(At = FillTrigger);
     end;
 
     procedure Add(Entry: Text)
@@ -69,7 +69,7 @@ codeunit 67870 "PHF Log"
 }
 
 // local object: the part under measure, over a temporary table
-page 67870 "PHF Lines"
+page 68821 "PHF Lines"
 {
     PageType = ListPart;
     SourceTable = "PHF Row";
@@ -143,7 +143,7 @@ page 67870 "PHF Lines"
 }
 
 // local object: the same part over a stored table
-page 67877 "PHF Stored Lines"
+page 68828 "PHF Stored Lines"
 {
     PageType = ListPart;
     SourceTable = "PHF Row";
@@ -206,7 +206,7 @@ page 67877 "PHF Stored Lines"
 }
 
 // local object: the same part with inserts allowed
-page 67879 "PHF Edit Lines"
+page 68830 "PHF Edit Lines"
 {
     PageType = ListPart;
     SourceTable = "PHF Row";
@@ -277,7 +277,7 @@ page 67879 "PHF Edit Lines"
 }
 
 // local object: Card host
-page 67871 "PHF Card"
+page 68822 "PHF Card"
 {
     PageType = Card;
     SourceTable = "PHF Host";
@@ -323,7 +323,7 @@ page 67871 "PHF Card"
 }
 
 // local object: Document host
-page 67872 "PHF Document"
+page 68823 "PHF Document"
 {
     PageType = Document;
     SourceTable = "PHF Host";
@@ -369,7 +369,7 @@ page 67872 "PHF Document"
 }
 
 // local object: ListPlus host
-page 67873 "PHF ListPlus"
+page 68824 "PHF ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "PHF Host";
@@ -415,7 +415,7 @@ page 67873 "PHF ListPlus"
 }
 
 // local object: List host with the part as a FactBox
-page 67874 "PHF List"
+page 68825 "PHF List"
 {
     PageType = List;
     SourceTable = "PHF Host";
@@ -464,7 +464,7 @@ page 67874 "PHF List"
 }
 
 // local object: Card host with SubPageLink
-page 67875 "PHF Linked Card"
+page 68826 "PHF Linked Card"
 {
     PageType = Card;
     SourceTable = "PHF Host";
@@ -510,7 +510,7 @@ page 67875 "PHF Linked Card"
 }
 
 // local object: Card host of the stored-table part
-page 67876 "PHF Stored Card"
+page 68827 "PHF Stored Card"
 {
     PageType = Card;
     SourceTable = "PHF Host";
@@ -556,7 +556,7 @@ page 67876 "PHF Stored Card"
 }
 
 // local object: Card host of the part with inserts allowed
-page 67878 "PHF Edit Card"
+page 68829 "PHF Edit Card"
 {
     PageType = Card;
     SourceTable = "PHF Host";
