@@ -1,5 +1,6 @@
 // Objects for FpeProviderEmptyTests.Codeunit.al: a host whose page-variable field takes rows away from the list part named
 // in the Provider property of a FactBox, then asks that part's Update. Every page logs its triggers.
+// local object: each page's triggers, Provider link and host validations are what is under test
 table 68170 "FPE Host"
 {
     fields
