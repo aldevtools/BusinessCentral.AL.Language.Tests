@@ -13,6 +13,9 @@
 // Not measured: OnFindRecord's log for a page with the SourceTableView or the codeunit call alone; a SourceTableView with a filter, another key or descending, OpenEdit, OnNextRecord, OnAfterGetCurrRecord.
 // Probe (al-runner issue 12535, round 2): the same lists (and one handing Rec to a non-temporary Record parameter) with
 //   OnOpenPage leaving Rec on row 1, 23 or 45 of 45: what the open and the moves past the rows held read.
+// Result, round 2 (27.5, 28.5, 29.0 alike): the open stands on Rec's row and reads forward, 20 at most, and from a row past
+//   the first it then reads up to 20 rows before it. A move to a row already held reads nothing; a move past the held rows
+//   reads them in the move's direction. Each cell pins its own rows.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
@@ -865,7 +868,7 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
 
     [Test]
     procedure View_45Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 1, Last() then Previous()
     var
         P: TestPage "LT GV View List";
     begin
@@ -876,12 +879,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1last', '1|O145|R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_45Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 1, First() then Next()
     var
         P: TestPage "LT GV View List";
     begin
@@ -892,12 +898,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1first', '1|O101|');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_45Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 1, Next() 19 times, then twice more
     var
         P: TestPage "LT GV View List";
         I: Integer;
@@ -912,12 +921,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1walk', 'O120|R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;');
+        Observer.Expect('2past', '1|O121|');
+        Observer.Expect('3past', '1|O122|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_45Rows_RecOnRow23_LastThenPrevious()
-    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 23, Last() then Previous()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, Last() then Previous()
     var
         P: TestPage "LT GV View List";
     begin
@@ -928,12 +941,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1last', '1|O145|R:O123;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_45Rows_RecOnRow23_FirstThenNext()
-    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 23, First() then Next()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, First() then Next()
     var
         P: TestPage "LT GV View List";
     begin
@@ -944,12 +960,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1first', '1|O101|R:O123;R:O103;R:O102;R:O101;');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_45Rows_RecOnRow23_NextPastTheHeldRows()
-    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 23, Next() 19 times, then twice more
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, Next() 19 times, then twice more
     var
         P: TestPage "LT GV View List";
         I: Integer;
@@ -964,12 +983,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1walk', 'O142|R:O141;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2past', '1|O143|');
+        Observer.Expect('3past', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_45Rows_RecOnRow45_LastThenPrevious()
-    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 45, Last() then Previous()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 45, Last() then Previous()
     var
         P: TestPage "LT GV View List";
     begin
@@ -980,12 +1003,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1last', '1|O145|');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_45Rows_RecOnRow45_FirstThenNext()
-    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 45, First() then Next()
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 45, First() then Next()
     var
         P: TestPage "LT GV View List";
     begin
@@ -996,12 +1022,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1first', '1|O101|R:O145;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_45Rows_RecOnRow45_PreviousPastTheHeldRows()
-    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
     var
         P: TestPage "LT GV View List";
         I: Integer;
@@ -1016,12 +1045,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1walk', 'O125|');
+        Observer.Expect('2past', '1|O124|R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;');
+        Observer.Expect('3past', '1|O123|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure View_45Rows_RecOnRow23_PreviousPastTheHeldRows()
-    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    // CLAIM: on the list with a SourceTableView, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
     var
         P: TestPage "LT GV View List";
         I: Integer;
@@ -1036,12 +1069,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1walk', 'O103|');
+        Observer.Expect('2past', '0|O103|R:O102;R:O101;');
+        Observer.Expect('3past', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_45Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, Last() then Previous()
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1052,12 +1089,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1last', '1|O145|R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_45Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, First() then Next()
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1068,12 +1108,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1first', '1|O101|');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_45Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, Next() 19 times, then twice more
     var
         P: TestPage "LT GV Call List";
         I: Integer;
@@ -1088,12 +1131,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1walk', 'O120|R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;');
+        Observer.Expect('2past', '1|O121|');
+        Observer.Expect('3past', '1|O122|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_45Rows_RecOnRow23_LastThenPrevious()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Last() then Previous()
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1104,12 +1151,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1last', '1|O145|R:O123;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_45Rows_RecOnRow23_FirstThenNext()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, First() then Next()
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1120,12 +1170,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1first', '1|O101|R:O123;R:O103;R:O102;R:O101;');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_45Rows_RecOnRow23_NextPastTheHeldRows()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Next() 19 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Next() 19 times, then twice more
     var
         P: TestPage "LT GV Call List";
         I: Integer;
@@ -1140,12 +1193,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1walk', 'O142|R:O141;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2past', '1|O143|');
+        Observer.Expect('3past', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_45Rows_RecOnRow45_LastThenPrevious()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, Last() then Previous()
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1156,12 +1213,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1last', '1|O145|');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_45Rows_RecOnRow45_FirstThenNext()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, First() then Next()
     var
         P: TestPage "LT GV Call List";
     begin
@@ -1172,12 +1232,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1first', '1|O101|R:O145;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_45Rows_RecOnRow45_PreviousPastTheHeldRows()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
     var
         P: TestPage "LT GV Call List";
         I: Integer;
@@ -1192,12 +1255,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1walk', 'O125|');
+        Observer.Expect('2past', '1|O124|R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;');
+        Observer.Expect('3past', '1|O123|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Call_45Rows_RecOnRow23_PreviousPastTheHeldRows()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
     var
         P: TestPage "LT GV Call List";
         I: Integer;
@@ -1212,12 +1279,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1walk', 'O103|');
+        Observer.Expect('2past', '0|O103|R:O102;R:O101;');
+        Observer.Expect('3past', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_45Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 1, Last() then Previous()
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1228,12 +1299,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1last', '1|O145|R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_45Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 1, First() then Next()
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1244,12 +1318,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1first', '1|O101|');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_45Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on the list with both, 45 rows and Rec left on row 1, Next() 19 times, then twice more
     var
         P: TestPage "LT GV Both List";
         I: Integer;
@@ -1264,12 +1341,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1walk', 'O120|R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;');
+        Observer.Expect('2past', '1|O121|');
+        Observer.Expect('3past', '1|O122|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_45Rows_RecOnRow23_LastThenPrevious()
-    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 23, Last() then Previous()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 23, Last() then Previous()
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1280,12 +1361,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1last', '1|O145|R:O123;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_45Rows_RecOnRow23_FirstThenNext()
-    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 23, First() then Next()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 23, First() then Next()
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1296,12 +1380,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1first', '1|O101|R:O123;R:O103;R:O102;R:O101;');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_45Rows_RecOnRow23_NextPastTheHeldRows()
-    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 23, Next() 19 times, then twice more
+    // CLAIM: on the list with both, 45 rows and Rec left on row 23, Next() 19 times, then twice more
     var
         P: TestPage "LT GV Both List";
         I: Integer;
@@ -1316,12 +1403,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1walk', 'O142|R:O141;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2past', '1|O143|');
+        Observer.Expect('3past', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_45Rows_RecOnRow45_LastThenPrevious()
-    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 45, Last() then Previous()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 45, Last() then Previous()
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1332,12 +1423,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1last', '1|O145|');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_45Rows_RecOnRow45_FirstThenNext()
-    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 45, First() then Next()
+    // CLAIM: on the list with both, 45 rows and Rec left on row 45, First() then Next()
     var
         P: TestPage "LT GV Both List";
     begin
@@ -1348,12 +1442,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1first', '1|O101|R:O145;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_45Rows_RecOnRow45_PreviousPastTheHeldRows()
-    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
+    // CLAIM: on the list with both, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
     var
         P: TestPage "LT GV Both List";
         I: Integer;
@@ -1368,12 +1465,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1walk', 'O125|');
+        Observer.Expect('2past', '1|O124|R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;');
+        Observer.Expect('3past', '1|O123|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Both_45Rows_RecOnRow23_PreviousPastTheHeldRows()
-    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    // CLAIM: on the list with both, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
     var
         P: TestPage "LT GV Both List";
         I: Integer;
@@ -1388,12 +1489,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1walk', 'O103|');
+        Observer.Expect('2past', '0|O103|R:O102;R:O101;');
+        Observer.Expect('3past', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Param_45Rows_RecOnRow1_LastThenPrevious()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, Last() then Previous()
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1404,12 +1509,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1last', '1|O145|R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Param_45Rows_RecOnRow1_FirstThenNext()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, First() then Next()
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1420,12 +1528,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1first', '1|O101|');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Param_45Rows_RecOnRow1_NextPastTheHeldRows()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, Next() 19 times, then twice more
     var
         P: TestPage "LT GV Row Param List";
         I: Integer;
@@ -1440,12 +1551,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O101|R:O101;R:O102;R:O103;R:O104;R:O105;R:O106;R:O107;R:O108;R:O109;R:O110;R:O111;R:O112;R:O113;R:O114;R:O115;R:O116;R:O117;R:O118;R:O119;R:O120;R:O101;');
+        Observer.Expect('1walk', 'O120|R:O119;R:O120;R:O121;R:O122;R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;');
+        Observer.Expect('2past', '1|O121|');
+        Observer.Expect('3past', '1|O122|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Param_45Rows_RecOnRow23_LastThenPrevious()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Last() then Previous()
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1456,12 +1571,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1last', '1|O145|R:O123;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Param_45Rows_RecOnRow23_FirstThenNext()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, First() then Next()
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1472,12 +1590,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1first', '1|O101|R:O123;R:O103;R:O102;R:O101;');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Param_45Rows_RecOnRow23_NextPastTheHeldRows()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Next() 19 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Next() 19 times, then twice more
     var
         P: TestPage "LT GV Row Param List";
         I: Integer;
@@ -1492,12 +1613,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1walk', 'O142|R:O141;R:O142;R:O143;R:O144;R:O145;');
+        Observer.Expect('2past', '1|O143|');
+        Observer.Expect('3past', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Param_45Rows_RecOnRow45_LastThenPrevious()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, Last() then Previous()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, Last() then Previous()
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1508,12 +1633,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1last', Format(P.Last(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2prev', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1last', '1|O145|');
+        Observer.Expect('2prev', '1|O144|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Param_45Rows_RecOnRow45_FirstThenNext()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, First() then Next()
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, First() then Next()
     var
         P: TestPage "LT GV Row Param List";
     begin
@@ -1524,12 +1652,15 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('1first', Format(P.First(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('2next', Format(P.Next(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1first', '1|O101|R:O145;R:O125;R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;R:O102;R:O101;');
+        Observer.Expect('2next', '1|O102|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Param_45Rows_RecOnRow45_PreviousPastTheHeldRows()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 45, Previous() 20 times, then twice more
     var
         P: TestPage "LT GV Row Param List";
         I: Integer;
@@ -1544,12 +1675,16 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O145|R:O145;R:O144;R:O143;R:O142;R:O141;R:O140;R:O139;R:O138;R:O137;R:O136;R:O135;R:O134;R:O133;R:O132;R:O131;R:O130;R:O129;R:O128;R:O127;R:O126;R:O125;');
+        Observer.Expect('1walk', 'O125|');
+        Observer.Expect('2past', '1|O124|R:O124;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;');
+        Observer.Expect('3past', '1|O123|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Param_45Rows_RecOnRow23_PreviousPastTheHeldRows()
-    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    // CLAIM: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
     var
         P: TestPage "LT GV Row Param List";
         I: Integer;
@@ -1564,7 +1699,11 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
         Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'O123|R:O123;R:O124;R:O125;R:O126;R:O127;R:O128;R:O129;R:O130;R:O131;R:O132;R:O133;R:O134;R:O135;R:O136;R:O137;R:O138;R:O139;R:O140;R:O141;R:O142;R:O123;R:O122;R:O121;R:O120;R:O119;R:O118;R:O117;R:O116;R:O115;R:O114;R:O113;R:O112;R:O111;R:O110;R:O109;R:O108;R:O107;R:O106;R:O105;R:O104;R:O103;');
+        Observer.Expect('1walk', 'O103|');
+        Observer.Expect('2past', '0|O103|R:O102;R:O101;');
+        Observer.Expect('3past', '1|O102|');
+        Observer.Verify();
     end;
 
     [TryFunction]
