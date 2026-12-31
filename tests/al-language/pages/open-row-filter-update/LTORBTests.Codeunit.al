@@ -314,6 +314,7 @@ codeunit 79861 "LT ORB Tests"
     end;
 
     [Test]
+    [HandlerFunctions('HWI')]
     procedure F2_25()
     begin
         F2(25, false,
@@ -326,6 +327,7 @@ codeunit 79861 "LT ORB Tests"
     end;
 
     [Test]
+    [HandlerFunctions('HWI')]
     procedure F2_60()
     begin
         F2(60, false,
@@ -338,6 +340,7 @@ codeunit 79861 "LT ORB Tests"
     end;
 
     [Test]
+    [HandlerFunctions('HWI')]
     procedure F2_25_Action()
     begin
         F2(25, true,
@@ -350,6 +353,7 @@ codeunit 79861 "LT ORB Tests"
     end;
 
     [Test]
+    [HandlerFunctions('HWI')]
     procedure F2_60_Action()
     begin
         F2(60, true,
