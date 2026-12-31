@@ -446,6 +446,7 @@ codeunit 93088 "LT IM Matrix Levels"
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
+        Helper.ClearRecordLinks();
     end;
 
     local procedure Run(Cell: Text; CallName: Text; SetName: Text; What: Text; Code: Text)
