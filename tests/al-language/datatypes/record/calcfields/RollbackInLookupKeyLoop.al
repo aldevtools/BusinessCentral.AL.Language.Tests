@@ -6,7 +6,7 @@
 //   table of the loop that was made before FindSet: modified, inserted and deleted row, with and without a write to the looked up table
 //   (taken back too, or made after the rollback), with a second write to the table of the loop, each without and with CalcFields before Next.
 //   The value the read row is ordered by, changed before or after the read and taken back. What else ends or keeps the set of rows: a write that
-//   finds no row or an existing one, LockTable, ModifyAll and DeleteAll of no row, a write or LockTable in another company, a table that all
+//   finds no row or an existing one, LockTable, ModifyAll and DeleteAll of no row (both end it), a write or LockTable in another company, a table that all
 //   companies share, an error of the OnModify trigger, a write that is refused: a unique secondary key, another SystemId, a stale record, a date
 //   its SQL column cannot hold, ModifyAll of a primary key field.
 //   Not covered: a rollback by a failing Codeunit.Run (its return value cannot be used while a write is pending).
@@ -314,8 +314,8 @@ codeunit 93008 "REC FlowKey Rollback Tests"
     end;
 
     [Test]
-    procedure FlowFieldSort_NextInLoop_ModifyAllOfNoRow_KeepsTheReadPlace()
-    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the looked up value of the current row (H2) moves to a later place and a ModifyAll on the same table finds no row, without and with CalcFields of the FlowField before the next Next: Next goes on from the value the row was read with, also after CalcFields.
+    procedure FlowFieldSort_NextInLoop_ModifyAllOfNoRow_TakesTheCalculatedPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the looked up value of the current row (H2) moves to a later place and a ModifyAll on the same table finds no row, without and with CalcFields of the FlowField before the next Next: without CalcFields Next goes on from the value the row was read with, after CalcFields from the calculated value.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
     begin
         Initialize();
@@ -325,15 +325,15 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         Observer.Observe('neglookup.CalcFields', RowsAfterStep(true, 'modifyallnone', true));
         DeleteCommittedRows();
         Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
-        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
         Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
-        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
         Observer.Verify();
     end;
 
     [Test]
-    procedure FlowFieldSort_NextInLoop_DeleteAllOfNoRow_KeepsTheReadPlace()
-    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the looked up value of the current row (H2) moves to a later place and a DeleteAll on the same table finds no row, without and with CalcFields of the FlowField before the next Next: Next goes on from the value the row was read with, also after CalcFields.
+    procedure FlowFieldSort_NextInLoop_DeleteAllOfNoRow_TakesTheCalculatedPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the looked up value of the current row (H2) moves to a later place and a DeleteAll on the same table finds no row, without and with CalcFields of the FlowField before the next Next: without CalcFields Next goes on from the value the row was read with, after CalcFields from the calculated value.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
     begin
         Initialize();
@@ -343,9 +343,9 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         Observer.Observe('neglookup.CalcFields', RowsAfterStep(true, 'deleteallnone', true));
         DeleteCommittedRows();
         Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
-        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
         Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
-        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
         Observer.Verify();
     end;
 
