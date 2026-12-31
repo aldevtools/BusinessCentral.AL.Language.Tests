@@ -1,4 +1,4 @@
-table 53000 "LT CLV Host"
+table 65315 "LT CLV Host"
 {
     fields
     {
@@ -10,7 +10,7 @@ table 53000 "LT CLV Host"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 53001 "LT CLV Doc"
+table 65316 "LT CLV Doc"
 {
     fields
     {
@@ -23,7 +23,7 @@ table 53001 "LT CLV Doc"
     keys { key(PK; "Doc Type", "No.") { Clustered = true; } }
 }
 
-codeunit 53000 "LT CLV Log"
+codeunit 65315 "LT CLV Log"
 {
     SingleInstance = true;
 
@@ -87,7 +87,7 @@ codeunit 53000 "LT CLV Log"
     end;
 }
 
-page 53000 "LT CLV HBase"
+page 65315 "LT CLV HBase"
 {
     PageType = Card;
     SourceTable = "LT CLV Host";
@@ -120,7 +120,7 @@ page 53000 "LT CLV HBase"
     end;
 }
 
-page 53001 "LT CLV HRefresh"
+page 65316 "LT CLV HRefresh"
 {
     PageType = Card;
     SourceTable = "LT CLV Host";
