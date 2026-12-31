@@ -127,6 +127,8 @@ class Tree:
                     self.sub_by_publisher[name].append(o)
                 else:
                     why = why or 'event subscriber to a publisher outside this app (%s %s): can run in any test' % (kind, name)
+            if st.other_kind_names(o):  # the publisher is the object with the named one's id: not looked up here
+                why = why or 'event subscriber that names its publisher with another kind word'
         if why:
             self.always.setdefault(o.path, why)
             if o.kind not in st.PERMISSION_KINDS and o.kind != 'profile':  # these have no code that runs
