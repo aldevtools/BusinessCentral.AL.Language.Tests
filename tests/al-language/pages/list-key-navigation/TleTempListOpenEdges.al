@@ -9,7 +9,8 @@
 //   Next() onto the bottom row held with 1, 20, 21 and 40 rows left unread past it; 10 and 19 above;
 //   First() and Last() after a block read past an edge.
 // Round 2 (al-runner issue 12535): Rec left on row 1 of 21 and 45, the *Rows_RecOnRow1_* cells: with and without OnFindRecord
-//   the open reads rows 1 to 20, and the moves past them read the same rows on both pages.
+//   the open reads rows 1 to 20, and the moves past them read the same rows on both pages. Last() there reads no current row
+//   first (R20..21 of 21, R20..45 of 45).
 // Log: F<row Rec stood on>(<which>)<1 or 0>@<row after> for OnFindRecord; R<from>..<to> for a run of OnAfterGetRecord.
 // Result (BC 27.5, 28.5, 29.0 alike): First() and Last() past the rows held read the current row, then from the edge of
 //   them to that end of the view; Previous() on the top row held with rows above reads up to 20 of them, and answers
