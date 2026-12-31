@@ -15,7 +15,7 @@
 //   Mode: Edit = OpenEdit, View = OpenView, OpenNew = OpenNew.
 //   Call after New(): HostKey = a key typed, HostField = a non-key field typed, HostAction, PartAction, PartRead, PartNew = New() on the
 //     part, Close, NewHostKeyPartLine = a key typed, then a value in a part line.
-//   Stored before each test: host H1 with one line, unless InitTwoHosts is used.
+//   Stored before each test: host H1 with one line.
 // Observed: each step is name[entries since the step before], then h<hosts>l<lines> when the counts are not 1 and 1.
 // Log: N / C = OnNewRecord / OnAfterGetCurrRecord of the host with Rec."No."; I = OnInsert of the host table; p.O, p.F, p.N, p.R, p.C =
 //   OnOpenPage, OnFindRecord (Which, link value of Rec, result), OnNewRecord (link value of Rec and xRec), OnAfterGetRecord and
