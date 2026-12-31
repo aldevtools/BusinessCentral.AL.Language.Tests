@@ -8,6 +8,7 @@
 //   unread above or below the row (5 to 80 rows), and Previous() past the top row held and
 //   Next() onto the bottom row held with 1, 20, 21 and 40 rows left unread past it; 10 and 19 above;
 //   First() and Last() after a block read past an edge.
+// Round 2 (al-runner issue 12535): Rec left on row 1 of 21 and 45, the *Rows_RecOnRow1_* cells: the moves past the rows held.
 // Log: F<row Rec stood on>(<which>)<1 or 0>@<row after> for OnFindRecord; R<from>..<to> for a run of OnAfterGetRecord.
 // Result (BC 27.5, 28.5, 29.0 alike): First() and Last() past the rows held read the current row, then from the edge of
 //   them to that end of the view; Previous() on the top row held with rows above reads up to 20 of them, and answers
@@ -3449,6 +3450,190 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         Observer.Expect('3last', '1|64|R24;R44..64;');
         Observer.Expect('4prev', '1|63|');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Find_21Rows_RecOnRow1_FirstThenNext()
+    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, First() then Next()
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'First', 1, '1first');
+        MoveFind(P, 'Next', 1, '2next');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Find_21Rows_RecOnRow1_LastThenPrevious()
+    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, Last() then Previous()
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'Last', 1, '1last');
+        MoveFind(P, 'Previous', 1, '2prev');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Find_21Rows_RecOnRow1_NextPastTheHeldRows()
+    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, Next() 19 times, then twice more
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'Next', 19, '1walk');
+        MoveFind(P, 'Next', 1, '2past');
+        MoveFind(P, 'Next', 1, '3past');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Find_45Rows_RecOnRow1_FirstThenNext()
+    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, First() then Next()
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'First', 1, '1first');
+        MoveFind(P, 'Next', 1, '2next');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Find_45Rows_RecOnRow1_LastThenPrevious()
+    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, Last() then Previous()
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'Last', 1, '1last');
+        MoveFind(P, 'Previous', 1, '2prev');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Find_45Rows_RecOnRow1_NextPastTheHeldRows()
+    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'Next', 19, '1walk');
+        MoveFind(P, 'Next', 1, '2past');
+        MoveFind(P, 'Next', 1, '3past');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Plain_21Rows_RecOnRow1_FirstThenNext()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, First() then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'First', 1, '1first');
+        MovePlain(P, 'Next', 1, '2next');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Plain_21Rows_RecOnRow1_LastThenPrevious()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Last() then Previous()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Last', 1, '1last');
+        MovePlain(P, 'Previous', 1, '2prev');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Plain_21Rows_RecOnRow1_NextPastTheHeldRows()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Next() 19 times, then twice more
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 19, '1walk');
+        MovePlain(P, 'Next', 1, '2past');
+        MovePlain(P, 'Next', 1, '3past');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Plain_45Rows_RecOnRow1_FirstThenNext()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, First() then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'First', 1, '1first');
+        MovePlain(P, 'Next', 1, '2next');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Plain_45Rows_RecOnRow1_LastThenPrevious()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Last() then Previous()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Last', 1, '1last');
+        MovePlain(P, 'Previous', 1, '2prev');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Plain_45Rows_RecOnRow1_NextPastTheHeldRows()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 19 times, then twice more
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 19, '1walk');
+        MovePlain(P, 'Next', 1, '2past');
+        MovePlain(P, 'Next', 1, '3past');
+        P.Close();
+        Observer.Finish();
     end;
 
     [TryFunction]
