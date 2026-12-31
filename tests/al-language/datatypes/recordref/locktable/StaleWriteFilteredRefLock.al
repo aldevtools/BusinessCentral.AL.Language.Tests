@@ -14,6 +14,8 @@
 //   write|text and write|code: the error of the write, 'none' without one. stored: Body of the row after the write, 'no row' without one.
 // Not measured: LockTable(false), which raises an error of its own; the VersionCheck argument; marks; a filter group other than 0; a lock of a
 //   RecordRef from GetTable with a filter; a lock taken through the variable that writes (every lock here is taken through a variable of its own).
+// No Initialize(): the helper cleans on purpose. ObserveWrite deletes every row and commits before the cell's rows are written and again after the
+//   write, so no cell sees a row of another.
 // Measured by CI run 52909911497 on BC 27.5, 28.5 and 29.0: every cell reads as expected, alike on each version.
 // BC versions: 27, 28, 29 by CI
 table 76814 "REC RefLf Row"
@@ -715,6 +717,7 @@ codeunit 76816 "REC RefLf Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_NoLock()
+    // Kept as the control of this file's cells: "REC RefLk Stale Tests"/StaleInsertBuffer_S0_NothingBetween (StaleModifyRecordRefLock.al) already pins it.
     // CLAIM: The buffer of the variable's own Insert, no lock: Modify(false) raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
