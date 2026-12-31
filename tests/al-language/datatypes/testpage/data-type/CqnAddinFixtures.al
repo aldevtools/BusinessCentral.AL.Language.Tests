@@ -47,6 +47,18 @@ page 90230 "LT CQN Card"
             {
                 ApplicationArea = All;
             }
+            usercontrol("N1!#$%&'()*+,-./"; "LT CQN Addin")
+            {
+                ApplicationArea = All;
+            }
+            usercontrol("N2:;<=>?@[\]^_`{|}~"; "LT CQN Addin")
+            {
+                ApplicationArea = All;
+            }
+            usercontrol("5N x"; "LT CQN Addin")
+            {
+                ApplicationArea = All;
+            }
         }
     }
 
@@ -108,6 +120,30 @@ page 90230 "LT CQN Card"
                 trigger OnAction()
                 begin
                     CurrPage."CQN Ctl é".Ping();
+                end;
+            }
+            action(AsciiLow)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    CurrPage."N1!#$%&'()*+,-./".Ping();
+                end;
+            }
+            action(AsciiHigh)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    CurrPage."N2:;<=>?@[\]^_`{|}~".Ping();
+                end;
+            }
+            action(LeadingDigit)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    CurrPage."5N x".Ping();
                 end;
             }
         }
