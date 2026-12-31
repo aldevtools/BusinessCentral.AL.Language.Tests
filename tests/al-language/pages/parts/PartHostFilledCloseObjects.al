@@ -1,7 +1,7 @@
 // Facts: what BC reads when a page closes whose list part was filled before the part's first read.
 // Fixtures: PartHostFilledOpenObjects.al (tables "PHF Host", "PHF Row", codeunit "PHF Log", page "PHF Card").
 // local object: its triggers and properties are what the tests check (a second part that logs with its own tag)
-page 63005 "PHF B Lines"
+page 65066 "PHF B Lines"
 {
     PageType = ListPart;
     SourceTable = "PHF Row";
@@ -83,7 +83,7 @@ page 63005 "PHF B Lines"
 }
 
 // local object: its triggers and properties are what the tests check (a part with close triggers)
-page 63006 "PHF Close Lines"
+page 65067 "PHF Close Lines"
 {
     PageType = ListPart;
     SourceTable = "PHF Row";
@@ -180,7 +180,7 @@ page 63006 "PHF Close Lines"
 }
 
 // local object: its triggers and properties are what the tests check (a host with two filled parts)
-page 63007 "PHF Two Card"
+page 65068 "PHF Two Card"
 {
     PageType = Card;
     SourceTable = "PHF Host";
@@ -213,7 +213,7 @@ page 63007 "PHF Two Card"
 }
 
 // local object: its triggers and properties are what the tests check (a host and a part with close triggers)
-page 63008 "PHF Close Card"
+page 65069 "PHF Close Card"
 {
     PageType = Card;
     SourceTable = "PHF Host";
@@ -259,7 +259,7 @@ page 63008 "PHF Close Card"
 }
 
 // local object: its triggers and properties are what the tests check (a host whose actions move, hide or close)
-page 63009 "PHF Act Card"
+page 65070 "PHF Act Card"
 {
     PageType = Card;
     SourceTable = "PHF Host";
@@ -342,7 +342,7 @@ page 63009 "PHF Act Card"
 }
 
 // local object: its triggers and properties are what the tests check (a Card shown as a part, with the filled part)
-page 63010 "PHF Inner Card"
+page 65071 "PHF Inner Card"
 {
     PageType = Card;
     SourceTable = "PHF Host";
@@ -373,7 +373,7 @@ page 63010 "PHF Inner Card"
 }
 
 // local object: its triggers and properties are what the tests check (the outer page of the nested part)
-page 63011 "PHF Outer Card"
+page 65072 "PHF Outer Card"
 {
     PageType = Card;
     SourceTable = "PHF Host";
