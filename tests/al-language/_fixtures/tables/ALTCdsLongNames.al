@@ -1,7 +1,19 @@
 // Fixtures for record/table-properties/TestCdsLongTableNames.al.
 // The compiler accepts a name of more than 30 characters only for a TableType = CDS table. Each name starts with its own length
 // (P30, P31, P36, C36, P100, P101, P118), so a value cut to 30 characters is visible. C36 alone declares a Caption.
-// N30 is the Normal-table control.
+// N30 is the Normal-table control. "Short VTL Cds" is the CDS table with a name under 30 characters.
+table 70348 "Short VTL Cds"
+{
+    TableType = CDS;
+    ExternalName = 'short';
+    fields
+    {
+        field(1; Id; Guid) { ExternalName = 'id'; ExternalType = 'Uniqueidentifier'; ExternalAccess = Insert; }
+        field(2; Name; Text[100]) { ExternalName = 'n'; ExternalType = 'String'; }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
 table 70340 "P30 ABCDEFGHIJ KLMNOPQRS TUVWX"
 {
     TableType = CDS;

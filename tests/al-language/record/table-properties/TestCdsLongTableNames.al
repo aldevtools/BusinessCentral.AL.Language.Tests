@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tabletype-property
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); CDS tables 70340-70346, Normal table 70347, permissionset 70300
+// Fixtures used: shared Assert (60021); CDS tables 70340-70346 and 70348, Normal table 70347, permissionset 70300
 //                (_fixtures/tables/ALTCdsLongNames.al)
 // BC versions: 27.5+
 //
@@ -249,6 +249,50 @@ codeunit 70560 "Test Cds Long Table Names"
     begin
         Assert.AreEqual(70342, Database::"P36 ABCDEFGHIJ KLMNOPQRS TUVWXYZ abc", '36 characters');
         Assert.AreEqual(70346, Database::"P118 ABCDEFGHIJ KLMNOPQRS TUVWXYZ abcdefghij klmnopqrs tuvwxyz 0123456789 ABCDEFGHIJ KLMNOPQRS TUVWXYZ abcdefghij klmn", '118 characters');
+    end;
+
+    [Test]
+    procedure ShortNamedCdsTableIsOfTypeCrm()
+    var
+        Meta: Record "Table Metadata";
+        AllObj: Record AllObjWithCaption;
+    begin
+        Meta.Get(70348);
+        Assert.AreEqual(70348, Meta.ID, 'ID');
+        Assert.AreEqual('Short VTL Cds', Meta.Name, 'name');
+        Assert.AreEqual('Short VTL Cds', Meta.Caption, 'caption');
+        Assert.AreEqual('CRM', Format(Meta.TableType), 'type');
+        AllObj.Get(AllObj."Object Type"::Table, 70348);
+        Assert.AreEqual('Short VTL Cds', AllObj."Object Name", 'AllObjWithCaption name');
+        Assert.AreEqual('Short VTL Cds', AllObj."Object Caption", 'AllObjWithCaption caption');
+        Assert.AreEqual('CRM', AllObj."Object Subtype", 'subtype');
+    end;
+
+    [Test]
+    procedure TableTypeFilterTakesACdsTableAsCrmNotNormal()
+    var
+        Meta: Record "Table Metadata";
+        Id: Integer;
+    begin
+        // 70340-70346 and 70348 are CDS, 70347 is Normal.
+        Meta.SetRange(ID, 70340, 70348);
+        Assert.AreEqual(9, Meta.Count(), 'all');
+        Meta.SetRange(TableType, Meta.TableType::Normal);
+        Assert.AreEqual(1, Meta.Count(), 'Normal');
+        Meta.SetRange(TableType, Meta.TableType::CRM);
+        Assert.AreEqual(8, Meta.Count(), 'CRM');
+        Meta.SetFilter(TableType, '<>%1', Meta.TableType::CRM);
+        Assert.AreEqual(1, Meta.Count(), 'not CRM');
+
+        for Id := 70340 to 70348 do
+            if Id <> 70347 then begin
+                Meta.Reset();
+                Meta.SetRange(ID, Id);
+                Meta.SetRange(TableType, Meta.TableType::Normal);
+                Assert.AreEqual(0, Meta.Count(), 'Normal ' + Format(Id));
+                Meta.SetRange(TableType, Meta.TableType::CRM);
+                Assert.AreEqual(1, Meta.Count(), 'CRM ' + Format(Id));
+            end;
     end;
 
     local procedure OpenRef(Id: Integer)
