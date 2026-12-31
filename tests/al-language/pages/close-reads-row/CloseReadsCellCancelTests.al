@@ -7,7 +7,8 @@
 // Facts asserted:
 //   A test logs the page triggers in the order BC runs them: a letter for the trigger and the page, then the key of Rec.
 //   The log taken after Close() or after the closing action holds what the close ran.
-//   Cancel reads by the same rule; in lookup mode it reads once more.
+//   Cancel reads by the same rule. On a list or Worksheet run with LookupMode(true) it reads once more than OK;
+//   in the relation lookup of a field (Relation_Next_Cancel) it reads once, as Relation_Next_OK does.
 // Observed on BC 28.5 with a standalone app of these cells.
 // BC versions: 27 to 29 (CI matrix)
 

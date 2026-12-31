@@ -7,7 +7,8 @@
 // Facts asserted:
 //   A test logs the page triggers in the order BC runs them: a letter for the trigger and the page, then the key of Rec.
 //   The log taken after Close() or after the closing action holds what the close ran.
-//   The row count does not change the rule.
+//   At close BC reads the row the page stands on again when OnAfterGetRecord ran last for another row, and not when it
+//   ran last for that row (Rows3_Last reads G003, Rows41_Last reads none). This holds for 2 to 100 rows.
 // Observed on BC 28.5 with a standalone app of these cells.
 // BC versions: 27 to 29 (CI matrix)
 

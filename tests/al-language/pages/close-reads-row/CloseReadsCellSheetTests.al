@@ -7,7 +7,8 @@
 // Facts asserted:
 //   A test logs the page triggers in the order BC runs them: a letter for the trigger and the page, then the key of Rec.
 //   The log taken after Close() or after the closing action holds what the close ran.
-//   Past the new line the close reads the row the page stands on again.
+//   A close on the new line reads no row (Q X). After First from the new line the close reads the first row (GA QA XA).
+//   With InsertAllowed = false, the close after Next past the last row reads that row (GC QC XC).
 // Observed on BC 28.5 with a standalone app of these cells.
 // BC versions: 27 to 29 (CI matrix)
 

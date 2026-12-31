@@ -7,7 +7,11 @@
 // Facts asserted:
 //   A test logs the page triggers in the order BC runs them: a letter for the trigger and the page, then the key of Rec.
 //   The log taken after Close() or after the closing action holds what the close ran.
-//   Cancel in lookup mode reads every page, the first part first and the host last.
+//   Cancel in lookup mode reads where OK does not: the parts first, then the host (HostB_, SheetHost_ and TwoParts_ tests).
+//   On the Worksheet new line there is no row to read: SheetNew_Lookup_NextPastEnd_Cancel logs Q X and
+//   SheetHost_Lookup_AllNext_Cancel logs g q x, with no part read.
+//   A page in a local TestPage variable that goes out of scope runs its close (Next_OutOfScope); while the variable
+//   lives, the log holds only the reads of OpenView and Next (Next_StillOpen).
 // Observed on BC 28.5 with a standalone app of these cells.
 // BC versions: 27 to 29 (CI matrix)
 
@@ -566,21 +570,34 @@ codeunit 75422 "CRN Lookup Tests"
     end;
 
     [Test]
-    procedure End_Next_1()
+    procedure Next_OutOfScope()
+    begin
+        Seed(3);
+        NextAndLeaveOpen();
+        Observer.Expect('close', 'GB QB XB');
+        Observer.Expect('error', '');
+        Observer.Expect('code', '');
+        Seen();
+    end;
+
+    local procedure NextAndLeaveOpen()
+    var
+        P: TestPage "CRN L List";
+    begin
+        P.OpenView();
+        P.Next();
+        Log.Take();
+    end;
+
+    [Test]
+    procedure Next_StillOpen()
     var
         P: TestPage "CRN L List";
     begin
         Seed(3);
         P.OpenView();
         P.Next();
-        Log.Take();
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure End_Next_2_Log()
-    begin
-        Observer.Expect('close', 'GB QB XB');
+        Observer.Expect('close', 'GA GB GC GA');
         Observer.Expect('error', '');
         Observer.Expect('code', '');
         Seen();
