@@ -3,7 +3,7 @@
 // Fixtures of HiddenNoSrcPartBaseProvider.al (al-runner issue 10372).
 // local object: the host, the Provider link and the parts are the shape under test; the log and the switches are read by their triggers.
 
-codeunit 87245 "HPB State"
+codeunit 87248 "HPB State"
 {
     SingleInstance = true;
 
@@ -42,7 +42,7 @@ codeunit 87245 "HPB State"
 }
 
 // The part without a source table that asks for its own Update.
-page 87245 "HPB Message Part"
+page 87271 "HPB Message Part"
 {
     PageType = CardPart;
     Editable = false;
@@ -98,7 +98,7 @@ page 87245 "HPB Message Part"
 }
 
 // The subform: the Provider of the detail part.
-page 87246 "HPB Lines Part"
+page 87272 "HPB Lines Part"
 {
     PageType = ListPart;
     SourceTable = "ALT Universal";
@@ -133,7 +133,7 @@ page 87246 "HPB Lines Part"
 }
 
 // The list part that is linked to the current row of the subform.
-page 87247 "HPB Detail Part"
+page 87273 "HPB Detail Part"
 {
     PageType = ListPart;
     SourceTable = "ALT Universal";
@@ -168,7 +168,7 @@ page 87247 "HPB Detail Part"
 }
 
 // The base page declares the subform, the Provider-linked part and the hidden asking part. No page extension.
-page 87248 "HPB Card"
+page 87274 "HPB Card"
 {
     PageType = Card;
     SourceTable = "ALT Universal";

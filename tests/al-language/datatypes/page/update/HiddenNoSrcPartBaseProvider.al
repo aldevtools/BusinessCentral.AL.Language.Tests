@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures: HiddenNoSrcPartBaseProviderPages.al (codeunit 87245, pages 87245 to 87248), ALT Universal.
+// Fixtures: HiddenNoSrcPartBaseProviderPages.al (codeunit 87248, pages 87271 to 87274), ALT Universal.
 // Question (al-runner issue 10372): the base page itself declares the subform, a part linked to it through Provider, and a hidden part without a
 //   source table that calls its own CurrPage.Update. Does OpenView or the call through a Variant change the answer of HiddenNoSrcPartBesideProvider.al?
 // Test names: Hidden_BaseProvider_<route>_From<who asks>_<call>_<how the part is called>.
@@ -13,7 +13,7 @@
 // Not measured: OnValidate on OpenView beyond the one cell below; a host Update or SaveRecord beside the ask; a row trigger on OpenView.
 // BC versions: 27, 28, 29
 
-codeunit 87246 "HPB Tests"
+codeunit 87249 "HPB Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
