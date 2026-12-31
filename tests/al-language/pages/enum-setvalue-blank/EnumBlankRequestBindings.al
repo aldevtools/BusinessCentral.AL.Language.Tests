@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); table 69363, reports 69363-69366 and 69370-69371, reportextensions 69363-69365, test codeunit 69363; the "LT RqBlank" enums of EnumBlankRequestPage.al
 // Probe: al-runner issue 12585. A text of spaces typed into an Enum control on a request page that is bound to a record field, an array
-// element or a variable of the requestpage section, or that a reportextension adds (over its own or its requestpage section's variable). Measured on BC 27.5, 28.5 and 29.0 with the same values.
+// element or a variable of the requestpage section, or that a reportextension adds (over its own or its requestpage section's variable). Record field, array element, requestpage variable and extension control measured on BC 27.5, 28.5 and 29.0 with the same values.
 // Result: one, two and ten spaces select the blank member (ordinal 0 or 1000): the control shows ' ' and OnValidate reads the
 //   member's ordinal, on every binding.
 // BC versions: 27, 28, 29
