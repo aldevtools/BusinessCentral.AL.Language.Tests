@@ -1015,7 +1015,7 @@ codeunit 94411 "ASN Listed Moves"
                     P.Tag.SetValue('X');
                 end;
             'key':
-                P.GoToKey('', Part.Get(2));
+                P.GoToKey('', KeyNo(Part.Get(2)));
             'page':
                 case Part.Get(2) of
                     'First':
@@ -1098,7 +1098,7 @@ codeunit 94411 "ASN Listed Moves"
                     P.Lines.Tag.SetValue('X');
                 end;
             'key':
-                P.Lines.GoToKey('H1', Part.Get(2));
+                P.Lines.GoToKey('H1', KeyNo(Part.Get(2)));
             'page':
                 case Part.Get(2) of
                     'First':
@@ -1166,6 +1166,12 @@ codeunit 94411 "ASN Listed Moves"
             Error('rows %1', Rows());
         end;
         Same(Expected, StrSubstNo('found=%1 at=%2 then %3', Found, At, GetLastErrorText()));
+    end;
+
+    // GoToKey must get the key value as an Integer: with a Text value it raises "The row does not exist on the TestPage."
+    local procedure KeyNo(Value: Text) Result: Integer
+    begin
+        Evaluate(Result, Value);
     end;
 
     local procedure Same(Expected: Text; Actual: Text)
