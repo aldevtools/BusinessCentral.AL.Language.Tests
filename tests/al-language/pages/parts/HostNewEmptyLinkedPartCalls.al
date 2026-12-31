@@ -133,7 +133,7 @@ page 85450 "HNE Act Lines"
         Log: Codeunit "SH Trace";
 }
 
-page 85451 "HNE Act Lines CurrOnly"
+page 85485 "HNE Act Lines CurrOnly"
 {
     PageType = ListPart;
     SourceTable = "HNE Line Call";
@@ -190,7 +190,7 @@ page 85451 "HNE Act Lines CurrOnly"
         Log: Codeunit "SH Trace";
 }
 
-page 85452 "HNE Act Lines NewOnly"
+page 85486 "HNE Act Lines NewOnly"
 {
     PageType = ListPart;
     SourceTable = "HNE Line Call";
@@ -243,7 +243,7 @@ page 85452 "HNE Act Lines NewOnly"
         Log: Codeunit "SH Trace";
 }
 
-page 85453 "HNE Act Lines View"
+page 85487 "HNE Act Lines View"
 {
     PageType = ListPart;
     SourceTable = "HNE Line Call";
@@ -282,7 +282,7 @@ page 85453 "HNE Act Lines View"
         Log: Codeunit "SH Trace";
 }
 
-page 85454 "HNE Act Lines Sort"
+page 85488 "HNE Act Lines Sort"
 {
     PageType = ListPart;
     SourceTable = "HNE Line Call";
@@ -321,7 +321,7 @@ page 85454 "HNE Act Lines Sort"
         Log: Codeunit "SH Trace";
 }
 
-page 85455 "HNE Act Lines NoSplit"
+page 85489 "HNE Act Lines NoSplit"
 {
     PageType = ListPart;
     SourceTable = "HNE Line Call";
@@ -358,7 +358,7 @@ page 85455 "HNE Act Lines NoSplit"
         Log: Codeunit "SH Trace";
 }
 
-page 85456 "HNE Act Lines NoDelay"
+page 85490 "HNE Act Lines NoDelay"
 {
     PageType = ListPart;
     SourceTable = "HNE Line Call";
@@ -395,7 +395,7 @@ page 85456 "HNE Act Lines NoDelay"
         Log: Codeunit "SH Trace";
 }
 
-page 85457 "HNE Act Lines Temp"
+page 85491 "HNE Act Lines Temp"
 {
     PageType = ListPart;
     SourceTable = "HNE Line Call";
@@ -434,7 +434,7 @@ page 85457 "HNE Act Lines Temp"
         Log: Codeunit "SH Trace";
 }
 
-page 85458 "HNE Act Lines Val"
+page 85492 "HNE Act Lines Val"
 {
     PageType = ListPart;
     SourceTable = "HNE Line Val";
@@ -454,7 +454,7 @@ page 85458 "HNE Act Lines Val"
     }
 }
 
-page 85459 "HNE Call Document"
+page 85493 "HNE Call Document"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -592,7 +592,7 @@ page 85461 "HNE Call ListPlus"
         Log: Codeunit "SH Trace";
 }
 
-page 85462 "HNE Call TwoParts"
+page 85494 "HNE Call TwoParts"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -639,7 +639,7 @@ page 85462 "HNE Call TwoParts"
         Log: Codeunit "SH Trace";
 }
 
-page 85463 "HNE Call NewOnly"
+page 85495 "HNE Call NewOnly"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -685,7 +685,7 @@ page 85463 "HNE Call NewOnly"
         Log: Codeunit "SH Trace";
 }
 
-page 85464 "HNE Call CurrOnly"
+page 85496 "HNE Call CurrOnly"
 {
     PageType = Document;
     SourceTable = "HNE Host";
