@@ -7,10 +7,12 @@
 //   fails then gives its value; one that only fails then raises.
 // - Every error measured here has the code ReportSourceExpression and the text "The SourceExpr for report control
 //   '<column>' is not valid. The following error occurred: <error of the expression>", with a child record, without one,
-//   and in a data item without child data items.
+//   and in a data item without child data items. On BC 27 an operator error of the source itself (div, mod, /, overflow)
+//   is expected to leave unwrapped, with the code AL:DivideByZero or AL:Overflow, as ColumnSourceErrorsMore.al and
+//   ColumnSourceErrorsRaise.al measured for other shapes. Not measured for these shapes on BC 27.
 // - The columns are evaluated in declared order: a function column changes what the later columns of the row read.
 // - XmlNodeList.Get and Evaluate used as a value give false, and a field of a record that was not found is blank.
-// Not measured: RDL, Word, PDF, Excel and HTML output, report extensions, columns of a data item below the first level.
+// Not measured: RDL, Word, PDF, Excel and HTML output, report extensions. Nested data items are in PColNestTests.al.
 // BC versions: 27-29
 
 codeunit 94179 "PColE Tests"
@@ -25,31 +27,31 @@ codeunit 94179 "PColE Tests"
     [Test]
     procedure K01IntegerDivByZeroSetByChild()
     begin
-        CheckError(Report::"PColE Kinds", 1, 3, 'cDiv', 'Attempted to divide by zero.');
+        CheckDivisionByZero(Report::"PColE Kinds", 1, 3, 'cDiv');
     end;
 
     [Test]
     procedure K02ModByZero()
     begin
-        CheckError(Report::"PColE Kinds", 2, 3, 'cMod', 'Attempted to divide by zero.');
+        CheckDivisionByZero(Report::"PColE Kinds", 2, 3, 'cMod');
     end;
 
     [Test]
     procedure K03DecimalDivideByZero()
     begin
-        CheckError(Report::"PColE Kinds", 3, 3, 'cDec', 'Attempted to divide by zero.');
+        CheckDivisionByZero(Report::"PColE Kinds", 3, 3, 'cDec');
     end;
 
     [Test]
     procedure K04DurationByDurationZero()
     begin
-        CheckError(Report::"PColE Kinds", 4, 3, 'cDurD', 'Attempted to divide by zero.');
+        CheckDivisionByZero(Report::"PColE Kinds", 4, 3, 'cDurD');
     end;
 
     [Test]
     procedure K05DurationByIntegerZero()
     begin
-        CheckError(Report::"PColE Kinds", 5, 3, 'cDurI', 'Attempted to divide by zero.');
+        CheckDivisionByZero(Report::"PColE Kinds", 5, 3, 'cDurI');
     end;
 
     [Test]
@@ -105,7 +107,11 @@ codeunit 94179 "PColE Tests"
     [Test]
     procedure K14IntegerOverflow()
     begin
+#if BC28PLUS
         CheckError(Report::"PColE Kinds", 14, 3, 'cOver', 'Arithmetic operation resulted in an overflow.');
+#else
+        CheckUnwrapped(Report::"PColE Kinds", 14, 3, 'Arithmetic operation resulted in an overflow.', 'AL:Overflow');
+#endif
     end;
 
     [Test]
@@ -137,19 +143,19 @@ codeunit 94179 "PColE Tests"
     [Test]
     procedure A01ErrorFromTheParentTriggerWithAChildRecord()
     begin
-        CheckError(Report::"PColE Kinds", 1, 1, 'cDiv', 'Attempted to divide by zero.');
+        CheckDivisionByZero(Report::"PColE Kinds", 1, 1, 'cDiv');
     end;
 
     [Test]
     procedure A02ErrorWithoutAChildRecord()
     begin
-        CheckError(Report::"PColE Kinds", 1, 2, 'cDiv', 'Attempted to divide by zero.');
+        CheckDivisionByZero(Report::"PColE Kinds", 1, 2, 'cDiv');
     end;
 
     [Test]
     procedure A03ErrorInADataItemWithoutChildren()
     begin
-        CheckError(Report::"PColE Flat", 1, 1, 'cDiv', 'Attempted to divide by zero.');
+        CheckDivisionByZero(Report::"PColE Flat", 1, 1, 'cDiv');
     end;
 
     [Test]
@@ -195,7 +201,7 @@ codeunit 94179 "PColE Tests"
     [Test]
     procedure S05EarlierFunctionColumnMakesTheDivisorZero()
     begin
-        CheckError(Report::"PColE Order", 5, 1, 'cDiv', 'Attempted to divide by zero.');
+        CheckDivisionByZero(Report::"PColE Order", 5, 1, 'cDiv');
     end;
 
     [Test]
@@ -216,6 +222,28 @@ codeunit 94179 "PColE Tests"
         Assert.AreEqual('ReportSourceExpression', GetLastErrorCode(), 'error code');
     end;
 
+    // BC 27 leaves an operator error of the source unwrapped (ColumnSourceErrorsMore.al, Inline_DivZero_Try).
+    local procedure CheckDivisionByZero(ReportId: Integer; Kind: Integer; Place: Integer; Column: Text)
+    begin
+#if BC28PLUS
+        CheckError(ReportId, Kind, Place, Column, 'Attempted to divide by zero.');
+#else
+        CheckUnwrapped(ReportId, Kind, Place, 'Attempted to divide by zero.', 'AL:DivideByZero');
+#endif
+    end;
+
+#if not BC28PLUS
+    local procedure CheckUnwrapped(ReportId: Integer; Kind: Integer; Place: Integer; Reason: Text; Code: Text)
+    begin
+        State.Start(Kind, Place);
+        Commit();
+        ClearLastError();
+        asserterror SaveReport(ReportId);
+        Assert.AreEqual(Reason, GetLastErrorText(), 'error');
+        Assert.AreEqual(Code, GetLastErrorCode(), 'error code');
+    end;
+
+#endif
     local procedure CheckValue(ReportId: Integer; Kind: Integer; Place: Integer; Column: Text; Expected: Text)
     begin
         State.Start(Kind, Place);
