@@ -907,7 +907,8 @@ codeunit 90573 "LT GRE Shape Tests"
     // 'page' by the page in OnOpenPage, 'unbindAction' by the page and unbound by the action after the delete.
     // The answer depends on which instances are bound when the page closes. Manual is a global of this codeunit, so a
     // binding lives on into the next test; every cell unbinds it first.
-    // Not measured: two instances bound at once; a binding made by a local variable.
+    // Not asserted here: two instances bound at once (seen on 28.5: each bound instance receives the events).
+    // Not measured: a binding made by a local variable.
 
     [Test]
     procedure BoundByTestOpenEditTwoRows()
