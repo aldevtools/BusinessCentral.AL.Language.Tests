@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Assert; "PVK Row", "PVK Log", "PVK Pub", "PVK Sub", "PVK C", "PVK L" (PageRunHeldBindingEnds.al)
 //
-// Probe (values predicted, no run on BC yet). A generated matrix: one test per cell, each asserting the whole log of the cell, and
+// Probe, measured by the CI of corpus PR 3017 on 27.5, 28.5 and 29.0. A generated matrix: one test per cell, each asserting the whole log of the cell, and
 // for each cell a second test that asks whether the binding is still there in the next test.
 // Topic: a manual subscriber that a page binds in OnOpenPage, when the page was opened with a RECORD and caught with TestPage.Trap()
 //   (al-runner issue 12352). PageRunHeldBindingEnds.al TP_C_trapstatic_* and TP_L_trapstatic_* measure the same without a record.

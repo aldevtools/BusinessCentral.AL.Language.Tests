@@ -6,11 +6,11 @@
 //   Document declares page triggers? The hosts of corpus PR 2931 have triggers of their own and no page extension.
 // Cells: Host_<triggers of the host's extension>_<what the control's OnValidate calls>. Each walk types two values on a new line, one on a second new line,
 //   two on a stored line, one on the next line and one on a new line below them.
-// Results: measured by the corpus CI of PR 2992 on 27.5, 28.5 and 29.0: the same values as corpus PR 2931 has for the other hosts, so a page extension of the host changes none of them.
+// Results: measured by the corpus CI of PR 2992 on 27.5, 28.5 and 29.0: the same values as XRecPartOrderPageShape.al (corpus PR 2931) has for the other hosts, so a page extension of the host changes none of them.
 // Second part, cells Host_Order* (pages 87066 to 87078): the same question under a host with all triggers of the order page, RefreshOnActivate and
 //   UpdatePropagation = Both (OrderNoProps: without these two properties), when page extensions of the HOST and of the PART declare page triggers together.
 //   The part extension has OnOpenPage, OnAfterGetRecord and OnAfterGetCurrRecord, with or without OnModifyRecord, or only OnModifyRecord; one cell
-//   group has two page extensions on both pages. The expected values are the ones of the first part; they are predicted, no BC run has measured them.
+//   group has two page extensions on both pages. Measured by the CI of corpus PR 3031 on 27.5, 28.5 and 29.0: the same values as the first part.
 // Not measured: two extensions that both have OnAfterValidate on the control, an extension trigger that updates the page or changes Rec, the order of the triggers.
 // BC versions: 27, 28, 29
 
