@@ -9,6 +9,7 @@ codeunit 94125 "LT SW Model Tests"
     var
         Assert: Codeunit Assert;
         Cells: Codeunit "LT SW Cells";
+        LoopCells: Codeunit "LT SW Loop Cells";
 
     [Test]
     procedure M01_Seed_Default()
@@ -114,8 +115,46 @@ codeunit 94125 "LT SW Model Tests"
     [TransactionModel(TransactionModel::AutoCommit)]
     procedure M13_AutoCommit_AfterNoneTest_Written()
     begin
-        // CLAIM: TransactionModel AutoCommit, run right after a TransactionModel None test: the stale write is accepted, n=11 is then stored in row A.
+        // CLAIM: TransactionModel AutoCommit, run right after a TransactionModel None test: BC 28 and later accept the stale
+        // write and store n=11 in row A, BC 27 raises DB:RecordChanged.
         asserterror Cells.Source('get');
+#if BC28PLUS
         Assert.ExpectedError('DONE n=11');
+#else
+        Assert.ExpectedErrorCode('DB:RecordChanged');
+        Assert.ExpectedError('The changes to the LT SW Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\PK=''A''');
+#endif
+    end;
+
+    [Test]
+    procedure M14_Seed_LoopAutoCommit()
+    begin
+        LoopCells.Seed();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure M15_AutoCommit_SecondRowOfSixty_RaisesRecordChanged()
+    begin
+        // CLAIM: TransactionModel AutoCommit, 60 rows committed by the test before, B reached row 2 before A changed it: raises.
+        asserterror LoopCells.Loop('findset', 2, false, 1, 'modify');
+        Assert.ExpectedErrorCode('DB:RecordChanged');
+        Assert.ExpectedError('The changes to the LT SW Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\PK=''R02''');
+    end;
+
+    [Test]
+    procedure M16_Seed_LoopAutoRollback()
+    begin
+        LoopCells.Seed();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure M17_AutoRollback_SecondRowOfSixty_RaisesRecordChanged()
+    begin
+        // CLAIM: TransactionModel AutoRollback, 60 rows committed by the test before, B reached row 2 before A changed it: raises.
+        asserterror LoopCells.Loop('findset', 2, false, 1, 'modify');
+        Assert.ExpectedErrorCode('DB:RecordChanged');
+        Assert.ExpectedError('The changes to the LT SW Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\PK=''R02''');
     end;
 }
