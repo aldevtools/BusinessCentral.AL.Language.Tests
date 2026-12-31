@@ -12,7 +12,9 @@
 // Dataset text: the two root attributes, every label as name=text, the columns as name=text.
 // Not measured: company captions and Base Application field captions with a German language app installed; Print,
 // Word, Excel and Html built-in output; a caption unit of another app; a nested SaveAs with en-US units; fallback for
-// other cultures; the header on BC 27.
+// other cultures; the header on BC 27; the header's CompanyName before BC 29 and for a company with a country.
+// From BC 29 the header's CompanyName is the Name of the Company Information record, empty without a record, in
+// every report language.
 
 codeunit 53846 "Test Report Language Units"
 {
@@ -238,6 +240,61 @@ codeunit 53846 "Test Report Language Units"
         Rpt.SaveAs('', ReportFormat::Xml, OutS);
         AssertHeaderReportCaption(Xml(TempBlob));
     end;
+
+#if BC29PLUS
+    [Test]
+    procedure Header_CompanyInformationName_IsTheCompanyNameInEveryLanguage()
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        CompanyInformation.DeleteAll();
+        CompanyInformation.Init();
+        CompanyInformation.Name := 'Probe Company';
+        CompanyInformation.Address := 'Probe Street 1';
+        CompanyInformation.City := 'Probe City';
+        CompanyInformation."VAT Registration No." := 'VAT123';
+        CompanyInformation.Insert();
+        AssertCompanyNameInEveryLanguage('Probe Company');
+    end;
+
+    [Test]
+    procedure Header_NoCompanyInformation_CompanyNameIsEmptyInEveryLanguage()
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        CompanyInformation.DeleteAll();
+        AssertCompanyNameInEveryLanguage('');
+    end;
+
+    // Session language, language OnInitReport assigns, language of the report variable (0 = none).
+    local procedure AssertCompanyNameInEveryLanguage(Expected: Text)
+    begin
+        Assert.AreEqual(Expected, HeaderCompanyName(1033, 0, 0), 'session 1033');
+        Assert.AreEqual(Expected, HeaderCompanyName(1031, 0, 0), 'session 1031');
+        Assert.AreEqual(Expected, HeaderCompanyName(2057, 0, 0), 'session 2057');
+        Assert.AreEqual(Expected, HeaderCompanyName(3079, 0, 0), 'session 3079');
+        Assert.AreEqual(Expected, HeaderCompanyName(1033, 1031, 0), 'OnInitReport 1031');
+        Assert.AreEqual(Expected, HeaderCompanyName(1033, 0, 1031), 'variable 1031');
+    end;
+
+    local procedure HeaderCompanyName(SessionLanguage: Integer; InitLanguage: Integer; VariableLanguage: Integer): Text
+    var
+        Rpt: Report "LT XS Source Report";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Doc: XmlDocument;
+        Node: XmlNode;
+    begin
+        Start(SessionLanguage, InitLanguage, 0);
+        if VariableLanguage <> 0 then
+            Rpt.Language := VariableLanguage;
+        TempBlob.CreateOutStream(OutS);
+        Rpt.SaveAs('', ReportFormat::Xml, OutS);
+        ReadDataset(Xml(TempBlob), Doc);
+        Assert.IsTrue(Doc.SelectSingleNode('//CompanyMetadata/CompanyName', Node), 'no CompanyName');
+        exit(Node.AsXmlElement().InnerText());
+    end;
+#endif
 
     [Test]
     procedure CustomLayout_Init1031_MergerGetsEveryTextSourceInDeDE()

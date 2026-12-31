@@ -85,7 +85,7 @@ report 52961 "LT RPS Shape Data"
     }
     rendering
     {
-        layout(L) { Type = RDLC; LayoutFile = './reports/language-start/LtRpsStart.rdlc'; }
+        layout(L) { Type = RDLC; LayoutFile = './reports/language-start/LtRpsShapeData.rdlc'; }
     }
 
     var
@@ -132,7 +132,7 @@ report 52962 "LT RPS Shape Base"
     }
     rendering
     {
-        layout(L) { Type = RDLC; LayoutFile = './reports/language-start/LtRpsStart.rdlc'; }
+        layout(L) { Type = RDLC; LayoutFile = './reports/language-start/LtRpsShapeBase.rdlc'; }
     }
 }
 
@@ -219,7 +219,7 @@ report 52965 "LT RPS Shape Rdlc Prop"
     }
     rendering
     {
-        layout(L) { Type = RDLC; LayoutFile = './reports/language-start/LtRpsStart.rdlc'; }
+        layout(L) { Type = RDLC; LayoutFile = './reports/language-start/LtRpsShapeRdlcProp.rdlc'; }
     }
 
     var
@@ -289,7 +289,7 @@ report 52970 "LT RPS Shape Labels"
     }
     rendering
     {
-        layout(L) { Type = RDLC; LayoutFile = './reports/language-start/LtRpsStart.rdlc'; }
+        layout(L) { Type = RDLC; LayoutFile = './reports/language-start/LtRpsShapeLabels.rdlc'; }
     }
     labels
     {
