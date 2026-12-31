@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
-// The log, login and install codeunits of G1qOpenRangeEvents.al. The global database triggers are on for the tables of
+// The log, login and row codeunits of G1qOpenRangeEvents.al. The global database triggers are on for the tables of
 // G1qOpenRangeTables.al only.
 codeunit 77671 "LT G1Q Ctx"
 {
@@ -28,7 +28,12 @@ codeunit 77671 "LT G1Q Ctx"
 
     // Returns the set before the write and starts the log. NewChange is the set the first database event sets.
     procedure Arm(TableId: Integer; NewFieldNo: Integer; NewChange: Text; NewHow: Text) Pre: Text
+    var
+        Seeder: Codeunit "LT G1Q Seed";
     begin
+        // Each test has its own table, so the rows are made here, before the log starts.
+        Armed := false;
+        Seeder.Seed(TableId, NewFieldNo);
         Table := TableId;
         FieldNo := NewFieldNo;
         Pre := SetNow();
@@ -290,34 +295,11 @@ codeunit 77672 "LT G1Q Login"
     end;
 }
 
-codeunit 77673 "LT G1Q Install"
+codeunit 77673 "LT G1Q Seed"
 {
-    Subtype = Install;
-
-    trigger OnInstallAppPerCompany()
-    begin
-        // The second number is the field the set of the table's test filters (2 = Qty, 1 = "No.": no further field).
-        Seed(77101, 6); Seed(77102, 6); Seed(77103, 6); Seed(77104, 6); Seed(77105, 6); Seed(77106, 6);
-        Seed(77107, 16); Seed(77108, 16); Seed(77109, 16); Seed(77110, 16); Seed(77111, 16); Seed(77112, 16);
-        Seed(77113, 11); Seed(77114, 11); Seed(77115, 11); Seed(77116, 11); Seed(77117, 11); Seed(77118, 11);
-        Seed(77119, 5); Seed(77120, 5); Seed(77121, 5); Seed(77122, 5); Seed(77123, 5); Seed(77124, 5);
-        Seed(77125, 4); Seed(77126, 4); Seed(77127, 4); Seed(77128, 4); Seed(77129, 4); Seed(77130, 4);
-        Seed(77131, 1); Seed(77132, 1); Seed(77133, 1); Seed(77134, 1); Seed(77135, 1); Seed(77136, 1);
-        Seed(77137, 6); Seed(77138, 6); Seed(77139, 6); Seed(77140, 6); Seed(77141, 6); Seed(77142, 6);
-        Seed(77143, 6); Seed(77144, 6); Seed(77145, 6); Seed(77146, 6); Seed(77147, 6); Seed(77148, 6);
-        Seed(77149, 16); Seed(77150, 16); Seed(77151, 16); Seed(77152, 16);
-        Seed(77153, 11); Seed(77154, 11); Seed(77155, 11); Seed(77156, 11);
-        Seed(77157, 5); Seed(77158, 5); Seed(77159, 5); Seed(77160, 5);
-        Seed(77161, 4); Seed(77162, 4); Seed(77163, 4); Seed(77164, 4);
-        Seed(77165, 1); Seed(77166, 1); Seed(77167, 1); Seed(77168, 1);
-        Seed(77169, 6); Seed(77170, 6); Seed(77171, 6);
-        Seed(77172, 2); Seed(77173, 2); Seed(77174, 2); Seed(77175, 2); Seed(77176, 2); Seed(77177, 2);
-        Seed(77178, 2); Seed(77179, 2); Seed(77180, 2); Seed(77181, 2); Seed(77182, 2); Seed(77183, 2);
-        Seed(77184, 2); Seed(77185, 2); Seed(77186, 2); Seed(77187, 2);
-    end;
-
-    // Rows 1 to 8; rows 3, 5, 7 and 8 carry the matching values of Cd, Txt and Dt.
-    local procedure Seed(TableId: Integer; FieldNo: Integer)
+    // Rows 1 to 8; rows 3, 5, 7 and 8 carry the matching values of Cd, Txt and Dt. FieldNo is the field the set of the
+    // table's test filters (2 = Qty, 1 = "No.": no further field).
+    procedure Seed(TableId: Integer; FieldNo: Integer)
     var
         R: RecordRef;
         I: Integer;
