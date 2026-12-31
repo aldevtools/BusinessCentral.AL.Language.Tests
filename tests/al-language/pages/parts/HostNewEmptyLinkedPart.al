@@ -1673,6 +1673,23 @@ codeunit 85299 "HNE Tests"
     end;
 
     [Test]
+    procedure HostNew_Call_ViewRow_HostFieldValue_RunsPart2Times()
+    // CLAIM: on a host opened for view, a value in a non-key host field after New() runs the part's two triggers twice; Close stores the host with a blank key.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(false);
+        P.OpenView();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.NameCtl.SetValue('X');
+        Step('name', Round('', '') + Round('', ''), 1, 1);
+        P.Close();
+        Step('close', 'I:;', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure HostNew_CallNewOnly_EditRow_Key_RunsOnNewRecord6Times()
     // CLAIM: a part with OnNewRecord and no OnAfterGetCurrRecord runs it 6 times at the key after New().
     var
