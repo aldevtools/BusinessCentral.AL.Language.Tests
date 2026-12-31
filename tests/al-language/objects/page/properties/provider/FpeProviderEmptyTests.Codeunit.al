@@ -6,9 +6,9 @@
 // Result (BC 27.5, 28.5 and 29.0, identical): an Update of the part that then finds no row makes the part read again (OnFindRecord `=>`, then
 //   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Without an Update nothing
 //   is read and the FactBox stays.
-// After Update(false), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
+// After Update(false) (and Update(true) for one row), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
 // The reads at the open are not asserted: the host fills the part before its first read, which al-runner issue 12634 measures.
-// Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that gets rows back after Update(true), on a Document host, over a stored table or without OnFindRecord; a part that keeps rows and has row triggers; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
+// Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that gets rows back after Update(true), on a Document host, over a stored table or without OnFindRecord; a part that keeps rows and has row triggers; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
 //   and Document; a host opened with OpenView or run by a handler; a Provider part that allows insert.
 // BC versions: 27.5+
 
@@ -706,7 +706,7 @@ codeunit 68171 "FPE Provider Empty Tests"
 
     [Test]
     procedure UpdateFalse_DocumentHost_ProviderKeepsItsRow()
-    // CLAIM: a Document host does the same for a Provider part that still has its row.
+    // CLAIM: after Update(false), a Document host reads a Provider part that still has its row again and runs nothing on the FactBox.
     var
         Page: TestPage "FPE Document";
         Shown: Boolean;
@@ -743,7 +743,7 @@ codeunit 68171 "FPE Provider Empty Tests"
 
     [Test]
     procedure UpdateFalse_ProviderWithoutFindKeepsItsRow()
-    // CLAIM: Update(false) of a Provider part without OnFindRecord that still has its row runs nothing, and the FactBox stays.
+    // CLAIM: Update(false) of a Provider part without OnFindRecord that still has its row runs nothing on the FactBox, which stays.
     var
         Page: TestPage "FPE Plain Card";
         Shown: Boolean;
@@ -780,7 +780,7 @@ codeunit 68171 "FPE Provider Empty Tests"
 
     [Test]
     procedure UpdateFalse_StoredProviderKeepsItsRow()
-    // CLAIM: the same for a Provider part over a stored table.
+    // CLAIM: Update(false) of a Provider part over a stored table that still has its row runs nothing on the FactBox, which stays.
     var
         Page: TestPage "FPE Stored Card";
         Shown: Boolean;
