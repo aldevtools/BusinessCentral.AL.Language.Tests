@@ -1,4 +1,4 @@
-page 98010 "LT CDD T0"
+page 86710 "LT CDD T0"
 {
     PageType = Card;
     SourceTable = "LT CDD Doc";
@@ -62,7 +62,7 @@ page 98010 "LT CDD T0"
         Log: Codeunit "LT CDD Log";
 }
 
-page 98011 "LT CDD T1"
+page 86711 "LT CDD T1"
 {
     PageType = Document;
     SourceTable = "LT CDD Doc";
@@ -119,7 +119,7 @@ page 98011 "LT CDD T1"
         Log: Codeunit "LT CDD Log";
 }
 
-page 98012 "LT CDD T2"
+page 86712 "LT CDD T2"
 {
     PageType = Document;
     SourceTable = "LT CDD Doc";
@@ -177,7 +177,7 @@ page 98012 "LT CDD T2"
         Log: Codeunit "LT CDD Log";
 }
 
-page 98013 "LT CDD T3"
+page 86713 "LT CDD T3"
 {
     PageType = Document;
     SourceTable = "LT CDD Doc";
@@ -238,7 +238,7 @@ page 98013 "LT CDD T3"
         Log: Codeunit "LT CDD Log";
 }
 
-page 98014 "LT CDD T4"
+page 86714 "LT CDD T4"
 {
     PageType = Card;
     SourceTable = "LT CDD Doc";
@@ -296,7 +296,7 @@ page 98014 "LT CDD T4"
         Log: Codeunit "LT CDD Log";
 }
 
-page 98015 "LT CDD T5"
+page 86715 "LT CDD T5"
 {
     PageType = Card;
     SourceTable = "LT CDD Doc";
@@ -354,7 +354,7 @@ page 98015 "LT CDD T5"
         Log: Codeunit "LT CDD Log";
 }
 
-page 98016 "LT CDD T6"
+page 86716 "LT CDD T6"
 {
     PageType = Card;
     SourceTable = "LT CDD Doc";
@@ -412,7 +412,7 @@ page 98016 "LT CDD T6"
         Log: Codeunit "LT CDD Log";
 }
 
-page 98017 "LT CDD T7"
+page 86717 "LT CDD T7"
 {
     PageType = Card;
     SourceTable = "LT CDD Doc";
@@ -477,7 +477,7 @@ page 98017 "LT CDD T7"
         Log: Codeunit "LT CDD Log";
 }
 
-page 98018 "LT CDD T8"
+page 86718 "LT CDD T8"
 {
     PageType = Card;
     SourceTable = "LT CDD Doc";
@@ -494,7 +494,7 @@ page 98018 "LT CDD T8"
     }
 }
 
-page 98019 "LT CDD T9"
+page 86719 "LT CDD T9"
 {
     PageType = Document;
     SourceTable = "LT CDD Doc";

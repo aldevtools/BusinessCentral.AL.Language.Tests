@@ -1,4 +1,4 @@
-table 98000 "LT CDD Host"
+table 86700 "LT CDD Host"
 {
     fields
     {
@@ -9,7 +9,7 @@ table 98000 "LT CDD Host"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 98001 "LT CDD Doc"
+table 86701 "LT CDD Doc"
 {
     fields
     {
@@ -22,7 +22,7 @@ table 98001 "LT CDD Doc"
     keys { key(PK; "Doc Type", "No.") { Clustered = true; } }
 }
 
-table 98002 "LT CDD Line"
+table 86702 "LT CDD Line"
 {
     fields
     {
@@ -33,7 +33,7 @@ table 98002 "LT CDD Line"
     keys { key(PK; "Doc Type", "Doc No.", "Line No.") { Clustered = true; } }
 }
 
-table 98003 "LT CDD Info"
+table 86703 "LT CDD Info"
 {
     fields
     {
@@ -43,7 +43,7 @@ table 98003 "LT CDD Info"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 98000"LT CDD Log"
+codeunit 86700"LT CDD Log"
 {
     SingleInstance = true;
 
@@ -105,7 +105,7 @@ codeunit 98000"LT CDD Log"
     end;
 }
 
-page 98020 "LT CDD Lines Part"
+page 86720 "LT CDD Lines Part"
 {
     PageType = ListPart;
     SourceTable = "LT CDD Line";
@@ -126,7 +126,7 @@ page 98020 "LT CDD Lines Part"
         Log: Codeunit "LT CDD Log";
 }
 
-page 98021 "LT CDD Info Part"
+page 86721 "LT CDD Info Part"
 {
     PageType = CardPart;
     SourceTable = "LT CDD Info";

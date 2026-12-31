@@ -1,4 +1,4 @@
-page 98030 "LT CDD HBase"
+page 86730 "LT CDD HBase"
 {
     PageType = Card;
     SourceTable = "LT CDD Host";
@@ -23,7 +23,7 @@ page 98030 "LT CDD HBase"
     }
 }
 
-page 98031 "LT CDD HParts"
+page 86731 "LT CDD HParts"
 {
     PageType = Card;
     SourceTable = "LT CDD Host";
@@ -43,7 +43,7 @@ page 98031 "LT CDD HParts"
     }
 }
 
-page 98032 "LT CDD HRefresh"
+page 86732 "LT CDD HRefresh"
 {
     PageType = Card;
     SourceTable = "LT CDD Host";
@@ -60,7 +60,7 @@ page 98032 "LT CDD HRefresh"
     }
 }
 
-page 98033 "LT CDD HFlow"
+page 86733 "LT CDD HFlow"
 {
     PageType = Card;
     SourceTable = "LT CDD Host";
@@ -81,7 +81,7 @@ page 98033 "LT CDD HFlow"
     end;
 }
 
-page 98034 "LT CDD HFull"
+page 86734 "LT CDD HFull"
 {
     PageType = Card;
     SourceTable = "LT CDD Host";
