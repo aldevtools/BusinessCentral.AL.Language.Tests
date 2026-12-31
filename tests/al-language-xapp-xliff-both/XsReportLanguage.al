@@ -12,12 +12,51 @@ codeunit 65191 "LT XS Lang Log"
         InitLanguage: Integer;
         PreLanguage: Integer;
         MergerXml: Text;
+        OuterLanguage: Integer;
+        InnerXml: Text;
+        AfterInner: Text;
 
     procedure Setup(NewInitLanguage: Integer; NewPreLanguage: Integer)
     begin
         InitLanguage := NewInitLanguage;
         PreLanguage := NewPreLanguage;
         MergerXml := '';
+        OuterLanguage := 0;
+        InnerXml := '';
+        AfterInner := '';
+    end;
+
+    // The language OnInitReport of "LT XS Text Outer" assigns; 0 for none.
+    procedure SetOuterLanguage(NewOuterLanguage: Integer)
+    begin
+        OuterLanguage := NewOuterLanguage;
+    end;
+
+    procedure GetOuterLanguage(): Integer
+    begin
+        exit(OuterLanguage);
+    end;
+
+    // The dataset "LT XS Text Outer" saved of "LT XS Text Report" while it ran.
+    procedure SetInnerXml(NewInnerXml: Text)
+    begin
+        InnerXml := NewInnerXml;
+    end;
+
+    procedure GetInnerXml(): Text
+    begin
+        exit(InnerXml);
+    end;
+
+    // What the outer report saw after the inner SaveAs.
+    procedure SetAfterInner(NewAfterInner: Text)
+    begin
+        AfterInner := NewAfterInner;
+    end;
+
+    procedure GetAfterInner(): Text
+    begin
+        exit(AfterInner);
     end;
 
     procedure GetInitLanguage(): Integer

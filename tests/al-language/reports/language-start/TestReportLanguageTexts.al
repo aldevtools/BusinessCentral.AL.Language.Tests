@@ -10,8 +10,17 @@
 // Dataset text: the two root attributes; Language/FormatRegion of the report request; every label as name=text; the two
 // data item attributes; the columns as name=text, a decimal column with its decimalformatter.
 // Dates and decimals inside columns are in TestReportLanguageSaveAs.al.
+// Text sources (XsReportLanguageTexts.al: table 65195 and its extension, reports 65195 and 65196, report extension
+// 65195, subscriber codeunit 65195): the report variable's Language wins over OnInitReport's and OnPreReport's; a
+// report saved while another runs takes its own language, else the running one, and leaves the outer's as it was.
+// Every text is read in that language: table, table extension and report extension captions, labels, ObjectId(true),
+// FieldCaption. A field without Caption and a modified caption translate too. de-AT without a unit takes the de-DE
+// unit, de-DE never a de-AT one; without unit or file the text is the source. CaptionML DEU serves de-DE and de-AT,
+// ENU everything else, and beats the unit of a label. CaptionClass gets the report language; GlobalLanguage() inside
+// its resolver is 1033. These datasets are compared without the data columns, except ObjectId, Language, FieldCaption
+// and GlobalLanguage.
 // Not measured: a session language other than 1033 together with an assigned language; Print; Excel, Html and Word
-// built-in output; static Report.SaveAs with labels; the report caption in the dataset.
+// built-in output; static Report.SaveAs with labels; a caption unit of another app; other sibling cultures than de-AT.
 
 codeunit 53845 "Test Report Language Texts"
 {
@@ -234,6 +243,246 @@ codeunit 53845 "Test Report Language Texts"
         AssertDataset(
             'language=de-DE;formatRegion=en-US;request=de-DE/en-US;AmtCaption=AmtCap-DE;LblA=Alpha-DE;item=de-DE/en-US;' +
             'Amt=5 #,##0.00;Lg=1031;', 'de-DE', Log.GetMergerXml());
+    end;
+
+    [Test]
+    procedure TextSources_NothingAssigned_SourceTexts()
+    begin
+        StartTexts(1033, 0, 0);
+        AssertTexts(
+            'language=en-US;formatRegion=en-US;PlainCaption=PlainCap;NoCapCaption=NoCap;MlCaption=MlEn;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew;CcCaption=CC-arg1033-gl1033;OnlyDECaption=OnlyDECap;OnlyATCaption=OnlyATCap;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap;LblMl=LmlEn;LblA=Alpha;LblSib=Sib;LblNone=NoneLbl;RxCaption=RxCap;' +
+            'LblExt=ExtLbl;Oid=Report RepCap;Lg=1033;Fc=PlainCap;', SaveTexts(0));
+    end;
+
+    [Test]
+    procedure TextSources_Init1031_EveryTextInDeDE()
+    begin
+        StartTexts(1033, 1031, 0);
+        AssertTexts(
+            'language=de-DE;formatRegion=en-US;PlainCaption=PlainCap-DE;NoCapCaption=NoCap-DE;MlCaption=MlDe;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew-DE;CcCaption=CC-arg1031-gl1033;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap-DE;LblMl=LmlDe;LblA=Alpha-DE;LblSib=Sib-DE;LblNone=NoneLbl;' +
+            'RxCaption=RxCap-DE;LblExt=ExtLbl-DE;Oid=Report RepCap-DE;Lg=1031;Fc=PlainCap-DE;', SaveTexts(0));
+    end;
+
+    [Test]
+    procedure TextSources_Init3079_DeATUnitElseDeDEUnit()
+    begin
+        StartTexts(1033, 3079, 0);
+        AssertTexts(
+            'language=de-AT;formatRegion=en-US;PlainCaption=PlainCap-AT;NoCapCaption=NoCap-AT;MlCaption=MlDe;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew-AT;CcCaption=CC-arg3079-gl1033;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap-AT;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap-AT;LblMl=LmlDe;LblA=Alpha-AT;LblSib=Sib-DE;LblNone=NoneLbl;' +
+            'RxCaption=RxCap-AT;LblExt=ExtLbl-AT;Oid=Report RepCap-AT;Lg=3079;Fc=PlainCap-AT;', SaveTexts(0));
+    end;
+
+    [Test]
+    procedure TextSources_Init2057_NoTranslationFile_SourceAndENUTexts()
+    begin
+        StartTexts(1033, 2057, 0);
+        AssertTexts(
+            'language=en-GB;formatRegion=en-US;PlainCaption=PlainCap;NoCapCaption=NoCap;MlCaption=MlEn;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew;CcCaption=CC-arg2057-gl1033;OnlyDECaption=OnlyDECap;OnlyATCaption=OnlyATCap;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap;LblMl=LmlEn;LblA=Alpha;LblSib=Sib;LblNone=NoneLbl;RxCaption=RxCap;' +
+            'LblExt=ExtLbl;Oid=Report RepCap;Lg=2057;Fc=PlainCap;', SaveTexts(0));
+    end;
+
+    [Test]
+    procedure TextSources_Variable1031_TextsInDeDE()
+    begin
+        StartTexts(1033, 0, 0);
+        AssertTexts(
+            'language=de-DE;formatRegion=en-US;PlainCaption=PlainCap-DE;NoCapCaption=NoCap-DE;MlCaption=MlDe;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew-DE;CcCaption=CC-arg1031-gl1033;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap-DE;LblMl=LmlDe;LblA=Alpha-DE;LblSib=Sib-DE;LblNone=NoneLbl;' +
+            'RxCaption=RxCap-DE;LblExt=ExtLbl-DE;Oid=Report RepCap-DE;Lg=1031;Fc=PlainCap-DE;', SaveTexts(1031));
+    end;
+
+    [Test]
+    procedure TextSources_Init3079_Variable1031_VariableWins()
+    begin
+        StartTexts(1033, 3079, 0);
+        AssertTexts(
+            'language=de-DE;formatRegion=en-US;PlainCaption=PlainCap-DE;NoCapCaption=NoCap-DE;MlCaption=MlDe;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew-DE;CcCaption=CC-arg1031-gl1033;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap-DE;LblMl=LmlDe;LblA=Alpha-DE;LblSib=Sib-DE;LblNone=NoneLbl;' +
+            'RxCaption=RxCap-DE;LblExt=ExtLbl-DE;Oid=Report RepCap-DE;Lg=1031;Fc=PlainCap-DE;', SaveTexts(1031));
+    end;
+
+    [Test]
+    procedure TextSources_PreReport1031_Variable3079_VariableWins()
+    begin
+        StartTexts(1033, 0, 1031);
+        AssertTexts(
+            'language=de-AT;formatRegion=en-US;PlainCaption=PlainCap-AT;NoCapCaption=NoCap-AT;MlCaption=MlDe;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew-AT;CcCaption=CC-arg3079-gl1033;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap-AT;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap-AT;LblMl=LmlDe;LblA=Alpha-AT;LblSib=Sib-DE;LblNone=NoneLbl;' +
+            'RxCaption=RxCap-AT;LblExt=ExtLbl-AT;Oid=Report RepCap-AT;Lg=3079;Fc=PlainCap-AT;', SaveTexts(3079));
+    end;
+
+    [Test]
+    procedure TextSources_Session3079_CaptionClassGlobalLanguageIs1033()
+    var
+        Content: Text;
+    begin
+        StartTexts(3079, 0, 0);
+        Content := SaveTexts(0);
+        GlobalLanguage(1033);
+        AssertTexts(
+            'language=de-AT;formatRegion=en-US;PlainCaption=PlainCap-AT;NoCapCaption=NoCap-AT;MlCaption=MlDe;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew-AT;CcCaption=CC-arg3079-gl1033;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap-AT;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap-AT;LblMl=LmlDe;LblA=Alpha-AT;LblSib=Sib-DE;LblNone=NoneLbl;' +
+            'RxCaption=RxCap-AT;LblExt=ExtLbl-AT;Oid=Report RepCap-AT;Lg=3079;Fc=PlainCap-AT;', Content);
+    end;
+
+    [Test]
+    procedure NestedSaveAs_Outer2057_Inner1031_EachKeepsItsLanguage()
+    begin
+        StartTexts(1033, 1031, 0);
+        Log.SetOuterLanguage(2057);
+        AssertTexts(
+            'language=en-GB;formatRegion=en-US;PlainCaption=PlainCap;LblA=Alpha;Lg=2057;GLg=1033;', SaveOuter());
+        Assert.AreEqual('Lg=2057;GLg=1033;', Log.GetAfterInner(), 'outer after the inner SaveAs');
+        AssertTexts(
+            'language=de-DE;formatRegion=en-US;PlainCaption=PlainCap-DE;NoCapCaption=NoCap-DE;MlCaption=MlDe;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew-DE;CcCaption=CC-arg1031-gl1033;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap-DE;LblMl=LmlDe;LblA=Alpha-DE;LblSib=Sib-DE;LblNone=NoneLbl;' +
+            'RxCaption=RxCap-DE;LblExt=ExtLbl-DE;Oid=Report RepCap-DE;Lg=1031;Fc=PlainCap-DE;', Log.GetInnerXml());
+    end;
+
+    [Test]
+    procedure NestedSaveAs_OuterNone_Inner1031_OuterStaysEnUS()
+    begin
+        StartTexts(1033, 1031, 0);
+        AssertTexts(
+            'language=en-US;formatRegion=en-US;PlainCaption=PlainCap;LblA=Alpha;Lg=1033;GLg=1033;', SaveOuter());
+        Assert.AreEqual('Lg=1033;GLg=1033;', Log.GetAfterInner(), 'outer after the inner SaveAs');
+        AssertTexts(
+            'language=de-DE;formatRegion=en-US;PlainCaption=PlainCap-DE;NoCapCaption=NoCap-DE;MlCaption=MlDe;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew-DE;CcCaption=CC-arg1031-gl1033;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap-DE;LblMl=LmlDe;LblA=Alpha-DE;LblSib=Sib-DE;LblNone=NoneLbl;' +
+            'RxCaption=RxCap-DE;LblExt=ExtLbl-DE;Oid=Report RepCap-DE;Lg=1031;Fc=PlainCap-DE;', Log.GetInnerXml());
+    end;
+
+    [Test]
+    procedure NestedSaveAs_Outer1031_InnerNone_InnerTakesOuterLanguage()
+    begin
+        StartTexts(1033, 0, 0);
+        Log.SetOuterLanguage(1031);
+        AssertTexts(
+            'language=de-DE;formatRegion=en-US;PlainCaption=PlainCap-DE;LblA=Alpha-DE;Lg=1031;GLg=1033;', SaveOuter());
+        Assert.AreEqual('Lg=1031;GLg=1033;', Log.GetAfterInner(), 'outer after the inner SaveAs');
+        AssertTexts(
+            'language=de-DE;formatRegion=en-US;PlainCaption=PlainCap-DE;NoCapCaption=NoCap-DE;MlCaption=MlDe;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew-DE;CcCaption=CC-arg1031-gl1033;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap-DE;LblMl=LmlDe;LblA=Alpha-DE;LblSib=Sib-DE;LblNone=NoneLbl;' +
+            'RxCaption=RxCap-DE;LblExt=ExtLbl-DE;Oid=Report RepCap-DE;Lg=1031;Fc=PlainCap-DE;', Log.GetInnerXml());
+    end;
+
+    // The report and company information blocks of the dataset (from BC 29 they carry captions): a report that holds a
+    // language writes them as a session in that language does. The message shows both.
+    [Test]
+    procedure HeaderBlocks_HeldLanguage_EqualSessionLanguageRun()
+    var
+        Held: Text;
+        Session: Text;
+        Language: Integer;
+        Languages: List of [Integer];
+    begin
+        Languages.Add(1031);
+        Languages.Add(2057);
+        Languages.Add(3079);
+        foreach Language in Languages do begin
+            StartTexts(1033, 0, 0);
+            Held += Format(Language) + ': ' + HeaderBlocks(SaveTexts(Language)) + ' ';
+            StartTexts(Language, 0, 0);
+            Session += Format(Language) + ': ' + HeaderBlocks(SaveTexts(0)) + ' ';
+            GlobalLanguage(1033);
+        end;
+        Assert.AreEqual(Session, Held, 'header blocks: expected the session-language run, actual the held-language run');
+    end;
+
+    local procedure StartTexts(SessionLanguage: Integer; InitLanguage: Integer; PreLanguage: Integer)
+    var
+        Row: Record "LT XS Text Row";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Insert();
+        Log.Setup(InitLanguage, PreLanguage);
+        GlobalLanguage(SessionLanguage);
+    end;
+
+    // VariableLanguage 0: the report variable's Language is not assigned.
+    local procedure SaveTexts(VariableLanguage: Integer): Text
+    var
+        Rpt: Report "LT XS Text Report";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutS);
+        if VariableLanguage <> 0 then
+            Rpt.Language := VariableLanguage;
+        Rpt.SaveAs('', ReportFormat::Xml, OutS);
+        exit(Xml(TempBlob));
+    end;
+
+    local procedure SaveOuter(): Text
+    var
+        Rpt: Report "LT XS Text Outer";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutS);
+        Rpt.SaveAs('', ReportFormat::Xml, OutS);
+        exit(Xml(TempBlob));
+    end;
+
+    // The two root attributes, every label as name=text, and the columns Oid, Lg, GLg and Fc.
+    local procedure AssertTexts(Expected: Text; Content: Text)
+    var
+        Root: XmlNode;
+        DataItem: XmlNode;
+        Nodes: XmlNodeList;
+        Node: XmlNode;
+        Actual: Text;
+    begin
+        Root := DatasetRoot(Content);
+        Actual := 'language=' + AttributeOf(Root, 'language') + ';formatRegion=' + AttributeOf(Root, 'formatRegion') + ';';
+        Root.SelectNodes('Labels/Label', Nodes);
+        foreach Node in Nodes do
+            Actual += AttributeOf(Node, 'name') + '=' + Node.AsXmlElement().InnerText() + ';';
+        Root.SelectSingleNode('DataItems/DataItem', DataItem);
+        DataItem.SelectNodes('Columns/Column', Nodes);
+        foreach Node in Nodes do
+            if AttributeOf(Node, 'name') in ['Oid', 'Lg', 'GLg', 'Fc'] then
+                Actual += AttributeOf(Node, 'name') + '=' + Node.AsXmlElement().InnerText() + ';';
+        Assert.AreEqual(Expected, Actual, 'Dataset');
+    end;
+
+    local procedure HeaderBlocks(Content: Text) Result: Text
+    var
+        Root: XmlNode;
+        Block: XmlNode;
+    begin
+        Root := DatasetRoot(Content);
+        Root.SelectSingleNode('BCReportInformation/ReportMetadata', Block);
+        Result := Block.AsXmlElement().InnerXml();
+        if Root.SelectSingleNode('BCReportInformation/CompanyMetadata', Block) then
+            Result += Block.AsXmlElement().InnerXml();
+    end;
+
+    local procedure DatasetRoot(Content: Text) Root: XmlNode
+    var
+        Doc: XmlDocument;
+    begin
+        Assert.AreNotEqual('', Content, 'no dataset');
+        if StrPos(Content, '?>') > 0 then
+            Content := CopyStr(Content, StrPos(Content, '?>') + 2);
+        XmlDocument.ReadFrom(Content, Doc);
+        Doc.SelectSingleNode('/ReportDataSet', Root);
     end;
 
     local procedure Start(SessionLanguage: Integer; InitLanguage: Integer; PreLanguage: Integer)
