@@ -37,7 +37,7 @@
 // Object ids: codeunits 56377-56381 and 56389 and reports 56382-56388 (helpers), codeunits 52656-52674, the cells in the order above.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 // Measured by the job "BC WebService" of corpus pull request 3133 (run 52899999937) on BC 27.5, 28.5 and 29.0, the same on all three: no number is undone in
-//   any cell, at any depth, by any of the calls and with or without the Commit() before the draw.
+//   any cell, at any measured depth (up to three runs and the report they start, or three nested reports), by any of the calls and with or without the Commit() before the draw.
 
 // A run around the run that starts "LT SQRP Commit Report".
 codeunit 56377 "LT SQRL Second Run"
