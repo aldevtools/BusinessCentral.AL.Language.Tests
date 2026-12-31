@@ -6,7 +6,7 @@
 //   Member_*: the members of the Enum.
 // Measured: the text sets no filter and removes none, and the page then stands on the first row of its view.
 
-codeunit 83172 "XA R3 WFM Tests"
+codeunit 86405 "XA R3 WFM Tests"
 {
     Subtype = Test;
 

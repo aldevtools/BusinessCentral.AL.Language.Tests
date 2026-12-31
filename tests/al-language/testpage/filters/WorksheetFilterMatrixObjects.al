@@ -1,7 +1,7 @@
 // local object: the test checks what an earlier filter, the row before Run, OnNewRecord and the Enum members do to TestPage.Filter.SetFilter
 // Fixtures of codeunit "XA R3 WFM Tests" (WorksheetFilterMatrixTests.al).
 
-enum 83170 "XA R3 Kind"
+enum 86401 "XA R3 Kind"
 {
     Extensible = false;
     value(0; Alpha) { }
@@ -9,14 +9,14 @@ enum 83170 "XA R3 Kind"
     value(2; Gamma) { }
 }
 
-enum 83171 "XA R3 Two"
+enum 86402 "XA R3 Two"
 {
     Extensible = false;
     value(0; Off) { }
     value(1; On) { }
 }
 
-enum 83172 "XA R3 Many"
+enum 86403 "XA R3 Many"
 {
     Extensible = false;
     value(0; M0) { }
@@ -31,7 +31,7 @@ enum 83172 "XA R3 Many"
     value(9; M9) { }
 }
 
-enum 83173 "XA R3 Gap"
+enum 86404 "XA R3 Gap"
 {
     Extensible = false;
     value(0; Zero) { Caption = 'Nothing'; }
@@ -40,7 +40,7 @@ enum 83173 "XA R3 Gap"
     value(9; Nine) { Caption = 'Almost ten'; }
 }
 
-enum 83174 "XA R3 NoZero"
+enum 86405 "XA R3 NoZero"
 {
     Extensible = false;
     value(1; First) { }
@@ -48,7 +48,7 @@ enum 83174 "XA R3 NoZero"
     value(3; Third) { }
 }
 
-table 83170 "XA R3 Line"
+table 86402 "XA R3 Line"
 {
     DataClassification = SystemMetadata;
 
@@ -90,7 +90,7 @@ table 83170 "XA R3 Line"
     end;
 }
 
-codeunit 83170 "XA R3 Log"
+codeunit 86403 "XA R3 Log"
 {
     SingleInstance = true;
 
@@ -109,7 +109,7 @@ codeunit 83170 "XA R3 Log"
     end;
 }
 
-codeunit 83171 "XA R3 Subscribers"
+codeunit 86404 "XA R3 Subscribers"
 {
     var
         Log: Codeunit "XA R3 Log";
@@ -139,7 +139,7 @@ codeunit 83171 "XA R3 Subscribers"
     end;
 }
 
-page 83170 "XA R3 Run"
+page 86412 "XA R3 Run"
 {
     PageType = Worksheet;
     SourceTable = "XA R3 Line";
@@ -256,7 +256,7 @@ page 83170 "XA R3 Run"
     end;
 }
 
-page 83171 "XA R3 Stored"
+page 86418 "XA R3 Stored"
 {
     PageType = Worksheet;
     SourceTable = "XA R3 Line";
@@ -303,7 +303,7 @@ page 83171 "XA R3 Stored"
     end;
 }
 
-page 83172 "XA R3 New Ins Sub"
+page 86419 "XA R3 New Ins Sub"
 {
     PageType = Worksheet;
     SourceTable = "XA R3 Line";
@@ -365,7 +365,7 @@ page 83172 "XA R3 New Ins Sub"
     end;
 }
 
-page 83173 "XA R3 New Ins NoSub"
+page 86421 "XA R3 New Ins NoSub"
 {
     PageType = Worksheet;
     SourceTable = "XA R3 Line";
@@ -422,7 +422,7 @@ page 83173 "XA R3 New Ins NoSub"
         News: Integer;
 }
 
-page 83174 "XA R3 New NoIns Sub"
+page 86422 "XA R3 New NoIns Sub"
 {
     PageType = Worksheet;
     SourceTable = "XA R3 Line";
@@ -485,7 +485,7 @@ page 83174 "XA R3 New NoIns Sub"
     end;
 }
 
-page 83175 "XA R3 New NoIns NoSub"
+page 86423 "XA R3 New NoIns NoSub"
 {
     PageType = Worksheet;
     SourceTable = "XA R3 Line";
