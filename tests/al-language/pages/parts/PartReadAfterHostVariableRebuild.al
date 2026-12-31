@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, pages 68607 and 68608, Probe Observer (69160)
+// Fixtures used: Assert; own tables 68642 and 68643, codeunits 68601 and 68602, pages 68600 to 68606, page extension 68605, pages 68607 and 68608
 // local object: the measured shape is a Card host whose control over a page variable calls, in its OnValidate, a procedure of a
 //   ListPart over a temporary table that fills the table again; the part has OnAfterGetRecord and no OnFindRecord,
 //   OnNextRecord or OnAfterGetCurrRecord.
@@ -14,7 +14,7 @@
 // InsertAllowed = false and DeleteAllowed = false.
 // Not measured: a ListPart part the fill writes with OnFindRecord, OnNextRecord or OnAfterGetCurrRecord, a stored (not temporary) part, a host over a
 //   temporary table, a host that is not a Card, a CardPart the fill writes, a fill from an action or a host field trigger other than a page
-//   variable control, a changed key of the current row, the four linked facts one at a time, kept rows with several rows, a further part with more than two rows, a
+//   variable control, a changed key of the current row, the four linked facts one at a time, kept rows with several rows, a further part with 4 to 19 or more than 21 rows, a
 //   linked part with several rows, and several rows or no read before the change on the other two Cards.
 // The Full cells measure the reported page's shape as one bundle: a card opened by a page variable (SetTableView, SetRecord,
 //   Trap, Run; the variable goes out of scope after the open) or by OpenEdit, the linked part with a page extension that adds a field and modifies one, a second
@@ -30,7 +30,8 @@
 // A card part with OnFindRecord and OnAfterGetCurrRecord on the Full card, asked and not written, runs both again after the
 //   rebuilt part. It fills and logs only in the two cells that ask it.
 // Further parts asked, on a copy of the Full card with three more plain parts: they and the rebuilt part are read in the order the
-//   host declares them, whatever order they are asked in; a two-row part reads both rows and then the first.
+//   host declares them, whatever order they are asked in; a part with 2, 3 or 20 rows reads every row and then the first, and a
+//   part with 21 rows reads 20 and then the first.
 // Also asserted: 19, 20 and 21 rows from none, and the close after another set, an action or a refill that follows a rebuild.
 // al-runner issue 12354.
 // BC versions: 27-29
@@ -877,7 +878,6 @@ codeunit 68602 "PAG VR Tests"
 
     var
         Log: Codeunit "PAG VR Log";
-        Observer: Codeunit "Probe Observer";
         Assert: Codeunit Assert;
         Trace: Text;
 
@@ -1588,46 +1588,37 @@ codeunit 68602 "PAG VR Tests"
         Note('close', Log.Take());
     end;
 
-    // CLAIM: the Many card, a further part with 3 rows asked: what that part reads.
+    // CLAIM: the Many card, a further part with 3 rows asked: all three read, then the first.
     [Test]
-    procedure Many_ThreeRowFurtherPartAsked()
+    procedure Many_ThreeRowFurtherPartAsked_ReadsThreeRowsThenTheFirst()
     begin
         InitializeFull(2);
         Log.AskFurther('1', false);
         Log.FurtherRows(3);
-        Clear(Observer);
         ManyOther();
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;B7;b;R1=101;R1=701;R2=702;R3=703;R1=701;|before=101|beforeLog=|set=v;B2;b;k;/v;R1=201;R1=701;R2=702;R3=703;R1=701;|first=201|firstLog=|other=701|otherLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the Many card, a further part with 20 rows asked: what that part reads.
+    // CLAIM: the Many card, a further part with 20 rows asked: all twenty read, then the first.
     [Test]
-    procedure Many_TwentyRowFurtherPartAsked()
+    procedure Many_TwentyRowFurtherPartAsked_ReadsTwentyRowsThenTheFirst()
     begin
         InitializeFull(2);
         Log.AskFurther('1', false);
         Log.FurtherRows(20);
-        Clear(Observer);
         ManyOther();
-        ObserveTrace();
+        Assert.AreEqual('open=B1;b;B7;b;R1=101;R1=701;R2=702;R3=703;R4=704;R5=705;R6=706;R7=707;R8=708;R9=709;R10=710;R11=711;R12=712;R13=713;R14=714;R15=715;R16=716;R17=717;R18=718;R19=719;R20=720;R1=701;|before=101|beforeLog=|set=v;B2;b;k;/v;R1=201;R1=701;R2=702;R3=703;R4=704;R5=705;R6=706;R7=707;R8=708;R9=709;R10=710;R11=711;R12=712;R13=713;R14=714;R15=715;R16=716;R17=717;R18=718;R19=719;R20=720;R1=701;|first=201|firstLog=|other=701|otherLog=|close=|', Trace, 'values and trigger calls');
     end;
 
-    // CLAIM: the Many card, a further part with 21 rows asked: what that part reads.
+    // CLAIM: the Many card, a further part with 21 rows asked: twenty read, then the first; row 21 is not read.
     [Test]
-    procedure Many_TwentyOneRowFurtherPartAsked()
+    procedure Many_TwentyOneRowFurtherPartAsked_LeavesTheLastRowUnread()
     begin
         InitializeFull(2);
         Log.AskFurther('1', false);
         Log.FurtherRows(21);
-        Clear(Observer);
         ManyOther();
-        ObserveTrace();
-    end;
-
-    local procedure ObserveTrace()
-    begin
-        Observer.Observe('trace', Trace);
-        Observer.Finish();
+        Assert.AreEqual('open=B1;b;B7;b;R1=101;R1=701;R2=702;R3=703;R4=704;R5=705;R6=706;R7=707;R8=708;R9=709;R10=710;R11=711;R12=712;R13=713;R14=714;R15=715;R16=716;R17=717;R18=718;R19=719;R20=720;R1=701;|before=101|beforeLog=|set=v;B2;b;k;/v;R1=201;R1=701;R2=702;R3=703;R4=704;R5=705;R6=706;R7=707;R8=708;R9=709;R10=710;R11=711;R12=712;R13=713;R14=714;R15=715;R16=716;R17=717;R18=718;R19=719;R20=720;R1=701;|first=201|firstLog=|other=701|otherLog=|close=|', Trace, 'values and trigger calls');
     end;
 
     // CLAIM: the Full card, its empty second part asked to update and not written: only the rebuilt part is read; 201.
