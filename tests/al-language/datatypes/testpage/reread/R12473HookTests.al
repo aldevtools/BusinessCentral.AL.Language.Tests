@@ -11,7 +11,7 @@
 // Not measured: a part or a modal page as the page with the typed value; a hook of another app; a hook that raises twice.
 // BC versions: 27, 28, 29
 
-codeunit 99990 "RVQ Hook Tests"
+codeunit 99915 "RVQ Hook Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
