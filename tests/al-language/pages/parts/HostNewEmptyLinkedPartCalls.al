@@ -9,7 +9,7 @@
 //   h = "Host No.", l = "Line No.", d = Descr, k = Kind, a = Amount, f = Flag of the part's Rec.
 // The link-validate table logs t.V (OnValidate of the link field) and t.I (OnInsert).
 
-table 85450 "HNE Line Call"
+table 86403 "HNE Line Call"
 {
     DataClassification = SystemMetadata;
 
@@ -454,7 +454,7 @@ page 85492 "HNE Act Lines Val"
     }
 }
 
-page 85493 "HNE Call Document"
+page 86431 "HNE Call Document"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -592,7 +592,7 @@ page 85461 "HNE Call ListPlus"
         Log: Codeunit "SH Trace";
 }
 
-page 85494 "HNE Call TwoParts"
+page 86432 "HNE Call TwoParts"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -639,7 +639,7 @@ page 85494 "HNE Call TwoParts"
         Log: Codeunit "SH Trace";
 }
 
-page 85495 "HNE Call NewOnly"
+page 86433 "HNE Call NewOnly"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -685,7 +685,7 @@ page 85495 "HNE Call NewOnly"
         Log: Codeunit "SH Trace";
 }
 
-page 85496 "HNE Call CurrOnly"
+page 86434 "HNE Call CurrOnly"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -731,7 +731,7 @@ page 85496 "HNE Call CurrOnly"
         Log: Codeunit "SH Trace";
 }
 
-page 85465 "HNE Call Val"
+page 86424 "HNE Call Val"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -761,7 +761,7 @@ page 85465 "HNE Call Val"
         Log: Codeunit "SH Trace";
 }
 
-page 85466 "HNE Call Disabled"
+page 86425 "HNE Call Disabled"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -791,7 +791,7 @@ page 85466 "HNE Call Disabled"
         Log: Codeunit "SH Trace";
 }
 
-page 85467 "HNE Call View"
+page 86426 "HNE Call View"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -821,7 +821,7 @@ page 85467 "HNE Call View"
         Log: Codeunit "SH Trace";
 }
 
-page 85468 "HNE Call Sort"
+page 86427 "HNE Call Sort"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -851,7 +851,7 @@ page 85468 "HNE Call Sort"
         Log: Codeunit "SH Trace";
 }
 
-page 85469 "HNE Call NoSplit"
+page 86428 "HNE Call NoSplit"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -881,7 +881,7 @@ page 85469 "HNE Call NoSplit"
         Log: Codeunit "SH Trace";
 }
 
-page 85470 "HNE Call NoDelay"
+page 86429 "HNE Call NoDelay"
 {
     PageType = Document;
     SourceTable = "HNE Host";
@@ -911,7 +911,7 @@ page 85470 "HNE Call NoDelay"
         Log: Codeunit "SH Trace";
 }
 
-page 85471 "HNE Call Temp"
+page 86430 "HNE Call Temp"
 {
     PageType = Document;
     SourceTable = "HNE Host";
