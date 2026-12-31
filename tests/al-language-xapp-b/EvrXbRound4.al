@@ -254,7 +254,7 @@ pageextension 54129 "XB EVR4Xml Ext" extends "XB EVR4Xml"
     end;
 }
 
-codeunit 54080 "XB EVR4Plain"
+codeunit 54138 "XB EVR4Plain"
 {
     [EventSubscriber(ObjectType::Table, Database::"XB EVR4Tab", 'OnBiz', '', false, false)]
     local procedure Tab_Biz(var Log: Text)
