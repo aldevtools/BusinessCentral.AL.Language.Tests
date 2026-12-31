@@ -1896,7 +1896,7 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Expect('error2', 'TPG LRD stop');
         Observer.Expect('step3', 'R(C.c);R(C.c);R(B.b);R(A.a);R(C.c);R(C.c);E(C.c);');
         Observer.Expect('error3', 'TPG LRD stop');
-        Observer.Expect('close', '');
+        Observer.Expect('close', 'R(C.c);');
         Observer.Verify();
     end;
 
@@ -2026,7 +2026,7 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Expect('step1', 'R(A.a);R(B.b);R(C.c);');
         Observer.Expect('step2', 'R(A.a);R(B.b);R(C.c);');
         Observer.Expect('step3', 'R(A.a);R(A.a);E(A.a);R(C.c);R(C.c);R(C.c);R(B.b);R(A.a);');
-        Observer.Expect('close', '');
+        Observer.Expect('close', 'R(C.c);');
         Observer.Verify();
     end;
 
