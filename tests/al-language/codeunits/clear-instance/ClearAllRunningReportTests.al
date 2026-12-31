@@ -5,6 +5,9 @@
 // Facts: ClearAll() (or Clear() of the store) while a report held by a codeunit variable runs, in a handler, in a trigger,
 //   in a subscriber raised by the report or in a procedure of the report. Where Run() goes on, the variable is new
 //   afterwards. In OnPreDataItem, OnAfterGetRecord and a subscriber raised there, BC raises "The record is not open.".
+// Not measured on BC 28.5 beforehand: ProcExitValue_None_Rows and ProcExit_None_Rows (the procedure ends with
+//   exit(value), or leaves by a plain exit in the middle). Their expected value is that of Proc_None_Rows, and the CI
+//   run of this pull request measures them first.
 // Measured on BC 28.5, not asserted: each shape below ends in a CLR NullReferenceException that asserterror does not
 //   catch. "Used" means a later field read, Insert, FindSet or Count of the report's temporary record. Not every
 //   combination of clear form, use and rows was measured.
@@ -273,6 +276,20 @@ codeunit 67133 "CARRRunning Report Tests" implements "CARRClearer"
     begin
         Check(Cell('proc', 'proc', '', true, true),
             'OnInitReport=0;proc=7;proc:after=7;returned;OnInitReport=0;state num=0 rows=0 r=0/0;OnPreReport=0;OnPreDataItem=0;OnAfterGetRecord=0;OnPostDataItem=0;OnPostReport=0;returned;');
+    end;
+
+    [Test]
+    procedure ProcExitValue_None_Rows()
+    begin
+        Check(Cell('proc', 'procvalue', '', true, false),
+            'OnInitReport=0;proc=7;proc:after=7;returned;OnInitReport=0;state num=0 rows=2 r=0/0;OnPreReport=0;OnPreDataItem=0;OnAfterGetRecord=0;OnPostDataItem=0;OnPostReport=0;returned;');
+    end;
+
+    [Test]
+    procedure ProcExit_None_Rows()
+    begin
+        Check(Cell('proc', 'procexit', '', true, false),
+            'OnInitReport=0;proc=7;proc:after=7;returned;OnInitReport=0;state num=0 rows=2 r=0/0;OnPreReport=0;OnPreDataItem=0;OnAfterGetRecord=0;OnPostDataItem=0;OnPostReport=0;returned;');
     end;
 
     [Test]

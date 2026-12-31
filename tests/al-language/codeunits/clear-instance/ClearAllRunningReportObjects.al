@@ -251,6 +251,22 @@ report 67025 "CARRReport"
         Num := 7;
         Hook('proc');
     end;
+
+    procedure CallBackValue(): Integer
+    begin
+        Num := 7;
+        Hook('proc');
+        exit(Num);
+    end;
+
+    procedure CallBackLeave(Leave: Boolean)
+    begin
+        Num := 7;
+        Hook('proc');
+        if Leave then
+            exit;
+        Num := 8;
+    end;
 }
 
 codeunit 67132 "CARRStore"
@@ -291,6 +307,10 @@ codeunit 67132 "CARRStore"
                 Ctl.Add('returned[' + Format(Rep.RunRequestPage() <> '') + ']');
             'proc':
                 Rep.CallBack();
+            'procvalue':
+                Rep.CallBackValue();
+            'procexit':
+                Rep.CallBackLeave(true);
             'silent':
                 begin
                     Rep.UseRequestPage(false);
