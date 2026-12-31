@@ -11,7 +11,7 @@
 //   read: a filter on TableNo, PageNo and FieldNo (a field that only expressions name, a field a control is bound to, a field no control
 //   names), with IsEmpty and Count.
 // Existing pins: record/X3PageControlCalls.al (procedure calls), record/PageControlFieldSourceFormsSM.al (array elements, quoted names,
-//   Format(Rec.Quantity)), record/WbPageControlBuiltIn.al (a built-in call without arguments), record/TestPageControlFieldPageExtension.al
+//   Format(Rec.Quantity)), record/WbPageControlBuiltIn.al (a built-in call without arguments), platform/system-tables/TestPageControlFieldPageExtension.al
 //   (a field-bound control of a page extension).
 // BC versions: 27, 28, 29 by CI
 

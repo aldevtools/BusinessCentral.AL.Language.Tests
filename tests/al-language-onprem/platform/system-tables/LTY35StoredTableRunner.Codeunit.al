@@ -205,7 +205,7 @@ codeunit 98668 "LT Y35 Webhook Tables"
         Observer.Expect('insert_a', 'ok|Yes');
         Observer.Expect('insert_dup', 'ok|No');
         Observer.Expect('count_own', '2');
-        Observer.Expect('rows_own', '[Subscription ID=LT-C303-A;Endpoint=https://lt.example/hook;Client State=state;Created By=;Run Notification As={00000000-0000-0000-0000-000000000000};Company Name=;Application ID=NAV;][Subscription ID=LT-C303-B;Endpoint=https://lt.example/hook;Client State=state;Created By=X PAYPAL Y;Run Notification As={00000000-0000-0000-0000-000000000000};Company Name=;Application ID=NAV;]');
+        Observer.Expect('rows_own', '[Subscription ID=LT-C303-A;Endpoint=https://lt.example/hook;Client State=state;Created By=;Run Notification As={00000000-0000-0000-0000-000000000000};Company Name=;Application ID=FIN;][Subscription ID=LT-C303-B;Endpoint=https://lt.example/hook;Client State=state;Created By=X PAYPAL Y;Run Notification As={00000000-0000-0000-0000-000000000000};Company Name=;Application ID=FIN;]');
         Observer.Expect('count_created_by_paypal', '1');
         Observer.Expect('isempty_case_insensitive', 'Yes');
         Observer.Expect('first_key', 'LT-C303-A');

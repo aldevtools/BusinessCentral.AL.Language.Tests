@@ -6,10 +6,10 @@ The table object: table and field properties, table and field triggers, table ex
 
 - (area folder itself): 12 AL files that are about the area as a whole or were not given a topic yet.
 - `extensions/`: extension objects of this object type (25 AL files).
-- `extensions/cross-app-order/`: the order of table extension triggers and subscribers over apps (fixture apps `tests/al-language-tx-*`, 5 AL files).
+- `../objects/tableextension/general/`, `../datatypes/record/data-type/`: the order of table extension triggers and subscribers over apps (fixture apps `tests/al-language-tx-*`, 5 AL files).
 - `globals/`: table globals (3 AL files).
-- `field-names/`: table field names that are words of the AL language (1 AL file).
-- `moved-tables/`: a table declared again as an ObsoleteState = Moved stub in a dependent app (1 AL file).
+- `../datatypes/record/insert/`: table field names that are words of the AL language (1 AL file).
+- `../datatypes/record/insert/`: a table declared again as an ObsoleteState = Moved stub in a dependent app (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

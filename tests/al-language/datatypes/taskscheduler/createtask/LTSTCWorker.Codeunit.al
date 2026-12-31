@@ -12,7 +12,7 @@
 //   Then the reporter's guard run twice: how many rows it leaves. Then Company after Commit() and in the next test of the codeunit
 //   (STC_AfterCommit_Create leaves two tasks of worker 97029 committed; STC_AfterCommit_NextTest reads and cancels them).
 // Already pinned elsewhere, not repeated: Company without a company argument is the current company (CnSessionLeads.al:34, :42); an
-//   unknown company raises nothing at CreateTask (metadata/platform-tables/PlTTaskScheduler.al:189-196).
+//   unknown company raises nothing at CreateTask (datatypes/taskscheduler/createtask/PlTTaskScheduler.al:189-196).
 // Measured (corpus CI runs 42862333619 and its 28.5 and 29.0 legs for STC_Company_OwnCompanyForms and
 //   STC_Company_OtherAndUnknownCompany, the runs named above for the other tests; identical on BC 27.5, 28.5 and 29.0): the Company
 //   column holds the company argument as written, without changing its case and without checking that the company exists. A blank
