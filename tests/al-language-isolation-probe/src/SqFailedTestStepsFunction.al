@@ -29,6 +29,8 @@
 // Not in this file: a test that fails under another TransactionModel; a page; Restart and Delete; another isolation than Function.
 // Object ids: codeunits 59815-59829, the cells in the order above.
 // BC versions: 27.5, 28.5 and 29.0 by CI
+// Measured by the job "BC WebService" of corpus pull request 3133 (run 52899999937) on BC 27.5, 28.5 and 29.0, the same on all three: no number is undone in
+//   any cell, whatever the number, the order and the mix of the steps.
 
 // N1 C: A: two unguarded Codeunit.Run that each insert a row, Range(3), then fails.
 codeunit 59815 "LT SQFN N1 C"
