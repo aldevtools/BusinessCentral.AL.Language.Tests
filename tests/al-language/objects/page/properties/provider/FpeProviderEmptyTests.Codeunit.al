@@ -4,11 +4,10 @@
 // Probe: al-runner issue 12635. A host field's OnValidate takes the rows away from a FactBox's Provider part and calls that
 //   part's CurrPage.Update. What the linked FactBox runs and shows.
 // Result (BC 27.5, 28.5 and 29.0, identical): an Update of the part that then finds no row makes the part read again (OnFindRecord `=>`, then
-//   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Without an Update nothing
-//   is read and the FactBox stays.
+//   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Taking a part's rows away without an Update reads nothing and the FactBox stays. A part left without a row that gets rows back without an Update: showing them (with OnFindRecord) or removing the filter (without) reads nothing and First() answers No; inserting a row makes the FactBox read it and First() answers Yes.
 // After Update(false) (and Update(true) for one row), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
 // The reads at the open are not asserted: the host fills the part before its first read, which al-runner issue 12634 measures.
-// Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that gets rows back after Update(true), on a Document host, over a stored table or without OnFindRecord; a part that keeps rows and has row triggers; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
+// Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that gets rows back through a second Update after Update(true), on a Document host, over a stored table or without OnFindRecord; a part that keeps rows and has row triggers; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
 //   and Document; a host opened with OpenView or run by a handler; a Provider part that allows insert.
 // BC versions: 27.5+
 
