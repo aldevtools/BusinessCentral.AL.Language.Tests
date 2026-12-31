@@ -869,6 +869,27 @@ table 71418 "LT EFV Form Row"
             OptionMembers = Alpha,Beta,Gamma;
             OptionCaption = 'Alpha,Beta,Second one';
         }
+        // OptionCaption with more entries than members.
+        field(16; OptLong; Option)
+        {
+            OptionMembers = Alpha,Beta;
+            OptionCaption = 'a,b,c';
+        }
+        field(17; OptLongGap; Option)
+        {
+            OptionMembers = Alpha,Beta;
+            OptionCaption = 'a,b,,d';
+        }
+        field(18; OptLongBlank; Option)
+        {
+            OptionMembers = Alpha,Beta;
+            OptionCaption = 'a,b, ';
+        }
+        field(19; OptLongTrail; Option)
+        {
+            OptionMembers = Alpha,Beta;
+            OptionCaption = 'a,b,';
+        }
     }
     keys { key(PK; "No") { Clustered = true; } }
 }
@@ -1242,6 +1263,62 @@ codeunit 71418 "LT EFV Form Tests"
             V := OV;
             Out += Four('m' + Format(N), V);
         end;
+    end;
+
+    // The ordinals 2 and 3 have no member, and OptionCaption has an entry at them ('c', empty, ' ', empty, 'd', none).
+    local procedure LongCells(Src: Integer) Out: Text
+    var
+        S: Record "LT EFV Form Row";
+        RR: RecordRef;
+        F: FieldRef;
+        V: Variant;
+        FieldNo: Integer;
+        N: Integer;
+    begin
+        Setup();
+        for FieldNo := 16 to 19 do
+            for N := 2 to 3 do begin
+                S.Init();
+                RR.GetTable(S);
+                F := RR.Field(FieldNo);
+                F.Value := N;
+                RR.SetTable(S);
+                case FieldNo of
+                    16:
+                        V := S.OptLong;
+                    17:
+                        V := S.OptLongGap;
+                    18:
+                        V := S.OptLongBlank;
+                    19:
+                        V := S.OptLongTrail;
+                end;
+                if Src = 1 then
+                    Out += FourRef('f' + Format(FieldNo) + 'm' + Format(N), F)
+                else
+                    Out += Four('f' + Format(FieldNo) + 'm' + Format(N), V);
+            end;
+    end;
+
+    local procedure LongExpected() Out: Text
+    var
+        FieldNo: Integer;
+    begin
+        for FieldNo := 16 to 19 do
+            Out += Quad('f' + Format(FieldNo) + 'm2', 'F[2] n=1 <2>', 'F[2] n=1 <2>') +
+                Quad('f' + Format(FieldNo) + 'm3', 'F[3] n=1 <3>', 'F[3] n=1 <3>');
+    end;
+
+    [Test]
+    procedure OptionCaptionLongerThanMembers_Variant()
+    begin
+        VerifyCells(LongCells(0), LongExpected());
+    end;
+
+    [Test]
+    procedure OptionCaptionLongerThanMembers_FieldRef()
+    begin
+        VerifyCells(LongCells(1), LongExpected());
     end;
 
     [Test]
