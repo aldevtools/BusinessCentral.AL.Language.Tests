@@ -8,7 +8,7 @@
 //   is read and the FactBox stays.
 // After Update(false), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
 // The reads at the open are not asserted: the host fills the part before its first read, which al-runner issue 12634 measures.
-// Not measured: a part with two rows, or four or more; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
+// Not measured: a part with five rows or more; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
 //   and Document; a host opened with OpenView or run by a handler; a Provider part that allows insert.
 // BC versions: 27.5+
 
@@ -669,7 +669,7 @@ codeunit 68171 "FPE Provider Empty Tests"
 
     [Test]
     procedure UpdateFalse_TwoRowProvider_ReadsItsRowsAgain()
-    // CLAIM: Update(false) of a Provider part standing on the first of two rows reads its rows again; the FactBox runs nothing.
+    // CLAIM: Update(false) of a Provider part standing on the first of two rows asks OnFindRecord(=>), reads the row below and steps back once; the FactBox runs nothing.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -698,12 +698,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=)=true:20000;');
+        Observer.Expect('set1', 'L.find(=>)=true:10000;L.next(1)=1;L.next(1)=0;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure UpdateFalse_FourRowProvider_ReadsItsRowsAgain()
-    // CLAIM: Update(false) of a Provider part standing on the first of four rows reads its rows again; the FactBox runs nothing.
+    // CLAIM: Update(false) of a Provider part standing on the first of four rows asks OnFindRecord(=>), reads the rows below and steps back once; the FactBox runs nothing.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -732,7 +739,14 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=)=true:20000;L.find(=)=true:30000;L.find(=)=true:40000;');
+        Observer.Expect('set1', 'L.find(=>)=true:10000;L.next(1)=1;L.next(1)=1;L.next(1)=1;L.next(1)=0;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
