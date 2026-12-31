@@ -866,7 +866,7 @@ codeunit 68171 "FPE Provider Empty Tests"
 
     [Test]
     procedure NoUpdate_ProviderRowsReturn_FirstOnAHiddenByFindPart()
-    // CLAIM: First() after the rows of a part left without a row return without an Update.
+    // CLAIM: after an Update left a part hidden by its own find without a row, showing its rows without an Update leaves First() answering No and runs nothing.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -895,12 +895,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
+        Observer.Expect('set1', '');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure NoUpdate_ProviderFilterRemoved_First()
-    // CLAIM: First() after the filter that emptied the part is removed without an Update.
+    // CLAIM: the same after the filter that emptied the part is removed: First() answers No and runs nothing.
     var
         Page: TestPage "FPE Plain Card";
         Shown: Boolean;
@@ -929,12 +936,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'B.curr:0[];');
+        Observer.Expect('set1', '');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure NoUpdate_ProviderRowsInserted_First()
-    // CLAIM: First() after rows are inserted into an emptied part without an Update.
+    // CLAIM: a row inserted into an emptied part without an Update shows: the FactBox reads it and First() answers Yes.
     var
         Page: TestPage "FPE Plain Card";
         Shown: Boolean;
@@ -963,12 +977,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'B.curr:0[];');
+        Observer.Expect('set1', 'B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure UpdateFalse_TwoRowProviderHidesAll_FactBoxFollows()
-    // CLAIM: Update(false) of a two-row part that hides all its rows.
+    // CLAIM: Update(false) of a two-row part that hides all its rows hides the FactBox group.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -997,12 +1018,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=)=true:20000;');
+        Observer.Expect('set1', 'L.find(=>)=false:10000;L.find(=><)=false:20000;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure UpdateFalse_FourRowProviderHidesAll_FactBoxFollows()
-    // CLAIM: Update(false) of a four-row part that hides all its rows.
+    // CLAIM: Update(false) of a four-row part that hides all its rows hides the FactBox group.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -1031,7 +1059,14 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=)=true:20000;L.find(=)=true:30000;L.find(=)=true:40000;');
+        Observer.Expect('set1', 'L.find(=>)=false:10000;L.find(=><)=false:40000;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
