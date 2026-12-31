@@ -33,6 +33,21 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Both Report - ReportLabel SectionLabel</note>
         </trans-unit>
+        <trans-unit id="Table 1040891679 - Field 2063403660 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>AmtCap</source>
+          <target>AmtCap-DE</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Lang Row - Field Amt - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Report 366283294 - ReportLabel 3875331757" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Alpha</source>
+          <target>Alpha-DE</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Lang Labels - ReportLabel LblA</note>
+        </trans-unit>
+        <trans-unit id="Report 3292490960 - ReportLabel 3875331757" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Alpha</source>
+          <target>Alpha-DE</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Lang Custom - ReportLabel LblA</note>
+        </trans-unit>
       </group>
     </body>
   </file>
