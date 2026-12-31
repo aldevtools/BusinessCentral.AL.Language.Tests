@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setrange-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own enums 71413 and 71414, tables 71413 and 71414, test codeunit 71413
+// Fixtures used: Probe Observer (69160); own enums 71413 and 71414, tables 71415 and 71416, test codeunit 71415
 // Probe: every literal asserted below was observed on BC 28.5 (standalone app); other BC versions are checked by the corpus CI matrix.
 // Facts: an enum or option value that reaches Record.SetRange or Record.SetFilter through a Variant or FieldRef.Value(), into a Text, Code,
 //   Integer or enum field. Sources: 1 Variant(enum), 2 FieldRef.Value() of an enum field, 3 a Variant holding 2, 4 enum variable,
@@ -31,7 +31,7 @@ enum 71414 "LT EFV Ord"
     value(9; Second) { Caption = ''; }
 }
 
-table 71413 "LT EFV Row"
+table 71415 "LT EFV Row"
 {
     DataClassification = SystemMetadata;
 
@@ -51,7 +51,7 @@ table 71413 "LT EFV Row"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 71414 "LT EFV Ord Row"
+table 71416 "LT EFV Ord Row"
 {
     DataClassification = SystemMetadata;
 
@@ -63,7 +63,7 @@ table 71414 "LT EFV Ord Row"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-codeunit 71413 "LT EFV Tests"
+codeunit 71415 "LT EFV Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
