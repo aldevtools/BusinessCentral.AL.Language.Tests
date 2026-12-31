@@ -8,7 +8,8 @@
 //   unread above or below the row (5 to 80 rows), and Previous() past the top row held and
 //   Next() onto the bottom row held with 1, 20, 21 and 40 rows left unread past it; 10 and 19 above;
 //   First() and Last() after a block read past an edge.
-// Round 2 (al-runner issue 12535): Rec left on row 1 of 21 and 45, the *Rows_RecOnRow1_* cells: the moves past the rows held.
+// Round 2 (al-runner issue 12535): Rec left on row 1 of 21 and 45, the *Rows_RecOnRow1_* cells: with and without OnFindRecord
+//   the open reads rows 1 to 20, and the moves past them read the same rows on both pages.
 // Log: F<row Rec stood on>(<which>)<1 or 0>@<row after> for OnFindRecord; R<from>..<to> for a run of OnAfterGetRecord.
 // Result (BC 27.5, 28.5, 29.0 alike): First() and Last() past the rows held read the current row, then from the edge of
 //   them to that end of the view; Previous() on the top row held with rows above reads up to 20 of them, and answers
@@ -3464,7 +3465,10 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3479,7 +3483,10 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1last', '1|21|R20..21;');
+        Observer.Expect('2prev', '1|20|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3495,7 +3502,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2past');
         MoveFind(P, 'Next', 1, '3past');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1walk', '1|20|R19..21;');
+        Observer.Expect('2past', '1|21|');
+        Observer.Expect('3past', '0|21|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3510,7 +3521,10 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'First', 1, '1first');
         MoveFind(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3525,7 +3539,10 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Last', 1, '1last');
         MoveFind(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1last', '1|45|R20..45;');
+        Observer.Expect('2prev', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3541,7 +3558,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MoveFind(P, 'Next', 1, '2past');
         MoveFind(P, 'Next', 1, '3past');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1walk', '1|20|R19..40;');
+        Observer.Expect('2past', '1|21|');
+        Observer.Expect('3past', '1|22|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3556,7 +3577,10 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3571,7 +3595,10 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1last', '1|21|R20..21;');
+        Observer.Expect('2prev', '1|20|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3587,7 +3614,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2past');
         MovePlain(P, 'Next', 1, '3past');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1walk', '1|20|R19..21;');
+        Observer.Expect('2past', '1|21|');
+        Observer.Expect('3past', '0|21|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3602,7 +3633,10 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'First', 1, '1first');
         MovePlain(P, 'Next', 1, '2next');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3617,7 +3651,10 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '1last');
         MovePlain(P, 'Previous', 1, '2prev');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1last', '1|45|R20..45;');
+        Observer.Expect('2prev', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3633,7 +3670,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '2past');
         MovePlain(P, 'Next', 1, '3past');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1walk', '1|20|R19..40;');
+        Observer.Expect('2past', '1|21|');
+        Observer.Expect('3past', '1|22|');
+        Observer.Verify();
     end;
 
     [TryFunction]
