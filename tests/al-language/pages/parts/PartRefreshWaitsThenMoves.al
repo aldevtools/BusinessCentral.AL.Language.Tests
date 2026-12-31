@@ -34,8 +34,9 @@
 // Subscriber and read cells (the last seven tests; BC 27.5, 28.5 and 29.0 answer the same): another app's subscriber to an
 //   integration event the lines raise from OnAfterGetRecord (E<day> in the log), reads before the host's SetValue, or both.
 //   - The subscriber runs once for each OnAfterGetRecord, after the page's trigger and before the lines extension's, at the
-//     open, in the update and at the close. The moves over the rows held run neither a trigger nor the subscriber. Without
-//     the E<day> entries the open, the update and the two Previous() are those of the cells without the subscriber.
+//     open, in the update and at the close. The moves over the rows held run neither a trigger nor the subscriber. Where the
+//     subscriber changes nothing, the open, the update and the two Previous() without the E<day> entries are those of the
+//     cells without it.
 //   - The held rows keep a value the subscriber wrote: with 1 added to Allocated, the moves answer it, with no event.
 //   - A read step runs nothing, and the steps after it are those of the cells without it. It reads Value and Editable of the
 //     host control that is not set next (Q: PeriodLen '0', editable, before Again; QA: Again 'No', editable, before the
@@ -43,9 +44,9 @@
 //     reads are one step, so a difference would not name the read that caused it; none differs.
 //   - The older UpdateOnly cells end after the two Previous(). The Next() that follows here (day 99) and the row the close
 //     reads (99, there 98) are not compared with a cell without these facts; the refill cell's control has the same moves.
-//   Not measured with these facts: a refill with the subscriber alone or the reads alone, the Allocated change with the lines
-//   extension alone or with reads, OpenEdit, the plain part, the host extension alone, a top-level list, First, Last and
-//   Next() onto the last row held.
+//   Not measured with these facts: a refill with the subscriber alone or the reads alone, both facts with the lines
+//   extension alone, the Allocated change with the lines extension alone or with reads, OpenEdit, the plain part, the host
+//   extension alone, a top-level list, First, Last and Next() onto the last row held.
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
