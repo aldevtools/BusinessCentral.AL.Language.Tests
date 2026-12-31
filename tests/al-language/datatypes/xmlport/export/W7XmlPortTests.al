@@ -562,7 +562,8 @@ codeunit 68520 "W7 XmlPort Probes"
     // their 437 byte: U+2591 -> DD (not B0), U+03A3 -> 53 (S), U+2248 -> C8 (not F7).
     // One rule gives every byte of this sweep, of XmlPortExport_Cp437OnlySweep_* and of XmlPortExport_NonCp437Chars_* (none and MSDOS):
     // first the best fit to code page 1252 (Microsoft's table bestfit1252.txt; U+2591 -> U+00A6, U+03A3 -> S, U+2248 -> U+02DC), then the
-    // byte that this sweep shows for that 1252 character (U+00A6 -> DD, U+02DC -> C8). A character without a best fit writes 3F.
+    // byte that this sweep shows for that 1252 character (U+00A6 -> DD, U+02DC -> C8). An ASCII best fit writes its own ASCII byte
+    // (S -> 53). A character without a best fit writes 3F.
     local procedure ExportChars(PortId: Integer; Points: List of [Integer]): Text
     var
         Row: Record "W7 XP Row";
