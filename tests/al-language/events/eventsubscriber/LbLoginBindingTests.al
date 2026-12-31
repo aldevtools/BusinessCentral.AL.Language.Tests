@@ -14,8 +14,8 @@
 //   matter; subscriber globals are kept across tests and test codeunits; each bound instance is called once per raise, in binding
 //   order; UnbindSubscription ends the binding for the later codeunit too, and BindSubscription there returns true; a List held by
 //   the holder and by a keeper is one List; the OnResolveCaptionClass subscriber is raised at the first page open only; the
-//   database trigger setup is asked at the first insert only.
-// Not measured: two sessions; a holder of a Microsoft app.
+//   database trigger setup is asked once, in the DeleteAll or the first insert after it, and not at the second insert.
+// Not measured: which of the two asks for the database trigger setup; two sessions; a holder of a Microsoft app.
 // BC versions: 27 - 29
 
 // held by "LT LB Hold Own"
@@ -284,11 +284,11 @@ codeunit 71954 "LT LB Login Binding A"
         Row.DeleteAll();
         Row."Entry No." := 1;
         Row.Insert();
-        Observer.Observe('first insert', Log.Take());
+        Observer.Observe('DeleteAll and first insert', Log.Take());
         Row."Entry No." := 2;
         Row.Insert(true);
         Observer.Observe('second insert', Log.Take());
-        Observer.Expect('first insert', '(setup asked)(bound insert)(database insert)');
+        Observer.Expect('DeleteAll and first insert','(setup asked)(bound insert)(database insert)');
         Observer.Expect('second insert', '(bound insert)(database insert)');
         Observer.Verify();
     end;

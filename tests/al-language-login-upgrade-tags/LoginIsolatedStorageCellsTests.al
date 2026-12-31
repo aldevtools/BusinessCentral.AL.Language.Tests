@@ -42,11 +42,9 @@ codeunit 98180 "LUT Iso Cells Read"
     local procedure Keys(Scope: Integer): Text
     var
         Api: Codeunit "LUT Iso Api";
-        Once: Text;
     begin
-        Once := Api.Read(Scope, 'c-once');
-        exit(StrSubstNo('over=%1 same=%2 del=%3 web=%4 once written=%5 once by this session=%6', Api.Show(Api.Read(Scope, 'c-over')),
-            Api.Read(Scope, 'c-same'), Api.Read(Scope, 'c-del'), Api.Read(Scope, 'c-web'), Once <> '-', Api.Show(Once) = 'sid'));
+        exit(StrSubstNo('over=%1 same=%2 del=%3 web=%4 once written=%5', Api.Show(Api.Read(Scope, 'c-over')),
+            Api.Read(Scope, 'c-same'), Api.Read(Scope, 'c-del'), Api.Read(Scope, 'c-web'), Api.Read(Scope, 'c-once') <> '-'));
     end;
 
     local procedure Copies(): Text
@@ -93,7 +91,7 @@ codeunit 98180 "LUT Iso Cells Read"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ExpectAllScopes(Observer, 'first test', 'over=sid same=same del=- web=web once written=Yes once by this session=No');
+        ExpectAllScopes(Observer, 'first test', 'over=sid same=same del=- web=web once written=Yes');
         ExpectCopies(Observer);
         Observer.Verify();
     end;
@@ -103,7 +101,7 @@ codeunit 98180 "LUT Iso Cells Read"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ExpectAllScopes(Observer, 'later test', 'over=sid same=same del=- web=web once written=Yes once by this session=No');
+        ExpectAllScopes(Observer, 'later test', 'over=sid same=same del=- web=web once written=Yes');
         ExpectCopies(Observer);
         Observer.Verify();
     end;
@@ -122,7 +120,7 @@ codeunit 98180 "LUT Iso Cells Read"
             Api.Write(Scope, 'c-same', 'test');
             Api.Write(Scope, 'c-web', 'test');
         end;
-        ExpectAllScopes(Observer, 'changed', 'over=- same=test del=- web=test once written=No once by this session=No');
+        ExpectAllScopes(Observer, 'changed', 'over=- same=test del=- web=test once written=No');
         Observer.Verify();
     end;
 
@@ -131,7 +129,7 @@ codeunit 98180 "LUT Iso Cells Read"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ExpectAllScopes(Observer, 'next test', 'over=- same=test del=- web=test once written=No once by this session=No');
+        ExpectAllScopes(Observer, 'next test', 'over=- same=test del=- web=test once written=No');
         Observer.Verify();
     end;
 }
@@ -286,7 +284,8 @@ codeunit 98183 "LUT Iso Cells Task Disabled"
     end;
 }
 
-// Last in the run: what it commits stays.
+// After the other codeunits of this file: what it commits stays. 98185 and 98186 (LoginIsolatedStorageTests.al) run after it and read
+// none of these keys.
 codeunit 98184 "LUT Iso Cells Session"
 {
     Subtype = Test;

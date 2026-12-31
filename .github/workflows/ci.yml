@@ -1724,7 +1724,8 @@ jobs:
   # The test app tests/al-language-login-upgrade-tags, in a job of its own: what a test sees after the login of a dependency app set
   # Upgrade Tags and filled a SingleInstance holder (al-runner issues 10428, 10624). The fixture app tests/al-language-login-upgrade-fixture
   # leaves Upgrade Tags rows and holder state in every session of the job that publishes it, so only this job does. Objects in
-  # 98150..98169 (fixture 98150..98159, test app 98160..98169).
+  # 98150..98199 (fixture 98150..98159 and 98190..98194; test app 98160..98169, 98180..98189 and 98195..98199). The test codeunits are in
+  # 98160..98169 and 98180..98189, the two parts of codeunit_range below.
   test-login-upgrade-tags:
     name: BC Login Upgrade Tags ${{ matrix.bc_version }}
     needs: prepare
@@ -1759,7 +1760,7 @@ jobs:
         tests/al-language-support
         tests/al-language-login-upgrade-fixture
       test_app_dirs:        "tests/al-language-login-upgrade-tags"
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-upgrade-tags'] || '98160..98169' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-upgrade-tags'] || '98160..98169|98180..98189' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}

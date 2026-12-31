@@ -841,7 +841,36 @@ codeunit 99597 "LT SRS Tests"
         Observer.Observe('stream length is saved length', Format(StreamSubs.StreamLength() = Length));
         Observer.Observe('stream bytes are saved bytes', Format(StreamSubs.StreamBase64() = Subscribed));
         Observer.Observe('stream head', StreamSubs.StreamHead());
-        Observer.Observe('saved bytes are unsubscribed bytes', Format(Subscribed = Unsubscribed));
+        // Two saves: the header of each holds the time of its own run.
+        Observer.Observe('saved bytes are unsubscribed bytes', Format(WithoutClock(Subscribed) = WithoutClock(Unsubscribed)));
+    end;
+
+    // The saved dataset with the header values that SaveAs takes from the clock replaced by x.
+    local procedure WithoutClock(SavedBase64: Text): Text
+    var
+        Base64: Codeunit "Base64 Convert";
+        Xml: Text;
+    begin
+        Xml := Base64.FromBase64(SavedBase64);
+        Xml := MaskElement(Xml, 'DateAndTime');
+        Xml := MaskElement(Xml, 'Year');
+        Xml := MaskElement(Xml, 'MonthNumber');
+        Xml := MaskElement(Xml, 'DayNumber');
+        Xml := MaskElement(Xml, 'Hour');
+        exit(MaskElement(Xml, 'Minute'));
+    end;
+
+    // The first <Tag>...</Tag> of Xml with its content replaced by x: the header is before the data items.
+    local procedure MaskElement(Xml: Text; Tag: Text): Text
+    var
+        StartAt: Integer;
+        EndAt: Integer;
+    begin
+        StartAt := Xml.IndexOf('<' + Tag + '>');
+        EndAt := Xml.IndexOf('</' + Tag + '>');
+        if (StartAt = 0) or (EndAt < StartAt) then
+            exit(Xml);
+        exit(Xml.Substring(1, StartAt + StrLen(Tag) + 1) + 'x' + Xml.Substring(EndAt));
     end;
 
     [Test]

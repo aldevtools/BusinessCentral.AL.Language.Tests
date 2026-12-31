@@ -11,6 +11,7 @@
 //   NonRestrictive (locally another session).
 // "LUT Iso Seen" tells a codeunit whether an earlier one ran in its session: a value that depends on that is asserted against it.
 // Measured on BC 28.5 (standalone apps, local observe), 2026-12-31. The corpus CI run is the evidence for 27.5 and 29.0.
+//   There the background session and the NonRestrictive codeunit had the ids 98168 (third test) and 98169, with no other codeunit between.
 // Not in the corpus: keys stored by install code and then changed, deleted or left alone by the login. They need an install codeunit,
 //   which the corpus gate check-install-triggers.py does not allow without an owner decision. Measured locally on BC 28.5 with the same
 //   objects: the login's Set over the install key is read, the key it deleted is gone, the key it left keeps the install value.
@@ -140,7 +141,7 @@ codeunit 98164 "LUT Iso Read Codeunit"
         Observer: Codeunit "Probe Observer";
         Host: Page "LUT Iso Host";
     begin
-        // Two codeunits before this one deleted and set over keys of both dumps.
+        // The codeunit before this one (98162) deleted and set over keys of both dumps.
         Observer.Observe('keys', Api.Dump());
         Observer.Observe('next codeunit', Api.DumpIso('C'));
         Observer.Expect('keys', Host.Base('AB'));
@@ -283,6 +284,15 @@ codeunit 98168 "LUT Iso Read Disabled"
         Observer.Expect('task: logged in last', 'No');
         Observer.Verify();
     end;
+}
+
+// The ids of this codeunit and the next are above those of LoginIsolatedStorageCellsTests.al (98180..98184): the login of the background
+// session commits its own SessionId to the keys that 98180 reads.
+codeunit 98185 "LUT Iso Session"
+{
+    Subtype = Test;
+    RequiredTestIsolation = Disabled;
+    TestPermissions = Disabled;
 
     [Test]
     procedure Isolated_T3_BackgroundSession_LogsInAgain()
@@ -324,7 +334,7 @@ codeunit 98168 "LUT Iso Read Disabled"
     end;
 }
 
-codeunit 98169 "LUT Iso Other Route"
+codeunit 98186 "LUT Iso Other Route"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;

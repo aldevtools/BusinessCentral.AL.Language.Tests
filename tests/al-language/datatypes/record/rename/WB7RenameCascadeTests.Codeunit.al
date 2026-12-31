@@ -4,6 +4,8 @@
 // related rows and record links, and which triggers and events run.
 // Observed with a standalone app, 42 tests, content hash 522470c3493d (runs "standalone-probe-12219-*-522470c3493d"):
 // BC 28.5 and 29.0 gave the same result in all 42. BC 27 is measured by CI.
+// The 12 Blob_* tests came later (2026-12-29) and are not part of those 42. This file names no local run for them: the corpus CI run is
+// their evidence for every version. len is what Blob.Length() returns; 15 is read before CalcFields, 9 after it.
 // Facts:
 //   - The related per-company rows follow in the company of the renamed record only. Shared related rows follow.
 //   - A rename of a shared parent changes the related rows of every company.
