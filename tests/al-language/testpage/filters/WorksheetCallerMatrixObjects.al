@@ -3,7 +3,7 @@
 // Fixtures of codeunit "XA R2 WCM Tests" (WorksheetCallerMatrixTests.al): Worksheets over a temporary table whose event has a subscriber.
 // Every host differs from the next in one fact: who calls the procedure that raises the event, and whether the page has OnNewRecord.
 
-enum 65316 "XA R2 Kind"
+enum 83166"XA R2 Kind"
 {
     Extensible = false;
 
@@ -12,7 +12,7 @@ enum 65316 "XA R2 Kind"
     value(2; Gamma) { }
 }
 
-table 65315 "XA R2 Line"
+table 83166"XA R2 Line"
 {
     DataClassification = SystemMetadata;
 
@@ -45,7 +45,7 @@ table 65315 "XA R2 Line"
     end;
 }
 
-codeunit 65317 "XA R2 Log"
+codeunit 83167"XA R2 Log"
 {
     SingleInstance = true;
 
@@ -64,7 +64,7 @@ codeunit 65317 "XA R2 Log"
     end;
 }
 
-codeunit 65318 "XA R2 Subscribers"
+codeunit 83168"XA R2 Subscribers"
 {
     var
         Log: Codeunit "XA R2 Log";
@@ -125,7 +125,7 @@ codeunit 65318 "XA R2 Subscribers"
 }
 
 // The host of the trapped Run cells: the procedures a test calls on the page variable before Run.
-page 65320 "XA R2 Run"
+page 83185"XA R2 Run"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -211,7 +211,7 @@ page 65320 "XA R2 Run"
 }
 
 // Raise() is called by a test method only.
-page 65321 "XA R2 Test"
+page 83186"XA R2 Test"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -264,7 +264,7 @@ page 65321 "XA R2 Test"
 }
 
 // As "XA R2 Test", with OnNewRecord.
-page 65322 "XA R2 Test New"
+page 83187"XA R2 Test New"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -324,7 +324,7 @@ page 65322 "XA R2 Test New"
 }
 
 // Raise() is called by an action of page "XA R2 Launcher" only.
-page 65323 "XA R2 Page"
+page 83188"XA R2 Page"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -377,7 +377,7 @@ page 65323 "XA R2 Page"
 }
 
 // As "XA R2 Page", with OnNewRecord.
-page 65324 "XA R2 Page New"
+page 83189"XA R2 Page New"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -437,7 +437,7 @@ page 65324 "XA R2 Page New"
 }
 
 // Nobody calls Raise().
-page 65325 "XA R2 None"
+page 83190"XA R2 None"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -490,7 +490,7 @@ page 65325 "XA R2 None"
 }
 
 // As "XA R2 None", with OnNewRecord.
-page 65326 "XA R2 None New"
+page 83191"XA R2 None New"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -550,7 +550,7 @@ page 65326 "XA R2 None New"
 }
 
 // Raise() is called by the action that the page extension adds to page "Countries/Regions" only.
-page 65327 "XA R2 Ext"
+page 83192"XA R2 Ext"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -603,7 +603,7 @@ page 65327 "XA R2 Ext"
 }
 
 // As "XA R2 Ext", with OnNewRecord.
-page 65328 "XA R2 Ext New"
+page 83193"XA R2 Ext New"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -663,7 +663,7 @@ page 65328 "XA R2 Ext New"
 }
 
 // Control: no event, no subscriber.
-page 65329 "XA R2 Plain"
+page 83194"XA R2 Plain"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -706,7 +706,7 @@ page 65329 "XA R2 Plain"
 }
 
 // Control with OnNewRecord.
-page 65330 "XA R2 Plain New"
+page 83195"XA R2 Plain New"
 {
     PageType = Worksheet;
     SourceTable = "XA R2 Line";
@@ -756,7 +756,7 @@ page 65330 "XA R2 Plain New"
 }
 
 // The other page whose action calls Raise().
-page 65331 "XA R2 Launcher"
+page 83196"XA R2 Launcher"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -799,7 +799,7 @@ page 65331 "XA R2 Launcher"
     }
 }
 
-pageextension 65332 "XA R2 Countries" extends "Countries/Regions"
+pageextension 83166"XA R2 Countries" extends "Countries/Regions"
 {
     actions
     {
