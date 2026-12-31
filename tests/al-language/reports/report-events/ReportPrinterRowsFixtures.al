@@ -20,7 +20,7 @@ report 58890 "LT RptPrn Rdlc"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptPrn.rdlc';
         }
     }
 
@@ -57,7 +57,7 @@ report 58891 "LT RptPrn Word"
         layout(Layout1)
         {
             Type = Word;
-            LayoutFile = './reports/report-events/LtRptEv.docx';
+            LayoutFile = './reports/report-events/LtRptPrn.docx';
         }
     }
 

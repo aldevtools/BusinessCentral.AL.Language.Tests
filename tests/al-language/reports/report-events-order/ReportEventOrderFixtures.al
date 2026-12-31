@@ -44,7 +44,7 @@ report 59460 "LT RptOrd Rdlc"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptOrdRdlc.rdlc';
         }
     }
 
@@ -99,7 +99,7 @@ report 59461 "LT RptOrd Word"
         layout(Layout1)
         {
             Type = Word;
-            LayoutFile = './reports/report-events/LtRptEv.docx';
+            LayoutFile = './reports/report-events/LtRptOrdWord.docx';
         }
     }
 
@@ -148,7 +148,7 @@ report 59462 "LT RptOrd Excel"
         layout(Layout1)
         {
             Type = Excel;
-            LayoutFile = './reports/report-events/LtRptEv.xlsx';
+            LayoutFile = './reports/report-events/LtRptOrdExcel.xlsx';
         }
     }
 
@@ -186,7 +186,7 @@ report 59463 "LT RptOrd NoPage"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptOrdNoPage.rdlc';
         }
     }
 }
@@ -208,7 +208,7 @@ report 59464 "LT RptOrd Ext Col"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptOrdCol.rdlc';
         }
     }
 }
@@ -241,7 +241,7 @@ report 59465 "LT RptOrd Ext Item"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptOrdItem.rdlc';
         }
     }
 }
@@ -286,7 +286,7 @@ report 59466 "LT RptOrd Ext Trig"
         layout(Layout1)
         {
             Type = Word;
-            LayoutFile = './reports/report-events/LtRptEv.docx';
+            LayoutFile = './reports/report-events/LtRptOrdTrig.docx';
         }
     }
 }

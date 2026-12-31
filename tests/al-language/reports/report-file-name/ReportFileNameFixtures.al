@@ -67,7 +67,7 @@ report 59470 "LT RptFn Plain"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptFnPlain.rdlc';
         }
     }
 }
@@ -84,7 +84,7 @@ report 59471 "LT RptFn Captioned"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptFnCaptioned.rdlc';
         }
     }
 }
@@ -101,7 +101,7 @@ report 59472 "LT RptFn Word"
         layout(Layout1)
         {
             Type = Word;
-            LayoutFile = './reports/report-events/LtRptEv.docx';
+            LayoutFile = './reports/report-events/LtRptFnWord.docx';
         }
     }
 }
@@ -118,7 +118,7 @@ report 59473 "LT RptFn Caption Chars"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptFnChars.rdlc';
         }
     }
 }
@@ -134,7 +134,7 @@ report 59474 "LT FN Name/Chars: x."
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptFnName.rdlc';
         }
     }
 }
@@ -159,7 +159,7 @@ report 59475 "LT RptFn Two Items"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptFnTwo.rdlc';
         }
     }
 }
@@ -185,7 +185,7 @@ report 59476 "LT RptFn View Item"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptFnView.rdlc';
         }
     }
 }
@@ -209,7 +209,7 @@ report 59477 "LT RptFn Temp Item"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptFnTemp.rdlc';
         }
     }
 
@@ -232,7 +232,7 @@ report 59478 "LT RptFn Long Caption"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptFnLong.rdlc';
         }
     }
 }
@@ -249,7 +249,7 @@ report 59479 "LT RptFn Empty Caption"
         layout(Layout1)
         {
             Type = RDLC;
-            LayoutFile = './reports/report-events/LtRptEv.rdlc';
+            LayoutFile = './reports/report-events/LtRptFnEmpty.rdlc';
         }
     }
 }
