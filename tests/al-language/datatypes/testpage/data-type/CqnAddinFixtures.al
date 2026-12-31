@@ -178,3 +178,81 @@ pageextension 90231 "LT CQN Card Ext" extends "LT CQN Card"
         }
     }
 }
+
+controladdin "LT CQN Args Addin"
+{
+    RequestedHeight = 50;
+    RequestedWidth = 50;
+    Scripts = 'controladdins/lt-p121.js';
+
+    procedure Ping(N: Integer);
+}
+
+// Usercontrols with other kinds of character in their names, and calls whose argument calls a procedure.
+page 90232 "LT CQN Args Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            usercontrol("CQN-Ctl"; "LT CQN Args Addin") { ApplicationArea = All; }
+            usercontrol("CQN-Ⅻ"; "LT CQN Args Addin") { ApplicationArea = All; }
+            usercontrol("CQN-काु"; "LT CQN Args Addin") { ApplicationArea = All; }
+            usercontrol("CQN-q̇"; "LT CQN Args Addin") { ApplicationArea = All; }
+            usercontrol("CQN-𠀀"; "LT CQN Args Addin") { ApplicationArea = All; }
+            usercontrol("CQN-٣"; "LT CQN Args Addin") { ApplicationArea = All; }
+            usercontrol("٣-CQN"; "LT CQN Args Addin") { ApplicationArea = All; }
+            usercontrol("CQN-²½€–·"; "LT CQN Args Addin") { ApplicationArea = All; }
+        }
+    }
+
+    var
+        N: Integer;
+
+    local procedure NextNo(): Integer
+    begin
+        N += 1;
+        exit(N);
+    end;
+
+    local procedure Boom(): Integer
+    begin
+        Error('CQN BOOM');
+    end;
+
+    procedure Count(): Integer
+    begin
+        exit(N);
+    end;
+
+    procedure Call(Which: Integer)
+    begin
+        case Which of
+            1:
+                CurrPage."CQN-Ctl".Ping(NextNo);
+            2:
+                CurrPage."CQN-Ctl".Ping(NextNo());
+            3:
+                CurrPage."CQN-Ctl".Ping(Boom);
+            4:
+                CurrPage."CQN-Ctl".Ping(Boom());
+            11:
+                CurrPage."CQN-Ⅻ".Ping(1);
+            12:
+                CurrPage."CQN-काु".Ping(1);
+            13:
+                CurrPage."CQN-q̇".Ping(1);
+            14:
+                CurrPage."CQN-𠀀".Ping(1);
+            15:
+                CurrPage."CQN-٣".Ping(1);
+            16:
+                CurrPage."٣-CQN".Ping(1);
+            17:
+                CurrPage."CQN-²½€–·".Ping(1);
+        end;
+    end;
+}

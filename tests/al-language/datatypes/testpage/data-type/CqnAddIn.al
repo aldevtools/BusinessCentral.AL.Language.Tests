@@ -120,6 +120,65 @@ codeunit 90232 "LT CQN Tests"
         Check('CQNa45Ext_Ctl');
     end;
 
+    [Test]
+    procedure CQN_CharacterKinds()
+    begin
+        CheckArgsCard(11, 'CQNa45Ⅻ', 0);
+        CheckArgsCard(12, 'CQNa45काु', 0);
+        CheckArgsCard(13, 'CQNa45q̇', 0);
+        CheckArgsCard(14, 'CQNa45a55360a56320', 0);
+        CheckArgsCard(15, 'CQNa45٣', 0);
+        CheckArgsCard(16, '_٣a45CQN', 0);
+    end;
+
+    [Test]
+    procedure CQN_SymbolsAndNumbers()
+    begin
+        CheckArgsCard(17, 'CQNa45a178a189a8364a8211a183', 0);
+    end;
+
+    [Test]
+    procedure CQN_ArgumentProcedureNoParentheses()
+    begin
+        CheckArgsCard(1, 'CQNa45Ctl', 1);
+    end;
+
+    [Test]
+    procedure CQN_ArgumentProcedureWithParentheses()
+    begin
+        CheckArgsCard(2, 'CQNa45Ctl', 1);
+    end;
+
+    [Test]
+    procedure CQN_ArgumentErrorComesFirst()
+    var
+        P: Page "LT CQN Args Card";
+        Which: Integer;
+    begin
+        for Which := 3 to 4 do begin
+            asserterror P.Call(Which);
+#if BC28PLUS
+            if GetLastErrorText() <> 'CQN BOOM' then
+                Error('call %1 text [%2]', Which, GetLastErrorText());
+#endif
+        end;
+    end;
+
+    local procedure CheckArgsCard(Which: Integer; Control: Text; Evaluations: Integer)
+    var
+        P: Page "LT CQN Args Card";
+        Message: Text;
+    begin
+        asserterror P.Call(Which);
+        Message := GetLastErrorText();
+#if BC28PLUS
+        if Message <> 'The control add-in on control ' + Control + ' on page LT CQN Args Card has not been instantiated.' then
+            Error('call %1 text [%2]', Which, Message);
+        if P.Count() <> Evaluations then
+            Error('call %1 evaluations %2', Which, P.Count());
+#endif
+    end;
+
     local procedure Check(Control: Text)
     var
         Code: Text;
