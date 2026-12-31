@@ -65,12 +65,24 @@ codeunit 97877 "QCF Content Tests"
         asserterror H.CalcFields(LB1);
         Assert.ExpectedError('The value "Ja" can''t be evaluated into type Boolean.');
         asserterror H.CalcFields(LO2);
-        Assert.ExpectedError('''zz'' is not an option. The existing options are: ,A,B');
+        Assert.ExpectedError('''zz'' is not an option. The existing options are:  ,A,B');
         asserterror H.CalcFields(LS1);
         Assert.ExpectedError('A '')'' is missing.');
         asserterror H.CalcFields(LS2);
         Assert.ExpectedError('Both sides of the range (''..'') cannot be empty.');
         asserterror H.CalcFields(LS3);
         Assert.ExpectedError('The right side of ''|'' operators cannot be empty.');
+
+        // The same fields under 1031: the text follows the language of the call, not of the first one.
+        GlobalLanguage(1031);
+        asserterror H.CalcFields(LW3);
+        Assert.ExpectedError('Der Wert „abc“ kann nicht in Typ Integer ausgewertet werden.');
+        asserterror H.CalcFields(LO2);
+        Assert.ExpectedError('''zz'' ist keine Option. Die vorhandenen Optionen sind:  ,A,B');
+        asserterror H.CalcFields(LS1);
+        Assert.ExpectedError('Eine schließende Klammer fehlt.');
+        asserterror H.CalcFields(LS3);
+        Assert.ExpectedError('Die rechte Seite von ''|''-Operatoren darf nicht leer sein.');
+        GlobalLanguage(1033);
     end;
 }

@@ -1,4 +1,5 @@
-// The session language 1031. A content is read as under 1033, and the CalcFields error texts stay English.
+// The session language 1031. A content that can be read gives the same rows as under 1033. The CalcFields error texts
+// are German, except the text of a string that is too long, and they follow the language of each call.
 // Business Central keeps the first reading of a Boolean formula for the field: every field here is read first by the
 // test that asserts it. Not measured: a Boolean Yes or No content under 1031 after another field read the same text.
 codeunit 97878 "QCF Language Tests"
@@ -75,7 +76,7 @@ codeunit 97878 "QCF Language Tests"
         GlobalLanguage(1031);
         asserterror H.CalcFields(B3);
         GlobalLanguage(1033);
-        Assert.ExpectedError('The value "Yes" can''t be evaluated into type Boolean.');
+        Assert.ExpectedError('Der Wert „Yes“ kann nicht in Typ Boolean ausgewertet werden.');
     end;
 
     [Test]
@@ -86,13 +87,13 @@ codeunit 97878 "QCF Language Tests"
         Cells.SeedFour();
         GlobalLanguage(1031);
         asserterror H.CalcFields(L7);
-        Assert.ExpectedError('The value "Yes" can''t be evaluated into type Boolean.');
+        Assert.ExpectedError('Der Wert „Yes“ kann nicht in Typ Boolean ausgewertet werden.');
         asserterror H.CalcFields(L8);
-        Assert.ExpectedError('The value "No" can''t be evaluated into type Boolean.');
+        Assert.ExpectedError('Der Wert „No“ kann nicht in Typ Boolean ausgewertet werden.');
         asserterror H.CalcFields(L9);
-        Assert.ExpectedError('The value "No" can''t be evaluated into type Boolean.');
+        Assert.ExpectedError('Der Wert „No“ kann nicht in Typ Boolean ausgewertet werden.');
         asserterror H.CalcFields(L10);
-        Assert.ExpectedError('The value "No" can''t be evaluated into type Boolean.');
+        Assert.ExpectedError('Der Wert „No“ kann nicht in Typ Boolean ausgewertet werden.');
         GlobalLanguage(1033);
     end;
 
@@ -104,9 +105,9 @@ codeunit 97878 "QCF Language Tests"
         Cells.SeedFour();
         GlobalLanguage(1031);
         asserterror H.CalcFields(L14);
-        Assert.ExpectedError('The value " " can''t be evaluated into type Integer.');
+        Assert.ExpectedError('Der Wert „ “ kann nicht in Typ Integer ausgewertet werden.');
         asserterror H.CalcFields(L15);
-        Assert.ExpectedError('The value "" can''t be evaluated into type Boolean.');
+        Assert.ExpectedError('Der Wert „“ kann nicht in Typ Boolean ausgewertet werden.');
         GlobalLanguage(1033);
     end;
 
@@ -125,29 +126,31 @@ codeunit 97878 "QCF Language Tests"
     end;
 
     [Test]
-    procedure ErrorTextsStayEnglishUnder1031()
+    procedure ErrorTextsAreGermanUnder1031()
     var
         H: Record "QCF Lang Head";
     begin
         Cells.SeedFour();
         GlobalLanguage(1031);
         asserterror H.CalcFields(S1G);
-        Assert.ExpectedError('The left side of ''|'' operators cannot be empty.');
+        Assert.ExpectedError('Die linke Seite von ''|''-Operatoren darf nicht leer sein.');
         asserterror H.CalcFields(L1);
-        Assert.ExpectedError('A value is expected after the ''<''.');
+        Assert.ExpectedError('Nach ''<'' wird ein Wert erwartet.');
         asserterror H.CalcFields(L2);
-        Assert.ExpectedError('The value "abc" can''t be evaluated into type Decimal.');
+        Assert.ExpectedError('Der Wert „abc“ kann nicht in Typ Decimal ausgewertet werden.');
         asserterror H.CalcFields(L3);
-        Assert.ExpectedError('The format of the Date ''2026-13-01'' does not match your device''s date settings.');
+        Assert.ExpectedError('Das Format Date „2026-13-01“ stimmt nicht mit den Datumseinstellungen Ihres Geräts überein.');
         asserterror H.CalcFields(L4);
-        Assert.ExpectedError('Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        Assert.ExpectedError('Ungültiges Format der GUID-Zeichenfolge. Das richtige Format der GUID-Zeichenfolge ist: CDEF7890-ABCD-0123-1234-567890ABCDEF, wobei 0-9 und A-F Ziffern in hexadezimaler Schreibweise darstellen.');
         asserterror H.CalcFields(L5);
-        Assert.ExpectedError('The value "zz" can''t be evaluated into type Boolean.');
+        Assert.ExpectedError('Der Wert „zz“ kann nicht in Typ Boolean ausgewertet werden.');
+        asserterror H.CalcFields(L6);
+        Assert.ExpectedError('''zz'' ist keine Option. Die vorhandenen Optionen sind: Alpha,Beta,Gamma');
+        asserterror H.CalcFields(L16);
+        Assert.ExpectedError('Das Format Date „abc“ stimmt nicht mit den Datumseinstellungen Ihres Geräts überein.');
+        GlobalLanguage(1033);
         asserterror H.CalcFields(L6);
         Assert.ExpectedError('''zz'' is not an option. The existing options are: Alpha,Beta,Gamma');
-        asserterror H.CalcFields(L16);
-        Assert.ExpectedError('The format of the Date ''abc'' does not match your device''s date settings.');
-        GlobalLanguage(1033);
     end;
 
     [Test]
@@ -182,9 +185,9 @@ codeunit 97878 "QCF Language Tests"
         Cells.SeedEight();
         GlobalLanguage(1031);
         asserterror H.CalcFields(LW3G);
-        Assert.ExpectedError('The value "abc" can''t be evaluated into type Integer.');
+        Assert.ExpectedError('Der Wert „abc“ kann nicht in Typ Integer ausgewertet werden.');
         asserterror H.CalcFields(LW4G);
-        Assert.ExpectedError('The value "@1" can''t be evaluated into type Integer.');
+        Assert.ExpectedError('Der Wert „@1“ kann nicht in Typ Integer ausgewertet werden.');
         asserterror H.CalcFields(LC5G);
         Assert.ExpectedError('The length of the string is 11, but it must be less than or equal to 10 characters. Value: 12345678901');
         asserterror H.CalcFields(LC6G);
@@ -194,13 +197,17 @@ codeunit 97878 "QCF Language Tests"
         asserterror H.CalcFields(LT4G);
         Assert.ExpectedError('The length of the string is 11, but it must be less than or equal to 10 characters. Value: 12345678901');
         asserterror H.CalcFields(LO2G);
-        Assert.ExpectedError('''zz'' is not an option. The existing options are: ,A,B');
+        Assert.ExpectedError('''zz'' ist keine Option. Die vorhandenen Optionen sind:  ,A,B');
         asserterror H.CalcFields(LS1G);
-        Assert.ExpectedError('A '')'' is missing.');
+        Assert.ExpectedError('Eine schließende Klammer fehlt.');
         asserterror H.CalcFields(LS2G);
-        Assert.ExpectedError('Both sides of the range (''..'') cannot be empty.');
+        Assert.ExpectedError('Es dürfen nicht beide Seiten des Bereichs (''..'') leer sein.');
+        asserterror H.CalcFields(LS3G);
+        Assert.ExpectedError('Die rechte Seite von ''|''-Operatoren darf nicht leer sein.');
+        GlobalLanguage(1033);
+        asserterror H.CalcFields(LO2G);
+        Assert.ExpectedError('''zz'' is not an option. The existing options are:  ,A,B');
         asserterror H.CalcFields(LS3G);
         Assert.ExpectedError('The right side of ''|'' operators cannot be empty.');
-        GlobalLanguage(1033);
     end;
 }
