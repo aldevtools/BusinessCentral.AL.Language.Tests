@@ -1,5 +1,6 @@
 // Facts: what BC reads in a list part that its host filled before the part's first read, leaving the part's Rec past the first row.
 // Fixtures: local objects (no fixture library page has a part with logging OnFindRecord and OnNextRecord).
+// local object: the hosts' table
 table 68821 "PHF Host"
 {
     DataClassification = CustomerContent;
@@ -104,7 +105,7 @@ page 68821 "PHF Lines"
         Found: Boolean;
     begin
         Found := Rec.Find(Which);
-        Log.Add('F(' + Which + ')=' + Format(Found, 0, 9) + ':' + Format(Rec."Line No."));
+        Log.Add('F' + Which + ':' + Format(Found, 0, 2) + '>' + Format(Rec."Line No."));
         exit(Found);
     end;
 
@@ -114,7 +115,7 @@ page 68821 "PHF Lines"
         Moved: Integer;
     begin
         Moved := Rec.Next(Steps);
-        Log.Add('N(' + Format(Steps) + ')=' + Format(Moved) + ':' + Format(Rec."Line No."));
+        Log.Add('N' + Format(Steps) + ':' + Format(Moved) + '>' + Format(Rec."Line No."));
         exit(Moved);
     end;
 
@@ -136,8 +137,7 @@ page 68821 "PHF Lines"
             Rec."Host No." := 'H1';
             Rec.Insert();
         end;
-        if Log.Position() <> Log.RowCount() then
-            Rec.Get(Log.Position());
+        Rec.Get(Log.Position());
         Log.Add('filled@' + Format(Rec."Line No."));
     end;
 }
@@ -175,7 +175,7 @@ page 68828 "PHF Stored Lines"
         Found: Boolean;
     begin
         Found := Rec.Find(Which);
-        Log.Add('F(' + Which + ')=' + Format(Found, 0, 9) + ':' + Format(Rec."Line No."));
+        Log.Add('F' + Which + ':' + Format(Found, 0, 2) + '>' + Format(Rec."Line No."));
         exit(Found);
     end;
 
@@ -185,7 +185,7 @@ page 68828 "PHF Stored Lines"
         Moved: Integer;
     begin
         Moved := Rec.Next(Steps);
-        Log.Add('N(' + Format(Steps) + ')=' + Format(Moved) + ':' + Format(Rec."Line No."));
+        Log.Add('N' + Format(Steps) + ':' + Format(Moved) + '>' + Format(Rec."Line No."));
         exit(Moved);
     end;
 
@@ -238,7 +238,7 @@ page 68830 "PHF Edit Lines"
         Found: Boolean;
     begin
         Found := Rec.Find(Which);
-        Log.Add('F(' + Which + ')=' + Format(Found, 0, 9) + ':' + Format(Rec."Line No."));
+        Log.Add('F' + Which + ':' + Format(Found, 0, 2) + '>' + Format(Rec."Line No."));
         exit(Found);
     end;
 
@@ -248,7 +248,7 @@ page 68830 "PHF Edit Lines"
         Moved: Integer;
     begin
         Moved := Rec.Next(Steps);
-        Log.Add('N(' + Format(Steps) + ')=' + Format(Moved) + ':' + Format(Rec."Line No."));
+        Log.Add('N' + Format(Steps) + ':' + Format(Moved) + '>' + Format(Rec."Line No."));
         exit(Moved);
     end;
 
@@ -270,8 +270,7 @@ page 68830 "PHF Edit Lines"
             Rec."Host No." := 'H1';
             Rec.Insert();
         end;
-        if Log.Position() <> Log.RowCount() then
-            Rec.Get(Log.Position());
+        Rec.Get(Log.Position());
         Log.Add('filled@' + Format(Rec."Line No."));
     end;
 }
