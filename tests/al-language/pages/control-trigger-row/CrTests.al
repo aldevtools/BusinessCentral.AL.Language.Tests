@@ -1,7 +1,7 @@
 // What a page does with its row after a control trigger (drill-down, assist edit, lookup, action) changed it, or did not.
 // Each test compares the whole trace: values shown, step answers, table OnModify/OnDelete (TM/TD), recorded errors (E),
 // and the rows OnClosePage sees.
-codeunit 79302 "LT CR Control Row Tests"
+codeunit 79284 "LT CR Control Row Tests"
 {
     Subtype = Test;
 

@@ -1,3 +1,4 @@
+// local object: the page's own properties and control triggers are under test
 page 79300 "LT CR P01"
 {
     PageType = List;
@@ -91,6 +92,7 @@ page 79300 "LT CR P01"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79301 "LT CR P02"
 {
     PageType = List;
@@ -136,6 +138,7 @@ page 79301 "LT CR P02"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79302 "LT CR P03"
 {
     PageType = List;
@@ -189,6 +192,7 @@ page 79302 "LT CR P03"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79303 "LT CR P04"
 {
     PageType = List;
@@ -246,6 +250,7 @@ page 79303 "LT CR P04"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79304 "LT CR P05"
 {
     PageType = List;
@@ -283,6 +288,7 @@ page 79304 "LT CR P05"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79305 "LT CR P06"
 {
     PageType = List;

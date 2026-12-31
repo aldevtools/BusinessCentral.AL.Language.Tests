@@ -1,3 +1,4 @@
+// local object: the page's own properties and control triggers are under test
 page 79314 "LT CR P15"
 {
     PageType = List;
@@ -54,6 +55,7 @@ page 79314 "LT CR P15"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79315 "LT CR P16"
 {
     PageType = List;

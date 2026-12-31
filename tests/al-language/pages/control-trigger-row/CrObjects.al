@@ -1,4 +1,5 @@
-table 79300 "LT CR Row"
+// local object: the table's OnModify and OnDelete write the trace each test compares
+table 79288 "LT CR Row"
 {
     fields
     {
@@ -25,7 +26,8 @@ table 79300 "LT CR Row"
     end;
 }
 
-table 79301 "LT CR Blob Row"
+// local object: a row with a Blob field, and OnModify and OnDelete that write the trace
+table 79289 "LT CR Blob Row"
 {
     fields
     {
@@ -53,6 +55,7 @@ table 79301 "LT CR Blob Row"
     end;
 }
 
+// local object: the trace log of this topic's tests (SingleInstance, one test codeunit uses it)
 codeunit 79300 "LT CR Log"
 {
     SingleInstance = true;
@@ -105,6 +108,7 @@ codeunit 79300 "LT CR Log"
     end;
 }
 
+// local object: the work the control triggers under test do, shared by the pages below
 codeunit 79301 "LT CR Work"
 {
     var

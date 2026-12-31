@@ -1,3 +1,4 @@
+// local object: the page's own properties and control triggers are under test
 page 79306 "LT CR P07"
 {
     PageType = List;
@@ -99,6 +100,7 @@ page 79306 "LT CR P07"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79307 "LT CR P08"
 {
     PageType = List;
@@ -147,6 +149,7 @@ page 79307 "LT CR P08"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79308 "LT CR P09"
 {
     PageType = List;
@@ -214,6 +217,7 @@ page 79308 "LT CR P09"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79309 "LT CR P10"
 {
     PageType = List;
@@ -255,6 +259,7 @@ page 79309 "LT CR P10"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79310 "LT CR P11"
 {
     PageType = List;
@@ -308,6 +313,7 @@ page 79310 "LT CR P11"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79311 "LT CR P12"
 {
     PageType = Card;
@@ -357,6 +363,7 @@ page 79311 "LT CR P12"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79312 "LT CR P13"
 {
     PageType = List;
@@ -402,6 +409,7 @@ page 79312 "LT CR P13"
     end;
 }
 
+// local object: the page's own properties and control triggers are under test
 page 79313 "LT CR P14"
 {
     PageType = List;
