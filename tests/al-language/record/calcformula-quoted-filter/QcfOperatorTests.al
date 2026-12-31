@@ -1,5 +1,5 @@
 // A lone operator, also with outer blanks, raises for every field type. An empty side of '|' or '&' raises.
-codeunit 97876"QCF Lone Operator Tests"
+codeunit 97876 "QCF Lone Operator Tests"
 {
     Subtype = Test;
 

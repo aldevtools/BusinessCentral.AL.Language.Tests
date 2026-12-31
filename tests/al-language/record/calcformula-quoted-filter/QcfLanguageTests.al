@@ -1,7 +1,7 @@
 // The session language 1031. A content is read as under 1033, and the CalcFields error texts stay English.
 // Business Central keeps the first reading of a Boolean formula for the field: every field here is read first by the
 // test that asserts it. Not measured: a Boolean Yes or No content under 1031 after another field read the same text.
-codeunit 97878"QCF Language Tests"
+codeunit 97878 "QCF Language Tests"
 {
     Subtype = Test;
 
