@@ -141,7 +141,7 @@ page 95613 "HNPA Part Sub"
         Log: Codeunit "HNPA Log";
 }
 
-codeunit 95602 "HNPA Subs"
+codeunit 91282 "HNPA Subs"
 {
     [EventSubscriber(ObjectType::Page, Page::"HNPA Part Sub", 'OnNewRecordEvent', '', false, false)]
     local procedure OnNewPartRecord(var Rec: Record "HNPA Line"; var xRec: Record "HNPA Line")

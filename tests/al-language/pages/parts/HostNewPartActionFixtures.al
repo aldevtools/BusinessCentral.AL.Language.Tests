@@ -1,7 +1,7 @@
 // Fixtures of "HNPA Tests": a List and a Worksheet host with a linked list part, and New() followed by a part action.
 // The group variants differ only in the group or part around the same part: none (T), group Editable = false (GF), group
 // Editable = variable that is false (GV), part Editable = false (PE), group Editable = variable that is true (GT).
-table 95600 "HNPA Host"
+table 91280 "HNPA Host"
 {
     DataClassification = SystemMetadata;
 
@@ -23,7 +23,7 @@ table 95600 "HNPA Host"
     end;
 }
 
-table 95601 "HNPA Line"
+table 91281 "HNPA Line"
 {
     DataClassification = SystemMetadata;
 
@@ -42,7 +42,7 @@ table 95601 "HNPA Line"
     }
 }
 
-codeunit 95600 "HNPA Log"
+codeunit 91280 "HNPA Log"
 {
     SingleInstance = true;
 
@@ -321,7 +321,7 @@ page 95602 "HNPA List GF"
         Log: Codeunit "HNPA Log";
 }
 
-page 95603 "HNPA List GV"
+page 91283 "HNPA List GV"
 {
     PageType = List;
     SourceTable = "HNPA Host";
@@ -380,7 +380,7 @@ page 95603 "HNPA List GV"
         Flag: Boolean;
 }
 
-page 95604 "HNPA List PE"
+page 91284 "HNPA List PE"
 {
     PageType = List;
     SourceTable = "HNPA Host";
@@ -429,7 +429,7 @@ page 95604 "HNPA List PE"
         Log: Codeunit "HNPA Log";
 }
 
-page 95605 "HNPA List GT"
+page 91285 "HNPA List GT"
 {
     PageType = List;
     SourceTable = "HNPA Host";
@@ -488,7 +488,7 @@ page 95605 "HNPA List GT"
         Flag: Boolean;
 }
 
-page 95606 "HNPA Sheet T"
+page 91286 "HNPA Sheet T"
 {
     PageType = Worksheet;
     SourceTable = "HNPA Host";

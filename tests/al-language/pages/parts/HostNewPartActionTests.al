@@ -5,7 +5,7 @@
 // {E..} / {L..} = the stored rows, without / with the three seeded lines: 3 = H1,H2,H3; _ = also the blank key; 25 = also H25.
 // Not here: the typed form with no group on a host whose part showed no line, see "HostMove" tests (LI_NO_T, WS_NO_T).
 // Not measured: BC 27.5 and 29.0, other host page types under these groups, a first row other than H2.
-codeunit 95601 "HNPA Tests"
+codeunit 91281 "HNPA Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
