@@ -26,6 +26,13 @@
 //   n resets the variable, whatever its outcome.
 // Left out of the cells with a row written before the Quit, on the reports with a request page: n as the first use and
 // as the use that quits in a rerun (BC stops the transaction there).
+//
+// The tests after the Table_ tests use Check(), one call per measured cell, with these uses: p, n, e, H as above,
+// S SetTableView, u/U UseRequestPage(false/true), M RunModal, R RunRequestPage, E Execute with parameters, P Print,
+// f/F Pdf, x/X Excel, w/W Word (small: statement, capital: result used), L Xml used, g a global read through a
+// procedure, a Language read, b Language write, c Clear, o ObjectId. A used save also logs the last error code, and
+// !T is "An error occurred and the transaction is stopped". WriteAt is the step before which the test writes a row.
+// These cells were measured on BC 28.5 with a standalone app.
 
 codeunit 98983 "H8 Init State Tests"
 {
@@ -684,6 +691,415 @@ codeunit 98983 "H8 Init State Tests"
     procedure Table_Page_QuitInRerun()
     begin
         QuitInRerun(3);
+    end;
+
+    local procedure ErrStop(): Text
+    begin
+        if (GetLastErrorCode() = 'DB:Ok') and (StrPos(GetLastErrorText(), 'An error occurred and the transaction is stopped.') = 1) then
+            exit('!T');
+        exit(Err());
+    end;
+
+    local procedure Used(V: Boolean): Text
+    begin
+        if GetLastErrorCode() + GetLastErrorText() <> '' then
+            exit(B(V) + '{' + GetLastErrorCode() + '}');
+        exit(B(V));
+    end;
+
+    local procedure Params(Id: Text; Name: Text): Text
+    begin
+        exit('<?xml version="1.0" standalone="yes"?><ReportParameters name="' + Name + '" id="' + Id + '"><DataItems></DataItems></ReportParameters>');
+    end;
+
+    local procedure UseRdlc(var Rep: Report "H8 S Rdlc"; K: Text; var O: OutStream; var Res: Text)
+    var
+        Num: Record Integer;
+    begin
+        case K of
+            'p':
+                Res := '=' + Rep.F();
+            'n':
+                Rep.Run();
+            'e':
+                Rep.Execute('');
+            'H':
+                Res := Used(Rep.SaveAs('', ReportFormat::Html, O));
+            'S':
+                Rep.SetTableView(Num);
+            'u':
+                Rep.UseRequestPage(false);
+            'U':
+                Rep.UseRequestPage(true);
+            'M':
+                Rep.RunModal();
+            'R':
+                if Rep.RunRequestPage() = '' then
+                    Res := '=empty'
+                else
+                    Res := '=xml';
+            'E':
+                Rep.Execute(Params('98979', 'H8 S Rdlc'));
+            'P':
+                Rep.Print('');
+            'f':
+                Rep.SaveAs('', ReportFormat::Pdf, O);
+            'F':
+                Res := Used(Rep.SaveAs('', ReportFormat::Pdf, O));
+            'x':
+                Rep.SaveAs('', ReportFormat::Excel, O);
+            'X':
+                Res := Used(Rep.SaveAs('', ReportFormat::Excel, O));
+            'w':
+                Rep.SaveAs('', ReportFormat::Word, O);
+            'W':
+                Res := Used(Rep.SaveAs('', ReportFormat::Word, O));
+            'L':
+                Res := Used(Rep.SaveAs('', ReportFormat::Xml, O));
+            'g':
+                Res := '=' + Rep.G();
+            'a':
+                Res := '=' + Format(Rep.Language);
+            'b':
+                Rep.Language := 1030;
+            'c':
+                Clear(Rep);
+            'o':
+                Res := '=' + Rep.ObjectId(false);
+        end;
+    end;
+
+    local procedure UseRdlcPage(var Rep: Report "H8 S RdlcPage"; K: Text; var O: OutStream; var Res: Text)
+    var
+        Num: Record Integer;
+    begin
+        case K of
+            'p':
+                Res := '=' + Rep.F();
+            'n':
+                Rep.Run();
+            'e':
+                Rep.Execute('');
+            'H':
+                Res := Used(Rep.SaveAs('', ReportFormat::Html, O));
+            'S':
+                Rep.SetTableView(Num);
+            'u':
+                Rep.UseRequestPage(false);
+            'U':
+                Rep.UseRequestPage(true);
+            'M':
+                Rep.RunModal();
+            'R':
+                if Rep.RunRequestPage() = '' then
+                    Res := '=empty'
+                else
+                    Res := '=xml';
+            'E':
+                Rep.Execute(Params('98972', 'H8 S RdlcPage'));
+            'F':
+                Res := Used(Rep.SaveAs('', ReportFormat::Pdf, O));
+            'X':
+                Res := Used(Rep.SaveAs('', ReportFormat::Excel, O));
+            'W':
+                Res := Used(Rep.SaveAs('', ReportFormat::Word, O));
+            'L':
+                Res := Used(Rep.SaveAs('', ReportFormat::Xml, O));
+            'c':
+                Clear(Rep);
+        end;
+    end;
+
+    local procedure UsePage(var Rep: Report "H8 S Page"; K: Text; var O: OutStream; var Res: Text)
+    var
+        Num: Record Integer;
+    begin
+        case K of
+            'p':
+                Res := '=' + Rep.F();
+            'n':
+                Rep.Run();
+            'e':
+                Rep.Execute('');
+            'H':
+                Res := Used(Rep.SaveAs('', ReportFormat::Html, O));
+            'S':
+                Rep.SetTableView(Num);
+            'u':
+                Rep.UseRequestPage(false);
+            'U':
+                Rep.UseRequestPage(true);
+            'M':
+                Rep.RunModal();
+            'R':
+                if Rep.RunRequestPage() = '' then
+                    Res := '=empty'
+                else
+                    Res := '=xml';
+            'E':
+                Rep.Execute(Params('98978', 'H8 S Page'));
+            'F':
+                Res := Used(Rep.SaveAs('', ReportFormat::Pdf, O));
+            'X':
+                Res := Used(Rep.SaveAs('', ReportFormat::Excel, O));
+            'W':
+                Res := Used(Rep.SaveAs('', ReportFormat::Word, O));
+            'L':
+                Res := Used(Rep.SaveAs('', ReportFormat::Xml, O));
+            'c':
+                Clear(Rep);
+        end;
+    end;
+
+    // One measured cell on a new variable of one report: 1 Rdlc, 2 RdlcPage, 3 Page. Modes holds one mode per use.
+    local procedure Check(Kind: Integer; Seq: Text; Modes: Text; WriteAt: Integer; Expected: Text)
+    var
+        RdlcRep: Report "H8 S Rdlc";
+        RdlcPageRep: Report "H8 S RdlcPage";
+        PageRep: Report "H8 S Page";
+        Row: Record "H8 Row";
+        TempRow: Record "H8 Row" temporary;
+        O: OutStream;
+        K: Text;
+        Res: Text;
+        Rows: Text;
+        Actual: Text;
+        Mode: Integer;
+        i: Integer;
+    begin
+        TempRow.Data.CreateOutStream(O);
+        Log.Take();
+        for i := 1 to StrLen(Seq) do begin
+            K := CopyStr(Seq, i, 1);
+            Evaluate(Mode, CopyStr(Modes, i, 1));
+            Log.SetMode(Mode);
+            Res := '';
+            Rows := '';
+            ClearLastError();
+            asserterror
+            begin
+                if i = WriteAt then begin
+                    Row."Code" := 'W';
+                    Row.Insert();
+                end;
+                case Kind of
+                    1:
+                        UseRdlc(RdlcRep, K, O, Res);
+                    2:
+                        UseRdlcPage(RdlcPageRep, K, O, Res);
+                    3:
+                        UsePage(PageRep, K, O, Res);
+                end;
+                if not Row.IsEmpty() then
+                    Rows := '#' + Format(Row.Count());
+                Error('NOERR');
+            end;
+            Actual += K + Res + ErrStop() + Log.Take() + Rows + ';';
+        end;
+        Log.SetMode(0);
+        Assert.AreEqual(Expected, Actual, Format(Kind) + ' ' + Seq + ' modes ' + Modes);
+    end;
+
+    // Uses that work after a Quit in OnInitReport and do not mark the variable as run.
+    [Test]
+    procedure Uses_ThatWorkAfterQuit()
+    begin
+        Check(1, 'SHe', '300', 0, 'Si(,);H=F;e!R;');
+        Check(1, 'uHe', '300', 0, 'ui(,);H=F;e!R;');
+        Check(1, 'UHe', '300', 0, 'Ui(,);H=F;e!R;');
+        Check(1, 'gHe', '300', 0, 'g=o,i(,);H=F;e!R;');
+        Check(1, 'aHe', '300', 0, 'a=-1i(,);H=F;e!R;');
+        Check(1, 'bHe', '300', 0, 'bi(,);H=F;e!R;');
+        Check(1, 'oHe', '300', 0, 'o=Report 98979i(,);H=F;e!R;');
+        Check(2, 'SHe', '300', 0, 'Si(,);H=F;e!R;');
+        Check(2, 'uHe', '300', 0, 'ui(,);H=F;e!R;');
+        Check(3, 'SHe', '300', 0, 'Si(,);H=F;e!R;');
+        Check(3, 'uHe', '300', 0, 'ui(,);H=F;e!R;');
+        Check(1, 'eSHe', '0000', 0, 'ei(,)d;S;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'ebHe', '0000', 0, 'ei(,)d;b;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'eoHe', '0000', 0, 'ei(,)d;o=Report 98979;H=F{ObjectHasAlreadyBeenRun};e!R;');
+    end;
+
+    // After a Quit these are silent (used: false, RunRequestPage: empty) and mark the variable as run.
+    [Test]
+    procedure Uses_QuitSilentAndRun()
+    begin
+        Check(1, 'EHe', '300', 0, 'Ei(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'PHe', '300', 0, 'Pi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'fHe', '300', 0, 'fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'FHe', '300', 0, 'F=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'xHe', '300', 0, 'xi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'XHe', '300', 0, 'X=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'wHe', '300', 0, 'wi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'WHe', '300', 0, 'W=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'LHe', '300', 0, 'L=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'EHe', '300', 0, 'Ei(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'RHe', '300', 0, 'R=emptyi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'EHe', '300', 0, 'Ei(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'RHe', '300', 0, 'R=emptyi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'RHe', '300', 0, 'R=emptyi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+    end;
+
+    [Test]
+    procedure Uses_AlreadyRun()
+    begin
+        Check(1, 'eEHe', '0000', 0, 'ei(,)d;E!R;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'ePHe', '0000', 0, 'ei(,)d;P!R;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'efHe', '0000', 0, 'ei(,)d;f!R;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'eFHe', '0000', 0, 'ei(,)d;F=F{ObjectHasAlreadyBeenRun};H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'eRHe', '0000', 0, 'ei(,)d;R!R;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'eMHe', '0000', 0, 'ei(,)d;M!R;H=F{ReportUnsupportedFormat}i(,);e!R;');
+        Check(2, 'eRHe', '0000', 0, 'ei(,)d;R!R;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'eRHe', '0000', 0, 'e!Ni(,);R!R;H=F{ObjectHasAlreadyBeenRun};e!R;');
+    end;
+
+    // A used save after a Quit answers false and leaves no last error; on a run variable it sets ObjectHasAlreadyBeenRun.
+    [Test]
+    procedure UsedSave_AfterQuit_NoLastError()
+    begin
+        Check(2, 'FHe', '300', 0, 'F=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'XHe', '300', 0, 'X=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'WHe', '300', 0, 'W=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'LHe', '300', 0, 'L=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'FHe', '300', 0, 'F=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'XHe', '300', 0, 'X=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'WHe', '300', 0, 'W=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'LHe', '300', 0, 'L=Fi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(2, 'eFHe', '0000', 0, 'ei(,)d;F=F{ObjectHasAlreadyBeenRun};H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'eFHe', '0000', 0, 'e!Ni(,);F=F{ObjectHasAlreadyBeenRun};H=F{ObjectHasAlreadyBeenRun};e!R;');
+    end;
+
+    [Test]
+    [HandlerFunctions('PageHandler')]
+    procedure RunModal_NewOnlyWhenItRaises()
+    begin
+        Check(1, 'MHe', '000', 0, 'Mi(,)d;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'MHe', '300', 0, 'Mi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'MHe', '000', 0, 'Mi(,)H;H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(3, 'MHe', '300', 0, 'Mi(,);H=F{ObjectHasAlreadyBeenRun};e!R;');
+        Check(1, 'eMpe', '0000', 0, 'ei(,)d;M!R;p=o,pi(,)#1;ed;');
+        Check(2, 'eMpe', '0000', 0, 'ei(,)d;M!R;p=o,pi(,)#1;ed;');
+        Check(3, 'eMpe', '0000', 0, 'e!Ni(,);M!R;p=o,pi(,)#1;e!N;');
+    end;
+
+    [Test]
+    procedure Run_MakesNew()
+    begin
+        Check(1, 'Sne', '300', 0, 'Si(,);n;ei(,)d;');
+        Check(2, 'Sne', '300', 0, 'Si(,);n;ei(,)d;');
+        Check(3, 'Sne', '300', 0, 'Si(,);n;e!Ni(,);');
+        Check(1, 'Sne', '000', 0, 'Si(,);nd;ei(,)d;');
+        Check(1, 'ne', '00', 0, 'ni(,)d;ei(,)d;');
+        Check(1, 'ne', '30', 0, 'ni(,);ei(,)d;');
+    end;
+
+    [Test]
+    procedure Clear_MakesNew()
+    begin
+        Check(1, 'ecpe', '0000', 0, 'ei(,)d;c;p=o,pi(,)#1;ed;');
+        Check(1, 'ecpe', '3000', 0, 'ei(,);c;p=o,pi(,)#1;ed;');
+        Check(3, 'ecpe', '0000', 0, 'e!Ni(,);c;p=o,pi(,)#1;e!N;');
+        Check(3, 'ecpe', '3000', 0, 'ei(,);c;p=o,pi(,)#1;e!N;');
+        Check(1, 'pcHe', '3000', 0, 'p=o,pi(,)#1;c;H=F{ReportUnsupportedFormat}i(,);e!R;');
+        Check(3, 'pcHe', '3000', 0, 'p=o,pi(,)#1;c;H=F{ReportNoLayout}i(,);e!R;');
+    end;
+
+    // A rerun by SetTableView or UseRequestPage(false) that quits: the next use is silent.
+    [Test]
+    procedure RerunQuit_NextUseSilent()
+    begin
+        Check(1, 'pSne', '1300', 0, 'p!Bi(,);Si(,);n;ei(,)d;');
+        Check(1, 'pune', '1300', 0, 'p!Bi(,);ui(,);n;ei(,)d;');
+        Check(1, 'pSHe', '1300', 0, 'p!Bi(,);Si(,);H=F;e!R;');
+        Check(1, 'puee', '1300', 0, 'p!Bi(,);ui(,);e;e!R;');
+        Check(2, 'pSne', '1300', 0, 'p!Bi(,);Si(,);n;ei(,)d;');
+        Check(2, 'pune', '1300', 0, 'p!Bi(,);ui(,);n;ei(,)d;');
+        Check(2, 'pSHe', '1300', 0, 'p!Bi(,);Si(,);H=F;e!R;');
+        Check(2, 'puee', '1300', 0, 'p!Bi(,);ui(,);e;e!R;');
+        Check(3, 'pSne', '1300', 0, 'p!Bi(,);Si(,);n;e!Ni(,);');
+        Check(3, 'pune', '1300', 0, 'p!Bi(,);ui(,);n;e!Ni(,);');
+        Check(3, 'pSHe', '1300', 0, 'p!Bi(,);Si(,);H=F;e!R;');
+        Check(3, 'puee', '1300', 0, 'p!Bi(,);ui(,);e;e!R;');
+    end;
+
+    // Run after a rerun that quit, with a pending write: the page on stops the transaction, the page off is silent.
+    [Test]
+    procedure PendingWrite_RunAfterRerunQuit()
+    begin
+        Check(1, 'pne', '130', 2, 'p!Bi(,);ni(,)#1;ei(,)d;');
+        Check(1, 'pUne', '1300', 3, 'p!Bi(,);Ui(,);n!T;ei(,)d;');
+        Check(2, 'pne', '130', 2, 'p!Bi(,);n!Ti(,);ei(,)d;');
+        Check(2, 'pune', '1300', 3, 'p!Bi(,);ui(,);n#1;ei(,)d;');
+        Check(3, 'pne', '130', 2, 'p!Bi(,);n!Ti(,);e!Ni(,);');
+        Check(3, 'pune', '1300', 3, 'p!Bi(,);ui(,);n#1;e!Ni(,);');
+        Check(1, 'ppne', '1300', 3, 'p!Bi(,);p=o,pi(,)#1;n#1;ei(,)d;');
+        Check(1, 'ppUne', '13000', 4, 'p!Bi(,);p=o,pi(,)#1;U;n!T;ei(,)d;');
+        Check(2, 'ppne', '1300', 3, 'p!Bi(,);p=o,pi(,)#1;n!T;ei(,)d;');
+        Check(2, 'ppune', '13000', 4, 'p!Bi(,);p=o,pi(,)#1;u;n#1;ei(,)d;');
+        Check(3, 'ppne', '1300', 3, 'p!Bi(,);p=o,pi(,)#1;n!T;e!Ni(,);');
+        Check(3, 'ppune', '13000', 4, 'p!Bi(,);p=o,pi(,)#1;u;n#1;e!Ni(,);');
+    end;
+
+    [Test]
+    procedure PendingWrite_PageOnAndOff()
+    begin
+        Check(1, 'ne', '00', 1, 'ni(,)d#1;ei(,)d;');
+        Check(1, 'une', '000', 2, 'ui(,);nd#1;ei(,)d;');
+        Check(1, 'Une', '000', 2, 'Ui(,);n!T;ei(,)d;');
+        Check(1, 'Re', '00', 1, 'R!Ti(,);ed;');
+        Check(1, 'uRe', '000', 2, 'ui(,);R!T;ed;');
+        Check(1, 'Me', '00', 1, 'Mi(,)d#1;e!R;');
+        Check(1, 'uMe', '000', 2, 'ui(,);Md#1;e!R;');
+        Check(1, 'eRe', '000', 2, 'ei(,)d;R!T;e!R;');
+        Check(1, 'Re', '30', 1, 'R!Ti(,);e;');
+        Check(2, 'ne', '00', 1, 'n!Ti(,);ei(,)d;');
+        Check(2, 'une', '000', 2, 'ui(,);nd#1;ei(,)d;');
+        Check(2, 'Une', '000', 2, 'Ui(,);n!T;ei(,)d;');
+        Check(2, 'Re', '00', 1, 'R!Ti(,);ed;');
+        Check(2, 'uRe', '000', 2, 'ui(,);R!T;ed;');
+        Check(2, 'Me', '00', 1, 'M!Ti(,);ei(,)d;');
+        Check(2, 'uMe', '000', 2, 'ui(,);Md#1;e!R;');
+        Check(2, 'eRe', '000', 2, 'ei(,)d;R!T;e!R;');
+        Check(2, 'Re', '30', 1, 'R!Ti(,);e;');
+        Check(3, 'ne', '00', 1, 'n!Ti(,);e!Ni(,);');
+        Check(3, 'une', '000', 2, 'ui(,);n!N;e!Ni(,);');
+        Check(3, 'Une', '000', 2, 'Ui(,);n!T;e!Ni(,);');
+        Check(3, 'Re', '00', 1, 'R!Ti(,);e!N;');
+        Check(3, 'uRe', '000', 2, 'ui(,);R!T;e!N;');
+        Check(3, 'Me', '00', 1, 'M!Ti(,);e!Ni(,);');
+        Check(3, 'uMe', '000', 2, 'ui(,);M!N;e!Ni(,);');
+        Check(3, 'eRe', '000', 2, 'e!Ni(,);R!T;e!R;');
+        Check(3, 'Re', '30', 1, 'R!Ti(,);e;');
+    end;
+
+    [Test]
+    procedure Execute_LeavesPageOff()
+    begin
+        Check(2, 'ene', '000', 0, 'ei(,)d;n!R;ei(,)d;');
+        Check(2, 'ene', '000', 2, 'ei(,)d;n!R;ei(,)d;');
+        Check(2, 'eMe', '000', 2, 'ei(,)d;M!R;ei(,)d;');
+        Check(2, 'eUne', '0000', 3, 'ei(,)d;U;n!T;ei(,)d;');
+        Check(3, 'ene', '000', 0, 'e!Ni(,);n!R;e!Ni(,);');
+        Check(3, 'ene', '000', 2, 'e!Ni(,);n!R;e!Ni(,);');
+        Check(3, 'eMe', '000', 2, 'e!Ni(,);M!R;e!Ni(,);');
+        Check(3, 'eUne', '0000', 3, 'e!Ni(,);U;n!T;e!Ni(,);');
+    end;
+
+    [Test]
+    [HandlerFunctions('RdlcHandler,RdlcPageHandler,PageHandler')]
+    procedure RunRequestPage_OpensWithPageOff()
+    begin
+        Check(1, 'Re', '00', 0, 'R=emptyi(,)H;e!R;');
+        Check(2, 'uRe', '000', 0, 'ui(,);R=emptyH;e!R;');
+        Check(3, 'uRe', '000', 0, 'ui(,);R=emptyH;e!R;');
+        Check(1, 'Une', '000', 0, 'Ui(,);nH;ei(,)d;');
+    end;
+
+    [RequestPageHandler]
+    procedure RdlcHandler(var RequestPage: TestRequestPage "H8 S Rdlc")
+    begin
+        Log.Add('H');
+        RequestPage.Cancel().Invoke();
     end;
 
     [RequestPageHandler]

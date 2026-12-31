@@ -50,6 +50,11 @@ report 98972 "H8 S RdlcPage"
         P: Text;
         Own: Text;
 
+    procedure G(): Text
+    begin
+        exit(Own + ',' + P);
+    end;
+
     procedure F(): Text
     var
         Row: Record "H8 Row";
@@ -101,6 +106,11 @@ report 98978 "H8 S Page"
         Log: Codeunit "H8 State Log";
         P: Text;
         Own: Text;
+
+    procedure G(): Text
+    begin
+        exit(Own + ',' + P);
+    end;
 
     procedure F(): Text
     var
@@ -161,6 +171,11 @@ report 98979 "H8 S Rdlc"
         Log: Codeunit "H8 State Log";
         P: Text;
         Own: Text;
+
+    procedure G(): Text
+    begin
+        exit(Own + ',' + P);
+    end;
 
     procedure F(): Text
     var
