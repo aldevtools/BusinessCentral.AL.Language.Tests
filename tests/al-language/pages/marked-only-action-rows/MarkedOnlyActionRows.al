@@ -3913,10 +3913,19 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
+#if BC28PLUS and not BC29PLUS
+            // Version difference (corpus CI): 28.5 keeps the rows it held after the save; 27.5 and 29.0 load the marked rows again.
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'pom2:20>999 om2:20>999 act:2/555/1 agr2 >Run a=2/555/Yes agr3 agr2 agr2 agcr2 >next:1 '
             + 'n=2/999/Yes agr1 agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
-            + 'n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'n2=4/40/Yes >ok stored2:999',
+#else
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'pom2:20>999 om2:20>999 act:2/555/1 agr2 >Run a=2/555/Yes agr3 agr4 agr6 agr4 agr2 agr4 agr4 '
+            + 'agcr4 >next:1 n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
+            + 'n2=4/40/Yes >ok stored2:999',
+#endif
+            Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3942,9 +3951,17 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
+#if BC28PLUS and not BC29PLUS
+            // Version difference (corpus CI): 28.5 keeps the rows it held after the save; 27.5 and 29.0 load the marked rows again.
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/555/1 agr2 >Run a=2/555/Yes agr3 agr2 agr2 agcr2 >next:1 n=2/20/Yes agr1 agr2 '
-            + 'agr2 agcr2 >first:1 f=2/20/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agr2 agcr2 >first:1 f=2/20/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok',
+#else
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'act:2/555/1 agr2 >Run a=2/555/Yes agr3 agr4 agr6 agr4 agr2 agr4 agr4 agcr4 >next:1 n=4/40/Yes '
+            + 'agr2 agr2 agcr2 >first:1 f=2/20/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok',
+#endif
+            Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4030,10 +4047,19 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
+#if BC28PLUS and not BC29PLUS
+            // Version difference (corpus CI): 28.5 keeps the rows it held after the save; 27.5 and 29.0 load the marked rows again.
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes agr3 agr2 agr2 agcr2 >next:1 '
             + 'n=2/999/Yes agr1 agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
-            + 'n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'n2=4/40/Yes >ok stored2:999',
+#else
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes agr3 agr4 agr6 agr4 agr2 agr4 agr4 '
+            + 'agcr4 >next:1 n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
+            + 'n2=4/40/Yes >ok stored2:999',
+#endif
+            Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4059,10 +4085,19 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
+#if BC28PLUS and not BC29PLUS
+            // Version difference (corpus CI): 28.5 keeps the rows it held after the save; 27.5 and 29.0 load the marked rows again.
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes agr3 agr2 agr2 agcr2 >next:1 '
             + 'n=2/999/Yes agr1 agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
-            + 'n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'n2=4/40/Yes >ok stored2:999',
+#else
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes agr3 agr4 agr6 agr4 agr2 agr4 agr4 '
+            + 'agcr4 >next:1 n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
+            + 'n2=4/40/Yes >ok stored2:999',
+#endif
+            Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4088,10 +4123,19 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
+#if BC28PLUS and not BC29PLUS
+            // Version difference (corpus CI): 28.5 keeps the rows it held after the save; 27.5 and 29.0 load the marked rows again.
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 agr3 agr3 '
             + 'agcr3 >goto3:1 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 >Run a=3/30/Yes agr4 agcr4 '
             + '>next:1 n=4/40/Yes agr1 agr2 agr2 agcr2 >first:1 f=2/20/Yes agr3 agr2 agr2 agcr2 >next:1 '
-            + 'n2=2/20/Yes >ok stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'n2=2/20/Yes >ok stored3:999',
+#else
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 agr3 agr3 agcr3 '
+            + '>goto3:1 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 >Run a=3/30/Yes agr4 agcr4 >next:1 '
+            + 'n=4/40/Yes agr1 agr2 agr4 agr6 agr2 agr2 agcr2 >first:1 f=2/20/Yes agr4 agr4 agcr4 >next:1 '
+            + 'n2=4/40/Yes >ok stored3:999',
+#endif
+            Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4117,10 +4161,19 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
+#if BC28PLUS and not BC29PLUS
+            // Version difference (corpus CI): 28.5 keeps the rows it held after the save; 27.5 and 29.0 load the marked rows again.
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 agr3 agr3 '
             + 'agcr3 >goto3:1 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 >Run a=3/30/Yes agr4 agcr4 '
             + '>next:1 n=4/40/Yes agr1 agr2 agr2 agcr2 >first:1 f=2/20/Yes agr3 agr2 agr2 agcr2 >next:1 '
-            + 'n2=2/20/Yes >ok stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'n2=2/20/Yes >ok stored3:999',
+#else
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 agr3 agr3 agcr3 '
+            + '>goto3:1 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 >Run a=3/30/Yes agr4 agcr4 >next:1 '
+            + 'n=4/40/Yes agr1 agr2 agr4 agr6 agr2 agr2 agcr2 >first:1 f=2/20/Yes agr4 agr4 agcr4 >next:1 '
+            + 'n2=4/40/Yes >ok stored3:999',
+#endif
+            Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]

@@ -857,7 +857,12 @@ codeunit 76622 "REC MarkAfter Tests"
     // CLAIM: on a page with OnAfterGetCurrRecord too, standing on the first row, marked, after an action with a delete of the row of Rec, no Update, Close gives this trace.
     begin
         GoCurr('1m', 'N', false, true, false, 'Close');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 reads one row on (R3) after the delete; 27.5 and 29.0 load the marked rows (R4, R6).
         Cell.Check('end1;R4;R2;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#else
+        Cell.Check('end1;R4;R2;R4;R6;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#endif
     end;
 
     [Test]
@@ -865,7 +870,12 @@ codeunit 76622 "REC MarkAfter Tests"
     // CLAIM: on a page with OnAfterGetCurrRecord too, standing on the first row, marked, after an action with CurrPage.SaveRecord, a delete of the row of Rec, no Update, Close gives this trace.
     begin
         GoCurr('1m', 'N', true, true, false, 'Close');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 reads one row on (R3) after the delete; 27.5 and 29.0 load the marked rows (R4, R6).
         Cell.Check('end1;R4;R2;R3;R4;R4;C4;call;X4r4;');
+#else
+        Cell.Check('end1;R4;R2;R4;R6;R4;R4;C4;call;X4r4;');
+#endif
     end;
 
     [Test]
@@ -881,7 +891,12 @@ codeunit 76622 "REC MarkAfter Tests"
     // CLAIM: on a page with OnAfterGetCurrRecord too, standing on the first row, marked, after an action with a delete of the row of Rec, Update(true), Close gives this trace.
     begin
         GoCurr('1m', 'T', false, true, false, 'Close');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 reads one row on (R3) after the delete; 27.5 and 29.0 load the marked rows (R4, R6).
         Cell.Check('end1;R4;R2;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#else
+        Cell.Check('end1;R4;R2;R4;R6;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#endif
     end;
 
     [Test]
@@ -897,7 +912,12 @@ codeunit 76622 "REC MarkAfter Tests"
     // CLAIM: on a page with OnAfterGetCurrRecord too, standing on the first row, marked, after an action with CurrPage.SaveRecord, a delete of the row of Rec, Update(true), Close gives this trace.
     begin
         GoCurr('1m', 'T', true, true, false, 'Close');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 reads one row on (R3) after the delete; 27.5 and 29.0 load the marked rows (R4, R6).
         Cell.Check('end1;R4;R2;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#else
+        Cell.Check('end1;R4;R2;R4;R6;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#endif
     end;
 
     [Test]
@@ -921,7 +941,12 @@ codeunit 76622 "REC MarkAfter Tests"
     // CLAIM: on a page with OnAfterGetCurrRecord too, standing on the second row, marked, after an action with a delete of the row of Rec, no Update, Close gives this trace.
     begin
         GoCurr('2m', 'N', false, true, false, 'Close');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 reads one row on (R3) after the delete; 27.5 and 29.0 load the marked rows (R4, R6).
         Cell.Check('end2;R4;R1;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#else
+        Cell.Check('end2;R4;R1;R4;R6;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#endif
     end;
 
     [Test]
@@ -929,7 +954,12 @@ codeunit 76622 "REC MarkAfter Tests"
     // CLAIM: on a page with OnAfterGetCurrRecord too, standing on the second row, marked, after an action with CurrPage.SaveRecord, a delete of the row of Rec, no Update, Close gives this trace.
     begin
         GoCurr('2m', 'N', true, true, false, 'Close');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 reads one row on (R3) after the delete; 27.5 and 29.0 load the marked rows (R4, R6).
         Cell.Check('end2;R4;R1;R3;R4;R4;C4;call;X4r4;');
+#else
+        Cell.Check('end2;R4;R1;R4;R6;R4;R4;C4;call;X4r4;');
+#endif
     end;
 
     [Test]
@@ -1033,7 +1063,12 @@ codeunit 76622 "REC MarkAfter Tests"
     // CLAIM: on a page with OnAfterGetCurrRecord too, standing on the second row, marked, after an action with a delete of the row of Rec, Update(true), Close gives this trace.
     begin
         GoCurr('2m', 'T', false, true, false, 'Close');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 reads one row on (R3) after the delete; 27.5 and 29.0 load the marked rows (R4, R6).
         Cell.Check('end2;R4;R1;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#else
+        Cell.Check('end2;R4;R1;R4;R6;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#endif
     end;
 
     [Test]
@@ -1057,7 +1092,12 @@ codeunit 76622 "REC MarkAfter Tests"
     // CLAIM: on a page with OnAfterGetCurrRecord too, standing on the second row, marked, after an action with CurrPage.SaveRecord, a delete of the row of Rec, Update(true), Close gives this trace.
     begin
         GoCurr('2m', 'T', true, true, false, 'Close');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 reads one row on (R3) after the delete; 27.5 and 29.0 load the marked rows (R4, R6).
         Cell.Check('end2;R4;R1;R3;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#else
+        Cell.Check('end2;R4;R1;R4;R6;R4;R4;C4;R4;R6;R4;R4;C4;call;X4r4;');
+#endif
     end;
 
     [Test]
