@@ -2,7 +2,9 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); table 69363, reports 69363-69366, reportextension 69363, test codeunit 69363; the "LT RqBlank" enums of EnumBlankRequestPage.al
 // Probe: al-runner issue 12585. A text of spaces typed into an Enum control on a request page that is bound to a record field, an array
-// element or a variable of the requestpage section, or that a reportextension adds. Observed here, not yet asserted.
+// element or a variable of the requestpage section, or that a reportextension adds. Measured on BC 27.5, 28.5 and 29.0 with the same values.
+// Result: one, two and ten spaces select the blank member (ordinal 0 or 1000): the control shows ' ' and OnValidate reads the
+//   member's ordinal, on every binding.
 // BC versions: 27, 28, 29
 
 // local object: the record whose Enum fields the request page shows
@@ -234,7 +236,7 @@ codeunit 69363 "LT RqBind Tests"
     var
         Observer: Codeunit "Probe Observer";
 
-    // CLAIM: spaces into a record field on a request page.
+    // CLAIM: one, two and ten spaces into a record field on a request page select the blank member.
     [Test]
     [HandlerFunctions('RecordFieldHandler,Reads')]
     procedure TestRequestPage_SetValue_SpacesOnRecordField_SelectsBlank()
@@ -242,10 +244,14 @@ codeunit 69363 "LT RqBind Tests"
         Clear(Observer);
         if not TryRun(Report::"LT RqBind Field") then
             Observer.ObserveError('run');
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Expect('report reads', '0|1000');
+        Observer.Verify();
     end;
 
-    // CLAIM: spaces into an array element on a request page.
+    // CLAIM: one, two and ten spaces into an array element on a request page select the blank member.
     [Test]
     [HandlerFunctions('ArrayElementHandler,Reads')]
     procedure TestRequestPage_SetValue_SpacesOnArrayElement_SelectsBlank()
@@ -253,10 +259,14 @@ codeunit 69363 "LT RqBind Tests"
         Clear(Observer);
         if not TryRun(Report::"LT RqBind Element") then
             Observer.ObserveError('run');
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Expect('report reads', '0|1000');
+        Observer.Verify();
     end;
 
-    // CLAIM: spaces into a variable of the requestpage section on a request page.
+    // CLAIM: one, two and ten spaces into a variable of the requestpage section on a request page select the blank member.
     [Test]
     [HandlerFunctions('SectionVariableHandler')]
     procedure TestRequestPage_SetValue_SpacesOnSectionVariable_SelectsBlank()
@@ -264,10 +274,13 @@ codeunit 69363 "LT RqBind Tests"
         Clear(Observer);
         if not TryRun(Report::"LT RqBind Section") then
             Observer.ObserveError('run');
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Verify();
     end;
 
-    // CLAIM: spaces into a control a reportextension adds on a request page.
+    // CLAIM: one, two and ten spaces into a control a reportextension adds on a request page select the blank member.
     [Test]
     [HandlerFunctions('ExtensionControlHandler,Reads')]
     procedure TestRequestPage_SetValue_SpacesOnExtensionControl_SelectsBlank()
@@ -275,7 +288,11 @@ codeunit 69363 "LT RqBind Tests"
         Clear(Observer);
         if not TryRun(Report::"LT RqBind Base") then
             Observer.ObserveError('run');
-        Observer.Finish();
+        Observer.Expect('Ext', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Large', 'ok[ ];ok[ ];ok[ ];');
+        Observer.Expect('Seen', 'Ext=1;Ext=0;Ext=1;Ext=0;Ext=1;Ext=0;Large=0;Large=1000;Large=0;Large=1000;Large=0;Large=1000;');
+        Observer.Expect('report reads', '0|1000');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
