@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope (Cloud). TestPage, no UI handlers.
 // Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own table 68993, codeunits 68994 and 68995,
-//   pages 68996 to 68999, test codeunit 68996
+//   pages 68996 to 68999 and 69008, test codeunit 68996
 // Probe (al-runner issue 12431): TestPage.Filter.SetFilter, then TestPage.GoToRecord, on a list over a temporary table with
 //   OnFindRecord and OnAfterGetRecord that also has a SourceTableView on the primary key, or whose OnAfterGetRecord passes Rec
 //   by value to another codeunit, or both with a systempart and a codeunit call in OnFindRecord. Page 68999 logs OnFindRecord.
@@ -1020,6 +1020,26 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
     end;
 
     [Test]
+    procedure View_45Rows_RecOnRow23_PreviousPastTheHeldRows()
+    // CLAIM: observe: on the list with a SourceTableView, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    var
+        P: TestPage "LT GV View List";
+        I: Integer;
+    begin
+        Initialize(45, 1, 45);
+        Setup.StandOn(23);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        for I := 1 to 20 do
+            P.Previous();
+        Observer.Observe('1walk', P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Call_45Rows_RecOnRow1_LastThenPrevious()
     // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 1, Last() then Previous()
     var
@@ -1164,6 +1184,26 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
     begin
         Initialize(45, 1, 45);
         Setup.StandOn(45);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        for I := 1 to 20 do
+            P.Previous();
+        Observer.Observe('1walk', P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_RecOnRow23_PreviousPastTheHeldRows()
+    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a codeunit, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    var
+        P: TestPage "LT GV Call List";
+        I: Integer;
+    begin
+        Initialize(45, 1, 45);
+        Setup.StandOn(23);
         P.OpenView();
         Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
         for I := 1 to 20 do
@@ -1332,6 +1372,26 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
     end;
 
     [Test]
+    procedure Both_45Rows_RecOnRow23_PreviousPastTheHeldRows()
+    // CLAIM: observe: on the list with both, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    var
+        P: TestPage "LT GV Both List";
+        I: Integer;
+    begin
+        Initialize(45, 1, 45);
+        Setup.StandOn(23);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        for I := 1 to 20 do
+            P.Previous();
+        Observer.Observe('1walk', P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Param_45Rows_RecOnRow1_LastThenPrevious()
     // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 1, Last() then Previous()
     var
@@ -1476,6 +1536,26 @@ codeunit 68996 "LT GV GoTo After Filter Tests"
     begin
         Initialize(45, 1, 45);
         Setup.StandOn(45);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        for I := 1 to 20 do
+            P.Previous();
+        Observer.Observe('1walk', P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('2past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('3past', Format(P.Previous(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Param_45Rows_RecOnRow23_PreviousPastTheHeldRows()
+    // CLAIM: observe: on the list whose OnAfterGetRecord passes Rec to a non-temporary Record parameter, 45 rows and Rec left on row 23, Previous() 20 times, then twice more
+    var
+        P: TestPage "LT GV Row Param List";
+        I: Integer;
+    begin
+        Initialize(45, 1, 45);
+        Setup.StandOn(23);
         P.OpenView();
         Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
         for I := 1 to 20 do
