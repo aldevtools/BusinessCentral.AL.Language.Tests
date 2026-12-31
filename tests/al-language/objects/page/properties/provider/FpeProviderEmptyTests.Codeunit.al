@@ -6,9 +6,9 @@
 // Result (BC 27.5, 28.5 and 29.0, identical): an Update of the part that then finds no row makes the part read again (OnFindRecord `=>`, then
 //   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Without an Update nothing
 //   is read and the FactBox stays.
-// After Update(false), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
+// After Update(false) (and Update(true) for one row), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
 // The reads at the open are not asserted: the host fills the part before its first read, which al-runner issue 12634 measures.
-// Not measured: a part with five rows or more; a part that keeps rows on a Document host, over a stored table, without OnFindRecord, with row triggers, or after Update(true); an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
+// Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that gets rows back after Update(true), on a Document host, over a stored table or without OnFindRecord; a part that keeps rows and has row triggers; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
 //   and Document; a host opened with OpenView or run by a handler; a Provider part that allows insert.
 // BC versions: 27.5+
 
@@ -668,6 +668,203 @@ codeunit 68171 "FPE Provider Empty Tests"
     end;
 
     [Test]
+    procedure UpdateTrue_ProviderKeepsItsRow()
+    // CLAIM: Update(true) of a Provider part that still has its row reads the part again and runs nothing on the FactBox.
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_UpdTrue_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.next(1)=0;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpdateFalse_DocumentHost_ProviderKeepsItsRow()
+    // CLAIM: after Update(false), a Document host reads a Provider part that still has its row again and runs nothing on the FactBox.
+    var
+        Page: TestPage "FPE Document";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_UpdFalse_FPEDocument(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryVisible_FPEDocument(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPEDocument(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEDocument(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.next(1)=0;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpdateFalse_ProviderWithoutFindKeepsItsRow()
+    // CLAIM: Update(false) of a Provider part without OnFindRecord that still has its row runs nothing on the FactBox, which stays.
+    var
+        Page: TestPage "FPE Plain Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_UpdFalse_FPEPlainCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', '');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpdateFalse_StoredProviderKeepsItsRow()
+    // CLAIM: Update(false) of a Provider part over a stored table that still has its row runs nothing on the FactBox, which stays.
+    var
+        Page: TestPage "FPE Stored Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_UpdFalse_FPEStoredCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryVisible_FPEStoredCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPEStoredCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEStoredCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', '');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpdateFalse_ThreeRowProviderOnThirdRow_ReadsFromThatRow()
+    // CLAIM: Update(false) of a Provider part on the third of three rows reads from that row down and up, and the FactBox runs nothing at it.
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_MoreRows_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TryNext_FPECard(Page, Shown) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Format(Shown, 0, 9) + ' ' + Log.Take());
+        if not TryNext_FPECard(Page, Shown) then
+            Observer.ObserveError('set2');
+        Observer.Observe('set2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        if not TrySet_UpdFalse_FPECard(Page) then
+            Observer.ObserveError('set3');
+        Observer.Observe('set3', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=)=true:20000;L.find(=)=true:30000;');
+        Observer.Expect('set1', 'true B.find(-):10000[20000];B.row:20000[20000];B.curr:20000[20000];');
+        Observer.Expect('set2', 'true B.find(-):20000[30000];B.row:30000[30000];B.curr:30000[30000];');
+        Observer.Expect('set3', 'L.find(=>)=true:30000;L.next(1)=0;L.next(-1)=-1;L.next(-1)=-1;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true B.find(-):30000[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure UpdateFalse_TwoRowProvider_ReadsItsRowsAgain()
     // CLAIM: Update(false) of a Provider part standing on the first of two rows asks OnFindRecord(=>), reads the row below and steps back once; the FactBox runs nothing.
     var
@@ -929,6 +1126,30 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TryNext_FPECard(var Page: TestPage "FPE Card"; var Shown: Boolean)
     begin
         Shown := Page.Lines.Next();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_UpdTrue_FPECard(var Page: TestPage "FPE Card")
+    begin
+        Page.UpdTrue.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_UpdFalse_FPEDocument(var Page: TestPage "FPE Document")
+    begin
+        Page.UpdFalse.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_UpdFalse_FPEPlainCard(var Page: TestPage "FPE Plain Card")
+    begin
+        Page.UpdFalse.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_UpdFalse_FPEStoredCard(var Page: TestPage "FPE Stored Card")
+    begin
+        Page.UpdFalse.SetValue(true);
     end;
 
     [TryFunction]

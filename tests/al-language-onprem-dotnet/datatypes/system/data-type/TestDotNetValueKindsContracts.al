@@ -28,6 +28,7 @@
 //  - CopyStream with a MemoryStream: InStream into MemoryStream copies all bytes (Length 11) and leaves the position at the end;
 //    MemoryStream into an OutStream copies the WHOLE stream whatever its Position (6 or 0) and leaves the position at 0; with a
 //    count of 5 it copies the first 5 bytes and leaves Position 5; an InStream already read by 1 byte copies the remaining 10.
+//    Over a Temp Blob that holds longer content the whole copy cuts the Blob at the end of the copied bytes; a copy with a count keeps the rest.
 //  - DateTimeOffset: LocalDateTime is a DotNet DateTime that converts to an AL DateTime; Offset converts to a Duration (blank when zero).
 // BC versions: 27.5
 
@@ -488,6 +489,76 @@ codeunit 61400 "Test DotNet Value Kinds"
         Observer.Expect('case 6', 'ok|No|Hello');
         Observer.Expect('passed as argument', 'No|SGVsbG8=');
         Observer.Expect('SecretStrSubstNo', 'No|Basic dTpw');
+        Observer.Verify();
+    end;
+
+    // CopyStream of a .NET MemoryStream holding 'XYZ' into a new OutStream of a Temp Blob that holds 16 characters.
+    local procedure FromMemoryOverContent(var Observer: Codeunit "Probe Observer"; Name: Text; Bytes: Text; Position: Integer; Count: Integer; Before: Text; After: Text)
+    var
+        Memory: DotNet DnMemoryStream;
+        Target: Codeunit "Temp Blob";
+        Source: Codeunit "Temp Blob";
+        Out: OutStream;
+        Ins: InStream;
+        T: Text;
+    begin
+        Memory := Memory.MemoryStream();
+        if Bytes <> '' then begin
+            Source.CreateOutStream(Out);
+            Out.WriteText(Bytes);
+            Source.CreateInStream(Ins);
+            CopyStream(Memory, Ins);
+        end;
+        Memory.Position := Position;
+        Target.CreateOutStream(Out);
+        Out.WriteText('0123456789abcdef');
+        Target.CreateOutStream(Out);
+        if Before <> '' then
+            Out.WriteText(Before);
+        if Count = 0 then
+            CopyStream(Out, Memory)
+        else
+            CopyStream(Out, Memory, Count);
+        if After <> '' then
+            Out.WriteText(After);
+        Observer.Observe(Name + '-length', Format(Target.Length()));
+        Target.CreateInStream(Ins);
+        Ins.ReadText(T);
+        Observer.Observe(Name + '-text', T);
+    end;
+
+    [Test]
+    procedure CopyStream_FromMemoryStream_OverLongerContent()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        FromMemoryOverContent(Observer, 'whole', 'XYZ', 0, 0, '', '');
+        FromMemoryOverContent(Observer, 'whole-from-2', 'XYZ', 2, 0, '', '');
+        FromMemoryOverContent(Observer, 'whole-at-end', 'XYZ', 3, 0, '', '');
+        FromMemoryOverContent(Observer, 'empty', '', 0, 0, '', '');
+        FromMemoryOverContent(Observer, 'after-text', 'XYZ', 0, 0, '12', '');
+        FromMemoryOverContent(Observer, 'then-text', 'XYZ', 0, 0, '', '12');
+        FromMemoryOverContent(Observer, 'longer', 'ABCDEFGHIJKLMNOPQR', 0, 0, '', '');
+        FromMemoryOverContent(Observer, 'count-2', 'XYZ', 0, 2, '', '');
+        FromMemoryOverContent(Observer, 'count-2-then-text', 'XYZ', 0, 2, '', '12');
+        Observer.Expect('whole-length', '3');
+        Observer.Expect('whole-text', 'XYZ');
+        Observer.Expect('whole-from-2-length', '3');
+        Observer.Expect('whole-from-2-text', 'XYZ');
+        Observer.Expect('whole-at-end-length', '3');
+        Observer.Expect('whole-at-end-text', 'XYZ');
+        Observer.Expect('empty-length', '0');
+        Observer.Expect('empty-text', '');
+        Observer.Expect('after-text-length', '5');
+        Observer.Expect('after-text-text', '12XYZ');
+        Observer.Expect('then-text-length', '5');
+        Observer.Expect('then-text-text', 'XYZ12');
+        Observer.Expect('longer-length', '18');
+        Observer.Expect('longer-text', 'ABCDEFGHIJKLMNOPQR');
+        Observer.Expect('count-2-length', '16');
+        Observer.Expect('count-2-text', 'XY23456789abcdef');
+        Observer.Expect('count-2-then-text-length', '16');
+        Observer.Expect('count-2-then-text-text', 'XY12456789abcdef');
         Observer.Verify();
     end;
 }
