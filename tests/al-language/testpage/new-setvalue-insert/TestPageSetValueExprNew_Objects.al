@@ -1,7 +1,7 @@
 // local object: the tests assert page triggers, control names in error texts, DelayedInsert, page types and table triggers.
 // Objects of TestPageSetValueExprNew_Tests.al: controls bound to a field of a page record variable (Buf).
 
-codeunit 76440 "SVN Log"
+codeunit 88000 "SVN Log"
 {
     SingleInstance = true;
 
@@ -58,7 +58,7 @@ codeunit 76440 "SVN Log"
     end;
 }
 
-table 76440 "SVN Line"
+table 88002 "SVN Line"
 {
     DataClassification = SystemMetadata;
 
@@ -84,7 +84,7 @@ table 76440 "SVN Line"
     end;
 }
 
-table 76441 "SVN Buf"
+table 88003 "SVN Buf"
 {
     DataClassification = SystemMetadata;
 
@@ -99,7 +99,7 @@ table 76441 "SVN Buf"
     keys { key(PK; "No.") { } }
 }
 
-page 76440 "SVN Card"
+page 88000 "SVN Card"
 {
     PageType = Card;
     SourceTable = "SVN Line";
@@ -161,7 +161,7 @@ page 76440 "SVN Card"
         Log: Codeunit "SVN Log";
 }
 
-page 76441 "SVN Card Delayed"
+page 88001 "SVN Card Delayed"
 {
     PageType = Card;
     SourceTable = "SVN Line";
@@ -200,7 +200,7 @@ page 76441 "SVN Card Delayed"
         Log: Codeunit "SVN Log";
 }
 
-page 76442 "SVN List"
+page 88002 "SVN List"
 {
     PageType = List;
     SourceTable = "SVN Line";
@@ -241,7 +241,7 @@ page 76442 "SVN List"
         Log: Codeunit "SVN Log";
 }
 
-page 76443 "SVN List Delayed"
+page 88003 "SVN List Delayed"
 {
     PageType = List;
     SourceTable = "SVN Line";
@@ -283,7 +283,7 @@ page 76443 "SVN List Delayed"
         Log: Codeunit "SVN Log";
 }
 
-page 76444 "SVN Part"
+page 88004 "SVN Part"
 {
     PageType = ListPart;
     SourceTable = "SVN Line";
@@ -324,7 +324,7 @@ page 76444 "SVN Part"
         Log: Codeunit "SVN Log";
 }
 
-page 76445 "SVN Part Delayed"
+page 88005 "SVN Part Delayed"
 {
     PageType = ListPart;
     SourceTable = "SVN Line";
@@ -366,7 +366,7 @@ page 76445 "SVN Part Delayed"
         Log: Codeunit "SVN Log";
 }
 
-page 76446 "SVN Host"
+page 88006 "SVN Host"
 {
     PageType = Card;
 
@@ -379,7 +379,7 @@ page 76446 "SVN Host"
     }
 }
 
-page 76447 "SVN Host Delayed"
+page 88007 "SVN Host Delayed"
 {
     PageType = Card;
 

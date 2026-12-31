@@ -1,7 +1,7 @@
 // local object: the tests assert table names in error texts, OnInsert errors, page triggers, page types and row reads.
 // Objects of TestPageSetValueExprRows_Tests.al. Table "SVN Buf" comes from TestPageSetValueExprNew_Objects.al.
 
-codeunit 76442 "SVB Log"
+codeunit 88004 "SVB Log"
 {
     SingleInstance = true;
 
@@ -56,7 +56,7 @@ codeunit 76442 "SVB Log"
     end;
 }
 
-table 76442 "SVB Line"
+table 88005 "SVB Line"
 {
     DataClassification = SystemMetadata;
 
@@ -77,7 +77,7 @@ table 76442 "SVB Line"
     end;
 }
 
-page 76448 "SVB List"
+page 88008 "SVB List"
 {
     PageType = List;
     SourceTable = "SVB Line";
@@ -151,7 +151,7 @@ page 76448 "SVB List"
         Log: Codeunit "SVB Log";
 }
 
-page 76449 "SVB Index"
+page 88009 "SVB Index"
 {
     PageType = List;
     SourceTable = "SVB Line";
@@ -194,7 +194,7 @@ page 76449 "SVB Index"
         Log: Codeunit "SVB Log";
 }
 
-page 76450 "SVB Row Array"
+page 88010 "SVB Row Array"
 {
     PageType = List;
     SourceTable = "SVB Line";
@@ -229,7 +229,7 @@ page 76450 "SVB Row Array"
         Log: Codeunit "SVB Log";
 }
 
-page 76451 "SVB Document"
+page 88011 "SVB Document"
 {
     PageType = Document;
     SourceTable = "SVB Line";
@@ -266,7 +266,7 @@ page 76451 "SVB Document"
         Log: Codeunit "SVB Log";
 }
 
-page 76452 "SVB Card"
+page 88012 "SVB Card"
 {
     PageType = Card;
     SourceTable = "SVB Line";

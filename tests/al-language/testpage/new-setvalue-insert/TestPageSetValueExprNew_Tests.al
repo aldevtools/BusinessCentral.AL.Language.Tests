@@ -10,12 +10,12 @@
 // tests do not assert that read.
 // BC versions: 28 (27 and 29 by CI)
 
-codeunit 76441 "TPG SetValueExprNew Tests"
+codeunit 88001 "TPG SetValueExprNew Tests"
 {
     Subtype = Test;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         Log: Codeunit "SVN Log";
 
     local procedure Init()

@@ -9,7 +9,7 @@
 // SetValue that follows New; those tests do not assert that read.
 // BC versions: 28 (27 and 29 by CI)
 
-codeunit 76443 "TPG SetValueExprRows Tests"
+codeunit 88007 "TPG SetValueExprRows Tests"
 {
     Subtype = Test;
 
