@@ -31,7 +31,9 @@ codeunit 87510 "RVQ G Tests"
     [HandlerFunctions('LookupHandler')]
     procedure L02StoredChangedOutOfView()
     begin
-        Lookup(true, false, 'view=a row=A,a ed=Yes log=[GA GA CA]');
+        Lookup(true, false, ByBuild(
+            'view=a row=A,a ed=Yes log=[GA GA CA]',
+            'view=a row=D,a ed=Yes log=[GD GA GD GD CD]'));
     end;
 
     [Test]
@@ -45,7 +47,9 @@ codeunit 87510 "RVQ G Tests"
     [HandlerFunctions('FindHandler')]
     procedure L04FindRecordOutOfView()
     begin
-        Lookup(true, true, 'view=a row=A,a ed=Yes log=[F(=) GA F(=) GA CA]');
+        Lookup(true, true, ByBuild(
+            'view=a row=A,a ed=Yes log=[F(=) GA F(=) GA CA]',
+            'view=a row=D,a ed=Yes log=[F(=) F(=>) GD GA GD F(=) GD CD]'));
     end;
 
     [Test]
@@ -65,61 +69,81 @@ codeunit 87510 "RVQ G Tests"
     [Test]
     procedure G01MiddleGone2PartsView()
     begin
-        Parts(2, 'B', false, 'log=[GA GA CA 1GA 1GA 1CA 2GA 2GA 2CA GA CA GA CA] row=A');
+        Parts(2, 'B', false, ByBuild(
+            'log=[GA GA CA 1GA 1GA 1CA 2GA 2GA 2CA GA CA GA CA] row=A',
+            'log=[GD GA GD GD CD 1GD 1GD 1CD 2GD 2GD 2CD GD CD GD CD 1GD 1CD] row=D'));
     end;
 
     [Test]
     procedure G02MiddleGone2PartsEdit()
     begin
-        Parts(2, 'B', true, 'log=[GA GA CA 1CB 2CB 1GA 1GA 1CA 2GA 2GA 2CA GA CA GA CA] row=A');
+        Parts(2, 'B', true, ByBuild(
+            'log=[GA GA CA 1CB 2CB 1GA 1GA 1CA 2GA 2GA 2CA GA CA GA CA] row=A',
+            'log=[GD GA GD GD CD 1GD 1GD 1CD 2GD 2GD 2CD GD CD GD CD 1GD 1CD] row=D'));
     end;
 
     [Test]
     procedure G03MiddleGone3PartsView()
     begin
-        Parts(3, 'B', false, 'log=[GA GA CA 3GA 3GA 3CA 1GA 1GA 1CA 2GA 2GA 2CA GA CA GA CA GA CA] row=A');
+        Parts(3, 'B', false, ByBuild(
+            'log=[GA GA CA 3GA 3GA 3CA 1GA 1GA 1CA 2GA 2GA 2CA GA CA GA CA GA CA] row=A',
+            'log=[GD GA GD GD CD 3GD 3GD 3CD 1GD 1GD 1CD 2GD 2GD 2CD GD CD GD CD GD CD 3GD 3CD 3GD 3CD 1GD 1CD] row=D'));
     end;
 
     [Test]
     procedure G04MiddleGone3PartsEdit()
     begin
-        Parts(3, 'B', true, 'log=[GA GA CA 3CB 1CB 2CB 3GA 3GA 3CA 1GA 1GA 1CA 2GA 2GA 2CA GA CA GA CA GA CA] row=A');
+        Parts(3, 'B', true, ByBuild(
+            'log=[GA GA CA 3CB 1CB 2CB 3GA 3GA 3CA 1GA 1GA 1CA 2GA 2GA 2CA GA CA GA CA GA CA] row=A',
+            'log=[GD GA GD GD CD 3GD 3GD 3CD 1GD 1GD 1CD 2GD 2GD 2CD GD CD GD CD GD CD 3GD 3CD 3GD 3CD 1GD 1CD] row=D'));
     end;
 
     [Test]
     procedure G05MiddleGone1PartView()
     begin
-        Parts(1, 'B', false, 'log=[GA GA CA 1GA 1GA 1CA GA CA] row=A');
+        Parts(1, 'B', false, ByBuild(
+            'log=[GA GA CA 1GA 1GA 1CA GA CA] row=A',
+            'log=[GD GA GD GD CD 1GD 1GD 1CD GD CD] row=D'));
     end;
 
     [Test]
     procedure G06LastDeleted0Parts()
     begin
-        Parts(0, 'D', false, 'log=[GB GB CB] row=B');
+        Parts(0, 'D', false, ByBuild(
+            'log=[GB GB CB] row=B',
+            'log=[GB GA GB GB CB] row=B'));
     end;
 
     [Test]
     procedure G07LastDeleted1Part()
     begin
-        Parts(1, 'D', false, 'log=[GB GB CB 1GB 1GB 1CB GB CB] row=B');
+        Parts(1, 'D', false, ByBuild(
+            'log=[GB GB CB 1GB 1GB 1CB GB CB] row=B',
+            'log=[GB GA GB GB CB 1GB 1GB 1CB GB CB] row=B'));
     end;
 
     [Test]
     procedure G08LastDeleted2Parts()
     begin
-        Parts(2, 'D', false, 'log=[GB GB CB 1GB 1GB 1CB 2GB 2GB 2CB GB CB GB CB] row=B');
+        Parts(2, 'D', false, ByBuild(
+            'log=[GB GB CB 1GB 1GB 1CB 2GB 2GB 2CB GB CB GB CB] row=B',
+            'log=[GB GA GB GB CB 1GB 1GB 1CB 2GB 2GB 2CB GB CB GB CB 1GB 1CB] row=B'));
     end;
 
     [Test]
     procedure G09LastDeleted0PartsEdit()
     begin
-        Parts(0, 'D', true, 'log=[GB GB CB] row=B');
+        Parts(0, 'D', true, ByBuild(
+            'log=[GB GB CB] row=B',
+            'log=[GB GA GB GB CB] row=B'));
     end;
 
     [Test]
     procedure G10LastDeleted3PartsEdit()
     begin
-        Parts(3, 'D', true, 'log=[GB GB CB 3CD 1CD 2CD 3GB 3GB 3CB 1GB 1GB 1CB 2GB 2GB 2CB GB CB GB CB GB CB] row=B');
+        Parts(3, 'D', true, ByBuild(
+            'log=[GB GB CB 3CD 1CD 2CD 3GB 3GB 3CB 1GB 1GB 1CB 2GB 2GB 2CB GB CB GB CB GB CB] row=B',
+            'log=[GB GA GB GB CB 3GB 3GB 3CB 1GB 1GB 1CB 2GB 2GB 2CB GB CB GB CB GB CB 3GB 3CB 3GB 3CB 1GB 1CB] row=B'));
     end;
 
     [Test]
@@ -134,7 +158,11 @@ codeunit 87510 "RVQ G Tests"
         List.GoToKey('D');
         RenameLast();
         List.View().Invoke();
-        Assert.AreEqual('log=[GB GB CB] row=B', Outcome(Log.Take(), List."No.".Value()), 'G11');
+        Assert.AreEqual(
+            ByBuild(
+                'log=[GB GB CB] row=B',
+                'log=[GB GA GB GB CB] row=B'),
+            Outcome(Log.Take(), List."No.".Value()), 'G11');
     end;
 
     [Test]
@@ -148,7 +176,11 @@ codeunit 87510 "RVQ G Tests"
         List.GoToKey('D');
         RenameLast();
         List.View().Invoke();
-        Assert.AreEqual('log=[GB GB CB 1GB 1GB 1CB GB CB] row=B', Outcome(Log.Take(), List."No.".Value()), 'G12');
+        Assert.AreEqual(
+            ByBuild(
+                'log=[GB GB CB 1GB 1GB 1CB GB CB] row=B',
+                'log=[GB GA GB GB CB 1GB 1GB 1CB GB CB] row=B'),
+            Outcome(Log.Take(), List."No.".Value()), 'G12');
     end;
 
     [ModalPageHandler]
@@ -188,6 +220,16 @@ codeunit 87510 "RVQ G Tests"
         Seen := 'view=' + List.Txt.Value();
         List.Edit().Invoke();
         Seen += StrSubstNo(' row=%1,%2 ed=%3 log=[%4]', List."No.".Value(), List.Txt.Value(), List.Txt.Editable(), Log.Take());
+    end;
+
+    // 28.5 reads one trace, 27.5 and 29.0 read another: the page reads one row more, and some cells end on another row.
+    local procedure ByBuild(On285: Text; On275And290: Text): Text
+    begin
+#if BC28PLUS and not BC29PLUS
+        exit(On285);
+#else
+        exit(On275And290);
+#endif
     end;
 
     local procedure Rows()

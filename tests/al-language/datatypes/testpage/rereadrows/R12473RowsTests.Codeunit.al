@@ -27,13 +27,17 @@ codeunit 87471 "RVQ Row Tests"
     procedure A_Plain_Deleted()
     begin
         // [SCENARIO] List opened with OpenView, row deleted: View does nothing, Edit moves and the parts follow
-        OpenedView(true, '=A,A1,A; EDIT hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B;');
+        OpenedView(true, ByBuild(
+            '=A,A1,A; EDIT hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B;',
+            '=A,A1,A; EDIT hR:B hR:C hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B;'));
     end;
 
     [Test]
     procedure A_Plain_Filtered()
     begin
-        OpenedView(false, '=A,A1,A; EDIT hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B;');
+        OpenedView(false, ByBuild(
+            '=A,A1,A; EDIT hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B;',
+            '=A,A1,A; EDIT hR:B hR:C hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B;'));
     end;
 
     [Test]
@@ -43,7 +47,9 @@ codeunit 87471 "RVQ Row Tests"
         Init();
         Gone := true;
         Modal(false);
-        Assert.AreEqual('hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B; Q:OK', Log.Get(), 'trace');
+        Assert.AreEqual(ByBuild(
+            'hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B; Q:OK',
+            'hR:B hR:C hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B; Q:OK'), Log.Get(), 'trace');
     end;
 
     [Test]
@@ -53,7 +59,9 @@ codeunit 87471 "RVQ Row Tests"
         Init();
         Gone := false;
         Modal(false);
-        Assert.AreEqual('hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B; Q:OK', Log.Get(), 'trace');
+        Assert.AreEqual(ByBuild(
+            'hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B; Q:OK',
+            'hR:B hR:C hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B; Q:OK'), Log.Get(), 'trace');
     end;
 
     [Test]
@@ -63,7 +71,9 @@ codeunit 87471 "RVQ Row Tests"
         Init();
         Gone := true;
         Modal(true);
-        Assert.AreEqual('=A,A1,A; EDIT hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; Q:LookupCancel', Log.Get(), 'trace');
+        Assert.AreEqual(ByBuild(
+            '=A,A1,A; EDIT hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; Q:LookupCancel',
+            '=A,A1,A; EDIT hR:B hR:C hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; Q:LookupCancel'), Log.Get(), 'trace');
     end;
 
     [Test]
@@ -73,7 +83,9 @@ codeunit 87471 "RVQ Row Tests"
         Init();
         Gone := false;
         Modal(true);
-        Assert.AreEqual('=A,A1,A; EDIT hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; Q:LookupCancel', Log.Get(), 'trace');
+        Assert.AreEqual(ByBuild(
+            '=A,A1,A; EDIT hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; Q:LookupCancel',
+            '=A,A1,A; EDIT hR:B hR:C hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; Q:LookupCancel'), Log.Get(), 'trace');
     end;
 
     [Test]
@@ -97,13 +109,17 @@ codeunit 87471 "RVQ Row Tests"
     [Test]
     procedure A_Open_Deleted()
     begin
-        OpenedEdit(true, true, 'hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B;');
+        OpenedEdit(true, true, ByBuild(
+            'hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B;',
+            'hR:B hR:C hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B;'));
     end;
 
     [Test]
     procedure A_Open_Filtered()
     begin
-        OpenedEdit(true, false, 'hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B;');
+        OpenedEdit(true, false, ByBuild(
+            'hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B;',
+            'hR:B hR:C hR:B hR:B hC:B lR:A1 lC:A1 lR:B1 lR:B1 lC:B1 cR:B cC:B =B,B1,B; EDIT hR:B hC:B lR:B1 lC:B1 =B,B1,B;'));
     end;
 
     [Test]
@@ -235,7 +251,7 @@ codeunit 87471 "RVQ Row Tests"
         Card.View().Invoke();
         if not ReadNone(Card, Value) then
             Value := 'closed';
-        Assert.AreEqual('Q:OK=closed', Log.Get() + '=' + Value, 'trace');
+        Assert.AreEqual(ByBuild('Q:OK=closed', 'R:B C:B=B'), Log.Get() + '=' + Value, 'trace');
     end;
 
     [Test]
@@ -252,7 +268,7 @@ codeunit 87471 "RVQ Row Tests"
         Card.Edit().Invoke();
         if not ReadNone(Card, Value) then
             Value := 'closed';
-        Assert.AreEqual('Q:OK=closed', Log.Get() + '=' + Value, 'trace');
+        Assert.AreEqual(ByBuild('Q:OK=closed', 'R:B C:B=B'), Log.Get() + '=' + Value, 'trace');
     end;
 
     [Test]
@@ -482,6 +498,16 @@ codeunit 87471 "RVQ Row Tests"
         Show(List);
     end;
 
+    // 28.5 reads one trace, 27.5 and 29.0 read another: the page reads one row more, and some cells end on another row.
+    local procedure ByBuild(On285: Text; On275And290: Text): Text
+    begin
+#if BC28PLUS and not BC29PLUS
+        exit(On285);
+#else
+        exit(On275And290);
+#endif
+    end;
+
     local procedure OpenedView(Deleted: Boolean; Expected: Text)
     var
         List: TestPage "RVQ R List";
@@ -526,7 +552,11 @@ codeunit 87471 "RVQ Row Tests"
         Log.Clear();
         List.View().Invoke();
         Show(List);
-        Assert.AreEqual('hR:A hR:A hC:A lR:B1 lC:B1 lR:A1 lR:A1 lC:A1 cR:A cC:A =A,A1,A;', Log.Get(), 'trace');
+        Assert.AreEqual(
+            ByBuild(
+                'hR:A hR:A hC:A lR:B1 lC:B1 lR:A1 lR:A1 lC:A1 cR:A cC:A =A,A1,A;',
+                'hR:C hR:A hR:C hR:C hC:C lR:B1 lC:B1 lR:C1 lR:C1 lC:C1 cR:C cC:C =C,C1,C;'),
+            Log.Get(), 'trace');
     end;
 
     local procedure Modal(Lookup: Boolean)
