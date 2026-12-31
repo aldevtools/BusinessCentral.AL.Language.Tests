@@ -167,14 +167,6 @@ page 65067 "PHF Close Lines"
         Log.Add(Tag + 'filled@' + Format(Rec."Line No."));
     end;
 
-    procedure MoveLast()
-    var
-        Log: Codeunit "PHF Log";
-    begin
-        Rec.FindLast();
-        Log.Add(Tag + 'moved@' + Format(Rec."Line No."));
-    end;
-
     var
         Tag: Label 'p.', Locked = true;
 }
