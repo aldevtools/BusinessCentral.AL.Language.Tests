@@ -31,7 +31,7 @@
 //   key (ALT Blob), and ReadSheet of a sheet with 8 short cells before the long cell and of one with two long cells.
 //   'rows' = the values of the keys in order, each followed by a comma.
 //   What BC did, the same on 27.5, 28.5 and 29.0: every row inserted with an empty Blob stays empty (nohv) when a later
-//   key writes its Blob, with 1, 3 and 8 empty rows and in each of these shapes; every written row keeps its own text.
+//   key writes its Blob, with 1, 3 or 8 empty rows, in the shapes tested here; every written row keeps its own text.
 //   ReadSheet gives a Blob value only to the 510-character cells.
 // BC versions: 27.5+
 

@@ -15,8 +15,8 @@
 //   The body holds the static colors of the layout in their order: replaced means rgba(1,2,3,1) came back as rgb(1, 2, 3) and
 //   rgba(7, 8, 9, 1.0) as rgb(7, 8, 9); rgba(4,5,6,0.5) stays.
 // Results: every report renders the layout text with both opaque rgba colors replaced, in both forms, and the dataset rows are as asserted
-//   (measured on a local BC 28.5 container). WordMergeDataItem writes the text once per row of the merge item (RX Rvw Shape Tests, corpus pull
-//   request 2653). The check of the database rows after the save was added later and is predicted.
+//   (measured on 27.5, 28.5 and 29.0). WordMergeDataItem writes the text once per row of the merge item (RX Rvw Shape Tests, corpus pull
+//   request 2653). The check of the database rows after the save is measured too.
 // Not measured: an AutoFormatExpression that is not blank; other AutoFormatType values; an item without a view, a link and UseTemporary; a table with
 //   TableType = Temporary; DefaultRenderingLayout with these properties; a report extension; Pdf and Word output.
 // BC versions: 27 - 29

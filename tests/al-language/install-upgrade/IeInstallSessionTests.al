@@ -330,7 +330,12 @@ codeunit 50275 "LT IE Install Session Tests"
         Text: Text;
         Mixed: Boolean;
         Contexts: Text;
+        TestSession: Record "Active Session";
+        WrittenByTestSession: Boolean;
     begin
+        // A session id is unique only while its server runs: the install sessions can have run before a restart and hold the
+        // number of the test session. A row of the test session was written after that session logged in.
+        TestSession.Get(ServiceInstanceId(), SessionId());
         Log.SetCurrentKey(Id);
         if Log.FindSet() then
             repeat
@@ -342,6 +347,8 @@ codeunit 50275 "LT IE Install Session Tests"
                         Mixed := true;
                 if not Sessions.Contains(Log."Session Id") then
                     Sessions.Add(Log."Session Id");
+                if (Log."Session Id" = SessionId()) and (Log.SystemCreatedAt >= TestSession."Login Datetime") then
+                    WrittenByTestSession := true;
                 if StrPos(Contexts, Log.Context + ';') = 0 then
                     Contexts += Log.Context + ';';
             until Log.Next() = 0;
@@ -350,7 +357,7 @@ codeunit 50275 "LT IE Install Session Tests"
         Observer.Observe('stages in order', Text);
         Observer.Observe('distinct sessions', Format(Sessions.Count()));
         Observer.Observe('a stage spans two sessions', Format(Mixed));
-        Observer.Observe('test session among them', Format(Sessions.Contains(SessionId())));
+        Observer.Observe('test session among them', Format(WrittenByTestSession));
         Observer.Observe('contexts', Contexts);
         Observer.Expect('stages in order', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
         Observer.Expect('distinct sessions', '20');
