@@ -259,21 +259,30 @@ codeunit 58865 "Test Report Events"
 
     local procedure StartForwards()
     begin
-        Log.Reset();
+        Start();
         BindSubscription(ForwardSubs);
     end;
 
     local procedure StartPlatform()
     begin
-        Log.Reset();
+        Start();
         BindSubscription(PlatformSubs);
     end;
 
     local procedure StartBoth()
     begin
-        Log.Reset();
+        Start();
         BindSubscription(ForwardSubs);
         BindSubscription(PlatformSubs);
+    end;
+
+    // The tests share one instance of this codeunit: drop the bindings of an earlier test, so that
+    // the trail holds the events of this test's subscribers only.
+    local procedure Start()
+    begin
+        if UnbindSubscription(ForwardSubs) then;
+        if UnbindSubscription(PlatformSubs) then;
+        Log.Reset();
     end;
 
     // Returns the error text of the call, or '' when it succeeds. The trail holds this call only.
