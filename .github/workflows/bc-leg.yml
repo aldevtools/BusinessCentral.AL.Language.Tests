@@ -46,8 +46,8 @@ on:
       # The build every shard of the leg runs (ci.yml prepare, provenance.py resolve); the stamp takes the build from it.
       bc_artifact_url:        {type: string, required: true}
       sql_image:              {type: string, default: ""}
-      # 200: a leg that publishes al-language (up to 9000 s, see publish_timeout) still needs its setup and tests.
-      timeout_minutes:        {type: number, default: 200}
+      # 240: a leg that publishes al-language (up to 10800 s, see publish_timeout) still needs its setup and tests.
+      timeout_minutes:        {type: number, default: 240}
       test_timeout_minutes:   {type: number, default: 30}
       # Seconds one app publish may take. al-language.app took 520 to 1090 s on BC 27.5, 28.5 and 29.0, and two BC 29.0 legs hit the
       # old limit of 1200 s (#1785). It grew with the app: master run 48145129186 (12-08) took 1119 to 1400 s on the main legs, and the
@@ -55,10 +55,11 @@ on:
       # until 12-18: the slowest publish then took 2588 s, and 2757 and 2768 s with BC capped at 12 GB of RAM (add-swap.sh). 3600 s was
       # the limit until 12-22: BC OnPrem 29.0 and BC TestLibraries 29.0 then took 57 minutes in green runs, and BC OnPrem 29.0 got no
       # answer within 3600 s in run 51126257286. 5400 s was the limit until 12-25: two of six publishes of al-language.app (160 MB of
-      # source) got no answer within it in run 51749108067. 9000 s for every leg; the job's timeout_minutes still applies.
+      # source) got no answer within it in run 51749108067. 9000 s was the limit until 12-31:
+      # BC OnPrem 29.0 then took 139 minutes in run 52884972588. 10800 s for every leg; the job's timeout_minutes still applies.
       # Temporary, only until al-language is split into several main apps: the pull request that lands the last step of the split
       # sets this limit, and the one of the job base in ci.yml, back to 5400 s (timeout_minutes back to 140).
-      publish_timeout:        {type: string, default: "9000"}
+      publish_timeout:        {type: string, default: "10800"}
       rdlc_renderer:          {type: boolean, default: false}
       rdlc_trust_layouts:     {type: boolean, default: false}
       assembly_probing_paths: {type: string, default: ""}
@@ -75,6 +76,9 @@ on:
       # (database-base-<bc version>), or "" (the leg publishes every app itself). base_app_dirs lists those apps; the leg restores the
       # database and publishes only the apps it lists after them (ci-base.py check: its own list starts with them, in the same order).
       base_database:          {type: string, default: ""}
+      # The result of the job base. With base_database set and any result but success, the leg starts no full-run shard and fails at once: a
+      # shard that publishes the base apps itself takes 60 to 140 minutes, and about half of those hit the job limit (run 52884972588).
+      base_result:            {type: string, default: ""}
       base_app_dirs:          {type: string, default: ""}
       # Compile once (ci.yml job `base`): the artifact with the apps the job base compiled, or "". bc-linux uses an app of it only when
       # nothing that goes into its compile differs here (one key per app); any other app is compiled, all of them when the artifact is missing.
@@ -209,7 +213,7 @@ jobs:
 
   # Publish once: the app ids of the base database, which the full run's shards skip (bc-linux skip_publish_app_ids).
   base_plan:
-    if: ${{ inputs.base_database != '' && inputs.shards != '[]' }}
+    if: ${{ inputs.base_database != '' && inputs.base_result == 'success' && inputs.shards != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -232,7 +236,7 @@ jobs:
   # The full run: always when no slim app was planned, otherwise only when the slim run did not count (slim_check).
   shard:
     needs: [slim_check, list_slim_results, base_plan]
-    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.list_slim_results.result != 'failure' && needs.list_slim_results.result != 'cancelled' && needs.base_plan.result != 'failure' }}
+    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.list_slim_results.result != 'failure' && needs.list_slim_results.result != 'cancelled' && (inputs.base_database == '' || (inputs.base_result == 'success' && needs.base_plan.result == 'success')) }}
     name: shard ${{ matrix.shard.n }}
     strategy:
       fail-fast: false
@@ -274,7 +278,7 @@ jobs:
       # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
       # fallback: a failed connection fails the job, and a re-run runs the leg in one session.
       altool_transport:       hub
-      # Publish once: restore the base database and publish only the apps this leg lists after the base apps (all of them when the base failed).
+      # Publish once: restore the base database and publish only the apps this leg lists after the base apps. A database that is not there fails the shard in its download step.
       start_bc_after_compile: ${{ inputs.compile_first }}
       compiled_apps_artifact: ${{ inputs.compiled_apps }}
       database_bak_artifact:  ${{ inputs.base_database }}
@@ -378,11 +382,17 @@ jobs:
           SLIM_OK: ${{ needs.slim_check.outputs.ok }}
           SLIM_RESULT: ${{ needs.slim_check.result }}
           SHARDS: ${{ inputs.shards }}
+          BASE_DATABASE: ${{ inputs.base_database }}
+          BASE_RESULT: ${{ inputs.base_result }}
         run: |
           # A slim run that counted (green, with results) is the leg's result; any other one only means the full run decides (job `shard`).
           if [ "$SLIM_OK" = "true" ]; then
             echo "slim app: success" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
+          fi
+          if [ -n "$BASE_DATABASE" ] && [ "$BASE_RESULT" != "success" ]; then
+            echo "::error::No tests ran: a job \"Base database\" of this run did not succeed ($BASE_RESULT), and the shards do not publish its apps themselves. Look at that job. \"Re-run failed jobs\" runs it again, and then this leg."
+            exit 1
           fi
           [ "$SLIM_RESULT" = "skipped" ] || echo "slim app did not count (see job slim_check); the full app ran" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$SHARDS" = "[]" ] && [ "$RESULT" = "skipped" ]; then
