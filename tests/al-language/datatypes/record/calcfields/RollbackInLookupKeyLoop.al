@@ -1,13 +1,19 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); tables FFM Ops Detail and FFM Ops Header (64501, 64502) of FfmOperations.al
-// local object: DataPerCompany = false and the CalcFormula of the two shared tables are what their tests measure.
+// local object: DataPerCompany = false and the CalcFormula of the two shared tables are what their tests measure. The tables with an own
+//   trigger, an event subscriber, a Media field, a table extension trigger, or database triggers turned on by a subscriber of this app are
+//   each the cause their tests measure; the two subscriber codeunits belong to those tables.
+// ModifyAll and DeleteAll of no row: the set based tests (FlowFieldSort_NextInLoop_ModifyAllOfNoRow_TakesTheCalculatedPlace,
+//   DeleteAllOfNoRow, the two RunTrigger true tests on a table with no trigger, and ModifyAll on the table with a Media field) hold when BC
+//   sends one statement. When an installed app turns database triggers on for all tables (Tests-TestLibraries, Data Archive, as on a Windows
+//   container), BC goes row by row and their result is that of the row by row tests (KeepsTheReadPlace).
 // Area: a loop in the order of a lookup and of a -lookup FlowField of a Decimal, when a rollback inside the loop takes back a write to the
 //   table of the loop that was made before FindSet: modified, inserted and deleted row, with and without a write to the looked up table
 //   (taken back too, or made after the rollback), with a second write to the table of the loop, each without and with CalcFields before Next.
 //   The value the read row is ordered by, changed before or after the read and taken back. What else ends or keeps the set of rows: a write that
-//   finds no row or an existing one, LockTable, ModifyAll and DeleteAll of no row (both end it), a write or LockTable in another company, a table that all
-//   companies share, an error of the OnModify trigger, a write that is refused: a unique secondary key, another SystemId, a stale record, a date
+//   finds no row or an existing one, LockTable, ModifyAll and DeleteAll of no row (one statement ends it, row by row keeps it), a write or
+//   LockTable in another company, a table that all companies share, an error of the OnModify trigger, a write that is refused: a unique secondary key, another SystemId, a stale record, a date
 //   its SQL column cannot hold, ModifyAll of a primary key field.
 //   Not covered: a rollback by a failing Codeunit.Run (its return value cannot be used while a write is pending).
 // Nearby: FfmOperations.al (loops over the same tables that change the looked up rows)
@@ -55,6 +61,146 @@ table 93010 "REC FlowKey Shared Header"
     begin
         if Rank = 99 then
             Error('raised by the trigger');
+    end;
+}
+
+table 93012 "REC FlowKey Trigger Header"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; Code; Code[10]) { }
+        field(2; Rank; Integer) { }
+        field(3; LkDecF; Decimal) { FieldClass = FlowField; CalcFormula = lookup("FFM Ops Detail".Amt where(Owner = field(Code))); }
+        field(4; NLkDecF; Decimal) { FieldClass = FlowField; CalcFormula = -lookup("FFM Ops Detail".Amt where(Owner = field(Code))); }
+    }
+
+    keys
+    {
+        key(PK; Code) { Clustered = true; }
+    }
+
+    trigger OnModify()
+    begin
+        Rank := Rank;
+    end;
+
+    trigger OnDelete()
+    begin
+        Rank := Rank;
+    end;
+}
+
+// The subscriber of codeunit "REC FlowKey DbTrigger Setup" turns OnDatabaseModify and OnDatabaseDelete on for this table.
+table 93013 "REC FlowKey DbTrigger Header"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; Code; Code[10]) { }
+        field(2; Rank; Integer) { }
+        field(3; LkDecF; Decimal) { FieldClass = FlowField; CalcFormula = lookup("FFM Ops Detail".Amt where(Owner = field(Code))); }
+        field(4; NLkDecF; Decimal) { FieldClass = FlowField; CalcFormula = -lookup("FFM Ops Detail".Amt where(Owner = field(Code))); }
+    }
+
+    keys
+    {
+        key(PK; Code) { Clustered = true; }
+    }
+}
+
+table 93014 "REC FlowKey Subscribed Header"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; Code; Code[10]) { }
+        field(2; Rank; Integer) { }
+        field(3; LkDecF; Decimal) { FieldClass = FlowField; CalcFormula = lookup("FFM Ops Detail".Amt where(Owner = field(Code))); }
+        field(4; NLkDecF; Decimal) { FieldClass = FlowField; CalcFormula = -lookup("FFM Ops Detail".Amt where(Owner = field(Code))); }
+    }
+
+    keys
+    {
+        key(PK; Code) { Clustered = true; }
+    }
+}
+
+table 93015 "REC FlowKey Media Header"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; Code; Code[10]) { }
+        field(2; Rank; Integer) { }
+        field(3; LkDecF; Decimal) { FieldClass = FlowField; CalcFormula = lookup("FFM Ops Detail".Amt where(Owner = field(Code))); }
+        field(4; NLkDecF; Decimal) { FieldClass = FlowField; CalcFormula = -lookup("FFM Ops Detail".Amt where(Owner = field(Code))); }
+        field(5; Picture; Media) { }
+    }
+
+    keys
+    {
+        key(PK; Code) { Clustered = true; }
+    }
+}
+
+table 93016 "REC FlowKey Extended Header"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; Code; Code[10]) { }
+        field(2; Rank; Integer) { }
+        field(3; LkDecF; Decimal) { FieldClass = FlowField; CalcFormula = lookup("FFM Ops Detail".Amt where(Owner = field(Code))); }
+        field(4; NLkDecF; Decimal) { FieldClass = FlowField; CalcFormula = -lookup("FFM Ops Detail".Amt where(Owner = field(Code))); }
+    }
+
+    keys
+    {
+        key(PK; Code) { Clustered = true; }
+    }
+}
+
+tableextension 93012 "REC FlowKey Extended Triggers" extends "REC FlowKey Extended Header"
+{
+    trigger OnBeforeModify()
+    begin
+        Rank := Rank;
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        Rank := Rank;
+    end;
+}
+
+codeunit 93012 "REC FlowKey DbTrigger Setup"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
+    local procedure TurnOnForTheDbTriggerHeader(TableId: Integer; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean)
+    begin
+        if TableId = Database::"REC FlowKey DbTrigger Header" then begin
+            OnDatabaseModify := true;
+            OnDatabaseDelete := true;
+        end;
+    end;
+}
+
+codeunit 93013 "REC FlowKey Event Subscriber"
+{
+    [EventSubscriber(ObjectType::Table, Database::"REC FlowKey Subscribed Header", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure BeforeModify(var Rec: Record "REC FlowKey Subscribed Header")
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"REC FlowKey Subscribed Header", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure BeforeDelete(var Rec: Record "REC FlowKey Subscribed Header")
+    begin
     end;
 }
 
@@ -346,6 +492,196 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         Observer.Expect('lookup.CalcFields', 'H2:H5,');
         Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
         Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_ModifyAllRunTriggerOfNoRow_NoTrigger_TakesTheCalculatedPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, ModifyAll with RunTrigger true that finds no row, on a table with no trigger, does the same as with RunTrigger false: without CalcFields Next goes on from the value the row was read with, after CalcFields from the calculated value.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modifyall-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', RowsAfterStep(false, 'modifyallruntrigger', false));
+        Observer.Observe('lookup.CalcFields', RowsAfterStep(false, 'modifyallruntrigger', true));
+        Observer.Observe('neglookup.Plain', RowsAfterStep(true, 'modifyallruntrigger', false));
+        Observer.Observe('neglookup.CalcFields', RowsAfterStep(true, 'modifyallruntrigger', true));
+        DeleteCommittedRows();
+        ExpectCalculatedPlace('');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_DeleteAllRunTriggerOfNoRow_NoTrigger_TakesTheCalculatedPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, DeleteAll with RunTrigger true that finds no row, on a table with no trigger, does the same as with RunTrigger false: without CalcFields Next goes on from the value the row was read with, after CalcFields from the calculated value.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', RowsAfterStep(false, 'deleteallruntrigger', false));
+        Observer.Observe('lookup.CalcFields', RowsAfterStep(false, 'deleteallruntrigger', true));
+        Observer.Observe('neglookup.Plain', RowsAfterStep(true, 'deleteallruntrigger', false));
+        Observer.Observe('neglookup.CalcFields', RowsAfterStep(true, 'deleteallruntrigger', true));
+        DeleteCommittedRows();
+        ExpectCalculatedPlace('');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_ModifyAllOfNoRow_MarkedOnlyWithoutAMark_KeepsTheReadPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, after a ModifyAll on a variable of the same table with MarkedOnly and no marked row, Next goes on from the value the row was read with, without and with CalcFields of the FlowField before it.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-markedonly-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', RowsAfterStep(false, 'modifyallmarked', false));
+        Observer.Observe('lookup.CalcFields', RowsAfterStep(false, 'modifyallmarked', true));
+        Observer.Observe('neglookup.Plain', RowsAfterStep(true, 'modifyallmarked', false));
+        Observer.Observe('neglookup.CalcFields', RowsAfterStep(true, 'modifyallmarked', true));
+        DeleteCommittedRows();
+        ExpectReadPlace('');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_DeleteAllOfNoRow_MarkedOnlyWithoutAMark_KeepsTheReadPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, after a DeleteAll on a variable of the same table with MarkedOnly and no marked row, Next goes on from the value the row was read with, without and with CalcFields of the FlowField before it.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-markedonly-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', RowsAfterStep(false, 'deleteallmarked', false));
+        Observer.Observe('lookup.CalcFields', RowsAfterStep(false, 'deleteallmarked', true));
+        Observer.Observe('neglookup.Plain', RowsAfterStep(true, 'deleteallmarked', false));
+        Observer.Observe('neglookup.CalcFields', RowsAfterStep(true, 'deleteallmarked', true));
+        DeleteCommittedRows();
+        ExpectReadPlace('');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_ModifyAllRunTriggerOfNoRow_OwnTrigger_KeepsTheReadPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, after a ModifyAll with RunTrigger true that finds no row, on a table with an OnModify trigger, Next goes on from the value the row was read with, without and with CalcFields of the FlowField before it.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modifyall-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', TriggerTableRows(false, false, false));
+        Observer.Observe('lookup.CalcFields', TriggerTableRows(false, false, true));
+        Observer.Observe('neglookup.Plain', TriggerTableRows(true, false, false));
+        Observer.Observe('neglookup.CalcFields', TriggerTableRows(true, false, true));
+        DeleteCommittedRows();
+        ExpectReadPlace('');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_DeleteAllRunTriggerOfNoRow_OwnTrigger_KeepsTheReadPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, after a DeleteAll with RunTrigger true that finds no row, on a table with an OnDelete trigger, Next goes on from the value the row was read with, without and with CalcFields of the FlowField before it.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', TriggerTableRows(false, true, false));
+        Observer.Observe('lookup.CalcFields', TriggerTableRows(false, true, true));
+        Observer.Observe('neglookup.Plain', TriggerTableRows(true, true, false));
+        Observer.Observe('neglookup.CalcFields', TriggerTableRows(true, true, true));
+        DeleteCommittedRows();
+        ExpectReadPlace('');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_ModifyAllOfNoRow_DatabaseTriggerOn_KeepsTheReadPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, after a ModifyAll that finds no row, on a table for which a GetDatabaseTableTriggerSetup subscriber turns OnDatabaseModify on, Next goes on from the value the row was read with, without and with CalcFields of the FlowField before it.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modifyall-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', DbTriggerTableRows(false, false, false));
+        Observer.Observe('lookup.CalcFields', DbTriggerTableRows(false, false, true));
+        Observer.Observe('neglookup.Plain', DbTriggerTableRows(true, false, false));
+        Observer.Observe('neglookup.CalcFields', DbTriggerTableRows(true, false, true));
+        DeleteCommittedRows();
+        ExpectReadPlace('');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_DeleteAllOfNoRow_DatabaseTriggerOn_KeepsTheReadPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, after a DeleteAll that finds no row, on a table for which a GetDatabaseTableTriggerSetup subscriber turns OnDatabaseDelete on, Next goes on from the value the row was read with, without and with CalcFields of the FlowField before it.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', DbTriggerTableRows(false, true, false));
+        Observer.Observe('lookup.CalcFields', DbTriggerTableRows(false, true, true));
+        Observer.Observe('neglookup.Plain', DbTriggerTableRows(true, true, false));
+        Observer.Observe('neglookup.CalcFields', DbTriggerTableRows(true, true, true));
+        DeleteCommittedRows();
+        ExpectReadPlace('');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_ModifyAllAndDeleteAllOfNoRow_EventSubscriber_KeepsTheReadPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, after a ModifyAll or a DeleteAll that finds no row, on a table with subscribers to OnBeforeModifyEvent and OnBeforeDeleteEvent, Next goes on from the value the row was read with, without and with CalcFields of the FlowField before it.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modifyall-method
+    begin
+        Initialize();
+        Observer.Observe('modifyall.lookup.Plain', SubscribedTableRows(false, false, false));
+        Observer.Observe('modifyall.lookup.CalcFields', SubscribedTableRows(false, false, true));
+        Observer.Observe('modifyall.neglookup.Plain', SubscribedTableRows(true, false, false));
+        Observer.Observe('modifyall.neglookup.CalcFields', SubscribedTableRows(true, false, true));
+        Observer.Observe('deleteall.lookup.Plain', SubscribedTableRows(false, true, false));
+        Observer.Observe('deleteall.lookup.CalcFields', SubscribedTableRows(false, true, true));
+        Observer.Observe('deleteall.neglookup.Plain', SubscribedTableRows(true, true, false));
+        Observer.Observe('deleteall.neglookup.CalcFields', SubscribedTableRows(true, true, true));
+        DeleteCommittedRows();
+        ExpectReadPlace('modifyall.');
+        ExpectReadPlace('deleteall.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_DeleteAllOfNoRow_MediaField_KeepsTheReadPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, after a DeleteAll that finds no row, on a table with a Media field, Next goes on from the value the row was read with, without and with CalcFields of the FlowField before it.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', MediaTableRows(false, true, false));
+        Observer.Observe('lookup.CalcFields', MediaTableRows(false, true, true));
+        Observer.Observe('neglookup.Plain', MediaTableRows(true, true, false));
+        Observer.Observe('neglookup.CalcFields', MediaTableRows(true, true, true));
+        DeleteCommittedRows();
+        ExpectReadPlace('');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_ModifyAllOfNoRow_MediaField_TakesTheCalculatedPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, after a ModifyAll of another field that finds no row, on a table with a Media field, Next goes on without CalcFields from the value the row was read with, and after CalcFields from the calculated value.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modifyall-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', MediaTableRows(false, false, false));
+        Observer.Observe('lookup.CalcFields', MediaTableRows(false, false, true));
+        Observer.Observe('neglookup.Plain', MediaTableRows(true, false, false));
+        Observer.Observe('neglookup.CalcFields', MediaTableRows(true, false, true));
+        DeleteCommittedRows();
+        ExpectCalculatedPlace('');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextInLoop_ModifyAllAndDeleteAllRunTriggerOfNoRow_TableExtensionTrigger_KeepsTheReadPlace()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, after a ModifyAll or a DeleteAll with RunTrigger true that finds no row, on a table whose table extension has OnBeforeModify and OnBeforeDelete, Next goes on from the value the row was read with, without and with CalcFields of the FlowField before it.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modifyall-method
+    begin
+        Initialize();
+        Observer.Observe('modifyall.lookup.Plain', ExtendedTableRows(false, false, false));
+        Observer.Observe('modifyall.lookup.CalcFields', ExtendedTableRows(false, false, true));
+        Observer.Observe('modifyall.neglookup.Plain', ExtendedTableRows(true, false, false));
+        Observer.Observe('modifyall.neglookup.CalcFields', ExtendedTableRows(true, false, true));
+        Observer.Observe('deleteall.lookup.Plain', ExtendedTableRows(false, true, false));
+        Observer.Observe('deleteall.lookup.CalcFields', ExtendedTableRows(false, true, true));
+        Observer.Observe('deleteall.neglookup.Plain', ExtendedTableRows(true, true, false));
+        Observer.Observe('deleteall.neglookup.CalcFields', ExtendedTableRows(true, true, true));
+        DeleteCommittedRows();
+        ExpectReadPlace('modifyall.');
+        ExpectReadPlace('deleteall.');
         Observer.Verify();
     end;
 
@@ -848,6 +1184,26 @@ codeunit 93008 "REC FlowKey Rollback Tests"
                 end;
             'findsetlock':
                 G.FindSet(true);
+            'modifyallruntrigger':
+                begin
+                    G.SetRange(Code, 'ZZ');
+                    G.ModifyAll(Rank, 7, true);
+                end;
+            'deleteallruntrigger':
+                begin
+                    G.SetRange(Code, 'ZZ');
+                    G.DeleteAll(true);
+                end;
+            'modifyallmarked':
+                begin
+                    G.MarkedOnly(true);
+                    G.ModifyAll(Rank, 7);
+                end;
+            'deleteallmarked':
+                begin
+                    G.MarkedOnly(true);
+                    G.DeleteAll();
+                end;
             'othermodify', 'othertakenback':
                 begin
                     G.Get('H5');
@@ -1050,6 +1406,244 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         exit(Company.Name);
     end;
 
+    local procedure TriggerTableRows(Negated: Boolean; Delete: Boolean; Calc: Boolean): Text
+    // As RowsAfterStep, over the table with OnModify and OnDelete: the write of no row has RunTrigger true.
+    var
+        G: Record "REC FlowKey Trigger Header";
+        H: Record "REC FlowKey Trigger Header";
+        I: Integer;
+        Rows: Integer;
+        Result: Text;
+    begin
+        LoopRows(Negated);
+        H.DeleteAll();
+        for I := 1 to 5 do begin
+            H.Init();
+            H.Code := 'H' + Format(I);
+            H.Rank := 1;
+            H.Insert();
+        end;
+        Commit();
+        if Negated then
+            H.SetCurrentKey(NLkDecF)
+        else
+            H.SetCurrentKey(LkDecF);
+        H.FindSet();
+        H.Next();
+        Result := H.Code + ':';
+        SetKeyValue(Negated, 2, -15);
+        Commit();
+        G.SetRange(Code, 'ZZ');
+        if Delete then
+            G.DeleteAll(true)
+        else
+            G.ModifyAll(Rank, 7, true);
+        if Calc then
+            if Negated then
+                H.CalcFields(NLkDecF)
+            else
+                H.CalcFields(LkDecF);
+        while (Rows < 9) and (H.Next() <> 0) do begin
+            Rows += 1;
+            Result += H.Code + ',';
+        end;
+        exit(Result);
+    end;
+
+    local procedure DbTriggerTableRows(Negated: Boolean; Delete: Boolean; Calc: Boolean): Text
+    // As RowsAfterStep, over the table whose database triggers a subscriber turns on.
+    var
+        G: Record "REC FlowKey DbTrigger Header";
+        H: Record "REC FlowKey DbTrigger Header";
+        I: Integer;
+        Rows: Integer;
+        Result: Text;
+    begin
+        LoopRows(Negated);
+        H.DeleteAll();
+        for I := 1 to 5 do begin
+            H.Init();
+            H.Code := 'H' + Format(I);
+            H.Rank := 1;
+            H.Insert();
+        end;
+        Commit();
+        if Negated then
+            H.SetCurrentKey(NLkDecF)
+        else
+            H.SetCurrentKey(LkDecF);
+        H.FindSet();
+        H.Next();
+        Result := H.Code + ':';
+        SetKeyValue(Negated, 2, -15);
+        Commit();
+        G.SetRange(Code, 'ZZ');
+        if Delete then
+            G.DeleteAll()
+        else
+            G.ModifyAll(Rank, 7);
+        if Calc then
+            if Negated then
+                H.CalcFields(NLkDecF)
+            else
+                H.CalcFields(LkDecF);
+        while (Rows < 9) and (H.Next() <> 0) do begin
+            Rows += 1;
+            Result += H.Code + ',';
+        end;
+        exit(Result);
+    end;
+
+    local procedure SubscribedTableRows(Negated: Boolean; Delete: Boolean; Calc: Boolean): Text
+    // As RowsAfterStep, over the table with event subscribers.
+    var
+        G: Record "REC FlowKey Subscribed Header";
+        H: Record "REC FlowKey Subscribed Header";
+        I: Integer;
+        Rows: Integer;
+        Result: Text;
+    begin
+        LoopRows(Negated);
+        H.DeleteAll();
+        for I := 1 to 5 do begin
+            H.Init();
+            H.Code := 'H' + Format(I);
+            H.Rank := 1;
+            H.Insert();
+        end;
+        Commit();
+        if Negated then
+            H.SetCurrentKey(NLkDecF)
+        else
+            H.SetCurrentKey(LkDecF);
+        H.FindSet();
+        H.Next();
+        Result := H.Code + ':';
+        SetKeyValue(Negated, 2, -15);
+        Commit();
+        G.SetRange(Code, 'ZZ');
+        if Delete then
+            G.DeleteAll()
+        else
+            G.ModifyAll(Rank, 7);
+        if Calc then
+            if Negated then
+                H.CalcFields(NLkDecF)
+            else
+                H.CalcFields(LkDecF);
+        while (Rows < 9) and (H.Next() <> 0) do begin
+            Rows += 1;
+            Result += H.Code + ',';
+        end;
+        exit(Result);
+    end;
+
+    local procedure MediaTableRows(Negated: Boolean; Delete: Boolean; Calc: Boolean): Text
+    // As RowsAfterStep, over the table with a Media field.
+    var
+        G: Record "REC FlowKey Media Header";
+        H: Record "REC FlowKey Media Header";
+        I: Integer;
+        Rows: Integer;
+        Result: Text;
+    begin
+        LoopRows(Negated);
+        H.DeleteAll();
+        for I := 1 to 5 do begin
+            H.Init();
+            H.Code := 'H' + Format(I);
+            H.Rank := 1;
+            H.Insert();
+        end;
+        Commit();
+        if Negated then
+            H.SetCurrentKey(NLkDecF)
+        else
+            H.SetCurrentKey(LkDecF);
+        H.FindSet();
+        H.Next();
+        Result := H.Code + ':';
+        SetKeyValue(Negated, 2, -15);
+        Commit();
+        G.SetRange(Code, 'ZZ');
+        if Delete then
+            G.DeleteAll()
+        else
+            G.ModifyAll(Rank, 7);
+        if Calc then
+            if Negated then
+                H.CalcFields(NLkDecF)
+            else
+                H.CalcFields(LkDecF);
+        while (Rows < 9) and (H.Next() <> 0) do begin
+            Rows += 1;
+            Result += H.Code + ',';
+        end;
+        exit(Result);
+    end;
+
+    local procedure ExtendedTableRows(Negated: Boolean; Delete: Boolean; Calc: Boolean): Text
+    // As RowsAfterStep, over the table with table extension triggers: the write of no row has RunTrigger true.
+    var
+        G: Record "REC FlowKey Extended Header";
+        H: Record "REC FlowKey Extended Header";
+        I: Integer;
+        Rows: Integer;
+        Result: Text;
+    begin
+        LoopRows(Negated);
+        H.DeleteAll();
+        for I := 1 to 5 do begin
+            H.Init();
+            H.Code := 'H' + Format(I);
+            H.Rank := 1;
+            H.Insert();
+        end;
+        Commit();
+        if Negated then
+            H.SetCurrentKey(NLkDecF)
+        else
+            H.SetCurrentKey(LkDecF);
+        H.FindSet();
+        H.Next();
+        Result := H.Code + ':';
+        SetKeyValue(Negated, 2, -15);
+        Commit();
+        G.SetRange(Code, 'ZZ');
+        if Delete then
+            G.DeleteAll(true)
+        else
+            G.ModifyAll(Rank, 7, true);
+        if Calc then
+            if Negated then
+                H.CalcFields(NLkDecF)
+            else
+                H.CalcFields(LkDecF);
+        while (Rows < 9) and (H.Next() <> 0) do begin
+            Rows += 1;
+            Result += H.Code + ',';
+        end;
+        exit(Result);
+    end;
+
+    local procedure ExpectCalculatedPlace(Prefix: Text)
+    // Next without CalcFields goes on from the value the row was read with, after CalcFields from the calculated one.
+    begin
+        Observer.Expect(Prefix + 'lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect(Prefix + 'lookup.CalcFields', 'H2:H5,');
+        Observer.Expect(Prefix + 'neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect(Prefix + 'neglookup.CalcFields', 'H2:');
+    end;
+
+    local procedure ExpectReadPlace(Prefix: Text)
+    // Next goes on from the value the row was read with, without and with CalcFields.
+    begin
+        Observer.Expect(Prefix + 'lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect(Prefix + 'lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect(Prefix + 'neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect(Prefix + 'neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+    end;
+
     local procedure Initialize()
     begin
         DeleteCommittedRows();
@@ -1061,11 +1655,21 @@ codeunit 93008 "REC FlowKey Rollback Tests"
         H: Record "FFM Ops Header";
         SharedDetail: Record "REC FlowKey Shared Detail";
         SharedHeader: Record "REC FlowKey Shared Header";
+        TriggerHeader: Record "REC FlowKey Trigger Header";
+        DbTriggerHeader: Record "REC FlowKey DbTrigger Header";
+        SubscribedHeader: Record "REC FlowKey Subscribed Header";
+        MediaHeader: Record "REC FlowKey Media Header";
+        ExtendedHeader: Record "REC FlowKey Extended Header";
     begin
         D.DeleteAll();
         H.DeleteAll();
         SharedDetail.DeleteAll();
         SharedHeader.DeleteAll();
+        TriggerHeader.DeleteAll();
+        DbTriggerHeader.DeleteAll();
+        SubscribedHeader.DeleteAll();
+        MediaHeader.DeleteAll();
+        ExtendedHeader.DeleteAll();
         Commit();
     end;
 
