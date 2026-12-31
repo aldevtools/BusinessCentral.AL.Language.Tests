@@ -742,6 +742,230 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
+    // CLAIM: a page procedure that sets a page global that OnAfterGetRecord reads, then Run of a List from a called procedure.
+    [Test]
+    procedure ListProcedureAfterSetFlag()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterSetFlag(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sets a range on Rec, then Run of a List from a called procedure.
+    [Test]
+    procedure ListProcedureAfterRange()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterRange(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec in another filter group, then Run of a List from a called procedure.
+    [Test]
+    procedure ListProcedureAfterGroup()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterGroup(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sorts Rec descending, then Run of a List from a called procedure.
+    [Test]
+    procedure ListProcedureAfterSort()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterSort(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that marks a row and filters on the mark, then Run of a List from a called procedure.
+    [Test]
+    procedure ListProcedureAfterMark()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterMark(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that writes a row, then Run of a List from a called procedure.
+    [Test]
+    procedure ListProcedureAfterWrite()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterWrite(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that writes a row and commits, then Run of a List from a called procedure.
+    [Test]
+    procedure ListProcedureAfterWriteCommit()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterWriteCommit(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that binds a manual subscriber, then Run of a List from a called procedure.
+    [Test]
+    procedure ListProcedureAfterBind()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterBind(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sets a page global that OnAfterGetRecord reads, then Run of a Card from a called procedure.
+    [Test]
+    procedure CardProcedureAfterSetFlag()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterSetFlag(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sets a range on Rec, then Run of a Card from a called procedure.
+    [Test]
+    procedure CardProcedureAfterRange()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterRange(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec in another filter group, then Run of a Card from a called procedure.
+    [Test]
+    procedure CardProcedureAfterGroup()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterGroup(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sorts Rec descending, then Run of a Card from a called procedure.
+    [Test]
+    procedure CardProcedureAfterSort()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterSort(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that marks a row and filters on the mark, then Run of a Card from a called procedure.
+    [Test]
+    procedure CardProcedureAfterMark()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterMark(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that writes a row, then Run of a Card from a called procedure.
+    [Test]
+    procedure CardProcedureAfterWrite()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterWrite(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that writes a row and commits, then Run of a Card from a called procedure.
+    [Test]
+    procedure CardProcedureAfterWriteCommit()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterWriteCommit(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that binds a manual subscriber, then Run of a Card from a called procedure.
+    [Test]
+    procedure CardProcedureAfterBind()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterBind(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
     [ModalPageHandler]
     procedure PlainCardHandler(var Opened: TestPage "PERM PageOpen PlainCard")
     begin
@@ -761,8 +985,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Row: Record "PERM PageOpen Row";
         FlowRow: Record "PERM PageOpen FlowRow";
         Extra: Record "PERM PageOpen Extra";
+        Written: Record "PERM PageOpen Written";
         Index: Integer;
     begin
+        Written.DeleteAll();
         Row.DeleteAll();
         FlowRow.DeleteAll();
         Extra.DeleteAll();
@@ -998,5 +1224,149 @@ codeunit 89128 "PERM PageOpen Read Denial"
         if Opening.RunModal() = Action::OK then
             Error('PERM OK');
         Error('PERM other');
+    end;
+
+    local procedure RunProcsAfterSetFlag(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.SetFlag();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterRange(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.SetARange();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterGroup(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.GroupFilter();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterSort(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.SortDown();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterMark(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.MarkRow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterWrite(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.WriteRow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterWriteCommit(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.WriteAndCommit();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterBind(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.BindOne();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterSetFlag(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.SetFlag();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterRange(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.SetARange();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterGroup(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.GroupFilter();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterSort(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.SortDown();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterMark(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.MarkRow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterWrite(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.WriteRow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterWriteCommit(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.WriteAndCommit();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterBind(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.BindOne();
+        Opened.Trap();
+        Opening.Run();
     end;
 }

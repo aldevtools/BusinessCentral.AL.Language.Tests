@@ -69,6 +69,32 @@ codeunit 89127 "PERM PageOpen Reader"
     begin
         if Extra.Get(RowCode) then;
     end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnNothing()
+    begin
+    end;
+}
+
+table 89141 "PERM PageOpen Written"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Code"; Code[20]) { }
+    }
+    keys { key(PK; "Code") { Clustered = true; } }
+}
+
+codeunit 89130 "PERM PageOpen Bound"
+{
+    EventSubscriberInstance = Manual;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"PERM PageOpen Reader", 'OnNothing', '', false, false)]
+    local procedure Nothing()
+    begin
+    end;
 }
 
 page 89126 "PERM PageOpen List"
@@ -430,8 +456,12 @@ page 89141 "PERM PageOpen Procs"
     var
         Extra: Record "PERM PageOpen Extra";
     begin
-        if Extra.Get(Rec."Code") then;
+        if Extra.Get(Rec."Code") and Flag then;
     end;
+
+    var
+        Bound: Codeunit "PERM PageOpen Bound";
+        Flag: Boolean;
 
     procedure Nothing()
     begin
@@ -440,6 +470,59 @@ page 89141 "PERM PageOpen Procs"
     procedure Narrow()
     begin
         Rec.SetFilter("Code", 'R1');
+    end;
+
+    procedure SetFlag()
+    begin
+        Flag := true;
+    end;
+
+    procedure SetARange()
+    begin
+        Rec.SetRange("Code", 'R1');
+    end;
+
+    procedure GroupFilter()
+    begin
+        Rec.FilterGroup(2);
+        Rec.SetFilter("Code", 'R1');
+        Rec.FilterGroup(0);
+    end;
+
+    procedure SortDown()
+    begin
+        Rec.SetCurrentKey("Code");
+        Rec.Ascending(false);
+    end;
+
+    procedure MarkRow()
+    begin
+        Rec."Code" := 'R1';
+        Rec.Mark(true);
+        Clear(Rec."Code");
+        Rec.MarkedOnly(true);
+    end;
+
+    procedure WriteRow()
+    var
+        Written: Record "PERM PageOpen Written";
+    begin
+        Written."Code" := 'W';
+        Written.Insert();
+    end;
+
+    procedure WriteAndCommit()
+    var
+        Written: Record "PERM PageOpen Written";
+    begin
+        Written."Code" := 'W';
+        Written.Insert();
+        Commit();
+    end;
+
+    procedure BindOne()
+    begin
+        BindSubscription(Bound);
     end;
 }
 
@@ -460,8 +543,12 @@ page 89142 "PERM PageOpen ProcsCard"
     var
         Extra: Record "PERM PageOpen Extra";
     begin
-        if Extra.Get(Rec."Code") then;
+        if Extra.Get(Rec."Code") and Flag then;
     end;
+
+    var
+        Bound: Codeunit "PERM PageOpen Bound";
+        Flag: Boolean;
 
     procedure Nothing()
     begin
@@ -471,12 +558,66 @@ page 89142 "PERM PageOpen ProcsCard"
     begin
         Rec.SetFilter("Code", 'R1');
     end;
+
+    procedure SetFlag()
+    begin
+        Flag := true;
+    end;
+
+    procedure SetARange()
+    begin
+        Rec.SetRange("Code", 'R1');
+    end;
+
+    procedure GroupFilter()
+    begin
+        Rec.FilterGroup(2);
+        Rec.SetFilter("Code", 'R1');
+        Rec.FilterGroup(0);
+    end;
+
+    procedure SortDown()
+    begin
+        Rec.SetCurrentKey("Code");
+        Rec.Ascending(false);
+    end;
+
+    procedure MarkRow()
+    begin
+        Rec."Code" := 'R1';
+        Rec.Mark(true);
+        Clear(Rec."Code");
+        Rec.MarkedOnly(true);
+    end;
+
+    procedure WriteRow()
+    var
+        Written: Record "PERM PageOpen Written";
+    begin
+        Written."Code" := 'W';
+        Written.Insert();
+    end;
+
+    procedure WriteAndCommit()
+    var
+        Written: Record "PERM PageOpen Written";
+    begin
+        Written."Code" := 'W';
+        Written.Insert();
+        Commit();
+    end;
+
+    procedure BindOne()
+    begin
+        BindSubscription(Bound);
+    end;
 }
 
 permissionset 89126 "PERM PO DENY"
 {
     Assignable = true;
     Permissions =
+        tabledata "PERM PageOpen Written" = RIMD,
         tabledata "PERM PageOpen Row" = RIMD,
         tabledata "PERM PageOpen FlowRow" = RIMD,
         page "PERM PageOpen List" = X,
@@ -496,6 +637,7 @@ permissionset 89127 "PERM PO GRANT"
 {
     Assignable = true;
     Permissions =
+        tabledata "PERM PageOpen Written" = RIMD,
         tabledata "PERM PageOpen Row" = RIMD,
         tabledata "PERM PageOpen FlowRow" = RIMD,
         tabledata "PERM PageOpen Extra" = R,
@@ -516,6 +658,7 @@ permissionset 89128 "PERM PO READ"
 {
     Assignable = true;
     Permissions =
+        tabledata "PERM PageOpen Written" = RIMD,
         tabledata "PERM PageOpen Row" = R,
         tabledata "PERM PageOpen FlowRow" = R,
         page "PERM PageOpen List" = X,
