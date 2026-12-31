@@ -643,7 +643,7 @@ codeunit 93892 "LT G1P Ask Order Tests"
     [Test]
     procedure NoRow_ModifyAll_WithTrigger_NoAsk()
     begin
-        Assert.AreEqual('pre=[] err=E-none w=0[]1[]2[] set=[] rows=', C.Cell(4, Database::"LT G1P A04", 'none', ''), 'B4_ModifyAll_t_trg_none_r0');
+        Assert.AreEqual('pre=[]  err=E-none w=0[]1[]2[] set=[] rows=', C.Cell(4, Database::"LT G1P A04", 'none', ''), 'B4_ModifyAll_t_trg_none_r0');
     end;
 
     [Test]
@@ -655,7 +655,7 @@ codeunit 93892 "LT G1P Ask Order Tests"
     [Test]
     procedure NoRow_DeleteAll_WithTrigger_NoAsk()
     begin
-        Assert.AreEqual('pre=[] err=E-none w=0[]1[]2[] set=[] rows=', C.Cell(8, Database::"LT G1P A08", 'none', ''), 'B4_DeleteAll_t_trg_none_r0');
+        Assert.AreEqual('pre=[]  err=E-none w=0[]1[]2[] set=[] rows=', C.Cell(8, Database::"LT G1P A08", 'none', ''), 'B4_DeleteAll_t_trg_none_r0');
     end;
 
 #if BC28PLUS
