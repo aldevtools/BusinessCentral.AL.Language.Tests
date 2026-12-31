@@ -175,7 +175,7 @@
 //               once, after the second host load, with two entries (three of each), and after each host load with three
 //               entries (two of each): the entries decide it, not the count of parts or extensions. The third entry is the
 //               one on "Boolean Field", so the cells do not tell its field type from the number of entries.
-//   cells Lnk_<link>_Action_Quiet (table 69231, pages 69231..69243 and page extensions 69234..69244 in
+//   cells Lnk_<link>_Action_Quiet (table 69231, pages from 69231 and page extensions from 69234 in
 //               NoSrcPartOwnUpdateLinkPages.al): one linked subform and
 //               one linked list factbox with one row each, to tell the SubPageLink's field types and unchanged values from the
 //               number of its entries. D = the value differs between the two host rows, S = it is the same.
@@ -197,7 +197,8 @@
 //               'A' and GoToRecord to row 3 the parts run after the 'B' load and after the last one.
 //   Not measured by the Lnk_* cells: const() and filter() entries, a Boolean entry that is true on both rows, two entries
 //               that both differ or are both the same, three entries without a Boolean one or of which some are the same,
-//               a single Integer entry that differs, other field types, and a part with no row.
+//               a single Integer entry that differs, other field types, an Enum, Date, Guid,
+//               Decimal or BigInteger entry that differs, and a part with no row.
 
 codeunit 62470 "TP NSU Own Update Tests"
 {

@@ -6,7 +6,7 @@
 // and one linked list factbox over a link table, each SubPageLink differing per host page. In the first Lnk_* cells each linked part has
 // exactly one row on each of the two host rows; the walk cells use more host rows and part rows.
 
-// local object: the rows of the linked parts, one per distinct linked value.
+// local object: the rows of the linked parts, the linked values and, in the walk cells, several rows of one value.
 table 69231 "TP NSU Link Row"
 {
     DataClassification = SystemMetadata;
