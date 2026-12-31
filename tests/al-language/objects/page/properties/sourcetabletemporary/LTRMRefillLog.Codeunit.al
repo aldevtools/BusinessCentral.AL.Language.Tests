@@ -11,6 +11,8 @@
 //   row the refill left Rec on (B1, A1) and lists exactly the new rows (B1 B2, or all 27), wherever the client stood (row 2 or row 23).
 //   An action first reads the row the client stood on (R:A23), then reads from Rec's row; a filter OnValidate does not. The next Next/Previous
 //   moves from the new current row (A1 -> A2; Previous from A1 answers No).
+//   An action that refills a Page.Run page without OnAfterGetCurrRecord from 5, 10 or 25 rows to 4, 9, 10, 19 or 20, after First, reads
+//   R1 (the row stood on), R1, then every new row once from R1, then R1 again, and the walk after it runs no trigger.
 // Source: al-runner issues 5779 (filter OnValidate refill) and 5780 (action refill after the client stood past row 20).
 // BC versions: 27, 28, 29
 
@@ -889,60 +891,116 @@ codeunit 88269 "LT RM Refill Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: 5 rows refilled to 4 read R1 three times, then each other new row once, then R1 again; the walk after it runs no trigger.
     [Test]
-    procedure TD_RefillShrink_NoCurrRecord_5To4()
+    procedure TD_RefillShrink_NoCurrRecord_5To4_ReadsEachNewRowThenTheFirst()
     begin
         Log.Reset();
+        TdShortLog := true;
         TdRunNoCur(5, 1, 4);
-        Observer.Finish();
+        Observer.Expect('before', 'R1');
+        Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R3;R:R4;R:R1;');
+        Observer.Expect('shown after action', 'R1');
+        Observer.Expect('rows', 'R1 R2 R3 R4');
+        Observer.Expect('walk log length', '0');
+        Observer.Expect('shown after walk', 'R4');
+        Observer.Verify();
     end;
 
+    // CLAIM: 10 rows refilled to 4 read R1 three times, then each other new row once, then R1 again; the walk after it runs no trigger.
     [Test]
-    procedure TD_RefillShrink_NoCurrRecord_10To4()
+    procedure TD_RefillShrink_NoCurrRecord_10To4_ReadsEachNewRowThenTheFirst()
     begin
         Log.Reset();
+        TdShortLog := true;
         TdRunNoCur(10, 1, 4);
-        Observer.Finish();
+        Observer.Expect('before', 'R1');
+        Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R3;R:R4;R:R1;');
+        Observer.Expect('shown after action', 'R1');
+        Observer.Expect('rows', 'R1 R2 R3 R4');
+        Observer.Expect('walk log length', '0');
+        Observer.Expect('shown after walk', 'R4');
+        Observer.Verify();
     end;
 
+    // CLAIM: 10 rows refilled to 9 read R1 three times, then each other new row once, then R1 again; the walk after it runs no trigger.
     [Test]
-    procedure TD_RefillShrink_NoCurrRecord_10To9()
+    procedure TD_RefillShrink_NoCurrRecord_10To9_ReadsEachNewRowThenTheFirst()
     begin
         Log.Reset();
+        TdShortLog := true;
         TdRunNoCur(10, 1, 9);
-        Observer.Finish();
+        Observer.Expect('before', 'R1');
+        Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R3;R:R4;R:R5;R:R6;R:R7;R:R8;R:R9;R:R1;');
+        Observer.Expect('shown after action', 'R1');
+        Observer.Expect('rows', 'R1 R2 R3 R4 R5 R6 R7 R8 R9');
+        Observer.Expect('walk log length', '0');
+        Observer.Expect('shown after walk', 'R9');
+        Observer.Verify();
     end;
 
+    // CLAIM: 25 rows refilled to 4 read R1 three times, then each other new row once, then R1 again; the walk after it runs no trigger.
     [Test]
-    procedure TD_RefillShrink_NoCurrRecord_25To4()
+    procedure TD_RefillShrink_NoCurrRecord_25To4_ReadsEachNewRowThenTheFirst()
     begin
         Log.Reset();
+        TdShortLog := true;
         TdRunNoCur(25, 1, 4);
-        Observer.Finish();
+        Observer.Expect('before', 'R1');
+        Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R3;R:R4;R:R1;');
+        Observer.Expect('shown after action', 'R1');
+        Observer.Expect('rows', 'R1 R2 R3 R4');
+        Observer.Expect('walk log length', '0');
+        Observer.Expect('shown after walk', 'R4');
+        Observer.Verify();
     end;
 
+    // CLAIM: 25 rows refilled to 10 read R1 three times, then each other new row once, then R1 again; the walk after it runs no trigger.
     [Test]
-    procedure TD_RefillShrink_NoCurrRecord_25To10()
+    procedure TD_RefillShrink_NoCurrRecord_25To10_ReadsEachNewRowThenTheFirst()
     begin
         Log.Reset();
+        TdShortLog := true;
         TdRunNoCur(25, 1, 10);
-        Observer.Finish();
+        Observer.Expect('before', 'R1');
+        Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R3;R:R4;R:R5;R:R6;R:R7;R:R8;R:R9;R:R10;R:R1;');
+        Observer.Expect('shown after action', 'R1');
+        Observer.Expect('rows', 'R1 R2 R3 R4 R5 R6 R7 R8 R9 R10');
+        Observer.Expect('walk log length', '0');
+        Observer.Expect('shown after walk', 'R10');
+        Observer.Verify();
     end;
 
+    // CLAIM: 25 rows refilled to 19 read R1 three times, then each other new row once, then R1 again; the walk after it runs no trigger.
     [Test]
-    procedure TD_RefillShrink_NoCurrRecord_25To19()
+    procedure TD_RefillShrink_NoCurrRecord_25To19_ReadsEachNewRowThenTheFirst()
     begin
         Log.Reset();
+        TdShortLog := true;
         TdRunNoCur(25, 1, 19);
-        Observer.Finish();
+        Observer.Expect('before', 'R1');
+        Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R3;R:R4;R:R5;R:R6;R:R7;R:R8;R:R9;R:R10;R:R11;R:R12;R:R13;R:R14;R:R15;R:R16;R:R17;R:R18;R:R19;R:R1;');
+        Observer.Expect('shown after action', 'R1');
+        Observer.Expect('rows', 'R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R15 R16 R17 R18 R19');
+        Observer.Expect('walk log length', '0');
+        Observer.Expect('shown after walk', 'R19');
+        Observer.Verify();
     end;
 
+    // CLAIM: 25 rows refilled to 20 read R1 three times, then each other new row once, then R1 again; the walk after it runs no trigger.
     [Test]
-    procedure TD_RefillShrink_NoCurrRecord_25To20()
+    procedure TD_RefillShrink_NoCurrRecord_25To20_ReadsEachNewRowThenTheFirst()
     begin
         Log.Reset();
+        TdShortLog := true;
         TdRunNoCur(25, 1, 20);
-        Observer.Finish();
+        Observer.Expect('before', 'R1');
+        Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R3;R:R4;R:R5;R:R6;R:R7;R:R8;R:R9;R:R10;R:R11;R:R12;R:R13;R:R14;R:R15;R:R16;R:R17;R:R18;R:R19;R:R20;R:R1;');
+        Observer.Expect('shown after action', 'R1');
+        Observer.Expect('rows', 'R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R15 R16 R17 R18 R19 R20');
+        Observer.Expect('walk log length', '0');
+        Observer.Expect('shown after walk', 'R20');
+        Observer.Verify();
     end;
 
     // ---- Writer Y34, al-runner issue 6550 (follow-up to 5779): the same filter OnValidate refill (Reset, DeleteAll, insert numbered from 1,
