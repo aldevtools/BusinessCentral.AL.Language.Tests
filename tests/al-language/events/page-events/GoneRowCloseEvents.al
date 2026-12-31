@@ -7,8 +7,13 @@
 //   subscriber; ModalCloseEvents*.al and TestPageTriggerEvents.al measure the events of a close that the user or the code asks for. This file joins the two:
 //   <page>_<open>_<row>_<action>: three pages, four ways to open them, the only / first / last row, and the action, with a normal close as control.
 //   *_Veto: the subscriber to OnQueryClosePageEvent answers AllowClose := false.
+//   Ending: RaisesBothEvents = OnQueryClosePageEvent and OnClosePageEvent; NoClosePageEvent = the veto, OnClosePageEvent is not raised.
 //   Each trigger and event logs Rec.Id, whether the row can still be read, the filters of filter group 2 (from SourceTableView) and Count.
-// Result: not measured yet; each test reports what BC does (Observer.Finish) and fails on purpose.
+// Result (120 tests, the same on 27.5, 28.5 and 29.0): a page that BC closes because an action deleted its row raises both events, in the order
+//   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent. The events get the Rec of the triggers: blank with Count 0 when no row
+//   is left, else the row that is left. AllowClose := false keeps the page open: OnClosePage and OnClosePageEvent do not run, the page reads the row
+//   that is left again, and a later close asks again. Edit, view, a trapped Page.Run and Page.RunModal answer alike; only the CloseAction differs
+//   (OK, or LookupCancel on the modal page).
 // BC versions: 27-29
 
 codeunit 92238 "EVT GoneClose Reader"
@@ -282,16 +287,17 @@ codeunit 92240 "EVT GoneClose Tests"
         ModalStep: Text;
         ModalAnswer: Text;
 
-    // Rows 10 and 20 match the SourceTableView, row 30 does not. Row is the row the page opens on.
-    local procedure Initialize(var Row: Record "LT Y80 Row"; Rows: Integer; Start: Integer; Allow: Boolean)
+    // Rows Base + 1 and Base + 2 match the SourceTableView, row Base + 3 does not. Row is the row the page opens on.
+    // Every test has its own Base: a page that an earlier test left open closes when a row with its id is deleted, and would log here.
+    local procedure Initialize(var Row: Record "LT Y80 Row"; Base: Integer; Rows: Integer; Start: Integer; Allow: Boolean)
     begin
         FixtureCleanup.Initialize();
         Row.DeleteAll();
-        Add(10, 1);
+        Add(Base + 1, 1);
         if Rows = 2 then
-            Add(20, 1);
-        Add(30, 2);
-        Row.Get(Start);
+            Add(Base + 2, 1);
+        Add(Base + 3, 2);
+        Row.Get(Base + Start);
         Trace.Reset();
         Trace.SetAnswer('allow', Allow);
         ModalAnswer := '';
@@ -407,15 +413,15 @@ codeunit 92240 "EVT GoneClose Tests"
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Edit_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Card_Edit_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Card with its own close triggers opened with OpenEdit, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 5, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Delete')));
@@ -424,19 +430,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 6;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Edit_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Card with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Card_Edit_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Card with its own close triggers opened
+    //   with OpenEdit, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and
+    //   Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 10, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'DeleteUpdate')));
@@ -445,19 +458,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 11;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Edit_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Card_Edit_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Card with its own close triggers opened with OpenEdit, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 17 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 15, 2, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Delete')));
@@ -466,19 +485,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 16;agr 17;trigger query OK id=17 stored=Yes view=Num: 1 count=1;event query allow=Yes id=17 stored=Yes view=Num: 1 count=1;trigger close id=17 stored=Yes view=Num: 1 count=1;event close id=17 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Edit_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Card with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Card_Edit_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Card with its own close triggers
+    //   opened with OpenEdit, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on
+    //   row 22 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 20, 2, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'DeleteUpdate')));
@@ -487,19 +513,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 21;agr 22;trigger query OK id=22 stored=Yes view=Num: 1 count=1;event query allow=Yes id=22 stored=Yes view=Num: 1 count=1;trigger close id=22 stored=Yes view=Num: 1 count=1;event close id=22 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Edit_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Card with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Card_Edit_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Card with its own close triggers opened with OpenEdit, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 26 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 25, 2, 2, true);
         Target.OpenEdit();
         Target.GoToRecord(Row);
         Trace.Take();
@@ -509,19 +541,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 27;agr 26;trigger query OK id=26 stored=Yes view=Num: 1 count=1;event query allow=Yes id=26 stored=Yes view=Num: 1 count=1;trigger close id=26 stored=Yes view=Num: 1 count=1;event close id=26 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Edit_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Card with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Card_Edit_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Card with its own close triggers opened with
+    //   OpenEdit, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 31 and
+    //   Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 30, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'CloseAct')));
@@ -530,19 +569,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 31;trigger query OK id=31 stored=Yes view=Num: 1 count=1;event query allow=Yes id=31 stored=Yes view=Num: 1 count=1;trigger close id=31 stored=Yes view=Num: 1 count=1;event close id=31 stored=Yes view=Num: 1 count=1;agr 31;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Edit_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Card_Edit_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card with its own close triggers opened with OpenEdit, BC
+    //   runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 36 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 35, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Close')));
@@ -551,19 +596,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=36 stored=Yes view=Num: 1 count=1;event query allow=Yes id=36 stored=Yes view=Num: 1 count=1;trigger close id=36 stored=Yes view=Num: 1 count=1;event close id=36 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Edit_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   with its own close triggers opened with OpenEdit, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_Edit_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Card with its own close triggers opened with OpenEdit, when the subscriber
+    //   answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with a blank Rec and Count 0, and
+    //   neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 40, 1, 1, false);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Delete')));
@@ -572,19 +624,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 41;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'returned shown ;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Edit_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card with its own close triggers opened with OpenEdit, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_Edit_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Card with its own close triggers opened with OpenEdit, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row 47 and
+    //   Count 1, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 45, 2, 1, false);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Delete')));
@@ -593,19 +652,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 46;agr 47;trigger query OK id=47 stored=Yes view=Num: 1 count=1;event query allow=Yes id=47 stored=Yes view=Num: 1 count=1;agr 47;agcr 47;');
+        Observer.Expect('read', 'returned shown 47;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=47 stored=Yes view=Num: 1 count=1;event query allow=Yes id=47 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Edit_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card with its own close triggers opened with OpenEdit, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_Edit_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card with its own close triggers opened with OpenEdit, when
+    //   the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row 51 and
+    //   Count 1, and neither OnClosePage nor OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 50, 1, 1, false);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Close')));
@@ -614,19 +680,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=51 stored=Yes view=Num: 1 count=1;event query allow=Yes id=51 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_View_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Card_View_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Card with its own close triggers opened with OpenView, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 55, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Delete')));
@@ -635,19 +707,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 56;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_View_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Card with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Card_View_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Card with its own close triggers opened
+    //   with OpenView, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and
+    //   Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 60, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'DeleteUpdate')));
@@ -656,19 +735,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 61;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_View_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Card_View_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Card with its own close triggers opened with OpenView, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 67 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 65, 2, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Delete')));
@@ -677,19 +762,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 66;agr 67;trigger query OK id=67 stored=Yes view=Num: 1 count=1;event query allow=Yes id=67 stored=Yes view=Num: 1 count=1;trigger close id=67 stored=Yes view=Num: 1 count=1;event close id=67 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_View_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Card with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Card_View_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Card with its own close triggers
+    //   opened with OpenView, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on
+    //   row 72 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 70, 2, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'DeleteUpdate')));
@@ -698,19 +790,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 71;agr 72;trigger query OK id=72 stored=Yes view=Num: 1 count=1;event query allow=Yes id=72 stored=Yes view=Num: 1 count=1;trigger close id=72 stored=Yes view=Num: 1 count=1;event close id=72 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_View_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Card with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Card_View_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Card with its own close triggers opened with OpenView, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 76 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 75, 2, 2, true);
         Target.OpenView();
         Target.GoToRecord(Row);
         Trace.Take();
@@ -720,19 +818,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 77;agr 76;trigger query OK id=76 stored=Yes view=Num: 1 count=1;event query allow=Yes id=76 stored=Yes view=Num: 1 count=1;trigger close id=76 stored=Yes view=Num: 1 count=1;event close id=76 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_View_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Card with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Card_View_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Card with its own close triggers opened with
+    //   OpenView, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 81 and
+    //   Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 80, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'CloseAct')));
@@ -741,19 +846,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 81;trigger query OK id=81 stored=Yes view=Num: 1 count=1;event query allow=Yes id=81 stored=Yes view=Num: 1 count=1;trigger close id=81 stored=Yes view=Num: 1 count=1;event close id=81 stored=Yes view=Num: 1 count=1;agr 81;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_View_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Card_View_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card with its own close triggers opened with OpenView, BC
+    //   runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 86 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 85, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Close')));
@@ -762,19 +873,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=86 stored=Yes view=Num: 1 count=1;event query allow=Yes id=86 stored=Yes view=Num: 1 count=1;trigger close id=86 stored=Yes view=Num: 1 count=1;event close id=86 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_View_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   with its own close triggers opened with OpenView, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_View_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Card with its own close triggers opened with OpenView, when the subscriber
+    //   answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with a blank Rec and Count 0, and
+    //   neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 90, 1, 1, false);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Delete')));
@@ -783,19 +901,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 91;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'returned shown ;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_View_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card with its own close triggers opened with OpenView, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_View_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Card with its own close triggers opened with OpenView, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row 97 and
+    //   Count 1, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 95, 2, 1, false);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Delete')));
@@ -804,19 +929,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 96;agr 97;trigger query OK id=97 stored=Yes view=Num: 1 count=1;event query allow=Yes id=97 stored=Yes view=Num: 1 count=1;agr 97;agcr 97;');
+        Observer.Expect('read', 'returned shown 97;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=97 stored=Yes view=Num: 1 count=1;event query allow=Yes id=97 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_View_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card with its own close triggers opened with OpenView, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_View_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card with its own close triggers opened with OpenView, when
+    //   the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row 101
+    //   and Count 1, and neither OnClosePage nor OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 100, 1, 1, false);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCard(Target, 'Close')));
@@ -825,19 +957,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=101 stored=Yes view=Num: 1 count=1;event query allow=Yes id=101 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Run_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Card_Run_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Card with its own close triggers opened with a trapped Page.Run, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 105, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Card", Row);
         Trace.Take();
@@ -847,19 +985,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 106;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Run_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Card with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Card_Run_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Card with its own close triggers opened
+    //   with a trapped Page.Run, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a
+    //   blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 110, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Card", Row);
         Trace.Take();
@@ -869,19 +1014,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 111;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Run_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Card_Run_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Card with its own close triggers opened with a trapped Page.Run, BC
+    //   runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 117 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 115, 2, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Card", Row);
         Trace.Take();
@@ -891,19 +1042,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 116;agr 117;trigger query OK id=117 stored=Yes view=Num: 1 count=1;event query allow=Yes id=117 stored=Yes view=Num: 1 count=1;trigger close id=117 stored=Yes view=Num: 1 count=1;event close id=117 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Run_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Card with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Card_Run_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Card with its own close triggers
+    //   opened with a trapped Page.Run, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order,
+    //   with Rec on row 122 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 120, 2, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Card", Row);
         Trace.Take();
@@ -913,19 +1071,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 121;agr 122;trigger query OK id=122 stored=Yes view=Num: 1 count=1;event query allow=Yes id=122 stored=Yes view=Num: 1 count=1;trigger close id=122 stored=Yes view=Num: 1 count=1;event close id=122 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Run_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Card with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Card_Run_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Card with its own close triggers opened with a trapped Page.Run, BC
+    //   runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 126 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 125, 2, 2, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Card", Row);
         Trace.Take();
@@ -935,19 +1099,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 127;agr 126;trigger query OK id=126 stored=Yes view=Num: 1 count=1;event query allow=Yes id=126 stored=Yes view=Num: 1 count=1;trigger close id=126 stored=Yes view=Num: 1 count=1;event close id=126 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Run_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Card with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Card_Run_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Card with its own close triggers opened with a
+    //   trapped Page.Run, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row
+    //   131 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 130, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Card", Row);
         Trace.Take();
@@ -957,19 +1128,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 131;trigger query OK id=131 stored=Yes view=Num: 1 count=1;event query allow=Yes id=131 stored=Yes view=Num: 1 count=1;trigger close id=131 stored=Yes view=Num: 1 count=1;event close id=131 stored=Yes view=Num: 1 count=1;agr 131;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Run_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Card_Run_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card with its own close triggers opened with a trapped
+    //   Page.Run, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 136 and
+    //   Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 135, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Card", Row);
         Trace.Take();
@@ -979,19 +1157,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=136 stored=Yes view=Num: 1 count=1;event query allow=Yes id=136 stored=Yes view=Num: 1 count=1;trigger close id=136 stored=Yes view=Num: 1 count=1;event close id=136 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Run_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   with its own close triggers opened with a trapped Page.Run, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_Run_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Card with its own close triggers opened with a trapped Page.Run, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with a blank Rec and Count
+    //   0, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 140, 1, 1, false);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Card", Row);
         Trace.Take();
@@ -1001,19 +1186,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 141;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'returned shown ;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Run_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card with its own close triggers opened with a trapped Page.Run, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_Run_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Card with its own close triggers opened with a trapped Page.Run,
+    //   when the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row
+    //   147 and Count 1, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 145, 2, 1, false);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Card", Row);
         Trace.Take();
@@ -1023,19 +1215,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 146;agr 147;trigger query OK id=147 stored=Yes view=Num: 1 count=1;event query allow=Yes id=147 stored=Yes view=Num: 1 count=1;agr 147;agcr 147;');
+        Observer.Expect('read', 'returned shown 147;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=147 stored=Yes view=Num: 1 count=1;event query allow=Yes id=147 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Card_Run_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card with its own close triggers opened with a trapped Page.Run, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_Run_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card with its own close triggers opened with a trapped
+    //   Page.Run, when the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with
+    //   Rec on row 151 and Count 1, and neither OnClosePage nor OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Card";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 150, 1, 1, false);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Card", Row);
         Trace.Take();
@@ -1045,199 +1244,251 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCard(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=151 stored=Yes view=Num: 1 count=1;event query allow=Yes id=151 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure GoneRowCloseEvents_Card_Modal_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Card_Modal_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Card with its own close triggers opened with Page.RunModal, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 155, 1, 1, true);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Card", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 156;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;handler acted;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure GoneRowCloseEvents_Card_Modal_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Card with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Card_Modal_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Card with its own close triggers opened
+    //   with Page.RunModal, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank
+    //   Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 160, 1, 1, true);
         ModalStep := 'DeleteUpdate';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Card", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 161;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;handler acted;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure GoneRowCloseEvents_Card_Modal_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Card_Modal_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Card with its own close triggers opened with Page.RunModal, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 167 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 165, 2, 1, true);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Card", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 166;agr 167;trigger query LookupCancel id=167 stored=Yes view=Num: 1 count=1;event query allow=Yes id=167 stored=Yes view=Num: 1 count=1;trigger close id=167 stored=Yes view=Num: 1 count=1;event close id=167 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure GoneRowCloseEvents_Card_Modal_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Card with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Card_Modal_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Card with its own close triggers
+    //   opened with Page.RunModal, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec
+    //   on row 172 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 170, 2, 1, true);
         ModalStep := 'DeleteUpdate';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Card", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 171;agr 172;trigger query LookupCancel id=172 stored=Yes view=Num: 1 count=1;event query allow=Yes id=172 stored=Yes view=Num: 1 count=1;trigger close id=172 stored=Yes view=Num: 1 count=1;event close id=172 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure GoneRowCloseEvents_Card_Modal_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Card with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Card_Modal_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Card with its own close triggers opened with Page.RunModal, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 176 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 175, 2, 2, true);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Card", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 177;agr 176;trigger query LookupCancel id=176 stored=Yes view=Num: 1 count=1;event query allow=Yes id=176 stored=Yes view=Num: 1 count=1;trigger close id=176 stored=Yes view=Num: 1 count=1;event close id=176 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure GoneRowCloseEvents_Card_Modal_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Card with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Card_Modal_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Card with its own close triggers opened with
+    //   Page.RunModal, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 181
+    //   and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 180, 1, 1, true);
         ModalStep := 'CloseAct';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Card", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 181;trigger query LookupCancel id=181 stored=Yes view=Num: 1 count=1;event query allow=Yes id=181 stored=Yes view=Num: 1 count=1;trigger close id=181 stored=Yes view=Num: 1 count=1;event close id=181 stored=Yes view=Num: 1 count=1;agr 181;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure GoneRowCloseEvents_Card_Modal_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Card_Modal_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card with its own close triggers opened with Page.RunModal,
+    //   BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 186 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 185, 1, 1, true);
         ModalStep := 'OK';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Card", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'trigger query LookupOK id=186 stored=Yes view=Num: 1 count=1;event query allow=Yes id=186 stored=Yes view=Num: 1 count=1;trigger close id=186 stored=Yes view=Num: 1 count=1;event close id=186 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure GoneRowCloseEvents_Card_Modal_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   with its own close triggers opened with Page.RunModal, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_Modal_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Card with its own close triggers opened with Page.RunModal, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with a blank Rec and Count
+    //   0, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 190, 1, 1, false);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Card", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'None');
+        Observer.Expect('action', 'returned, read returned');
+        Observer.Expect('events', 'agr 191;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;handler acted;shown ;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure GoneRowCloseEvents_Card_Modal_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card with its own close triggers opened with Page.RunModal, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_Modal_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Card with its own close triggers opened with Page.RunModal, when
+    //   the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row 197
+    //   and Count 1, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 195, 2, 1, false);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Card", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'None');
+        Observer.Expect('action', 'returned, read returned');
+        Observer.Expect('events', 'agr 196;agr 197;trigger query LookupCancel id=197 stored=Yes view=Num: 1 count=1;event query allow=Yes id=197 stored=Yes view=Num: 1 count=1;agr 197;agcr 197;handler acted;shown 197;trigger query LookupCancel id=197 stored=Yes view=Num: 1 count=1;event query allow=Yes id=197 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure GoneRowCloseEvents_Card_Modal_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card with its own close triggers opened with Page.RunModal, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Card_Modal_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card with its own close triggers opened with Page.RunModal,
+    //   when the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row
+    //   201 and Count 1, and neither OnClosePage nor OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 200, 1, 1, false);
         ModalStep := 'OK';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Card", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'None');
+        Observer.Expect('action', 'returned, read returned');
+        Observer.Expect('events', 'trigger query LookupOK id=201 stored=Yes view=Num: 1 count=1;event query allow=Yes id=201 stored=Yes view=Num: 1 count=1;handler acted;shown 201;trigger query LookupCancel id=201 stored=Yes view=Num: 1 count=1;event query allow=Yes id=201 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Edit_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   without triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_CardBare_Edit_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Card without triggers opened with OpenEdit, BC runs OnQueryClosePageEvent,
+    //   OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 205, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Delete')));
@@ -1246,19 +1497,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Edit_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Card without triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_CardBare_Edit_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Card without triggers opened with OpenEdit,
+    //   BC runs OnQueryClosePageEvent, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 210, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'DeleteUpdate')));
@@ -1267,19 +1524,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Edit_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card without triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_CardBare_Edit_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Card without triggers opened with OpenEdit, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 217 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 215, 2, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Delete')));
@@ -1288,19 +1551,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=217 stored=Yes view=Num: 1 count=1;event close id=217 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Edit_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Card without triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_CardBare_Edit_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Card without triggers opened with
+    //   OpenEdit, BC runs OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 222 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 220, 2, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'DeleteUpdate')));
@@ -1309,19 +1578,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=222 stored=Yes view=Num: 1 count=1;event close id=222 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Edit_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Card without triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_CardBare_Edit_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Card without triggers opened with OpenEdit, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 226 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 225, 2, 2, true);
         Target.OpenEdit();
         Target.GoToRecord(Row);
         Trace.Take();
@@ -1331,19 +1606,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=226 stored=Yes view=Num: 1 count=1;event close id=226 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Edit_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Card without triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_CardBare_Edit_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Card without triggers opened with OpenEdit, BC
+    //   runs OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 231 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 230, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'CloseAct')));
@@ -1352,19 +1633,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=231 stored=Yes view=Num: 1 count=1;event close id=231 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Edit_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card without triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_CardBare_Edit_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card without triggers opened with OpenEdit, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 236 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 235, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Close')));
@@ -1373,19 +1660,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=236 stored=Yes view=Num: 1 count=1;event close id=236 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Edit_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   without triggers opened with OpenEdit, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_Edit_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Card without triggers opened with OpenEdit, when the subscriber answers
+    //   AllowClose := false, BC runs OnQueryClosePageEvent in this order, with a blank Rec and Count 0, and no OnClosePageEvent; the page
+    //   stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 240, 1, 1, false);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Delete')));
@@ -1394,19 +1688,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'returned shown ;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Edit_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card without triggers opened with OpenEdit, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_Edit_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Card without triggers opened with OpenEdit, when the subscriber
+    //   answers AllowClose := false, BC runs OnQueryClosePageEvent in this order, with Rec on row 247 and Count 1, and no
+    //   OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 245, 2, 1, false);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Delete')));
@@ -1415,19 +1716,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=247 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'returned shown 247;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'event query allow=Yes id=247 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Edit_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card without triggers opened with OpenEdit, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_Edit_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card without triggers opened with OpenEdit, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePageEvent in this order, with Rec on row 251 and Count 1, and no
+    //   OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 250, 1, 1, false);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Close')));
@@ -1436,19 +1744,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=251 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_View_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   without triggers opened with OpenView.
+    procedure GoneRowCloseEvents_CardBare_View_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Card without triggers opened with OpenView, BC runs OnQueryClosePageEvent,
+    //   OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 255, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Delete')));
@@ -1457,19 +1771,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_View_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Card without triggers opened with OpenView.
+    procedure GoneRowCloseEvents_CardBare_View_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Card without triggers opened with OpenView,
+    //   BC runs OnQueryClosePageEvent, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 260, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'DeleteUpdate')));
@@ -1478,19 +1798,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_View_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card without triggers opened with OpenView.
+    procedure GoneRowCloseEvents_CardBare_View_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Card without triggers opened with OpenView, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 267 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 265, 2, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Delete')));
@@ -1499,19 +1825,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=267 stored=Yes view=Num: 1 count=1;event close id=267 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_View_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Card without triggers opened with OpenView.
+    procedure GoneRowCloseEvents_CardBare_View_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Card without triggers opened with
+    //   OpenView, BC runs OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 272 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 270, 2, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'DeleteUpdate')));
@@ -1520,19 +1852,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=272 stored=Yes view=Num: 1 count=1;event close id=272 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_View_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Card without triggers opened with OpenView.
+    procedure GoneRowCloseEvents_CardBare_View_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Card without triggers opened with OpenView, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 276 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 275, 2, 2, true);
         Target.OpenView();
         Target.GoToRecord(Row);
         Trace.Take();
@@ -1542,19 +1880,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=276 stored=Yes view=Num: 1 count=1;event close id=276 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_View_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Card without triggers opened with OpenView.
+    procedure GoneRowCloseEvents_CardBare_View_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Card without triggers opened with OpenView, BC
+    //   runs OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 281 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 280, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'CloseAct')));
@@ -1563,19 +1907,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=281 stored=Yes view=Num: 1 count=1;event close id=281 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_View_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card without triggers opened with OpenView.
+    procedure GoneRowCloseEvents_CardBare_View_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card without triggers opened with OpenView, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 286 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 285, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Close')));
@@ -1584,19 +1934,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=286 stored=Yes view=Num: 1 count=1;event close id=286 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_View_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   without triggers opened with OpenView, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_View_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Card without triggers opened with OpenView, when the subscriber answers
+    //   AllowClose := false, BC runs OnQueryClosePageEvent in this order, with a blank Rec and Count 0, and no OnClosePageEvent; the page
+    //   stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 290, 1, 1, false);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Delete')));
@@ -1605,19 +1962,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'returned shown ;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_View_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card without triggers opened with OpenView, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_View_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Card without triggers opened with OpenView, when the subscriber
+    //   answers AllowClose := false, BC runs OnQueryClosePageEvent in this order, with Rec on row 297 and Count 1, and no
+    //   OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 295, 2, 1, false);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Delete')));
@@ -1626,19 +1990,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=297 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'returned shown 297;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'event query allow=Yes id=297 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_View_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card without triggers opened with OpenView, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_View_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card without triggers opened with OpenView, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePageEvent in this order, with Rec on row 301 and Count 1, and no
+    //   OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 300, 1, 1, false);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryCardBare(Target, 'Close')));
@@ -1647,19 +2018,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=301 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Run_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   without triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_CardBare_Run_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Card without triggers opened with a trapped Page.Run, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 305, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose CardBare", Row);
         Trace.Take();
@@ -1669,19 +2046,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Run_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Card without triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_CardBare_Run_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Card without triggers opened with a trapped
+    //   Page.Run, BC runs OnQueryClosePageEvent, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 310, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose CardBare", Row);
         Trace.Take();
@@ -1691,19 +2074,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Run_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card without triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_CardBare_Run_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Card without triggers opened with a trapped Page.Run, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 317 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 315, 2, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose CardBare", Row);
         Trace.Take();
@@ -1713,19 +2102,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=317 stored=Yes view=Num: 1 count=1;event close id=317 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Run_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Card without triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_CardBare_Run_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Card without triggers opened with
+    //   a trapped Page.Run, BC runs OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 322 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 320, 2, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose CardBare", Row);
         Trace.Take();
@@ -1735,19 +2130,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=322 stored=Yes view=Num: 1 count=1;event close id=322 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Run_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Card without triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_CardBare_Run_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Card without triggers opened with a trapped Page.Run, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 326 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 325, 2, 2, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose CardBare", Row);
         Trace.Take();
@@ -1757,19 +2158,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=326 stored=Yes view=Num: 1 count=1;event close id=326 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Run_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Card without triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_CardBare_Run_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Card without triggers opened with a trapped
+    //   Page.Run, BC runs OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 331 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 330, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose CardBare", Row);
         Trace.Take();
@@ -1779,19 +2186,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=331 stored=Yes view=Num: 1 count=1;event close id=331 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Run_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card without triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_CardBare_Run_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card without triggers opened with a trapped Page.Run, BC
+    //   runs OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 336 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 335, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose CardBare", Row);
         Trace.Take();
@@ -1801,19 +2214,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=336 stored=Yes view=Num: 1 count=1;event close id=336 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Run_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   without triggers opened with a trapped Page.Run, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_Run_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Card without triggers opened with a trapped Page.Run, when the subscriber
+    //   answers AllowClose := false, BC runs OnQueryClosePageEvent in this order, with a blank Rec and Count 0, and no OnClosePageEvent;
+    //   the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 340, 1, 1, false);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose CardBare", Row);
         Trace.Take();
@@ -1823,19 +2243,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'returned shown ;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Run_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card without triggers opened with a trapped Page.Run, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_Run_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Card without triggers opened with a trapped Page.Run, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePageEvent in this order, with Rec on row 347 and Count 1, and no
+    //   OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 345, 2, 1, false);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose CardBare", Row);
         Trace.Take();
@@ -1845,19 +2272,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=347 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'returned shown 347;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'event query allow=Yes id=347 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_CardBare_Run_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card without triggers opened with a trapped Page.Run, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_Run_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card without triggers opened with a trapped Page.Run, when
+    //   the subscriber answers AllowClose := false, BC runs OnQueryClosePageEvent in this order, with Rec on row 351 and Count 1, and no
+    //   OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose CardBare";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 350, 1, 1, false);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose CardBare", Row);
         Trace.Take();
@@ -1867,199 +2301,248 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryCardBare(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'event query allow=Yes id=351 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCardBare')]
-    procedure GoneRowCloseEvents_CardBare_Modal_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   without triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_CardBare_Modal_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Card without triggers opened with Page.RunModal, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 355, 1, 1, true);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose CardBare", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;handler acted;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCardBare')]
-    procedure GoneRowCloseEvents_CardBare_Modal_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Card without triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_CardBare_Modal_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Card without triggers opened with
+    //   Page.RunModal, BC runs OnQueryClosePageEvent, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 360, 1, 1, true);
         ModalStep := 'DeleteUpdate';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose CardBare", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;handler acted;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCardBare')]
-    procedure GoneRowCloseEvents_CardBare_Modal_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card without triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_CardBare_Modal_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Card without triggers opened with Page.RunModal, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 367 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 365, 2, 1, true);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose CardBare", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'event query allow=Yes id=367 stored=Yes view=Num: 1 count=1;event close id=367 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCardBare')]
-    procedure GoneRowCloseEvents_CardBare_Modal_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Card without triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_CardBare_Modal_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Card without triggers opened with
+    //   Page.RunModal, BC runs OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 372 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 370, 2, 1, true);
         ModalStep := 'DeleteUpdate';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose CardBare", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'event query allow=Yes id=372 stored=Yes view=Num: 1 count=1;event close id=372 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCardBare')]
-    procedure GoneRowCloseEvents_CardBare_Modal_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Card without triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_CardBare_Modal_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Card without triggers opened with Page.RunModal, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 376 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 375, 2, 2, true);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose CardBare", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'event query allow=Yes id=376 stored=Yes view=Num: 1 count=1;event close id=376 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCardBare')]
-    procedure GoneRowCloseEvents_CardBare_Modal_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Card without triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_CardBare_Modal_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Card without triggers opened with Page.RunModal,
+    //   BC runs OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 381 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 380, 1, 1, true);
         ModalStep := 'CloseAct';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose CardBare", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'event query allow=Yes id=381 stored=Yes view=Num: 1 count=1;event close id=381 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCardBare')]
-    procedure GoneRowCloseEvents_CardBare_Modal_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card without triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_CardBare_Modal_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card without triggers opened with Page.RunModal, BC runs
+    //   OnQueryClosePageEvent, OnClosePageEvent in this order, with Rec on row 386 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 385, 1, 1, true);
         ModalStep := 'OK';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose CardBare", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'event query allow=Yes id=386 stored=Yes view=Num: 1 count=1;event close id=386 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCardBare')]
-    procedure GoneRowCloseEvents_CardBare_Modal_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Card
-    //   without triggers opened with Page.RunModal, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_Modal_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Card without triggers opened with Page.RunModal, when the subscriber answers
+    //   AllowClose := false, BC runs OnQueryClosePageEvent in this order, with a blank Rec and Count 0, and no OnClosePageEvent; the page
+    //   stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 390, 1, 1, false);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose CardBare", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'None');
+        Observer.Expect('action', 'returned, read returned');
+        Observer.Expect('events', 'event query allow=Yes id=0 stored=No view=Num: 1 count=0;handler acted;shown ;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCardBare')]
-    procedure GoneRowCloseEvents_CardBare_Modal_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Card without triggers opened with Page.RunModal, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_Modal_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Card without triggers opened with Page.RunModal, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePageEvent in this order, with Rec on row 397 and Count 1, and no
+    //   OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 395, 2, 1, false);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose CardBare", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'None');
+        Observer.Expect('action', 'returned, read returned');
+        Observer.Expect('events', 'event query allow=Yes id=397 stored=Yes view=Num: 1 count=1;handler acted;shown 397;event query allow=Yes id=397 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCardBare')]
-    procedure GoneRowCloseEvents_CardBare_Modal_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Card without triggers opened with Page.RunModal, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_CardBare_Modal_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Card without triggers opened with Page.RunModal, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePageEvent in this order, with Rec on row 401 and Count 1, and no
+    //   OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 400, 1, 1, false);
         ModalStep := 'OK';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose CardBare", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'None');
+        Observer.Expect('action', 'returned, read returned');
+        Observer.Expect('events', 'event query allow=Yes id=401 stored=Yes view=Num: 1 count=1;handler acted;shown 401;event query allow=Yes id=401 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Edit_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Document
-    //   with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Doc_Edit_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Document with its own close triggers opened with OpenEdit, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 405, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Delete')));
@@ -2068,19 +2551,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 406;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Edit_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Document with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Doc_Edit_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Document with its own close triggers opened
+    //   with OpenEdit, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and
+    //   Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 410, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'DeleteUpdate')));
@@ -2089,19 +2579,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 411;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Edit_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Document with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Doc_Edit_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Document with its own close triggers opened with OpenEdit, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 417 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 415, 2, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Delete')));
@@ -2110,19 +2606,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 416;agr 417;trigger query OK id=417 stored=Yes view=Num: 1 count=1;event query allow=Yes id=417 stored=Yes view=Num: 1 count=1;trigger close id=417 stored=Yes view=Num: 1 count=1;event close id=417 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Edit_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Document with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Doc_Edit_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Document with its own close
+    //   triggers opened with OpenEdit, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with
+    //   Rec on row 422 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 420, 2, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'DeleteUpdate')));
@@ -2131,19 +2634,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 421;agr 422;trigger query OK id=422 stored=Yes view=Num: 1 count=1;event query allow=Yes id=422 stored=Yes view=Num: 1 count=1;trigger close id=422 stored=Yes view=Num: 1 count=1;event close id=422 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Edit_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Document with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Doc_Edit_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Document with its own close triggers opened with OpenEdit, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 426 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 425, 2, 2, true);
         Target.OpenEdit();
         Target.GoToRecord(Row);
         Trace.Take();
@@ -2153,19 +2662,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 427;agr 426;trigger query OK id=426 stored=Yes view=Num: 1 count=1;event query allow=Yes id=426 stored=Yes view=Num: 1 count=1;trigger close id=426 stored=Yes view=Num: 1 count=1;event close id=426 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Edit_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Document with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Doc_Edit_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Document with its own close triggers opened with
+    //   OpenEdit, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 431 and
+    //   Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 430, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'CloseAct')));
@@ -2174,19 +2690,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 431;trigger query OK id=431 stored=Yes view=Num: 1 count=1;event query allow=Yes id=431 stored=Yes view=Num: 1 count=1;trigger close id=431 stored=Yes view=Num: 1 count=1;event close id=431 stored=Yes view=Num: 1 count=1;agr 431;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Edit_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Document with its own close triggers opened with OpenEdit.
+    procedure GoneRowCloseEvents_Doc_Edit_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Document with its own close triggers opened with OpenEdit,
+    //   BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 436 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 435, 1, 1, true);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Close')));
@@ -2195,19 +2717,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=436 stored=Yes view=Num: 1 count=1;event query allow=Yes id=436 stored=Yes view=Num: 1 count=1;trigger close id=436 stored=Yes view=Num: 1 count=1;event close id=436 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Edit_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Document
-    //   with its own close triggers opened with OpenEdit, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_Edit_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Document with its own close triggers opened with OpenEdit, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with a blank Rec and Count
+    //   0, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 440, 1, 1, false);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Delete')));
@@ -2216,19 +2745,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 441;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'returned shown ;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Edit_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Document with its own close triggers opened with OpenEdit, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_Edit_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Document with its own close triggers opened with OpenEdit, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row 447 and
+    //   Count 1, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 445, 2, 1, false);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Delete')));
@@ -2237,19 +2773,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 446;agr 447;trigger query OK id=447 stored=Yes view=Num: 1 count=1;event query allow=Yes id=447 stored=Yes view=Num: 1 count=1;agr 447;agcr 447;');
+        Observer.Expect('read', 'returned shown 447;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=447 stored=Yes view=Num: 1 count=1;event query allow=Yes id=447 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Edit_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Document with its own close triggers opened with OpenEdit, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_Edit_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Document with its own close triggers opened with OpenEdit,
+    //   when the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row
+    //   451 and Count 1, and neither OnClosePage nor OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 450, 1, 1, false);
         Target.OpenEdit();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Close')));
@@ -2258,19 +2801,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=451 stored=Yes view=Num: 1 count=1;event query allow=Yes id=451 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_View_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Document
-    //   with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Doc_View_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Document with its own close triggers opened with OpenView, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 455, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Delete')));
@@ -2279,19 +2828,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 456;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_View_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Document with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Doc_View_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Document with its own close triggers opened
+    //   with OpenView, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and
+    //   Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 460, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'DeleteUpdate')));
@@ -2300,19 +2856,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 461;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_View_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Document with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Doc_View_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Document with its own close triggers opened with OpenView, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 467 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 465, 2, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Delete')));
@@ -2321,19 +2883,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 466;agr 467;trigger query OK id=467 stored=Yes view=Num: 1 count=1;event query allow=Yes id=467 stored=Yes view=Num: 1 count=1;trigger close id=467 stored=Yes view=Num: 1 count=1;event close id=467 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_View_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Document with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Doc_View_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Document with its own close
+    //   triggers opened with OpenView, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with
+    //   Rec on row 472 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 470, 2, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'DeleteUpdate')));
@@ -2342,19 +2911,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 471;agr 472;trigger query OK id=472 stored=Yes view=Num: 1 count=1;event query allow=Yes id=472 stored=Yes view=Num: 1 count=1;trigger close id=472 stored=Yes view=Num: 1 count=1;event close id=472 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_View_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Document with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Doc_View_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Document with its own close triggers opened with OpenView, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 476 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 475, 2, 2, true);
         Target.OpenView();
         Target.GoToRecord(Row);
         Trace.Take();
@@ -2364,19 +2939,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 477;agr 476;trigger query OK id=476 stored=Yes view=Num: 1 count=1;event query allow=Yes id=476 stored=Yes view=Num: 1 count=1;trigger close id=476 stored=Yes view=Num: 1 count=1;event close id=476 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_View_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Document with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Doc_View_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Document with its own close triggers opened with
+    //   OpenView, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 481 and
+    //   Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 480, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'CloseAct')));
@@ -2385,19 +2967,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 481;trigger query OK id=481 stored=Yes view=Num: 1 count=1;event query allow=Yes id=481 stored=Yes view=Num: 1 count=1;trigger close id=481 stored=Yes view=Num: 1 count=1;event close id=481 stored=Yes view=Num: 1 count=1;agr 481;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_View_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Document with its own close triggers opened with OpenView.
+    procedure GoneRowCloseEvents_Doc_View_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Document with its own close triggers opened with OpenView,
+    //   BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 486 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 485, 1, 1, true);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Close')));
@@ -2406,19 +2994,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=486 stored=Yes view=Num: 1 count=1;event query allow=Yes id=486 stored=Yes view=Num: 1 count=1;trigger close id=486 stored=Yes view=Num: 1 count=1;event close id=486 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_View_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Document
-    //   with its own close triggers opened with OpenView, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_View_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Document with its own close triggers opened with OpenView, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with a blank Rec and Count
+    //   0, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 490, 1, 1, false);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Delete')));
@@ -2427,19 +3022,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 491;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'returned shown ;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_View_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Document with its own close triggers opened with OpenView, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_View_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Document with its own close triggers opened with OpenView, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row 497 and
+    //   Count 1, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 495, 2, 1, false);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Delete')));
@@ -2448,19 +3050,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 496;agr 497;trigger query OK id=497 stored=Yes view=Num: 1 count=1;event query allow=Yes id=497 stored=Yes view=Num: 1 count=1;agr 497;agcr 497;');
+        Observer.Expect('read', 'returned shown 497;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=497 stored=Yes view=Num: 1 count=1;event query allow=Yes id=497 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_View_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Document with its own close triggers opened with OpenView, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_View_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Document with its own close triggers opened with OpenView,
+    //   when the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row
+    //   501 and Count 1, and neither OnClosePage nor OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 500, 1, 1, false);
         Target.OpenView();
         Trace.Take();
         Observer.Observe('action', Answer(TryDoc(Target, 'Close')));
@@ -2469,19 +3078,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=501 stored=Yes view=Num: 1 count=1;event query allow=Yes id=501 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Run_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Document
-    //   with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Doc_Run_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Document with its own close triggers opened with a trapped Page.Run, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 505, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Doc", Row);
         Trace.Take();
@@ -2491,19 +3106,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 506;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Run_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Document with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Doc_Run_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Document with its own close triggers opened
+    //   with a trapped Page.Run, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a
+    //   blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 510, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Doc", Row);
         Trace.Take();
@@ -2513,19 +3135,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 511;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Run_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Document with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Doc_Run_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Document with its own close triggers opened with a trapped
+    //   Page.Run, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 517 and
+    //   Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 515, 2, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Doc", Row);
         Trace.Take();
@@ -2535,19 +3164,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 516;agr 517;trigger query OK id=517 stored=Yes view=Num: 1 count=1;event query allow=Yes id=517 stored=Yes view=Num: 1 count=1;trigger close id=517 stored=Yes view=Num: 1 count=1;event close id=517 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Run_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Document with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Doc_Run_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Document with its own close
+    //   triggers opened with a trapped Page.Run, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this
+    //   order, with Rec on row 522 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 520, 2, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Doc", Row);
         Trace.Take();
@@ -2557,19 +3193,25 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 521;agr 522;trigger query OK id=522 stored=Yes view=Num: 1 count=1;event query allow=Yes id=522 stored=Yes view=Num: 1 count=1;trigger close id=522 stored=Yes view=Num: 1 count=1;event close id=522 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Run_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Document with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Doc_Run_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Document with its own close triggers opened with a trapped Page.Run,
+    //   BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 526 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 525, 2, 2, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Doc", Row);
         Trace.Take();
@@ -2579,19 +3221,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 527;agr 526;trigger query OK id=526 stored=Yes view=Num: 1 count=1;event query allow=Yes id=526 stored=Yes view=Num: 1 count=1;trigger close id=526 stored=Yes view=Num: 1 count=1;event close id=526 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Run_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Document with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Doc_Run_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Document with its own close triggers opened with
+    //   a trapped Page.Run, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row
+    //   531 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 530, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Doc", Row);
         Trace.Take();
@@ -2601,19 +3250,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 531;trigger query OK id=531 stored=Yes view=Num: 1 count=1;event query allow=Yes id=531 stored=Yes view=Num: 1 count=1;trigger close id=531 stored=Yes view=Num: 1 count=1;event close id=531 stored=Yes view=Num: 1 count=1;agr 531;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Run_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Document with its own close triggers opened with a trapped Page.Run.
+    procedure GoneRowCloseEvents_Doc_Run_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Document with its own close triggers opened with a trapped
+    //   Page.Run, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 536 and
+    //   Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 535, 1, 1, true);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Doc", Row);
         Trace.Take();
@@ -2623,19 +3279,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=536 stored=Yes view=Num: 1 count=1;event query allow=Yes id=536 stored=Yes view=Num: 1 count=1;trigger close id=536 stored=Yes view=Num: 1 count=1;event close id=536 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Run_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Document
-    //   with its own close triggers opened with a trapped Page.Run, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_Run_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Document with its own close triggers opened with a trapped Page.Run, when
+    //   the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with a blank Rec and
+    //   Count 0, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 540, 1, 1, false);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Doc", Row);
         Trace.Take();
@@ -2645,19 +3308,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 541;trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('read', 'returned shown ;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Run_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Document with its own close triggers opened with a trapped Page.Run, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_Run_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Document with its own close triggers opened with a trapped
+    //   Page.Run, when the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with
+    //   Rec on row 547 and Count 1, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 545, 2, 1, false);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Doc", Row);
         Trace.Take();
@@ -2667,20 +3337,26 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'agr 546;agr 547;trigger query OK id=547 stored=Yes view=Num: 1 count=1;event query allow=Yes id=547 stored=Yes view=Num: 1 count=1;agr 547;agcr 547;');
+        Observer.Expect('read', 'returned shown 547;');
+        Observer.Expect('close', 'returned');
+        Observer.Expect('close events', 'trigger query OK id=547 stored=Yes view=Num: 1 count=1;event query allow=Yes id=547 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure GoneRowCloseEvents_Doc_Run_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Document with its own close triggers opened with a trapped Page.Run, when the subscriber answers AllowClose :=
-    //   false.
+    procedure GoneRowCloseEvents_Doc_Run_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Document with its own close triggers opened with a trapped
+    //   Page.Run, when the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with
+    //   Rec on row 551 and Count 1, and neither OnClosePage nor OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
         Target: TestPage "EVT GoneClose Doc";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 550, 1, 1, false);
         Target.Trap();
         Page.Run(Page::"EVT GoneClose Doc", Row);
         Trace.Take();
@@ -2690,186 +3366,239 @@ codeunit 92240 "EVT GoneClose Tests"
         Observer.Observe('close', Answer(TryDoc(Target, 'Close')));
         Observer.Observe('close events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('action', 'returned');
+        Observer.Expect('events', 'trigger query OK id=551 stored=Yes view=Num: 1 count=1;event query allow=Yes id=551 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('read', 'raised TestPageNotOpened|The TestPage is not open. ');
+        Observer.Expect('close', 'raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('close events', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDoc')]
-    procedure GoneRowCloseEvents_Doc_Modal_Only_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Document
-    //   with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Doc_Modal_Only_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row, on a Document with its own close triggers opened with Page.RunModal, BC runs
+    //   OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 555, 1, 1, true);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Doc", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 556;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;handler acted;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDoc')]
-    procedure GoneRowCloseEvents_Doc_Modal_Only_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row and calls
-    //   CurrPage.Update(false), on a Document with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Doc_Modal_Only_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes its only row and calls CurrPage.Update(false), on a Document with its own close triggers opened
+    //   with Page.RunModal, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with a blank
+    //   Rec and Count 0.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 560, 1, 1, true);
         ModalStep := 'DeleteUpdate';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Doc", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 561;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;trigger close id=0 stored=No view=Num: 1 count=0;event close id=0 stored=No view=Num: 1 count=0;handler acted;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDoc')]
-    procedure GoneRowCloseEvents_Doc_Modal_First_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Document with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Doc_Modal_First_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows, on a Document with its own close triggers opened with Page.RunModal, BC
+    //   runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 567 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 565, 2, 1, true);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Doc", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 566;agr 567;trigger query LookupCancel id=567 stored=Yes view=Num: 1 count=1;event query allow=Yes id=567 stored=Yes view=Num: 1 count=1;trigger close id=567 stored=Yes view=Num: 1 count=1;event close id=567 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDoc')]
-    procedure GoneRowCloseEvents_Doc_Modal_First_DeleteUpdate()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows and
-    //   calls CurrPage.Update(false), on a Document with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Doc_Modal_First_DeleteUpdate_RaisesBothEvents()
+    // CLAIM: after an action that deletes the first of two rows and calls CurrPage.Update(false), on a Document with its own close
+    //   triggers opened with Page.RunModal, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order,
+    //   with Rec on row 572 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 10, true);
+        Initialize(Row, 570, 2, 1, true);
         ModalStep := 'DeleteUpdate';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Doc", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 571;agr 572;trigger query LookupCancel id=572 stored=Yes view=Num: 1 count=1;event query allow=Yes id=572 stored=Yes view=Num: 1 count=1;trigger close id=572 stored=Yes view=Num: 1 count=1;event close id=572 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDoc')]
-    procedure GoneRowCloseEvents_Doc_Modal_Last_Delete()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the last of two rows, on a
-    //   Document with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Doc_Modal_Last_Delete_RaisesBothEvents()
+    // CLAIM: after an action that deletes the last of two rows, on a Document with its own close triggers opened with Page.RunModal, BC
+    //   runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 576 and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 20, true);
+        Initialize(Row, 575, 2, 2, true);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Doc", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 577;agr 576;trigger query LookupCancel id=576 stored=Yes view=Num: 1 count=1;event query allow=Yes id=576 stored=Yes view=Num: 1 count=1;trigger close id=576 stored=Yes view=Num: 1 count=1;event close id=576 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDoc')]
-    procedure GoneRowCloseEvents_Doc_Modal_Only_CloseAct()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that calls CurrPage.Close() on its only
-    //   row (control), on a Document with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Doc_Modal_Only_CloseAct_RaisesBothEvents()
+    // CLAIM: after an action that calls CurrPage.Close() on its only row (control), on a Document with its own close triggers opened with
+    //   Page.RunModal, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 581
+    //   and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 580, 1, 1, true);
         ModalStep := 'CloseAct';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Doc", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupCancel');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'agr 581;trigger query LookupCancel id=581 stored=Yes view=Num: 1 count=1;event query allow=Yes id=581 stored=Yes view=Num: 1 count=1;trigger close id=581 stored=Yes view=Num: 1 count=1;event close id=581 stored=Yes view=Num: 1 count=1;agr 581;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDoc')]
-    procedure GoneRowCloseEvents_Doc_Modal_Only_Close()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Document with its own close triggers opened with Page.RunModal.
+    procedure GoneRowCloseEvents_Doc_Modal_Only_Close_RaisesBothEvents()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Document with its own close triggers opened with
+    //   Page.RunModal, BC runs OnQueryClosePage, OnQueryClosePageEvent, OnClosePage, OnClosePageEvent in this order, with Rec on row 586
+    //   and Count 1.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, true);
+        Initialize(Row, 585, 1, 1, true);
         ModalStep := 'OK';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Doc", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('action', 'returned, read raised TestPageNotOpened|The TestPage is not open.');
+        Observer.Expect('events', 'trigger query LookupOK id=586 stored=Yes view=Num: 1 count=1;event query allow=Yes id=586 stored=Yes view=Num: 1 count=1;trigger close id=586 stored=Yes view=Num: 1 count=1;event close id=586 stored=Yes view=Num: 1 count=1;handler acted;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDoc')]
-    procedure GoneRowCloseEvents_Doc_Modal_Only_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes its only row, on a Document
-    //   with its own close triggers opened with Page.RunModal, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_Modal_Only_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes its only row, on a Document with its own close triggers opened with Page.RunModal, when the
+    //   subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with a blank Rec and Count
+    //   0, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 590, 1, 1, false);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Doc", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'None');
+        Observer.Expect('action', 'returned, read returned');
+        Observer.Expect('events', 'agr 591;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;handler acted;shown ;trigger query LookupCancel id=0 stored=No view=Num: 1 count=0;event query allow=Yes id=0 stored=No view=Num: 1 count=0;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDoc')]
-    procedure GoneRowCloseEvents_Doc_Modal_First_Delete_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for an action that deletes the first of two rows, on a
-    //   Document with its own close triggers opened with Page.RunModal, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_Modal_First_Delete_Veto_NoClosePageEvent()
+    // CLAIM: after an action that deletes the first of two rows, on a Document with its own close triggers opened with Page.RunModal,
+    //   when the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order, with Rec on row
+    //   597 and Count 1, and neither OnClosePage nor OnClosePageEvent; the page stays open.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 2, 10, false);
+        Initialize(Row, 595, 2, 1, false);
         ModalStep := 'Delete';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Doc", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'None');
+        Observer.Expect('action', 'returned, read returned');
+        Observer.Expect('events', 'agr 596;agr 597;trigger query LookupCancel id=597 stored=Yes view=Num: 1 count=1;event query allow=Yes id=597 stored=Yes view=Num: 1 count=1;agr 597;agcr 597;handler acted;shown 597;trigger query LookupCancel id=597 stored=Yes view=Num: 1 count=1;event query allow=Yes id=597 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDoc')]
-    procedure GoneRowCloseEvents_Doc_Modal_Only_Close_Veto()
-    // CLAIM: which close triggers and events run, in what order and with what Rec, for Close (OK on a modal page) on its only row
-    //   (control), on a Document with its own close triggers opened with Page.RunModal, when the subscriber answers AllowClose := false.
+    procedure GoneRowCloseEvents_Doc_Modal_Only_Close_Veto_NoClosePageEvent()
+    // CLAIM: after Close (OK on a modal page) on its only row (control), on a Document with its own close triggers opened with
+    //   Page.RunModal, when the subscriber answers AllowClose := false, BC runs OnQueryClosePage, OnQueryClosePageEvent in this order,
+    //   with Rec on row 601 and Count 1, and neither OnClosePage nor OnClosePageEvent.
     var
         Row: Record "LT Y80 Row";
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize(Row, 1, 10, false);
+        Initialize(Row, 600, 1, 1, false);
         ModalStep := 'OK';
         Observer.Observe('result', Format(Page.RunModal(Page::"EVT GoneClose Doc", Row)));
         Observer.Observe('action', ModalAnswer);
         Observer.Observe('events', Trace.Take());
         Observer.Observe('rows', Stored());
-        Observer.Finish();
+        Observer.Expect('result', 'None');
+        Observer.Expect('action', 'returned, read returned');
+        Observer.Expect('events', 'trigger query LookupOK id=601 stored=Yes view=Num: 1 count=1;event query allow=Yes id=601 stored=Yes view=Num: 1 count=1;handler acted;shown 601;trigger query LookupCancel id=601 stored=Yes view=Num: 1 count=1;event query allow=Yes id=601 stored=Yes view=Num: 1 count=1;');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 }
