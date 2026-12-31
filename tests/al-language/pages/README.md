@@ -22,7 +22,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `../datatypes/testpage/data-type/`: moving through a page after its rows are deleted (1 AL file).
 - `../objects/page/triggers/onqueryclosepage/`: a page handler returns while OnQueryClosePage refuses the close (Run and RunModal, StandardDialog and Card, OK, Cancel and Close in the handler, a second Run) (1 AL file).
 - `../datatypes/dialog/error/`, `../datatypes/testpage/cancel/`: errors with an empty text in page actions and validation (2 AL files).
-- `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (4 AL files).
+- `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (5 AL files).
 - `../datatypes/testpage/visible/`, `../objects/page/properties/visible/`, `../datatypes/testpart/data-type/`: refreshing Visible and other expressions after a change (4 AL files).
 - `extensions/`: extension objects of this object type (85 AL files).
 - `filtered-card-close/`: unavailable-record messages after a trapped temporary Card leaves its view during an action.
