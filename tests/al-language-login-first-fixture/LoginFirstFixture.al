@@ -4,7 +4,8 @@
 //   SingleInstance codeunits that fill themselves once: the login subscriber fills each, and the ask subscriber fills each
 //   only when the table it is asked about is the holder's own (9008, 9150, or a table that nothing writes).
 // Published only by the CI job test-login-first: the list of asks is that of a database on which no one logged in yet, so no
-//   other app with a login subscriber and no other test app may be in that job. The fixture writes no database row.
+//   other app with a login subscriber and no other test app may be in that job (the Base Application has such subscribers;
+//   the tests assert the values with and without it). The fixture writes no database row.
 
 // Nothing writes this table.
 table 98220 "LFS Never Written"
