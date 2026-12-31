@@ -183,6 +183,8 @@ codeunit 79713 "PHF Close Tests"
         Observer.Observe('open', Log.Take());
         Card.Hide.Invoke();
         Observer.Observe('act', Log.Take());
+        Observer.Observe('visible', Format(Card.Lines.Visible(), 0, 9));
+        Observer.Observe('visible_log', Log.Take());
         Card.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
@@ -199,6 +201,22 @@ codeunit 79713 "PHF Close Tests"
         Observer.Observe('open', Log.Take());
         Card.HideUpdate.Invoke();
         Observer.Observe('act', Log.Take());
+        Observer.Observe('visible', Format(Card.Lines.Visible(), 0, 9));
+        Observer.Observe('visible_log', Log.Take());
+        Card.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Action_NoAction_Close()
+    var
+        Log: Codeunit "PHF Log";
+        Card: TestPage "PHF Act Card";
+    begin
+        Initialize(3, 3);
+        Card.OpenView();
+        Observer.Observe('open', Log.Take());
         Card.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
