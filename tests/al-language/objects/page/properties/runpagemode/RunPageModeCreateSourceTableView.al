@@ -1,0 +1,1831 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagemode-property
+// Scope: in-scope (Cloud)
+// Fixtures used: codeunit 69160 "Probe Observer", codeunit 53001 "SH Trace", codeunit 60019 ALTFixtureCleanup
+// local object: the pages under test (their page type and SourceTableView are what the cells measure), the launcher whose actions run them, and
+//   the table they show, whose key starts with the field the views filter.
+// Probe (al-runner 11503): an action with RunPageMode = Create whose target page declares SourceTableView and accepts new records, as the
+//   "Sales Order" action of the Customer Card. The corpus measures the target with a SourceTableView only with InsertAllowed = false and without a
+//   link (RunPageModeCreateInsertDenied.al, PageOpenModesByPageType.al, PageOpenModesPresetsAndCreate.al), and Create with a link, a view or a record only on
+//   targets without a SourceTableView (W1RunObject.al, LTPnGRunObjectOptions.Codeunit.al). This file joins the two:
+//   <page type><view>_<action>: ten targets (Card, Document, List; const, one-value filter, two-value filter, sorting, the field of the link, none) and
+//   five actions (nothing, RunPageOnRec, RunPageLink, RunPageView, RunPageLink with RunPageView).
+//   The launcher stands on Second, B2, C2. Each test logs the page triggers with the record and the filters of OnOpenPage, reads the controls,
+//   types "No." and Name, closes the page and reads the stored row.
+// Result: not measured yet; each test reports what BC does (Observer.Finish) and fails on purpose.
+// BC versions: 27-29
+
+table 92225 "LT RCV Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Kind; Option) { OptionMembers = First,Second,Third; }
+        field(2; "No."; Code[10]) { }
+        field(3; Cust; Code[10]) { }
+        field(4; Name; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; Kind, "No.") { Clustered = true; }
+    }
+
+    procedure Texts(): Text
+    begin
+        exit(StrSubstNo('[%1,%2,%3,%4]', Kind, "No.", Cust, Name));
+    end;
+}
+
+page 92225 "LT RCV Card Const"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+    SourceTableView = where(Kind = const(Second));
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Kind; Rec.Kind) { }
+                field("No."; Rec."No.") { }
+                field(Cust; Rec.Cust) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    begin
+        Trace.Add('open ' + Rec.Texts() + ' filters=' + Rec.GetFilters());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Trace.Add('new ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Trace.Add('agr ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Trace.Add('agcr ' + Rec.Texts());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Trace.Add('insert ' + Rec.Texts());
+        exit(true);
+    end;
+}
+
+page 92226 "LT RCV Card Filter"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+    SourceTableView = where(Kind = filter(Second));
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Kind; Rec.Kind) { }
+                field("No."; Rec."No.") { }
+                field(Cust; Rec.Cust) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    begin
+        Trace.Add('open ' + Rec.Texts() + ' filters=' + Rec.GetFilters());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Trace.Add('new ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Trace.Add('agr ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Trace.Add('agcr ' + Rec.Texts());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Trace.Add('insert ' + Rec.Texts());
+        exit(true);
+    end;
+}
+
+page 92227 "LT RCV Card Two"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+    SourceTableView = where(Kind = filter(First | Second));
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Kind; Rec.Kind) { }
+                field("No."; Rec."No.") { }
+                field(Cust; Rec.Cust) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    begin
+        Trace.Add('open ' + Rec.Texts() + ' filters=' + Rec.GetFilters());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Trace.Add('new ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Trace.Add('agr ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Trace.Add('agcr ' + Rec.Texts());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Trace.Add('insert ' + Rec.Texts());
+        exit(true);
+    end;
+}
+
+page 92228 "LT RCV Card Sort"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+    SourceTableView = order(descending);
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Kind; Rec.Kind) { }
+                field("No."; Rec."No.") { }
+                field(Cust; Rec.Cust) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    begin
+        Trace.Add('open ' + Rec.Texts() + ' filters=' + Rec.GetFilters());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Trace.Add('new ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Trace.Add('agr ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Trace.Add('agcr ' + Rec.Texts());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Trace.Add('insert ' + Rec.Texts());
+        exit(true);
+    end;
+}
+
+page 92229 "LT RCV Card Linked"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+    SourceTableView = where(Cust = const('C1'));
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Kind; Rec.Kind) { }
+                field("No."; Rec."No.") { }
+                field(Cust; Rec.Cust) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    begin
+        Trace.Add('open ' + Rec.Texts() + ' filters=' + Rec.GetFilters());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Trace.Add('new ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Trace.Add('agr ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Trace.Add('agcr ' + Rec.Texts());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Trace.Add('insert ' + Rec.Texts());
+        exit(true);
+    end;
+}
+
+page 92230 "LT RCV Card None"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Kind; Rec.Kind) { }
+                field("No."; Rec."No.") { }
+                field(Cust; Rec.Cust) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    begin
+        Trace.Add('open ' + Rec.Texts() + ' filters=' + Rec.GetFilters());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Trace.Add('new ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Trace.Add('agr ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Trace.Add('agcr ' + Rec.Texts());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Trace.Add('insert ' + Rec.Texts());
+        exit(true);
+    end;
+}
+
+page 92231 "LT RCV Document Const"
+{
+    PageType = Document;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+    SourceTableView = where(Kind = const(Second));
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Kind; Rec.Kind) { }
+                field("No."; Rec."No.") { }
+                field(Cust; Rec.Cust) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    begin
+        Trace.Add('open ' + Rec.Texts() + ' filters=' + Rec.GetFilters());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Trace.Add('new ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Trace.Add('agr ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Trace.Add('agcr ' + Rec.Texts());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Trace.Add('insert ' + Rec.Texts());
+        exit(true);
+    end;
+}
+
+page 92232 "LT RCV List Const"
+{
+    PageType = List;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+    SourceTableView = where(Kind = const(Second));
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Kind; Rec.Kind) { }
+                field("No."; Rec."No.") { }
+                field(Cust; Rec.Cust) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    begin
+        Trace.Add('open ' + Rec.Texts() + ' filters=' + Rec.GetFilters());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Trace.Add('new ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Trace.Add('agr ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Trace.Add('agcr ' + Rec.Texts());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Trace.Add('insert ' + Rec.Texts());
+        exit(true);
+    end;
+}
+
+page 92233 "LT RCV List Sort"
+{
+    PageType = List;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+    SourceTableView = order(descending);
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Kind; Rec.Kind) { }
+                field("No."; Rec."No.") { }
+                field(Cust; Rec.Cust) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    begin
+        Trace.Add('open ' + Rec.Texts() + ' filters=' + Rec.GetFilters());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Trace.Add('new ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Trace.Add('agr ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Trace.Add('agcr ' + Rec.Texts());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Trace.Add('insert ' + Rec.Texts());
+        exit(true);
+    end;
+}
+
+page 92234 "LT RCV List None"
+{
+    PageType = List;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Kind; Rec.Kind) { }
+                field("No."; Rec."No.") { }
+                field(Cust; Rec.Cust) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+
+    trigger OnOpenPage()
+    begin
+        Trace.Add('open ' + Rec.Texts() + ' filters=' + Rec.GetFilters());
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Trace.Add('new ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Trace.Add('agr ' + Rec.Texts());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Trace.Add('agcr ' + Rec.Texts());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Trace.Add('insert ' + Rec.Texts());
+        exit(true);
+    end;
+}
+
+page 92235 "LT RCV Launcher"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RCV Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(CardConstPlain) { RunObject = page "LT RCV Card Const"; RunPageMode = Create; }
+            action(CardConstOnRec) { RunObject = page "LT RCV Card Const"; RunPageMode = Create; RunPageOnRec = true; }
+            action(CardConstLink) { RunObject = page "LT RCV Card Const"; RunPageMode = Create; RunPageLink = Cust = field(Cust); }
+            action(CardConstView) { RunObject = page "LT RCV Card Const"; RunPageMode = Create; RunPageView = where(Name = const('view')); }
+            action(CardConstLinkView) { RunObject = page "LT RCV Card Const"; RunPageMode = Create; RunPageLink = Cust = field(Cust); RunPageView = where(Name = const('view')); }
+            action(CardFilterPlain) { RunObject = page "LT RCV Card Filter"; RunPageMode = Create; }
+            action(CardFilterOnRec) { RunObject = page "LT RCV Card Filter"; RunPageMode = Create; RunPageOnRec = true; }
+            action(CardFilterLink) { RunObject = page "LT RCV Card Filter"; RunPageMode = Create; RunPageLink = Cust = field(Cust); }
+            action(CardFilterView) { RunObject = page "LT RCV Card Filter"; RunPageMode = Create; RunPageView = where(Name = const('view')); }
+            action(CardFilterLinkView) { RunObject = page "LT RCV Card Filter"; RunPageMode = Create; RunPageLink = Cust = field(Cust); RunPageView = where(Name = const('view')); }
+            action(CardTwoPlain) { RunObject = page "LT RCV Card Two"; RunPageMode = Create; }
+            action(CardTwoOnRec) { RunObject = page "LT RCV Card Two"; RunPageMode = Create; RunPageOnRec = true; }
+            action(CardTwoLink) { RunObject = page "LT RCV Card Two"; RunPageMode = Create; RunPageLink = Cust = field(Cust); }
+            action(CardTwoView) { RunObject = page "LT RCV Card Two"; RunPageMode = Create; RunPageView = where(Name = const('view')); }
+            action(CardTwoLinkView) { RunObject = page "LT RCV Card Two"; RunPageMode = Create; RunPageLink = Cust = field(Cust); RunPageView = where(Name = const('view')); }
+            action(CardSortPlain) { RunObject = page "LT RCV Card Sort"; RunPageMode = Create; }
+            action(CardSortOnRec) { RunObject = page "LT RCV Card Sort"; RunPageMode = Create; RunPageOnRec = true; }
+            action(CardSortLink) { RunObject = page "LT RCV Card Sort"; RunPageMode = Create; RunPageLink = Cust = field(Cust); }
+            action(CardSortView) { RunObject = page "LT RCV Card Sort"; RunPageMode = Create; RunPageView = where(Name = const('view')); }
+            action(CardSortLinkView) { RunObject = page "LT RCV Card Sort"; RunPageMode = Create; RunPageLink = Cust = field(Cust); RunPageView = where(Name = const('view')); }
+            action(CardLinkedPlain) { RunObject = page "LT RCV Card Linked"; RunPageMode = Create; }
+            action(CardLinkedOnRec) { RunObject = page "LT RCV Card Linked"; RunPageMode = Create; RunPageOnRec = true; }
+            action(CardLinkedLink) { RunObject = page "LT RCV Card Linked"; RunPageMode = Create; RunPageLink = Cust = field(Cust); }
+            action(CardLinkedView) { RunObject = page "LT RCV Card Linked"; RunPageMode = Create; RunPageView = where(Name = const('view')); }
+            action(CardLinkedLinkView) { RunObject = page "LT RCV Card Linked"; RunPageMode = Create; RunPageLink = Cust = field(Cust); RunPageView = where(Name = const('view')); }
+            action(CardNonePlain) { RunObject = page "LT RCV Card None"; RunPageMode = Create; }
+            action(CardNoneOnRec) { RunObject = page "LT RCV Card None"; RunPageMode = Create; RunPageOnRec = true; }
+            action(CardNoneLink) { RunObject = page "LT RCV Card None"; RunPageMode = Create; RunPageLink = Cust = field(Cust); }
+            action(CardNoneView) { RunObject = page "LT RCV Card None"; RunPageMode = Create; RunPageView = where(Name = const('view')); }
+            action(CardNoneLinkView) { RunObject = page "LT RCV Card None"; RunPageMode = Create; RunPageLink = Cust = field(Cust); RunPageView = where(Name = const('view')); }
+            action(DocumentConstPlain) { RunObject = page "LT RCV Document Const"; RunPageMode = Create; }
+            action(DocumentConstOnRec) { RunObject = page "LT RCV Document Const"; RunPageMode = Create; RunPageOnRec = true; }
+            action(DocumentConstLink) { RunObject = page "LT RCV Document Const"; RunPageMode = Create; RunPageLink = Cust = field(Cust); }
+            action(DocumentConstView) { RunObject = page "LT RCV Document Const"; RunPageMode = Create; RunPageView = where(Name = const('view')); }
+            action(DocumentConstLinkView) { RunObject = page "LT RCV Document Const"; RunPageMode = Create; RunPageLink = Cust = field(Cust); RunPageView = where(Name = const('view')); }
+            action(ListConstPlain) { RunObject = page "LT RCV List Const"; RunPageMode = Create; }
+            action(ListConstOnRec) { RunObject = page "LT RCV List Const"; RunPageMode = Create; RunPageOnRec = true; }
+            action(ListConstLink) { RunObject = page "LT RCV List Const"; RunPageMode = Create; RunPageLink = Cust = field(Cust); }
+            action(ListConstView) { RunObject = page "LT RCV List Const"; RunPageMode = Create; RunPageView = where(Name = const('view')); }
+            action(ListConstLinkView) { RunObject = page "LT RCV List Const"; RunPageMode = Create; RunPageLink = Cust = field(Cust); RunPageView = where(Name = const('view')); }
+            action(ListSortPlain) { RunObject = page "LT RCV List Sort"; RunPageMode = Create; }
+            action(ListSortOnRec) { RunObject = page "LT RCV List Sort"; RunPageMode = Create; RunPageOnRec = true; }
+            action(ListSortLink) { RunObject = page "LT RCV List Sort"; RunPageMode = Create; RunPageLink = Cust = field(Cust); }
+            action(ListSortView) { RunObject = page "LT RCV List Sort"; RunPageMode = Create; RunPageView = where(Name = const('view')); }
+            action(ListSortLinkView) { RunObject = page "LT RCV List Sort"; RunPageMode = Create; RunPageLink = Cust = field(Cust); RunPageView = where(Name = const('view')); }
+            action(ListNonePlain) { RunObject = page "LT RCV List None"; RunPageMode = Create; }
+            action(ListNoneOnRec) { RunObject = page "LT RCV List None"; RunPageMode = Create; RunPageOnRec = true; }
+            action(ListNoneLink) { RunObject = page "LT RCV List None"; RunPageMode = Create; RunPageLink = Cust = field(Cust); }
+            action(ListNoneView) { RunObject = page "LT RCV List None"; RunPageMode = Create; RunPageView = where(Name = const('view')); }
+            action(ListNoneLinkView) { RunObject = page "LT RCV List None"; RunPageMode = Create; RunPageLink = Cust = field(Cust); RunPageView = where(Name = const('view')); }
+        }
+    }
+}
+
+codeunit 92225 "LT RCV Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        FixtureCleanup: Codeunit ALTFixtureCleanup;
+        Trace: Codeunit "SH Trace";
+
+    local procedure Initialize(var Launcher: TestPage "LT RCV Launcher")
+    var
+        Row: Record "LT RCV Row";
+    begin
+        FixtureCleanup.Initialize();
+        Trace.Reset();
+        Row.DeleteAll();
+        Add(Row.Kind::First, 'A1', 'C1');
+        Add(Row.Kind::First, 'A2', 'C2');
+        Add(Row.Kind::Second, 'B1', 'C1');
+        Add(Row.Kind::Second, 'B2', 'C2');
+        Add(Row.Kind::Second, 'B3', 'C2');
+        Launcher.OpenEdit();
+        Launcher.GoToKey(Row.Kind::Second, 'B2');
+        Trace.Take();
+        ClearLastError();
+    end;
+
+    local procedure Add(Kind: Option; No: Code[10]; Cust: Code[10])
+    var
+        Row: Record "LT RCV Row";
+    begin
+        Row.Kind := Kind;
+        Row."No." := No;
+        Row.Cust := Cust;
+        Row.Insert();
+    end;
+
+    // The rows the test added: every row that Initialize did not insert.
+    local procedure Added() Result: Text
+    var
+        Row: Record "LT RCV Row";
+    begin
+        Row.SetFilter("No.", '<>A1&<>A2&<>B1&<>B2&<>B3');
+        if Row.FindSet() then
+            repeat
+                Result += Row.Texts();
+            until Row.Next() = 0;
+        Row.Reset();
+        exit(Result + ' of ' + Format(Row.Count()));
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardConst_Plain()
+    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a Card with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardConstPlain.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardConst_OnRec()
+    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a Card with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardConstOnRec.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardConst_Link()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardConstLink.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardConst_View()
+    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardConstView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardConst_LinkView()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardConstLinkView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardFilter_Plain()
+    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a Card with where(Kind = filter(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Filter";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardFilterPlain.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardFilter_OnRec()
+    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a Card with where(Kind = filter(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Filter";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardFilterOnRec.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardFilter_Link()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with where(Kind = filter(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Filter";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardFilterLink.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardFilter_View()
+    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with where(Kind = filter(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Filter";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardFilterView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardFilter_LinkView()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with where(Kind = filter(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Filter";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardFilterLinkView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardTwo_Plain()
+    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a Card with where(Kind = filter(First | Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Two";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardTwoPlain.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardTwo_OnRec()
+    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a Card with where(Kind = filter(First | Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Two";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardTwoOnRec.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardTwo_Link()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with where(Kind = filter(First | Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Two";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardTwoLink.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardTwo_View()
+    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with where(Kind = filter(First | Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Two";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardTwoView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardTwo_LinkView()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with where(Kind = filter(First | Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Two";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardTwoLinkView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardSort_Plain()
+    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a Card with order(descending), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Sort";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardSortPlain.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardSort_OnRec()
+    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a Card with order(descending), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Sort";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardSortOnRec.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardSort_Link()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with order(descending), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Sort";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardSortLink.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardSort_View()
+    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with order(descending), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Sort";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardSortView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardSort_LinkView()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with order(descending), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Sort";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardSortLinkView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardLinked_Plain()
+    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a Card with where(Cust = const('C1')), the field the link names, and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Linked";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardLinkedPlain.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardLinked_OnRec()
+    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a Card with where(Cust = const('C1')), the field the link names, and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Linked";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardLinkedOnRec.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardLinked_Link()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with where(Cust = const('C1')), the field the link names, and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Linked";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardLinkedLink.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardLinked_View()
+    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with where(Cust = const('C1')), the field the link names, and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Linked";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardLinkedView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardLinked_LinkView()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with where(Cust = const('C1')), the field the link names, and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card Linked";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardLinkedLinkView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardNone_Plain()
+    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a Card without SourceTableView (control), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card None";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardNonePlain.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardNone_OnRec()
+    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a Card without SourceTableView (control), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card None";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardNoneOnRec.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardNone_Link()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card without SourceTableView (control), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card None";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardNoneLink.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardNone_View()
+    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card without SourceTableView (control), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card None";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardNoneView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_CardNone_LinkView()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card without SourceTableView (control), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Card None";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.CardNoneLinkView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_DocumentConst_Plain()
+    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a Document with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Document Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.DocumentConstPlain.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_DocumentConst_OnRec()
+    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a Document with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Document Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.DocumentConstOnRec.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_DocumentConst_Link()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Document with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Document Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.DocumentConstLink.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_DocumentConst_View()
+    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Document with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Document Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.DocumentConstView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_DocumentConst_LinkView()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Document with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV Document Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.DocumentConstLinkView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListConst_Plain()
+    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a List with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListConstPlain.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListConst_OnRec()
+    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a List with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListConstOnRec.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListConst_Link()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a List with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListConstLink.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListConst_View()
+    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a List with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListConstView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListConst_LinkView()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a List with where(Kind = const(Second)), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List Const";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListConstLinkView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListSort_Plain()
+    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a List with order(descending), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List Sort";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListSortPlain.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListSort_OnRec()
+    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a List with order(descending), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List Sort";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListSortOnRec.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListSort_Link()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a List with order(descending), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List Sort";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListSortLink.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListSort_View()
+    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a List with order(descending), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List Sort";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListSortView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListSort_LinkView()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a List with order(descending), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List Sort";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListSortLinkView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListNone_Plain()
+    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a List without SourceTableView (control), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List None";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListNonePlain.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListNone_OnRec()
+    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a List without SourceTableView (control), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List None";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListNoneOnRec.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListNone_Link()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a List without SourceTableView (control), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List None";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListNoneLink.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListNone_View()
+    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a List without SourceTableView (control), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List None";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListNoneView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunPageModeCreate_ListNone_LinkView()
+    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a List without SourceTableView (control), and the row it stores.
+    var
+        Observer: Codeunit "Probe Observer";
+        Launcher: TestPage "LT RCV Launcher";
+        Target: TestPage "LT RCV List None";
+    begin
+        Initialize(Launcher);
+        Target.Trap();
+        Launcher.ListNoneLinkView.Invoke();
+        Observer.Observe('open', Trace.Take());
+        Observer.Observe('shown', StrSubstNo('[%1,%2,%3,%4] editable=%5', Target.Kind.Value(), Target."No.".Value(), Target.Cust.Value(), Target.Name.Value(), Target.Editable()));
+        Target."No.".SetValue('N1');
+        Target.Name.SetValue('typed');
+        Observer.Observe('typed', Trace.Take());
+        Target.Close();
+        Observer.Observe('closed', Trace.Take());
+        Observer.Observe('added', Added());
+        Launcher.Close();
+        Observer.Finish();
+    end;
+}
