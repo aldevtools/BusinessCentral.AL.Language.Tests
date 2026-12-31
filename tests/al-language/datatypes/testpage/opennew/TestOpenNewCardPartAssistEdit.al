@@ -6,8 +6,8 @@
 // stored and displayed inputs, host and part reads, navigation, repeated keys and intervening writes.
 // Positions after a replacement: First or GoToKey on the shown row, then Delete; Delete then First; Marker
 // after Delete of the shown row; moves of the host or the part before the first Delete, without Marker.
-// Not measured: Other part types, composite keys and unlinked pages. After a shown replacement: host moves,
-// part Next, Last and filters. DeleteAll with First or GoToKey on a shown replacement without Marker.
+// Not measured: Other part types, composite keys and unlinked pages. Single steps on a shown replacement are in
+// TestOpenNewCardPartShownRow.al.
 
 // local object: the saved Document, linked CardPart, row trigger and layout extension are the measured shape.
 table 59066 "PAG ON Assist Header"
@@ -17,6 +17,7 @@ table 59066 "PAG ON Assist Header"
     {
         field(1; Id; Integer) { }
         field(2; "Detail Code"; Code[20]) { }
+        field(3; Note; Text[30]) { }
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
@@ -86,6 +87,21 @@ page 59068 "PAG ON Assist Detail"
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(PartNothing)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+
     trigger OnAfterGetCurrRecord()
     begin
         DisplayMarker := Rec.Marker;
@@ -130,11 +146,27 @@ page 59069 "PAG ON Assist Document"
             {
                 field(Id; Rec.Id) { }
                 field("Detail Code"; Rec."Detail Code") { }
+                field(Note; Rec.Note) { }
             }
             part(Detail; "PAG ON Assist Detail")
             {
                 SubPageLink = Code = field("Detail Code");
                 UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HostNothing)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
             }
         }
     }
