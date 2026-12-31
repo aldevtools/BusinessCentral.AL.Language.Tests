@@ -148,17 +148,33 @@ codeunit 84603 "REC G1E Review Set"
         exit(Port.Exported());
     end;
 
+    local procedure FillFour()
+    var
+        R: Record "REC G1E Row";
+        I: Integer;
+    begin
+        TakeBack();
+        for I := 1 to 10 do
+            if R.Get(I) then
+                R.Delete();
+        for I := 1 to 4 do begin
+            R.Id := I;
+            R.Tag := 1 + (I - 1) div 2;
+            R.Insert();
+        end;
+    end;
+
     [Test]
     procedure TruncateByOtherVariable_SetViewStoredAndFlowFilter()
     var
         Holder: Record "REC G1E Row";
         Other: Record "REC G1E Row";
     begin
-        Fill();
+        FillFour();
         Holder.FilterGroup(1);
         Holder.SetView('where(Tag=filter(1),Flow=filter(1))');
         Other.Truncate();
-        Assert.AreEqual('257', Left(), 'rows left');
+        Assert.AreEqual('34', Left(), 'rows left');
     end;
 
     [Test]
@@ -169,10 +185,10 @@ codeunit 84603 "REC G1E Review Set"
         I: Integer;
         Result: Text;
     begin
-        Fill();
-        for I := 1 to 3 do begin
+        FillFour();
+        for I := 1 to 4 do begin
             Temp.Id := I;
-            Temp.Tag := 1 + I mod 2;
+            Temp.Tag := 1 + (I - 1) div 2;
             Temp.Insert();
         end;
         Holder.FilterGroup(1);
@@ -183,7 +199,7 @@ codeunit 84603 "REC G1E Review Set"
             repeat
                 Result += Format(Temp.Id);
             until Temp.Next() = 0;
-        Assert.AreEqual('13', Result, 'temporary rows left');
+        Assert.AreEqual('34', Result, 'temporary rows left');
     end;
 
     [Test]
