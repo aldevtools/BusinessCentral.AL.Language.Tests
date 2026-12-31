@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Assert; PartReadAtCloseObjects.al (tables 69144 to 69146, codeunit 69147, pages 69149 to 69154)
+// Fixtures used: Assert; PartReadAtCloseObjects.al (tables 69560 to 69562, codeunit 69563, pages 69560 to 69565)
 // local object: a Card (or Document) host whose page-variable control "Factor" calls, in OnValidate, a ListPart procedure that
 //   fills the part again from one row to three; a second page-variable control "Other" then does one step, and the page closes.
 //   The part has OnAfterGetRecord only. The host logs OnAfterGetRecord (G) and OnAfterGetCurrRecord (C).
@@ -16,7 +16,7 @@
 //   two here, a part standing on a row other than the first, RunModal or Run instead of OpenEdit, the close by an action.
 // al-runner issue 12624.
 // BC versions: 27-29
-codeunit 69148 "PAG CL Tests"
+codeunit 69564 "PAG CL Tests"
 {
     Subtype = Test;
 

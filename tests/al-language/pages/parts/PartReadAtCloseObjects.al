@@ -1,6 +1,6 @@
 // Objects of PartReadAtCloseAfterLaterValidate.al. The part's triggers and the Card's steps are logged in "PAG CL Log".
 
-codeunit 69147 "PAG CL Log"
+codeunit 69563 "PAG CL Log"
 {
     SingleInstance = true;
 
@@ -52,7 +52,7 @@ codeunit 69147 "PAG CL Log"
     end;
 }
 
-table 69144 "PAG CL Head"
+table 69560 "PAG CL Head"
 {
     DataClassification = SystemMetadata;
 
@@ -68,7 +68,7 @@ table 69144 "PAG CL Head"
     }
 }
 
-table 69145 "PAG CL Row"
+table 69561 "PAG CL Row"
 {
     DataClassification = SystemMetadata;
 
@@ -85,7 +85,7 @@ table 69145 "PAG CL Row"
     }
 }
 
-table 69146 "PAG CL Written"
+table 69562 "PAG CL Written"
 {
     DataClassification = SystemMetadata;
 
@@ -101,7 +101,7 @@ table 69146 "PAG CL Written"
 }
 
 // The rebuilt part over a temporary table.
-page 69149 "PAG CL Part"
+page 69560 "PAG CL Part"
 {
     PageType = ListPart;
     SourceTable = "PAG CL Row";
@@ -193,7 +193,7 @@ page 69149 "PAG CL Part"
 }
 
 // The same part over a stored table.
-page 69151 "PAG CL Stored Part"
+page 69562 "PAG CL Stored Part"
 {
     PageType = ListPart;
     SourceTable = "PAG CL Row";
@@ -257,7 +257,7 @@ page 69151 "PAG CL Stored Part"
 }
 
 // A second part that never holds a row.
-page 69150 "PAG CL Side Part"
+page 69561 "PAG CL Side Part"
 {
     PageType = ListPart;
     SourceTable = "PAG CL Row";
@@ -289,7 +289,7 @@ page 69150 "PAG CL Side Part"
     end;
 }
 
-page 69152 "PAG CL Card"
+page 69563 "PAG CL Card"
 {
     PageType = Card;
     SourceTable = "PAG CL Head";
@@ -428,7 +428,7 @@ page 69152 "PAG CL Card"
 }
 
 // The same Card with the part over a stored table.
-page 69153 "PAG CL Stored Card"
+page 69564 "PAG CL Stored Card"
 {
     PageType = Card;
     SourceTable = "PAG CL Head";
@@ -506,7 +506,7 @@ page 69153 "PAG CL Stored Card"
 }
 
 // The same controls on a Document.
-page 69154 "PAG CL Document"
+page 69565 "PAG CL Document"
 {
     PageType = Document;
     SourceTable = "PAG CL Head";
