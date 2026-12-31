@@ -8,7 +8,7 @@
 //   after SetAddToAllocated(true) it also adds 1 to the row's Allocated.
 // BC versions: 27-29
 
-codeunit 78715 "PAG RFS Line Subscriber"
+codeunit 69892 "PAG RFS Line Subscriber"
 {
     SingleInstance = true;
 
@@ -30,7 +30,7 @@ codeunit 78715 "PAG RFS Line Subscriber"
     end;
 }
 
-pageextension 78713 "PAG RFS Lines Ext" extends "XA RFS Lines"
+pageextension 69890 "PAG RFS Lines Ext" extends "XA RFS Lines"
 {
     layout
     {
@@ -73,7 +73,7 @@ pageextension 78713 "PAG RFS Lines Ext" extends "XA RFS Lines"
         ExtQty: Decimal;
 }
 
-pageextension 78714 "PAG RFS Host B Ext" extends "XA RFS Host B"
+pageextension 69891 "PAG RFS Host B Ext" extends "XA RFS Host B"
 {
     layout
     {
