@@ -14,7 +14,7 @@ codeunit 62266 "LT RqM Tests"
     var
         Cleanup: Codeunit ALTFixtureCleanup;
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
         L.Reset(Which);
         Dt := CreateDateTime(20260315D, 101500T);
         Du := 90000;
