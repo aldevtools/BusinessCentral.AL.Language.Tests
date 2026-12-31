@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testrequestpage/testrequestpage-preview-method
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onqueryclosepage-page-trigger
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: W3 Row (67698), W3 Param (67701), Probe Observer (69160); the reports of ReportPreviewPrintActions.al
+// Fixtures used: W3 Row (67698), W3 Param (67701), Probe Observer (69160); the reports of ReportPreviewPrintActions.al;
+//   the platform table "Object Options" (rows of report 89663 only: every test deletes the saved request page values first)
 // Claim: the Preview and Print actions of a report's request page close the page with CloseAction Preview or Print and run the
 // report. Measured: the page's close triggers and their answers, what CloseAction compares and formats as, how the report starts,
 // the kind of its layout, two and nested data items, a report extension's triggers, and what the handler does before and after the action.
@@ -1404,6 +1405,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunRequestWindow()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id, true) runs the report inside the action; the page
+    //   is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1419,6 +1422,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunRequestWindow()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id, true) runs the report after the handler; the page is
+    //   asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1434,6 +1439,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunWithRecord()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id, true, false, Rec) runs the report inside the
+    //   action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1449,6 +1456,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunWithRecord()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id, true, false, Rec) runs the report after the handler;
+    //   the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1464,6 +1473,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id) runs the report inside the action; the page is
+    //   asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1479,6 +1490,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id) runs the report after the handler; the page is
+    //   asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1494,6 +1507,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModalRequestWindow()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id, true) runs the report inside the action; the
+    //   page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1509,6 +1524,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModalRequestWindow()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id, true) runs the report after the handler; the
+    //   page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1524,6 +1541,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModalWithRecord()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id, true, false, Rec) runs the report inside the
+    //   action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1539,6 +1558,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModalWithRecord()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id, true, false, Rec) runs the report after the
+    //   handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1554,6 +1575,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_VariableRun()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Run on a report variable runs the report inside the action; the
+    //   page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1569,6 +1592,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_VariableRun()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Run on a report variable runs the report after the handler; the page
+    //   is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1584,6 +1609,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_VariableRunModal()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by RunModal on a report variable runs the report inside the action;
+    //   the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1599,6 +1626,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_VariableRunModal()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by RunModal on a report variable runs the report after the handler; the
+    //   page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1614,6 +1643,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_VariableRunSetTableView()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by SetTableView and Run on a report variable runs the report inside
+    //   the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1629,6 +1660,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_VariableRunSetTableView()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by SetTableView and Run on a report variable runs the report after the
+    //   handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1644,6 +1677,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_VariableRunModalSetTableView()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by SetTableView and RunModal on a report variable runs the report
+    //   inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1659,6 +1694,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_VariableRunModalSetTableView()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by SetTableView and RunModal on a report variable runs the report after
+    //   the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1674,6 +1711,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_VariableRunGlobalSet()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Run on a report variable with a global set runs the report inside
+    //   the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1689,6 +1728,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_VariableRunGlobalSet()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Run on a report variable with a global set runs the report after the
+    //   handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1704,6 +1745,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_VariableRunModalGlobalSet()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by RunModal on a report variable with a global set runs the report
+    //   inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', '');
@@ -1719,6 +1762,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_VariableRunModalGlobalSet()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by RunModal on a report variable with a global set runs the report
+    //   after the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', '');
@@ -1734,6 +1779,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_QueryCloseFalse()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnQueryClosePage returning false, runs the report
+    //   inside the action; the page is asked to close with Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Preview', '');
         Bodies.Reset('false', '', '');
@@ -1749,6 +1797,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_QueryCloseFalse()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OnQueryClosePage returning false, reaches no row of
+    //   the report; the page is asked to close with Print then Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Print', '');
         Bodies.Reset('false', '', '');
@@ -1764,6 +1815,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_QueryCloseFalse()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage returning false, runs the
+    //   report inside the action; the page is asked to close with Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Preview', '');
         Bodies.Reset('false', '', '');
@@ -1779,6 +1833,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_QueryCloseFalse()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage returning false, reaches no
+    //   row of the report; the page is asked to close with Print then Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Print', '');
         Bodies.Reset('false', '', '');
@@ -1794,6 +1851,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_QueryCloseWithoutExit()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnQueryClosePage without an exit, runs the report
+    //   inside the action; the page is asked to close with Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Preview', '');
         Bodies.Reset('default', '', '');
@@ -1809,6 +1869,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_QueryCloseWithoutExit()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OnQueryClosePage without an exit, reaches no row of
+    //   the report; the page is asked to close with Print then Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Print', '');
         Bodies.Reset('default', '', '');
@@ -1824,6 +1887,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_QueryCloseWithoutExit()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage without an exit, runs the
+    //   report inside the action; the page is asked to close with Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Preview', '');
         Bodies.Reset('default', '', '');
@@ -1839,6 +1905,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_QueryCloseWithoutExit()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage without an exit, reaches no
+    //   row of the report; the page is asked to close with Print then Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Print', '');
         Bodies.Reset('default', '', '');
@@ -1854,6 +1923,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_QueryCloseError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnQueryClosePage raising an error, runs the report
+    //   inside the action; the page is asked to close with Cancel; the call returns true and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Preview', '');
         Bodies.Reset('error', '', '');
@@ -1869,6 +1941,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_QueryCloseError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OnQueryClosePage raising an error, runs the report
+    //   after the handler; the page is asked to close with Print; the call returns true and the last error is MissingUIHandler.
     begin
         Initialize('Print', '');
         Bodies.Reset('error', '', '');
@@ -1884,6 +1958,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_QueryCloseError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage raising an error, runs the
+    //   report inside the action; the page is asked to close with Cancel; the call returns true and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Preview', '');
         Bodies.Reset('error', '', '');
@@ -1899,6 +1976,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_QueryCloseError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage raising an error, runs the
+    //   report after the handler; the page is asked to close with Print; the call returns true and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Print', '');
         Bodies.Reset('error', '', '');
@@ -1914,6 +1994,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_QueryCloseFalseUnlessOK()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnQueryClosePage returning false unless OK, runs
+    //   the report inside the action; the page is asked to close with Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Preview', '');
         Bodies.Reset('false for no OK', '', '');
@@ -1929,6 +2012,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_QueryCloseFalseUnlessOK()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OnQueryClosePage returning false unless OK, reaches
+    //   no row of the report; the page is asked to close with Print then Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Print', '');
         Bodies.Reset('false for no OK', '', '');
@@ -1944,6 +2030,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_QueryCloseFalseUnlessOK()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage returning false unless OK,
+    //   runs the report inside the action; the page is asked to close with Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Preview', '');
         Bodies.Reset('false for no OK', '', '');
@@ -1959,6 +2048,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_QueryCloseFalseUnlessOK()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage returning false unless OK,
+    //   reaches no row of the report; the page is asked to close with Print then Cancel; the call returns false and the last
+    //   error is MissingUIHandler.
     begin
         Initialize('Print', '');
         Bodies.Reset('false for no OK', '', '');
@@ -1974,6 +2066,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_QueryCloseFalseForCancel()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnQueryClosePage returning false for Cancel, runs
+    //   the report inside the action; the page is asked to close with Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Preview', '');
         Bodies.Reset('false for Cancel', '', '');
@@ -1989,6 +2084,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_QueryCloseFalseForCancel()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OnQueryClosePage returning false for Cancel, runs
+    //   the report after the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('false for Cancel', '', '');
@@ -2004,6 +2101,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_QueryCloseFalseForCancel()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage returning false for Cancel,
+    //   runs the report inside the action; the page is asked to close with Cancel; the call returns false and the last error is
+    //   MissingUIHandler.
     begin
         Initialize('Preview', '');
         Bodies.Reset('false for Cancel', '', '');
@@ -2019,6 +2119,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_QueryCloseFalseForCancel()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage returning false for Cancel,
+    //   runs the report after the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('false for Cancel', '', '');
@@ -2034,6 +2136,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_CloseActionCompared()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnQueryClosePage comparing CloseAction, runs the
+    //   report inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('compare', '', '');
@@ -2049,6 +2153,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_CloseActionCompared()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OnQueryClosePage comparing CloseAction, runs the
+    //   report after the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('compare', '', '');
@@ -2064,6 +2170,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_CloseActionCompared()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage comparing CloseAction, runs
+    //   the report inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('compare', '', '');
@@ -2079,6 +2187,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_CloseActionCompared()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage comparing CloseAction, runs
+    //   the report after the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('compare', '', '');
@@ -2094,6 +2204,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_OnClosePageError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnClosePage raising an error, reaches no row of
+    //   the report; the page is asked to close with Cancel; the call returns false and the last error is Dialog.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', 'error', '');
@@ -2109,6 +2221,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_OnClosePageError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OnClosePage raising an error, reaches no row of the
+    //   report; the page is asked to close with Print; the call returns false and the last error is Dialog.
     begin
         Initialize('Print', '');
         Bodies.Reset('', 'error', '');
@@ -2124,6 +2238,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_OnClosePageError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnClosePage raising an error, reaches no row
+    //   of the report; the page is asked to close with Cancel; the call returns false and the last error is Dialog.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', 'error', '');
@@ -2139,6 +2255,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_OnClosePageError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OnClosePage raising an error, reaches no row of
+    //   the report; the page is asked to close with Print; the call returns false and the last error is Dialog.
     begin
         Initialize('Print', '');
         Bodies.Reset('', 'error', '');
@@ -2154,6 +2272,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_QueryCloseError_MessageHandled()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnQueryClosePage raising a message with a
+    //   MessageHandler, runs the report inside the action; the page is asked to close with Cancel; the call returns false and
+    //   the last error is MissingUIHandler.
     begin
         Initialize('Preview', 'message');
         Bodies.Reset('error', '', '');
@@ -2169,6 +2290,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_QueryCloseError_MessageHandled()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OnQueryClosePage raising a message with a
+    //   MessageHandler, reaches no row of the report; the page is asked to close with Print then Cancel; the call returns false
+    //   and the last error is MissingUIHandler.
     begin
         Initialize('Print', 'message');
         Bodies.Reset('error', '', '');
@@ -2184,6 +2308,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_QueryCloseError_MessageHandled()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage raising a message with a
+    //   MessageHandler, runs the report inside the action; the page is asked to close with Cancel; the call returns false and
+    //   the last error is MissingUIHandler.
     begin
         Initialize('Preview', 'message');
         Bodies.Reset('error', '', '');
@@ -2199,6 +2326,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_QueryCloseError_MessageHandled()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage raising a message with a
+    //   MessageHandler, reaches no row of the report; the page is asked to close with Print then Cancel; the call returns false
+    //   and the last error is MissingUIHandler.
     begin
         Initialize('Print', 'message');
         Bodies.Reset('error', '', '');
@@ -2214,6 +2344,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_OnPreReportError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnPreReport raising an error, reaches no row of
+    //   the report; the page is asked to close with Cancel; the call returns true and the last error is Dialog.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', 'error');
@@ -2229,6 +2361,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_OnPreReportError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OnPreReport raising an error, reaches no row of the
+    //   report; the page is asked to close with Print; the call returns false and the last error is Dialog.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', 'error');
@@ -2244,6 +2378,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_OnPreReportError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnPreReport raising an error, reaches no row
+    //   of the report; the page is asked to close with Cancel; the call returns true and the last error is Dialog.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', 'error');
@@ -2259,6 +2395,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_OnPreReportError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OnPreReport raising an error, reaches no row of
+    //   the report; the page is asked to close with Print; the call returns false and the last error is Dialog.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', 'error');
@@ -2274,6 +2412,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_OnPreReportQuit()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnPreReport calling Quit, reaches no row of the
+    //   report; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', 'quit');
@@ -2289,6 +2429,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_OnPreReportQuit()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OnPreReport calling Quit, reaches no row of the
+    //   report; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', 'quit');
@@ -2304,6 +2446,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_OnPreReportQuit()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnPreReport calling Quit, reaches no row of
+    //   the report; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', 'quit');
@@ -2319,6 +2463,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_OnPreReportQuit()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OnPreReport calling Quit, reaches no row of the
+    //   report; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', 'quit');
@@ -2334,6 +2480,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_ColumnError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), a column raising an error, runs the report inside
+    //   the action; the page is asked to close with Cancel; the call returns true and the last error is Dialog.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', 'column error');
@@ -2349,6 +2497,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_ColumnError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), a column raising an error, runs the report after the
+    //   handler; the page is asked to close with Print; the call returns false and the last error is ReportSourceExpression.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', 'column error');
@@ -2364,6 +2514,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_ColumnError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), a column raising an error, runs the report
+    //   inside the action; the page is asked to close with Cancel; the call returns true and the last error is Dialog.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', 'column error');
@@ -2379,6 +2531,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_ColumnError()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), a column raising an error, runs the report
+    //   after the handler; the page is asked to close with Print; the call returns false and the last error is
+    //   ReportSourceExpression.
     begin
         Initialize('Print', '');
         Bodies.Reset('', '', 'column error');
@@ -2394,6 +2549,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_ControlAndFilterSet()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), a control and a filter set by the handler, runs
+    //   the report inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'set');
         Bodies.Reset('', '', '');
@@ -2409,6 +2566,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_ControlAndFilterSet()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), a control and a filter set by the handler, runs the
+    //   report after the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', 'set');
         Bodies.Reset('', '', '');
@@ -2424,6 +2583,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_ControlAndFilterSet()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), a control and a filter set by the handler,
+    //   runs the report inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'set');
         Bodies.Reset('', '', '');
@@ -2439,6 +2600,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_ControlAndFilterSet()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), a control and a filter set by the handler, runs
+    //   the report after the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', 'set');
         Bodies.Reset('', '', '');
@@ -2454,6 +2617,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_HandlerGoesOnAfterTheAction()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), the handler reading the page after the action,
+    //   runs the report inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'goes on');
         Bodies.Reset('', '', '');
@@ -2469,6 +2634,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_HandlerGoesOnAfterTheAction()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), the handler reading the page after the action, runs
+    //   the report after the handler; the page is asked to close with Print; the call returns true and the last error is
+    //   TestPageNotOpened.
     begin
         Initialize('Print', 'goes on');
         Bodies.Reset('', '', '');
@@ -2484,6 +2652,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_HandlerGoesOnAfterTheAction()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), the handler reading the page after the
+    //   action, runs the report inside the action; the page is asked to close with Cancel; the call returns true and leaves no
+    //   error.
     begin
         Initialize('Preview', 'goes on');
         Bodies.Reset('', '', '');
@@ -2499,6 +2670,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_HandlerGoesOnAfterTheAction()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), the handler reading the page after the action,
+    //   runs the report after the handler; the page is asked to close with Print; the call returns true and the last error is
+    //   TestPageNotOpened.
     begin
         Initialize('Print', 'goes on');
         Bodies.Reset('', '', '');
@@ -2514,6 +2688,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_HandlerErrorAfterTheAction()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), the handler raising an error after the action,
+    //   runs the report inside the action; the page is not asked to close; the call returns false and the last error is Dialog.
     begin
         Initialize('Preview', 'error after');
         Bodies.Reset('', '', '');
@@ -2529,6 +2705,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_HandlerErrorAfterTheAction()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), the handler raising an error after the action,
+    //   reaches no row of the report; the page is asked to close with Print; the call returns false and the last error is
+    //   Dialog.
     begin
         Initialize('Print', 'error after');
         Bodies.Reset('', '', '');
@@ -2544,6 +2723,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_HandlerErrorAfterTheAction()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), the handler raising an error after the
+    //   action, runs the report inside the action; the page is not asked to close; the call returns false and the last error is
+    //   Dialog.
     begin
         Initialize('Preview', 'error after');
         Bodies.Reset('', '', '');
@@ -2559,6 +2741,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_HandlerErrorAfterTheAction()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), the handler raising an error after the action,
+    //   reaches no row of the report; the page is asked to close with Print; the call returns false and the last error is
+    //   Dialog.
     begin
         Initialize('Print', 'error after');
         Bodies.Reset('', '', '');
@@ -2574,6 +2759,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_ActionTwice()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), the action invoked twice, runs the report inside
+    //   the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'twice');
         Bodies.Reset('', '', '');
@@ -2589,6 +2776,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_ActionTwice()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), the action invoked twice, runs the report after the
+    //   handler; the page is asked to close with Print; the call returns true and the last error is TestPageNotOpened.
     begin
         Initialize('Print', 'twice');
         Bodies.Reset('', '', '');
@@ -2604,6 +2793,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_ActionTwice()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), the action invoked twice, runs the report
+    //   inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'twice');
         Bodies.Reset('', '', '');
@@ -2619,6 +2810,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_ActionTwice()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), the action invoked twice, runs the report after
+    //   the handler; the page is asked to close with Print; the call returns true and the last error is TestPageNotOpened.
     begin
         Initialize('Print', 'twice');
         Bodies.Reset('', '', '');
@@ -2634,6 +2827,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_ThenOK()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OK invoked after the action, runs the report
+    //   inside the action; the page is asked to close with OK; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'then OK');
         Bodies.Reset('', '', '');
@@ -2649,6 +2844,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_ThenOK()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), OK invoked after the action, runs the report after
+    //   the handler; the page is asked to close with Print; the call returns true and the last error is TestPageNotOpened.
     begin
         Initialize('Print', 'then OK');
         Bodies.Reset('', '', '');
@@ -2664,6 +2861,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_ThenOK()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OK invoked after the action, runs the report
+    //   inside the action; the page is asked to close with OK; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'then OK');
         Bodies.Reset('', '', '');
@@ -2679,6 +2878,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_ThenOK()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), OK invoked after the action, runs the report
+    //   after the handler; the page is asked to close with Print; the call returns true and the last error is
+    //   TestPageNotOpened.
     begin
         Initialize('Print', 'then OK');
         Bodies.Reset('', '', '');
@@ -2694,6 +2896,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_ThenCancel()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), Cancel invoked after the action, runs the report
+    //   inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'then Cancel');
         Bodies.Reset('', '', '');
@@ -2709,6 +2913,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_ThenCancel()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), Cancel invoked after the action, runs the report
+    //   after the handler; the page is asked to close with Print; the call returns true and the last error is
+    //   TestPageNotOpened.
     begin
         Initialize('Print', 'then Cancel');
         Bodies.Reset('', '', '');
@@ -2724,6 +2931,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_ThenCancel()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), Cancel invoked after the action, runs the
+    //   report inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'then Cancel');
         Bodies.Reset('', '', '');
@@ -2739,6 +2948,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_ThenCancel()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), Cancel invoked after the action, runs the
+    //   report after the handler; the page is asked to close with Print; the call returns true and the last error is
+    //   TestPageNotOpened.
     begin
         Initialize('Print', 'then Cancel');
         Bodies.Reset('', '', '');
@@ -2754,6 +2966,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_NotCaught()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), the action not caught, runs the report inside the
+    //   action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'direct');
         Bodies.Reset('', '', '');
@@ -2769,6 +2983,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_NotCaught()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), the action not caught, runs the report inside the
+    //   action; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', 'direct');
         Bodies.Reset('', '', '');
@@ -2784,6 +3000,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_NotCaught()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), the action not caught, runs the report inside
+    //   the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'direct');
         Bodies.Reset('', '', '');
@@ -2799,6 +3017,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_NotCaught()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), the action not caught, runs the report inside
+    //   the action; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', 'direct');
         Bodies.Reset('', '', '');
@@ -2814,6 +3034,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_VisibleAndEnabled()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), Visible and Enabled read first, runs the report
+    //   inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'visible');
         Bodies.Reset('', '', '');
@@ -2829,6 +3051,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_VisibleAndEnabled()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), Visible and Enabled read first, runs the report
+    //   after the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', 'visible');
         Bodies.Reset('', '', '');
@@ -2844,6 +3068,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_VisibleAndEnabled()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), Visible and Enabled read first, runs the
+    //   report inside the action; the page is asked to close with Cancel; the call returns true and leaves no error.
     begin
         Initialize('Preview', 'visible');
         Bodies.Reset('', '', '');
@@ -2859,6 +3085,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_VisibleAndEnabled()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), Visible and Enabled read first, runs the report
+    //   after the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', 'visible');
         Bodies.Reset('', '', '');
@@ -2874,6 +3102,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_FilterWithoutRow()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), a filter without a row, runs the report inside the
+    //   action; the page is asked to close with Cancel; the call returns true and the last error is ReportResultEmpty.
     begin
         Initialize('Preview', 'set no row');
         Bodies.Reset('', '', '');
@@ -2889,6 +3119,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_FilterWithoutRow()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), a filter without a row, runs the report after the
+    //   handler; the page is asked to close with Print; the call returns false and the last error is ReportResultEmpty.
     begin
         Initialize('Print', 'set no row');
         Bodies.Reset('', '', '');
@@ -2904,6 +3136,9 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_FilterWithoutRow()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), a filter without a row, runs the report
+    //   inside the action; the page is asked to close with Cancel; the call returns true and the last error is
+    //   ReportResultEmpty.
     begin
         Initialize('Preview', 'set no row');
         Bodies.Reset('', '', '');
@@ -2919,6 +3154,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_FilterWithoutRow()
     var
         Observer: Codeunit "Probe Observer";
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), a filter without a row, runs the report after
+    //   the handler; the page is asked to close with Print; the call returns false and the last error is ReportResultEmpty.
     begin
         Initialize('Print', 'set no row');
         Bodies.Reset('', '', '');
@@ -2932,7 +3169,12 @@ codeunit 89687 "RPT ReqPreview Tests"
     local procedure Initialize(NewWhich: Text; NewHandlerDoes: Text)
     var
         Row: Record "W3 Row";
+        ObjectOptions: Record "Object Options";
     begin
+        // no request page value that an earlier test saved
+        ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
+        ObjectOptions.SetRange("Object ID", Report::"RPT ReqPreview SaveValues");
+        ObjectOptions.DeleteAll();
         Row.DeleteAll();
         Row.Id := 1;
         Row.Insert();
