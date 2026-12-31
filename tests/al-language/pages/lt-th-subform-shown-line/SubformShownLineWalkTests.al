@@ -31,19 +31,19 @@ codeunit 81431 "LT SL Walk Tests"
     [Test]
     procedure kOne_pre_del()
     begin
-        Assert.AreEqual('held 30 RD1 A E RD1 c30 RD1 CD1 c30 c30 c30 => 30 ', Filtered('kOne', 'del'), 'single key value, held line deleted');
+        Assert.AreEqual('held 30 RD1 A E RD1 c30 RD1 CD1 c30 c30 c30 => 30  ', Filtered('kOne', 'del'), 'single key value, held line deleted');
     end;
 
     [Test]
     procedure fOne_pre_out()
     begin
-        Assert.AreEqual('held 30 RD1 A E RD1 RD1 CD1 r50 r10 r50 r50 c50 => 50 A', Filtered('fOne', 'out'), 'other field value, held line moved out');
+        Assert.AreEqual('held 30 RD1 A E RD1 RD1 CD1 r50 r10 r50 r50 c50 => 50 A ', Filtered('fOne', 'out'), 'other field value, held line moved out');
     end;
 
     [Test]
     procedure fSin_pre_out()
     begin
-        Assert.AreEqual('held 30 RD1 A E RD1 RD1 CD1 c0 c0 c0 => 0 ', Filtered('fSin', 'out'), 'filter with one line, held line moved out');
+        Assert.AreEqual('held 30 RD1 A E RD1 RD1 CD1 c0 c0 c0 => 0  ', Filtered('fSin', 'out'), 'filter with one line, held line moved out');
     end;
 
     [Test]
@@ -55,25 +55,25 @@ codeunit 81431 "LT SL Walk Tests"
     [Test]
     procedure kRng_pre_del()
     begin
-        Assert.AreEqual('held 30 RD1 A E RD1 r20 r20 c20 RD1 CD1 r20 r40 r20 r20 c20 => 20 B', Filtered('kRng', 'del'), 'key range, held line deleted');
+        Assert.AreEqual('held 30 RD1 A E RD1 r20 r20 c20 RD1 CD1 r20 r40 r20 r20 c20 => 20 B ', Filtered('kRng', 'del'), 'key range, held line deleted');
     end;
 
     [Test]
     procedure fRng_pre_out()
     begin
-        Assert.AreEqual('held 30 RD1 A E RD1 RD1 CD1 r40 r20 r40 r40 c40 => 40 B', Filtered('fRng', 'out'), 'other field range, held line moved out');
+        Assert.AreEqual('held 30 RD1 A E RD1 RD1 CD1 r40 r20 r40 r40 c40 => 40 B ', Filtered('fRng', 'out'), 'other field range, held line moved out');
     end;
 
     [Test]
     procedure kLst_pre_del()
     begin
-        Assert.AreEqual('held 30 RD1 A E RD1 r10 r10 c10 RD1 CD1 r10 r50 r10 r10 c10 => 10 A', Filtered('kLst', 'del'), 'key list, held line deleted');
+        Assert.AreEqual('held 30 RD1 A E RD1 r10 r10 c10 RD1 CD1 r10 r50 r10 r10 c10 => 10 A ', Filtered('kLst', 'del'), 'key list, held line deleted');
     end;
 
     [Test]
     procedure fLst_pre_out()
     begin
-        Assert.AreEqual('held 30 RD1 A E RD1 RD1 CD1 r50 r10 r50 r50 c50 => 50 A', Filtered('fLst', 'out'), 'other field list, held line moved out');
+        Assert.AreEqual('held 30 RD1 A E RD1 RD1 CD1 r50 r10 r50 r50 c50 => 50 A ', Filtered('fLst', 'out'), 'other field list, held line moved out');
     end;
 
     // An action without OnAction whose page extension calls CurrPage.Update, against an action with OnAction.

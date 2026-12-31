@@ -92,7 +92,7 @@ codeunit 81430 "LT SL Wlk Log"
     end;
 }
 
-table 81430 "LT SL Wlk Doc"
+table 81438 "LT SL Wlk Doc"
 {
     DataClassification = SystemMetadata;
 
@@ -108,7 +108,7 @@ table 81430 "LT SL Wlk Doc"
     }
 }
 
-table 81431 "LT SL Wlk Line"
+table 81439 "LT SL Wlk Line"
 {
     DataClassification = SystemMetadata;
 
@@ -127,7 +127,7 @@ table 81431 "LT SL Wlk Line"
     }
 }
 
-table 81432 "LT SL Wlk Sub"
+table 81440 "LT SL Wlk Sub"
 {
     DataClassification = SystemMetadata;
 
