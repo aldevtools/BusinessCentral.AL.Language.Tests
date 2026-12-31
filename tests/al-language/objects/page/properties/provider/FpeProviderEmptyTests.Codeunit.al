@@ -350,8 +350,7 @@ codeunit 68171 "FPE Provider Empty Tests"
         Page.OpenEdit();
         Observer.Observe('open', Log.Take());
         Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
-        if not TrySet_DeleteUpdFalse_FPEStoredCard(Page) then
-            Observer.ObserveError('set0');
+        Page.DeleteUpdFalse.SetValue(true);
         Observer.Observe('set0', Log.Take());
         if not TryVisible_FPEStoredCard(Page, Shown) then
             Observer.ObserveError('box');
@@ -395,6 +394,34 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    procedure StoredBoxNoBlank_HideUpdFalse()
+    var
+        Page: TestPage "FPE Stored Box Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        SeedShownBoxRow();
+        Page.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideUpdFalse_FPEStoredBoxCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TryVisible_FPEStoredBoxCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        if not TryFirst_FPEStoredBoxCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        if not TryVisible_FPEStoredBoxCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Host: Record "FPE Host";
@@ -405,6 +432,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         Host.Insert();
         Row.DeleteAll();
         Log.Take();
+    end;
+
+    // The box table holds only the row the list part shows, none under the blank link value.
+    local procedure SeedShownBoxRow()
+    var
+        Row: Record "FPE Stored Row";
+    begin
+        Row."Line No." := 10000;
+        Row.Insert();
     end;
 
     // A row under the blank link value beside the row the list part shows.
@@ -536,12 +572,6 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TryVisible_FPEStoredCard(var Page: TestPage "FPE Stored Card"; var Shown: Boolean)
     begin
         Shown := Page.Details.Shown.Visible();
-    end;
-
-    [TryFunction]
-    local procedure TrySet_DeleteUpdFalse_FPEStoredCard(var Page: TestPage "FPE Stored Card")
-    begin
-        Page.DeleteUpdFalse.SetValue(true);
     end;
 
     [TryFunction]
