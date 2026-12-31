@@ -118,16 +118,8 @@ codeunit 88923 "GFS Key Route Tests"
         Prepare();
         Ref.Open(Database::"GFS Route");
         Ref.SetView('sorting(A)');
-        RefForms('ref view A', Ref, 'A,B,Id');
-        Clear(Ref);
-        Ref.Open(Database::"GFS Route");
-        Ref.SetView('sorting(A)');
         Ref.SetTable(Row);
         RecordForms('ref view A to record', Row, 'A,B,Id');
-        Clear(Ref);
-        Ref.Open(Database::"GFS Route");
-        Ref.SetView('sorting(A,B,C)');
-        RefForms('ref view ABC', Ref, 'A,B,C,Id');
         Clear(Row);
         Row.SetView('sorting(A)');
         RecordForms('record view A', Row, 'A,B,Id');
@@ -135,17 +127,39 @@ codeunit 88923 "GFS Key Route Tests"
     end;
 
     [Test]
-    procedure KeyRoute_Copies()
+    procedure KeyRoute_CopyResetAndRecordAssignment()
     var
         Row: Record "GFS Route";
         Other: Record "GFS Route";
-        Ref: RecordRef;
-        OtherRef: RecordRef;
     begin
         Prepare();
         IndexToRecord(3, Row);
         Other.Copy(Row);
         RecordForms('Copy', Other, 'A,Id');
+        IndexToRecord(3, Row);
+        Other := Row;
+        RecordForms('record assignment', Other, 'Id');
+        Row.Reset();
+        RecordForms('record Reset', Row, 'Id');
+        Verify();
+    end;
+
+    [Test]
+    procedure KeyRoute_RecordRefViewsAndCopies()
+    var
+        Row: Record "GFS Route";
+        Ref: RecordRef;
+        OtherRef: RecordRef;
+    begin
+        Prepare();
+        Ref.Open(Database::"GFS Route");
+        Ref.SetView('sorting(A)');
+        RefForms('ref view A', Ref, 'A,B,Id');
+        Clear(Ref);
+        Ref.Open(Database::"GFS Route");
+        Ref.SetView('sorting(A,B,C)');
+        RefForms('ref view ABC', Ref, 'A,B,C,Id');
+        Clear(Ref);
         IndexToRecord(3, Row);
         Ref.GetTable(Row);
         RefForms('GetTable', Ref, 'A,Id');
@@ -165,22 +179,7 @@ codeunit 88923 "GFS Key Route Tests"
         Ref.CurrentKeyIndex(3);
         OtherRef := Ref.Duplicate();
         RefForms('Duplicate', OtherRef, 'A,Id');
-        Verify();
-    end;
-
-    [Test]
-    procedure KeyRoute_ResetAndRecordAssignment()
-    var
-        Row: Record "GFS Route";
-        Other: Record "GFS Route";
-        Ref: RecordRef;
-    begin
-        Prepare();
-        IndexToRecord(3, Row);
-        Other := Row;
-        RecordForms('record assignment', Other, 'Id');
-        Row.Reset();
-        RecordForms('record Reset', Row, 'Id');
+        Clear(Ref);
         Ref.Open(Database::"GFS Route");
         Ref.CurrentKeyIndex(3);
         Ref.Reset();
