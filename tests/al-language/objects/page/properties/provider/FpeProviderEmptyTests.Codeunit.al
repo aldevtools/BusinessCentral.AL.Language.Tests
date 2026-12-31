@@ -8,7 +8,7 @@
 //   is read and the FactBox stays.
 // The reads at the open are not asserted: the host fills the part before its first read, which al-runner issue 12634 measures.
 // Not measured: an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
-//   and Document; a host opened with OpenView or run by a handler; a Provider part that allows insert.
+//   and Document; a part with two or more rows (the two ThreeRows_ cells observe it); a host opened with OpenView or run by a handler; a Provider part that allows insert.
 // BC versions: 27.5+
 
 codeunit 68171 "FPE Provider Empty Tests"
@@ -34,12 +34,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_HideUpdFalse_FPECard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPECard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -68,12 +71,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_HideUpdFalse_FPECard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryFirst_FPECard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -102,12 +108,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_UpdFalse_FPECard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPECard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -136,12 +145,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_HideOnly_FPECard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPECard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -170,12 +182,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_HideOnly_FPECard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryFirst_FPECard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -204,12 +219,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_HideUpdTrue_FPECard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPECard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -241,12 +259,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_ShowUpdFalse_FPECard(Page) then
             Observer.ObserveError('set1');
         Observer.Observe('set1', Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPECard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -276,12 +297,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_HideUpdFalse_FPEDocument(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPEDocument(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPEDocument(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPEDocument(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -310,12 +334,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_HideUpdFalse_FPERowCard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPERowCard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPERowCard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPERowCard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -344,12 +371,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_FilterUpdFalse_FPEPlainCard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPEPlainCard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPEPlainCard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPEPlainCard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -378,12 +408,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_DeleteUpdFalse_FPEPlainCard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPEPlainCard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPEPlainCard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPEPlainCard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -412,12 +445,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_FilterUpdFalse_FPEStoredCard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPEStoredCard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPEStoredCard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPEStoredCard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -445,12 +481,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
         Page.DeleteUpdFalse.SetValue(true);
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPEStoredCard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPEStoredCard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPEStoredCard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -480,12 +519,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_HideUpdFalse_FPEStoredBoxCard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPEStoredBoxCard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPEStoredBoxCard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPEStoredBoxCard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -515,12 +557,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_HideUpdFalse_FPEStoredBoxCard(Page) then
             Observer.ObserveError('set0');
         Observer.Observe('set0', Log.Take());
+        Shown := false;
         if not TryVisible_FPEStoredBoxCard(Page, Shown) then
             Observer.ObserveError('box');
         Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryFirst_FPEStoredBoxCard(Page, Shown) then
             Observer.ObserveError('first');
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
         if not TryVisible_FPEStoredBoxCard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
@@ -533,6 +578,75 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Expect('box2', 'false ');
         Observer.Expect('close', '');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure ThreeRows_UpdFalse()
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_MoreRows_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UpdFalse_FPECard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ThreeRows_OnSecondRow_UpdFalse()
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_MoreRows_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TryNext_FPECard(Page, Shown) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Format(Shown, 0, 9) + ' ' + Log.Take());
+        if not TrySet_UpdFalse_FPECard(Page) then
+            Observer.ObserveError('set2');
+        Observer.Observe('set2', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
     end;
 
     local procedure Initialize()
@@ -703,5 +817,17 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TryVisible_FPEStoredBoxCard(var Page: TestPage "FPE Stored Box Card"; var Shown: Boolean)
     begin
         Shown := Page.Details.Shown.Visible();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_MoreRows_FPECard(var Page: TestPage "FPE Card")
+    begin
+        Page.MoreRows.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TryNext_FPECard(var Page: TestPage "FPE Card"; var Shown: Boolean)
+    begin
+        Shown := Page.Lines.Next();
     end;
 }

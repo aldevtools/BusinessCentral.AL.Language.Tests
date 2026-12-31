@@ -106,6 +106,15 @@ page 68250 "FPE Find Lines"
         Hidden := Value;
     end;
 
+    procedure More()
+    begin
+        Rec."Line No." := 20000;
+        Rec.Insert();
+        Rec."Line No." := 30000;
+        Rec.Insert();
+        Rec.Get(10000);
+    end;
+
     procedure FilterOut()
     begin
         Rec.SetRange("Line No.", 1);
@@ -148,6 +157,15 @@ page 68251 "FPE Plain Lines"
         Rec.Insert();
     end;
 
+    procedure More()
+    begin
+        Rec."Line No." := 20000;
+        Rec.Insert();
+        Rec."Line No." := 30000;
+        Rec.Insert();
+        Rec.Get(10000);
+    end;
+
     procedure FilterOut()
     begin
         Rec.SetRange("Line No.", 1);
@@ -186,6 +204,15 @@ page 68252 "FPE Stored Lines"
             exit;
         Rec."Line No." := 10000;
         Rec.Insert();
+    end;
+
+    procedure More()
+    begin
+        Rec."Line No." := 20000;
+        Rec.Insert();
+        Rec."Line No." := 30000;
+        Rec.Insert();
+        Rec.Get(10000);
     end;
 
     procedure FilterOut()
@@ -261,6 +288,15 @@ page 68253 "FPE Row Lines"
     procedure Hide(Value: Boolean)
     begin
         Hidden := Value;
+    end;
+
+    procedure More()
+    begin
+        Rec."Line No." := 20000;
+        Rec.Insert();
+        Rec."Line No." := 30000;
+        Rec.Insert();
+        Rec.Get(10000);
     end;
 
     procedure FilterOut()
@@ -435,6 +471,15 @@ page 68256 "FPE Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(MoreRows; MoreRows)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.More();
+                    end;
+                }
                 field(UpdFalse; UpdFalse)
                 {
                     ApplicationArea = All;
@@ -488,6 +533,7 @@ page 68256 "FPE Card"
         HideUpdTrue: Boolean;
         HideOnly: Boolean;
         ShowUpdFalse: Boolean;
+        MoreRows: Boolean;
         UpdFalse: Boolean;
         FilterUpdFalse: Boolean;
         DeleteUpdFalse: Boolean;
@@ -545,6 +591,15 @@ page 68257 "FPE Document"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(MoreRows; MoreRows)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.More();
+                    end;
+                }
                 field(UpdFalse; UpdFalse)
                 {
                     ApplicationArea = All;
@@ -598,6 +653,7 @@ page 68257 "FPE Document"
         HideUpdTrue: Boolean;
         HideOnly: Boolean;
         ShowUpdFalse: Boolean;
+        MoreRows: Boolean;
         UpdFalse: Boolean;
         FilterUpdFalse: Boolean;
         DeleteUpdFalse: Boolean;
@@ -655,6 +711,15 @@ page 68258 "FPE Row Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(MoreRows; MoreRows)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.More();
+                    end;
+                }
                 field(UpdFalse; UpdFalse)
                 {
                     ApplicationArea = All;
@@ -708,6 +773,7 @@ page 68258 "FPE Row Card"
         HideUpdTrue: Boolean;
         HideOnly: Boolean;
         ShowUpdFalse: Boolean;
+        MoreRows: Boolean;
         UpdFalse: Boolean;
         FilterUpdFalse: Boolean;
         DeleteUpdFalse: Boolean;
@@ -899,6 +965,15 @@ page 68261 "FPE Stored Box Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(MoreRows; MoreRows)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.More();
+                    end;
+                }
                 field(UpdFalse; UpdFalse)
                 {
                     ApplicationArea = All;
@@ -952,6 +1027,7 @@ page 68261 "FPE Stored Box Card"
         HideUpdTrue: Boolean;
         HideOnly: Boolean;
         ShowUpdFalse: Boolean;
+        MoreRows: Boolean;
         UpdFalse: Boolean;
         FilterUpdFalse: Boolean;
         DeleteUpdFalse: Boolean;
