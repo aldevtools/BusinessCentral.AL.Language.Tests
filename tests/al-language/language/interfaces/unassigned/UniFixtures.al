@@ -30,7 +30,7 @@ codeunit 76041 "LT UNI B" implements "LT UNI IShape"
 }
 
 // Used by "LT UNI Uses Tests" only.
-codeunit 81712 "LT UNI Single Instance"
+codeunit 81720 "LT UNI Single Instance"
 {
     SingleInstance = true;
 
