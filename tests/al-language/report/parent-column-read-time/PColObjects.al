@@ -376,3 +376,176 @@ report 94178"PCol Copied Blob"
         Dummy: Record "PCol Src";
         First: Boolean;
 }
+
+// The objects below serve the tests on ClearAll, Clear, Media content and errors. Mode selects what the child triggers
+// and the column function do; it is held here because ClearAll in the report clears the report's own globals.
+table 94177 "PCol Trace Row"
+{
+    fields
+    {
+        field(1; PK; Code[10]) { }
+    }
+    keys
+    {
+        key(K; PK) { Clustered = true; }
+    }
+}
+
+codeunit 94177 "PCol Trace"
+{
+    SingleInstance = true;
+
+    var
+        Text: Text;
+        CurrentMode: Integer;
+
+    procedure Start(NewMode: Integer)
+    begin
+        CurrentMode := NewMode;
+        Text := '';
+    end;
+
+    procedure Mode(): Integer
+    begin
+        exit(CurrentMode);
+    end;
+
+    procedure Add(Part: Text)
+    begin
+        Text += Part + ',';
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(Text);
+    end;
+}
+
+report 94179 "PCol Errors"
+{
+    UsageCategory = None;
+    ProcessingOnly = false;
+
+    dataset
+    {
+        dataitem(P; "Integer")
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+            column(cText; GText) { }
+            column(cRec; GRec.PK) { }
+            column(cMedia; GMedia.M) { }
+            column(cArr; GArr[GIdx + 1]) { }
+            column(cDiv; 10 div GDiv) { }
+            column(cFn; Fn()) { }
+
+            dataitem(C; "Integer")
+            {
+                DataItemTableView = sorting(Number) where(Number = filter(1 .. 2));
+                column(cNo; Number) { }
+
+                trigger OnPreDataItem()
+                begin
+                    Trace.Add('CPre');
+                    case Trace.Mode() of
+                        1:
+                            ClearAll();
+                        6:
+                            SetRange(Number, 9);
+                        4:
+                            begin
+                                Clear(GText);
+                                Clear(GRec);
+                            end;
+                    end;
+                end;
+
+                trigger OnAfterGetRecord()
+                var
+                    InS: InStream;
+                    OutS: OutStream;
+                begin
+                    Trace.Add('C' + Format(Number));
+                    case Trace.Mode() of
+                        2:
+                            ClearAll();
+                        5:
+                            begin
+                                Clear(GText);
+                                Clear(GRec);
+                            end;
+                        11:
+                            begin
+                                GBlob.B.CreateOutStream(OutS);
+                                OutS.WriteText('PICT');
+                                GBlob.B.CreateInStream(InS);
+                                GMedia.M.ImportStream(InS, 'x');
+                            end;
+                        13:
+                            GIdx := 99;
+                        14:
+                            GDiv := 0;
+                        21, 23:
+                            Error('CHILD');
+                    end;
+                end;
+
+                trigger OnPostDataItem()
+                begin
+                    Trace.Add('CPost');
+                    case Trace.Mode() of
+                        6:
+                            begin
+                                Clear(GText);
+                                Clear(GRec);
+                            end;
+                    end;
+                end;
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                Trace.Add('P');
+                GText := 'own';
+                GRec.PK := 'REC';
+                GArr[1] := 'one';
+                GIdx := 0;
+                GDiv := 1;
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Trace.Add('PPost');
+            end;
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Trace.Add('PostReport');
+    end;
+
+    var
+        Trace: Codeunit "PCol Trace";
+        GRec: Record "PCol Src" temporary;
+        GMedia: Record "PCol Src" temporary;
+        GBlob: Record "PCol Src" temporary;
+        GText: Text;
+        GArr: array[3] of Text;
+        GIdx: Integer;
+        GDiv: Integer;
+
+    local procedure Fn(): Text
+    var
+        Row: Record "PCol Trace Row";
+    begin
+        Trace.Add('Fn(' + GText + ')');
+        if Trace.Mode() = 23 then begin
+            Row.PK := 'COL';
+            Row.Insert();
+            Commit();
+        end;
+        if Trace.Mode() in [21, 22] then
+            Error('COLUMN');
+        exit('fn:' + GText);
+    end;
+}

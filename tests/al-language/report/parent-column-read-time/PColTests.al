@@ -7,8 +7,12 @@
 // child's OnPreDataItem; if that child found records and wrote none (Skip, Break), after its OnPostDataItem. Sibling data
 // items that run later do not change the values. A column that calls a function calls it once per record, at that moment.
 // Blob := Blob between two record variables copies the calculated content; the copy and the source are then independent.
+// The read moment is the same with a RecordRef (filtered or not), request parameters, SetTableView and static
+// Report.SaveAs. SaveAsXml to a file is in the OnPrem app (PColFileTests.al). ClearAll or Clear in a child trigger before
+// the parent is read changes what the parent columns show; an error in a parent column that is read late is the run's error.
 // Not measured: a child data item without columns, Skip and Break in the parent after its children, report extensions,
-// RDL, Word and Excel output, and the request page SaveAsXml file.
+// RDL, Word, PDF, Excel and HTML output, the request page SaveAsXml file, and ClearAll in the child's OnPostDataItem when
+// the child has no records (it did not finish on BC 28.5 in 10 minutes).
 // BC versions: 27-29
 
 codeunit 94176"PCol Tests"
@@ -19,6 +23,7 @@ codeunit 94176"PCol Tests"
     var
         Assert: Codeunit Assert;
         PColLog: Codeunit "PCol Log";
+        PColTrace: Codeunit "PCol Trace";
 
     [Test]
     procedure T01ParentReadAtFirstGrandchildEndOfFirstChild()
@@ -189,6 +194,254 @@ codeunit 94176"PCol Tests"
     begin
         CheckBlobCopy(2,
             'srcHas=Yes dstHas=No dstLen=0 dstTxt= | afterClearDst srcHas=Yes dstHas=No srcTxt= | afterClearSrc dstHas=No dstTxt=');
+    end;
+
+    [Test]
+    procedure F01RecordRefOfParentTable()
+    begin
+        CheckForm(1,
+            'P{cInt=5;cText=GPre;cOwn=GPre;cFn=1@GPre;C{cNo=1;cAtC=GPre;}C{cNo=2;cAtC=GPre;}}P{cInt=16;cText=GPre;cOwn=GPre;cFn=2@GPre;C{cNo=1;cAtC=GPre;}C{cNo=2;cAtC=GPre;}}');
+    end;
+
+    [Test]
+    procedure F02FilteredRecordRefOfParentTable()
+    begin
+        CheckForm(2, 'P{cInt=5;cText=GPre;cOwn=GPre;cFn=1@GPre;C{cNo=1;cAtC=GPre;}C{cNo=2;cAtC=GPre;}}');
+    end;
+
+    [Test]
+    procedure F03FilteredRecordRefOfChildTable()
+    begin
+        CheckForm(3,
+            'P{cInt=5;cText=GPre;cOwn=GPre;cFn=1@GPre;C{cNo=1;cAtC=GPre;}C{cNo=2;cAtC=GPre;}}P{cInt=16;cText=GPre;cOwn=GPre;cFn=2@GPre;C{cNo=1;cAtC=GPre;}C{cNo=2;cAtC=GPre;}}');
+    end;
+
+    [Test]
+    procedure F04RequestParameters()
+    begin
+        CheckForm(4,
+            'P{cInt=5;cText=GPre;cOwn=GPre;cFn=1@GPre;C{cNo=1;cAtC=GPre;}C{cNo=2;cAtC=GPre;}}P{cInt=16;cText=GPre;cOwn=GPre;cFn=2@GPre;C{cNo=1;cAtC=GPre;}C{cNo=2;cAtC=GPre;}}');
+    end;
+
+    [Test]
+    procedure F05RequestParametersAndRecordRef()
+    begin
+        CheckForm(5,
+            'P{cInt=5;cText=GPre;cOwn=GPre;cFn=1@GPre;C{cNo=1;cAtC=GPre;}C{cNo=2;cAtC=GPre;}}P{cInt=16;cText=GPre;cOwn=GPre;cFn=2@GPre;C{cNo=1;cAtC=GPre;}C{cNo=2;cAtC=GPre;}}');
+    end;
+
+    [Test]
+    procedure F06SetTableView()
+    begin
+        CheckForm(6, 'P{cInt=5;cText=GPre;cOwn=GPre;cFn=1@GPre;C{cNo=1;cAtC=GPre;}C{cNo=2;cAtC=GPre;}}');
+    end;
+
+    [Test]
+    procedure F07StaticSaveAsWithRecordRef()
+    var
+        Output: Record "PCol Src" temporary;
+        RecRef: RecordRef;
+        OutS: OutStream;
+    begin
+        SeedRows(1);
+        Commit();
+        RecRef.Open(Database::"PCol Row");
+        Output.B.CreateOutStream(OutS);
+        Report.SaveAs(Report::"PCol Tree", '', ReportFormat::Xml, OutS, RecRef);
+        Assert.AreEqual('P{cInt=3;cText=CPre;cOwn=CPre;cFn=1@CPre;}', Dump(Output), 'data set');
+    end;
+
+    [Test]
+    procedure F08StaticSaveAsWithRequestParameters()
+    var
+        Output: Record "PCol Src" temporary;
+        OutS: OutStream;
+    begin
+        Output.B.CreateOutStream(OutS);
+        Report.SaveAs(Report::"PCol Only If Detail",
+            '<?xml version="1.0" standalone="yes"?><ReportParameters name="PCol Only If Detail" id="94177"><DataItems></DataItems></ReportParameters>',
+            ReportFormat::Xml, OutS);
+        Assert.AreEqual('P{cText=C1;cFn=1@C1;C{cNo=1;}C{cNo=2;}}', Dump(Output), 'data set');
+    end;
+
+    [Test]
+    procedure E01ClearAllInChildOnPreDataItemClearsDivisor()
+    begin
+        CheckSaveError(1,
+            'The SourceExpr for report control ''cDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+    end;
+
+    [Test]
+    procedure E02ClearAllInChildOnAfterGetRecordClearsDivisor()
+    begin
+        CheckSaveError(2,
+            'The SourceExpr for report control ''cDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+    end;
+
+    [Test]
+    procedure E04ClearInChildOnPreDataItemShowsClearedValues()
+    begin
+        CheckErrorsReport(4,
+            'P{cText=;cRec=;cMedia=;cArr=one;cDiv=10;cFn=fn:;C{cNo=1;}C{cNo=2;}}', 'P,CPre,C1,Fn(),C2,CPost,PPost,PostReport,');
+    end;
+
+    [Test]
+    procedure E05ClearInChildOnAfterGetRecordShowsClearedValues()
+    begin
+        CheckErrorsReport(5,
+            'P{cText=;cRec=;cMedia=;cArr=one;cDiv=10;cFn=fn:;C{cNo=1;}C{cNo=2;}}', 'P,CPre,C1,Fn(),C2,CPost,PPost,PostReport,');
+    end;
+
+    [Test]
+    procedure E06ClearInChildOnPostDataItemWithoutRecordsKeepsValues()
+    begin
+        CheckErrorsReport(6,
+            'P{cText=own;cRec=REC;cMedia=;cArr=one;cDiv=10;cFn=fn:own;}', 'P,CPre,Fn(own),CPost,PPost,PostReport,');
+    end;
+
+    [Test]
+    procedure E11MediaFilledByChildIsInParentColumn()
+    begin
+        CheckErrorsReport(11,
+            'P{cText=own;cRec=REC;cMedia=PICT;cArr=one;cDiv=10;cFn=fn:own;C{cNo=1;}C{cNo=2;}}', 'P,CPre,C1,Fn(own),C2,CPost,PPost,PostReport,');
+    end;
+
+    [Test]
+    procedure E13ParentColumnIndexOutOfBoundsWhenReadLate()
+    begin
+        CheckSaveError(13,
+            'The SourceExpr for report control ''cArr'' is not valid. The following error occurred: Index out of bounds.');
+    end;
+
+    [Test]
+    procedure E14ParentColumnDivisionByZeroWhenReadLate()
+    begin
+        CheckSaveError(14,
+            'The SourceExpr for report control ''cDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+    end;
+
+    [Test]
+    procedure E21ChildErrorComesBeforeParentColumnError()
+    begin
+        CheckSaveError(21, 'CHILD');
+        Assert.AreEqual('P,CPre,C1,', PColTrace.Get(), 'trigger and column function order');
+    end;
+
+    [Test]
+    procedure E22ParentColumnErrorIsRaisedAtTheChildRow()
+    begin
+        CheckSaveError(22,
+            'The SourceExpr for report control ''cFn'' is not valid. The following error occurred: COLUMN');
+        Assert.AreEqual('P,CPre,C1,Fn(own),', PColTrace.Get(), 'trigger and column function order');
+    end;
+
+    [Test]
+    procedure E23ChildErrorSoColumnCommitNeverRuns()
+    var
+        Row: Record "PCol Trace Row";
+    begin
+        Row.DeleteAll();
+        CheckSaveError(23, 'CHILD');
+        Assert.AreEqual('P,CPre,C1,', PColTrace.Get(), 'trigger and column function order');
+        Assert.AreEqual(0, Row.Count(), 'row the column function would have committed');
+    end;
+
+    [Test]
+    procedure E24UsedSaveAsResultRaisesTheColumnErrorToo()
+    var
+        Output: Record "PCol Src" temporary;
+        OutS: OutStream;
+        Ok: Boolean;
+    begin
+        PColTrace.Start(22);
+        Commit();
+        ClearLastError();
+        Output.B.CreateOutStream(OutS);
+        Ok := Report.SaveAs(Report::"PCol Errors", '', ReportFormat::Xml, OutS);
+        Assert.AreEqual(false, Ok, 'return value');
+        Assert.AreEqual(
+            'The SourceExpr for report control ''cFn'' is not valid. The following error occurred: COLUMN', GetLastErrorText(), 'error');
+        Assert.AreEqual('P,CPre,C1,Fn(own),', PColTrace.Get(), 'trigger and column function order');
+    end;
+
+    local procedure CheckForm(Form: Integer; ExpectedData: Text)
+    var
+        Output: Record "PCol Src" temporary;
+        Row: Record "PCol Row";
+        Tree: Report "PCol Tree";
+        RecRef: RecordRef;
+        OutS: OutStream;
+        Parameters: Text;
+    begin
+        SeedRows(2);
+        Commit();
+        PColLog.Reset();
+        Tree.Setup(2, 0, 0, 0, 0, 0, false);
+        Parameters := '<?xml version="1.0" standalone="yes"?><ReportParameters name="PCol Tree" id="94175"><DataItems><DataItem name="P">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Output.B.CreateOutStream(OutS);
+        case Form of
+            1:
+                begin
+                    RecRef.Open(Database::"PCol Row");
+                    Tree.SaveAs('', ReportFormat::Xml, OutS, RecRef);
+                end;
+            2:
+                begin
+                    RecRef.Open(Database::"PCol Row");
+                    RecRef.Field(1).SetRange(2);
+                    Tree.SaveAs('', ReportFormat::Xml, OutS, RecRef);
+                end;
+            3:
+                begin
+                    RecRef.Open(Database::Integer);
+                    RecRef.Field(1).SetRange(7);
+                    Tree.SaveAs('', ReportFormat::Xml, OutS, RecRef);
+                end;
+            4:
+                Tree.SaveAs(Parameters, ReportFormat::Xml, OutS);
+            5:
+                begin
+                    RecRef.Open(Database::"PCol Row");
+                    Tree.SaveAs(Parameters, ReportFormat::Xml, OutS, RecRef);
+                end;
+            6:
+                begin
+                    Row.SetRange(PK, 2);
+                    Tree.SetTableView(Row);
+                    Tree.SaveAs('', ReportFormat::Xml, OutS);
+                end;
+        end;
+        Assert.AreEqual(ExpectedData, Dump(Output), 'data set');
+    end;
+
+    local procedure CheckErrorsReport(Mode: Integer; ExpectedData: Text; ExpectedTrace: Text)
+    var
+        Output: Record "PCol Src" temporary;
+        OutS: OutStream;
+    begin
+        PColTrace.Start(Mode);
+        Commit();
+        Output.B.CreateOutStream(OutS);
+        Report.SaveAs(Report::"PCol Errors", '', ReportFormat::Xml, OutS);
+        Assert.AreEqual(ExpectedData, Dump(Output), 'data set');
+        Assert.AreEqual(ExpectedTrace, PColTrace.Get(), 'trigger and column function order');
+    end;
+
+    local procedure CheckSaveError(Mode: Integer; Expected: Text)
+    begin
+        PColTrace.Start(Mode);
+        Commit();
+        asserterror SaveErrorsReport();
+        Assert.AreEqual(Expected, GetLastErrorText(), 'error');
+    end;
+
+    local procedure SaveErrorsReport()
+    var
+        Output: Record "PCol Src" temporary;
+        OutS: OutStream;
+    begin
+        Output.B.CreateOutStream(OutS);
+        Report.SaveAs(Report::"PCol Errors", '', ReportFormat::Xml, OutS);
     end;
 
     local procedure CheckTree(ParRows: Integer; C: Integer; G: Integer; S: Integer; SkipFrom: Integer; SkipTo: Integer; BreakAt: Integer; BreakPre: Boolean; ExpectedData: Text; ExpectedLog: Text)
