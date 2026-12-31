@@ -16,9 +16,9 @@
 //   accepted, or the error text and code.
 // Probe QC: conditions filter() on the field's own value, written with a quoted value made of quote characters (own tables 67801 and
 //   67802, TableRelationQuotedCondition.Objects.al; QC_ tests in codeunit 74068): Validate, TestPage SetValue, FieldRef.Relation
-//   and a rename of the target. A second round (QC_Old_) asks whether a condition on the validated field is tested with the old or
-//   the new value (fields NeCode and Arms). Result on BC 27.5, 28.5 and 29.0: the AL string is read first and the filter grammar reads the
-//   result, so filter(<> '''''''''''''') compares with two quote characters.
+//   and a rename of the target. Result on BC 27.5, 28.5 and 29.0: the AL string is read first and the filter grammar reads the
+//   result, so filter(<> '''''''''''''') compares with two quote characters; a condition on the validated field itself is tested
+//   with the new value (QC_OwnField_ tests, also fields NeCode and Arms).
 // BC versions: 27, 28, 29 by CI
 
 enum 74065 "LT TQ Kind"
@@ -1597,35 +1597,47 @@ codeunit 74068 "LT Table Relation Quotes"
     end;
 
     [Test]
-    procedure QC_Old_NeQ2()
-    // CLAIM: whether Validate of NeQ2 tests its condition with the old or the new value.
+    procedure QC_OwnField_NotEqualTwoQuotes_ValidateTestsTheNewValue()
+    // CLAIM: Validate of NeQ2 tests its condition with the new value, whatever the record held; a refused value is not stored.
     begin
         QcObserveFromOld(4);
-        Obs.Finish();
+        Obs.Expect('from ', '[>'''' ok holds ''''] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X DB:PrimRecordNotFound holds ] [> ok holds ] ');
+        Obs.Expect('from AAA', '[AAA>'''' ok holds ''''] [AAA>AAA ok holds AAA] [AAA>BBB ok holds BBB] [AAA>X DB:PrimRecordNotFound holds AAA] [AAA> ok holds ] ');
+        Obs.Expect('from ''''', '[''''>'''' ok holds ''''] [''''>AAA ok holds AAA] [''''>BBB ok holds BBB] [''''>X DB:PrimRecordNotFound holds ''''] [''''> ok holds ] ');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_Old_EqQ2()
-    // CLAIM: whether Validate of EqQ2 tests its condition with the old or the new value.
+    procedure QC_OwnField_EqualTwoQuotes_ValidateTestsTheNewValue()
+    // CLAIM: Validate of EqQ2 tests its condition with the new value, whatever the record held; a refused value is not stored.
     begin
         QcObserveFromOld(6);
-        Obs.Finish();
+        Obs.Expect('from ', '[>'''' DB:PrimRecordNotFound holds ] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X ok holds X] [> ok holds ] ');
+        Obs.Expect('from AAA', '[AAA>'''' DB:PrimRecordNotFound holds AAA] [AAA>AAA ok holds AAA] [AAA>BBB ok holds BBB] [AAA>X ok holds X] [AAA> ok holds ] ');
+        Obs.Expect('from ''''', '[''''>'''' DB:PrimRecordNotFound holds ''''] [''''>AAA ok holds AAA] [''''>BBB ok holds BBB] [''''>X ok holds X] [''''> ok holds ] ');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_Old_NeCode()
-    // CLAIM: whether Validate of NeCode tests its condition with the old or the new value.
+    procedure QC_OwnField_NotEqualCode_ValidateTestsTheNewValue()
+    // CLAIM: Validate of NeCode tests its condition with the new value, whatever the record held; a refused value is not stored.
     begin
         QcObserveFromOld(7);
-        Obs.Finish();
+        Obs.Expect('from ', '[>'''' DB:PrimRecordNotFound holds ] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X DB:PrimRecordNotFound holds ] [> ok holds ] ');
+        Obs.Expect('from AAA', '[AAA>'''' DB:PrimRecordNotFound holds AAA] [AAA>AAA ok holds AAA] [AAA>BBB ok holds BBB] [AAA>X DB:PrimRecordNotFound holds AAA] [AAA> ok holds ] ');
+        Obs.Expect('from ''''', '[''''>'''' DB:PrimRecordNotFound holds ''''] [''''>AAA ok holds AAA] [''''>BBB ok holds BBB] [''''>X DB:PrimRecordNotFound holds ''''] [''''> ok holds ] ');
+        Obs.Verify();
     end;
 
     [Test]
-    procedure QC_Old_Arms()
-    // CLAIM: whether Validate of Arms tests its condition with the old or the new value.
+    procedure QC_OwnField_TwoArms_ValidateTestsTheNewValue()
+    // CLAIM: Validate of Arms picks its arm by the new value, whatever the record held; a refused value is not stored.
     begin
         QcObserveFromOld(8);
-        Obs.Finish();
+        Obs.Expect('from ', '[>'''' DB:PrimRecordNotFound holds ] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X DB:PrimRecordNotFound holds ] [> ok holds ] ');
+        Obs.Expect('from AAA', '[AAA>'''' DB:PrimRecordNotFound holds AAA] [AAA>AAA ok holds AAA] [AAA>BBB ok holds BBB] [AAA>X DB:PrimRecordNotFound holds AAA] [AAA> ok holds ] ');
+        Obs.Expect('from ''''', '[''''>'''' DB:PrimRecordNotFound holds ''''] [''''>AAA ok holds AAA] [''''>BBB ok holds BBB] [''''>X DB:PrimRecordNotFound holds ''''] [''''> ok holds ] ');
+        Obs.Verify();
     end;
 
     local procedure QcPageFrom(No: Code[10]; Old: Code[20]; Value: Text)
@@ -1650,13 +1662,18 @@ codeunit 74068 "LT Table Relation Quotes"
     end;
 
     [Test]
-    procedure QC_Old_PageSetValue()
-    // CLAIM: whether a TestPage SetValue over a value the row holds tests the condition with the old or the new value.
+    procedure QC_OwnField_PageSetValueTestsTheNewValue()
+    // CLAIM: a TestPage SetValue tests the condition with the new value, not with the value the row holds.
     begin
         QcSeed();
         QcTarget('AAA');
         QcPageFrom('TOQUOTES', 'AAA', '''''');
         QcPageFrom('FROMQUOTES', '''''', 'X');
-        Obs.Finish();
+        Obs.Expect('TOQUOTES set', 'ok');
+        Obs.Expect('TOQUOTES saved', '''''');
+        Obs.Expect('FROMQUOTES set|text', 'Validation error for Field: NeQ2,  Message = ''The field NeQ2 of table REC QC Setup contains a value (X) that cannot be found in the related table (REC QC Target). (Select Refresh to discard errors)''');
+        Obs.Expect('FROMQUOTES set|code', 'TestValidation');
+        Obs.Expect('FROMQUOTES saved', '''''');
+        Obs.Verify();
     end;
 }
