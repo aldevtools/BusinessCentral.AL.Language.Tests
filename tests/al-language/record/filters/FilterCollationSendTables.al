@@ -102,7 +102,7 @@ table 99816 "FC SendTrg"
 }
 
 // local object: a page whose action and field trigger save a respelled key
-page 99812 "FC SendCard"
+page 99813 "FC SendCard"
 {
     PageType = Card;
     SourceTable = "FC SendRow";

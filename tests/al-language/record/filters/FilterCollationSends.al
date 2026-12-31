@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope. Which variable of several plain Inserts can still keep the stored spelling of an equal key in a later Modify.
-// Fixtures used: own tables 99812 to 99816, page 99812, codeunits 99812 (tests) and 99813 (subscriber), all local to this file
-//   group.
+// Fixtures used: own tables 99812 to 99816, page 99813, codeunits 99812 (tests) and 99813 to 99815 (subscriber, run targets),
+//   all local to this file group.
 // Probe: for al-runner pull request 12606. Every literal asserted below is what BC 28.5 produced; the corpus CI matrix checks it
 //   on all versions.
 // Pairs, stored/assigned: 1 Straße/Strasse, 2 'AB'/'AB '.
