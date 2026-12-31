@@ -29,7 +29,7 @@ table 93896 "LT G1P Seed"
     }
 }
 
-table 93870 "LT G1P A01"
+table 93844 "LT G1P A01"
 {
     DataClassification = SystemMetadata;
 
@@ -52,7 +52,7 @@ table 93870 "LT G1P A01"
     end;
 }
 
-table 93871 "LT G1P A02"
+table 93845 "LT G1P A02"
 {
     DataClassification = SystemMetadata;
 
@@ -75,7 +75,7 @@ table 93871 "LT G1P A02"
     end;
 }
 
-table 93872 "LT G1P A03"
+table 93846 "LT G1P A03"
 {
     DataClassification = SystemMetadata;
 
@@ -91,46 +91,7 @@ table 93872 "LT G1P A03"
     }
 }
 
-table 93873 "LT G1P A04"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Qty; Integer) { }
-        field(3; Note; Integer) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-
-    trigger OnModify()
-    var
-        C: Codeunit "LT G1P Ctx";
-    begin
-        C.Trg('OnModify', "No.");
-    end;
-}
-
-table 93874 "LT G1P A05"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Qty; Integer) { }
-        field(3; Note; Integer) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
-table 93875 "LT G1P A06"
+table 93847 "LT G1P A04"
 {
     DataClassification = SystemMetadata;
 
@@ -153,7 +114,46 @@ table 93875 "LT G1P A06"
     end;
 }
 
-table 93876 "LT G1P A07"
+table 93848 "LT G1P A05"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; Qty; Integer) { }
+        field(3; Note; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 93849 "LT G1P A06"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; Qty; Integer) { }
+        field(3; Note; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnModify()
+    var
+        C: Codeunit "LT G1P Ctx";
+    begin
+        C.Trg('OnModify', "No.");
+    end;
+}
+
+table 93869 "LT G1P A07"
 {
     DataClassification = SystemMetadata;
 
