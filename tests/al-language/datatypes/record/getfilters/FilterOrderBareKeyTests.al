@@ -13,6 +13,7 @@ codeunit 88905 "GFS Key Find Form Tests"
         Observer: Codeunit "Probe Observer";
         GuidTok: Label '{7E57C0DE-0000-4000-8000-00000000A0A0}', Locked = true;
         OtherGuidTok: Label '{7E57C0DE-0000-4000-8000-00000000B0B0}', Locked = true;
+        ThirdGuidTok: Label '{7E57C0DE-0000-4000-8000-00000000C0C0}', Locked = true;
         WithinTok: Label 'There is no %1 within the filter.\\Filters: %2', Locked = true;
         NotExistTok: Label 'The %1 does not exist. Identification fields and values: %2', Locked = true;
         DirectionTok: Label 'The %1 does not exist. %2\\Identification fields and values:\\%3', Locked = true;
@@ -79,7 +80,8 @@ codeunit 88905 "GFS Key Find Form Tests"
         Observer.Verify();
     end;
 
-    // SetRange with one or two equal values, '=V', 'V', 'V|V' and '%1' fix the record. 'V..V' does not.
+    // SetRange with one or two equal values, '=V', 'V', '%1' and any number of equal alternatives fix the record.
+    // 'V..V' alone and 'V|W' do not.
     [Test]
     procedure OneValue_IntegerKey()
     var
@@ -87,7 +89,7 @@ codeunit 88905 "GFS Key Find Form Tests"
         Seed: Integer;
     begin
         Clear(Observer);
-        foreach Way in 'sr1,sr2,eq,plain,range,or,ph'.Split(',') do
+        foreach Way in 'sr1,sr2,eq,plain,range,or,ph,or3,or4,rv,vr,eqmix,ph3,vw,vvw,wvv'.Split(',') do
             for Seed := 0 to 1 do
                 IntegerCells(Way, Seed);
         Observer.Verify();
@@ -101,7 +103,7 @@ codeunit 88905 "GFS Key Find Form Tests"
         Seed: Integer;
     begin
         Clear(Observer);
-        foreach Way in 'sr1,sr2,eq,plain,range,or,ph,at'.Split(',') do
+        foreach Way in 'sr1,sr2,eq,plain,range,or,ph,at,or3,or4,rv,vr,eqmix,ph3,vw,vvw,wvv'.Split(',') do
             for Seed := 0 to 1 do
                 CodeCells(Way, Seed);
         Observer.Verify();
@@ -114,7 +116,7 @@ codeunit 88905 "GFS Key Find Form Tests"
         Seed: Integer;
     begin
         Clear(Observer);
-        foreach Way in 'sr1,sr2,eq,plain,range,or,ph'.Split(',') do
+        foreach Way in 'sr1,sr2,eq,plain,range,or,ph,or3,or4,rv,vr,eqmix,ph3,vw,vvw,wvv'.Split(',') do
             for Seed := 0 to 1 do
                 GuidCells(Way, Seed);
         Observer.Verify();
@@ -456,11 +458,35 @@ codeunit 88905 "GFS Key Find Form Tests"
                     Row.SetFilter(Id, '55|55');
                 'ph':
                     Row.SetFilter(Id, '%1', 55);
+                'or3':
+                    Row.SetFilter(Id, '55|55|55');
+                'or4':
+                    Row.SetFilter(Id, '55|55|55|55');
+                'rv':
+                    Row.SetFilter(Id, '55..55|55');
+                'vr':
+                    Row.SetFilter(Id, '55|55..55');
+                'eqmix':
+                    Row.SetFilter(Id, '55|=55|55');
+                'ph3':
+                    Row.SetFilter(Id, '%1|%2|%3', 55, 55, 55);
+                'vw':
+                    Row.SetFilter(Id, '55|66');
+                'vvw':
+                    Row.SetFilter(Id, '55|55|66');
+                'wvv':
+                    Row.SetFilter(Id, '66|55|55');
             end;
             asserterror FindBare(Row, Form);
-            Judge(StrSubstNo('int %1 seed=%2 %3', Way, Seed, Form), 'GFS Bare', Form, Way <> 'range', 'Id=''0''', 'Id=''0''',
+            Judge(StrSubstNo('int %1 seed=%2 %3', Way, Seed, Form), 'GFS Bare', Form, FixesOne(Way), 'Id=''0''', 'Id=''0''',
                 Row.GetFilters());
         end;
+    end;
+
+    // A range alone does not fix one record, nor do two different values. A range beside a single value does.
+    local procedure FixesOne(Way: Text): Boolean
+    begin
+        exit(not (Way in ['range', 'vw', 'vvw', 'wvv']));
     end;
 
     local procedure CodeCells(Way: Text; Seed: Integer)
@@ -494,6 +520,24 @@ codeunit 88905 "GFS Key Find Form Tests"
                     Row.SetFilter(A, '%1', 'AB');
                 'at':
                     Row.SetFilter(A, '@AB');
+                'or3':
+                    Row.SetFilter(A, 'AB|AB|AB');
+                'or4':
+                    Row.SetFilter(A, 'AB|AB|AB|AB');
+                'rv':
+                    Row.SetFilter(A, 'AB..AB|AB');
+                'vr':
+                    Row.SetFilter(A, 'AB|AB..AB');
+                'eqmix':
+                    Row.SetFilter(A, 'AB|=AB|ab');
+                'ph3':
+                    Row.SetFilter(A, '%1|%2|%3', 'AB', 'AB', 'AB');
+                'vw':
+                    Row.SetFilter(A, 'AB|CD');
+                'vvw':
+                    Row.SetFilter(A, 'AB|AB|CD');
+                'wvv':
+                    Row.SetFilter(A, 'CD|AB|AB');
             end;
             asserterror
                 case Form of
@@ -509,7 +553,7 @@ codeunit 88905 "GFS Key Find Form Tests"
                 if Form <> '=' then
                     ObjectZero(StrSubstNo('code at seed=%1 %2', Seed, Form));
             end else
-                Judge(StrSubstNo('code %1 seed=%2 %3', Way, Seed, Form), 'GFS Key Code', Form, Way <> 'range', 'A=''''',
+                Judge(StrSubstNo('code %1 seed=%2 %3', Way, Seed, Form), 'GFS Key Code', Form, FixesOne(Way), 'A=''''',
                     'A=''''', Row.GetFilters());
         end;
     end;
@@ -538,9 +582,27 @@ codeunit 88905 "GFS Key Find Form Tests"
                     Row.SetFilter(SystemId, GuidTok + '|' + GuidTok);
                 'ph':
                     Row.SetFilter(SystemId, '%1', GuidTok);
+                'or3':
+                    Row.SetFilter(SystemId, GuidTok + '|' + GuidTok + '|' + GuidTok);
+                'or4':
+                    Row.SetFilter(SystemId, GuidTok + '|' + GuidTok + '|' + GuidTok + '|' + GuidTok);
+                'rv':
+                    Row.SetFilter(SystemId, GuidTok + '..' + GuidTok + '|' + GuidTok);
+                'vr':
+                    Row.SetFilter(SystemId, GuidTok + '|' + GuidTok + '..' + GuidTok);
+                'eqmix':
+                    Row.SetFilter(SystemId, GuidTok + '|=' + GuidTok + '|' + LowerCase(GuidTok));
+                'ph3':
+                    Row.SetFilter(SystemId, '%1|%2|%3', GuidTok, GuidTok, GuidTok);
+                'vw':
+                    Row.SetFilter(SystemId, GuidTok + '|' + ThirdGuidTok);
+                'vvw':
+                    Row.SetFilter(SystemId, GuidTok + '|' + GuidTok + '|' + ThirdGuidTok);
+                'wvv':
+                    Row.SetFilter(SystemId, ThirdGuidTok + '|' + GuidTok + '|' + GuidTok);
             end;
             asserterror FindSec(Row, Form);
-            Judge(StrSubstNo('guid %1 seed=%2 %3', Way, Seed, Form), 'GFS Key Sec', Form, Way <> 'range', 'Id=''0''',
+            Judge(StrSubstNo('guid %1 seed=%2 %3', Way, Seed, Form), 'GFS Key Sec', Form, FixesOne(Way), 'Id=''0''',
                 'Id=''0''', Row.GetFilters());
         end;
     end;
