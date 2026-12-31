@@ -15,8 +15,12 @@
 //   - Record.Validate with a Text or Code argument for such a field does not compile (AL0193).
 // Each TestPage observation is one cell: the refusal (empty when accepted), S = the stored value of the table field (table places only),
 // V = what the validate trigger saw and C = the text of the control.
-// Not measured: Lookup() on a Time or DateTime control of a card, list, part or page variable with an OnLookup trigger: BC raises a .NET
-//   InvalidCastException (String to DateTime) that AL cannot trap, asserterror included, so no test can assert it. Other session languages.
+// Further facts: any number of blanks works between date and clock text (also a blank followed by a tab); a tab alone does not.
+//   A page that cannot store its DateTime raises on the first Close and closes on the second; GoToRecord, Next and OK() leave nothing
+//   to raise. A request page with a SourceTable and a page variable in a list repeater refuse a looked-up text like any request page.
+// Not asserted: Lookup() on a Time or DateTime control of a card, a list or part record field, or a page variable outside a repeater: BC
+//   raises a .NET InvalidCastException (String to DateTime) that AL cannot trap, asserterror included, so no test can assert it.
+// Not measured: other session languages, time zones for the 1753 boundary.
 // Probe: measured on BC 27.5 and 28.5; the values were observed on BC, never guessed.
 // BC versions: 27.5+
 
@@ -750,5 +754,422 @@ codeunit 94278 "CTX Clock Route Tests"
     procedure FieldRefValue_Text_IntoDateTime_Refused()
     begin
         RecordCells('FieldRef.Value', 'DateTime');
+    end;
+
+    local procedure StartVariable(DT: Boolean) Lang: Integer
+    begin
+        Lang := GlobalLanguage();
+        GlobalLanguage(1033);
+        Place := 'variable';
+        IsDT := DT;
+    end;
+
+    local procedure Finish(Lang: Integer)
+    begin
+        Observer.Verify();
+        GlobalLanguage(Lang);
+    end;
+
+    local procedure Tab() T: Text[1]
+    begin
+        T := ' ';
+        T[1] := 9;
+    end;
+
+    // From 20 characters on, the message shows the first and last 8 characters of the entry.
+    local procedure RefusedEntry(Txt: Text; Reason: Text)
+    var
+        Shown: Text;
+    begin
+        Shown := Txt;
+        if StrLen(Txt) >= 20 then
+            Shown := CopyStr(Txt, 1, 8) + '...' + CopyStr(Txt, StrLen(Txt) - 7);
+        Both(Txt, StrSubstNo(
+            'E TestValidation: Validation error for Field: %1,  Message = ''Your entry of ''%2'' is not an acceptable value for ''%1''. %3'' V= C=',
+            FieldName(), Shown.Replace(Tab(), '\t'), Reason.Replace(Tab(), '\t')));
+    end;
+
+    local procedure NotEvaluated(Txt: Text; TypeName: Text)
+    begin
+        RefusedEntry(Txt, StrSubstNo('The value "%1" can''t be evaluated into type %2.', Txt, TypeName));
+    end;
+
+    [Test]
+    procedure PageVariable_DateAndClock_AnyBlankCountAndDateForm()
+    var
+        Lang: Integer;
+        DateTxt: Text;
+        Sep: Text;
+    begin
+        Lang := StartVariable(true);
+        foreach DateTxt in '03/05/25;3/5/25;03/05/2025;2025-03-05'.Split(';') do
+            foreach Sep in ' ;    ;          '.Split(';') do begin
+                Accepted(DateTxt + Sep + '12.34', '2025-03-05 12:34:00', '', '3/5/2025 12:34 PM');
+                Accepted(DateTxt + Sep + '5:06 P', '2025-03-05 17:06:00', '', '3/5/2025 5:06 PM');
+                NotEvaluated(DateTxt + Sep + '12.34.', 'DateTime');
+                NotEvaluated(DateTxt + Sep + '25:00', 'DateTime');
+            end;
+        foreach DateTxt in '03/05/25;2025-03-05'.Split(';') do
+            Accepted(DateTxt + ' ' + Tab() + '1234', '2025-03-05 12:34:00', '', '3/5/2025 12:34 PM');
+        Finish(Lang);
+    end;
+
+    [Test]
+    procedure PageVariable_DateAndClock_TabAlone()
+    var
+        Lang: Integer;
+        Clock: Text;
+    begin
+        Lang := StartVariable(true);
+        // A tab alone: the slash forms keep the date and drop the clock text.
+        foreach Clock in '12.34;12.34.;25:00'.Split(';') do
+            Accepted('03/05/25' + Tab() + Clock, '2025-03-05  0:00:00', '', '3/5/2025 12:00 AM');
+        NotEvaluated('03/05/25' + Tab() + '5:06 P', 'DateTime');
+        RefusedEntry('2025-03-05' + Tab() + '12:34', 'The date is not valid.');
+        NotEvaluated('2025-03-05' + Tab() + '1234', 'DateTime');
+        Finish(Lang);
+    end;
+
+    [Test]
+    procedure PageVariable_DateAndClock_NoBlankAndNoSuchDate()
+    var
+        Lang: Integer;
+    begin
+        Lang := StartVariable(true);
+        Accepted('03/05/2512.34', '2512-03-05  0:00:00', '', '3/5/2512 12:00 AM');
+        NotEvaluated('03/05/251234', 'DateTime');
+        NotEvaluated('03/05/202512:34', 'DateTime');
+        NotEvaluated('2025-03-0512.34', 'DateTime');
+        NotEvaluated('02/30/25 12.34', 'DateTime');
+        NotEvaluated('2025-02-30 12:34', 'DateTime');
+        NotEvaluated('03/05/25 abc', 'DateTime');
+        Finish(Lang);
+    end;
+
+    local procedure TimeBound(Txt: Text; Seen: Text; CtlTime: Text)
+    begin
+        if IsDT then
+            // A DateTime control shows the time without seconds.
+            Accepted('03/05/25 ' + Txt, '2025-03-05 ' + Seen, '', '3/5/2025 ' + DelStr(CtlTime, StrLen(CtlTime) - 5, 3))
+        else
+            Accepted(Txt, Seen, '', CtlTime);
+    end;
+
+    local procedure TimeBounds(DT: Boolean)
+    var
+        Lang: Integer;
+        Txt: Text;
+        Prefix: Text;
+        TypeName: Text;
+    begin
+        Lang := StartVariable(DT);
+        TypeName := 'Time';
+        if DT then begin
+            Prefix := '03/05/25 ';
+            TypeName := 'DateTime';
+        end;
+        TimeBound('0:00', ' 0:00:00', '12:00:00 AM');
+        TimeBound('9:05', ' 9:05:00', '9:05:00 AM');
+        TimeBound('12:59', '12:59:00', '12:59:00 PM');
+        TimeBound('23:59', '23:59:00', '11:59:00 PM');
+        TimeBound('2359', '23:59:00', '11:59:00 PM');
+        TimeBound('235959', '23:59:59', '11:59:59 PM');
+        TimeBound('23:59:59.999', '23:59:59.999', '11:59:59 PM');
+        foreach Txt in '24:00;24:01;99:99;12:60;13:75;12:34:60;2400;2360'.Split(';') do
+            NotEvaluated(Prefix + Txt, TypeName);
+        if DT then
+            RefusedEntry('03/05/25 23:59:59.9999', 'The date is not valid.')
+        else
+            NotEvaluated('23:59:59.9999', 'Time');
+        Finish(Lang);
+    end;
+
+    [Test]
+    procedure PageVariable_TimeBounds()
+    begin
+        TimeBounds(false);
+    end;
+
+    [Test]
+    procedure PageVariable_TimeBoundsAfterDate()
+    begin
+        TimeBounds(true);
+    end;
+
+    [Test]
+    procedure PageVariable_TimeBoundsWithoutDate()
+    var
+        Lang: Integer;
+        Txt: Text;
+    begin
+        Lang := StartVariable(true);
+        foreach Txt in '12:59;23:59;12:34:59'.Split(';') do
+            RefusedEntry(Txt, 'The date is not valid.');
+        foreach Txt in '24:00;12:60;13:75;2359;2400'.Split(';') do
+            NotEvaluated(Txt, 'DateTime');
+        Accepted('0:00', Format(Today(), 0, '<Year4>-<Month,2>-<Day,2>') + '  0:00:00', '',
+            Format(Today(), 0, '<Month>/<Day>/<Year4>').TrimStart() + ' 12:00 AM');
+        Finish(Lang);
+    end;
+
+    local procedure Unstorable(var Rec: Record "CTX Clock Route")
+    var
+        Log: Codeunit "CTX Clock Route Log";
+    begin
+        Log.Reset('');
+        Rec.DeleteAll();
+        Rec."Code" := 'Y';
+        Rec.DT := CreateDateTime(DMY2Date(1, 1, 2024), 010101T);
+        Rec.Insert();
+        Rec."Code" := 'X';
+        Rec.Insert();
+        Commit();
+    end;
+
+    local procedure CheckClose(Name: Text; FirstError: Text)
+    var
+        Rec: Record "CTX Clock Route";
+        Log: Codeunit "CTX Clock Route Log";
+    begin
+        Rec.Get('X');
+        Observer.Observe(Name, FirstError + ' S=' + Log.ShowDT(Rec.DT));
+        Observer.Expect(Name,
+            'E TestWrapped: Cannot write the value 01/01/0002 12:00 AM to the field DT in the table CTX Clock Route' +
+            ' because the value is either too long or the content is invalid. S=2024-01-01  1:01:01');
+    end;
+
+    [TryFunction]
+    local procedure TryCloseDocument(var P: TestPage "CTX Clock Route Document")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseWorksheet(var P: TestPage "CTX Clock Route Worksheet")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseListPlus(var P: TestPage "CTX Clock Route ListPlus")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseDialog(var P: TestPage "CTX Clock Route Dialog")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseCardPartHost(var P: TestPage "CTX Clock Route CardPart Host")
+    begin
+        P.Close();
+    end;
+
+    [Test]
+    procedure OtherPageKinds_YearTwo_FirstCloseRaisesSecondCloses()
+    var
+        Rec: Record "CTX Clock Route";
+        Document: TestPage "CTX Clock Route Document";
+        Worksheet: TestPage "CTX Clock Route Worksheet";
+        ListPlus: TestPage "CTX Clock Route ListPlus";
+        Dialog: TestPage "CTX Clock Route Dialog";
+        CardPartHost: TestPage "CTX Clock Route CardPart Host";
+        Card: TestPage "CTX Clock Route Card";
+        Lang: Integer;
+        First: Text;
+    begin
+        Lang := StartVariable(true);
+
+        Unstorable(Rec);
+        Document.OpenEdit();
+        Document.GoToRecord(Rec);
+        Document.DT.SetValue('1/1/0002 0');
+        if not TryCloseDocument(Document) then First := Err() else First := 'closed';
+        Document.Close();
+        CheckClose('document', First);
+
+        Unstorable(Rec);
+        Worksheet.OpenEdit();
+        Worksheet.GoToRecord(Rec);
+        Worksheet.DT.SetValue('1/1/0002 0');
+        if not TryCloseWorksheet(Worksheet) then First := Err() else First := 'closed';
+        Worksheet.Close();
+        CheckClose('worksheet', First);
+
+        Unstorable(Rec);
+        ListPlus.OpenEdit();
+        ListPlus.GoToRecord(Rec);
+        ListPlus.DT.SetValue('1/1/0002 0');
+        if not TryCloseListPlus(ListPlus) then First := Err() else First := 'closed';
+        ListPlus.Close();
+        CheckClose('listplus', First);
+
+        Unstorable(Rec);
+        Dialog.OpenEdit();
+        Dialog.GoToRecord(Rec);
+        Dialog.DT.SetValue('1/1/0002 0');
+        if not TryCloseDialog(Dialog) then First := Err() else First := 'closed';
+        Dialog.Close();
+        CheckClose('standarddialog', First);
+
+        Unstorable(Rec);
+        CardPartHost.OpenEdit();
+        CardPartHost.Sub.GoToRecord(Rec);
+        CardPartHost.Sub.DT.SetValue('1/1/0002 0');
+        if not TryCloseCardPartHost(CardPartHost) then First := Err() else First := 'closed';
+        CardPartHost.Close();
+        CheckClose('cardpart', First);
+
+        Unstorable(Rec);
+        Card.OpenNew();
+        Card.GoToRecord(Rec);
+        Card.DT.SetValue('1/1/0002 0');
+        if not TryCloseCard(Card) then First := Err() else First := 'closed';
+        Card.Close();
+        CheckClose('card opened new', First);
+
+        Finish(Lang);
+    end;
+
+    [TryFunction]
+    local procedure TryGoTo(var P: TestPage "CTX Clock Route Card"; var Rec: Record "CTX Clock Route")
+    begin
+        P.GoToRecord(Rec);
+    end;
+
+    // A move away from the row takes the failed save: the next Close does not raise it and the row keeps its value.
+    [Test]
+    procedure Card_YearTwo_LeftByAMoveOrOk()
+    var
+        Rec: Record "CTX Clock Route";
+        Other: Record "CTX Clock Route";
+        Log: Codeunit "CTX Clock Route Log";
+        Card: TestPage "CTX Clock Route Card";
+        Lang: Integer;
+        Seen: Text;
+    begin
+        Lang := StartVariable(true);
+
+        Unstorable(Rec);
+        Other.Get('Y');
+        Card.OpenEdit();
+        Card.GoToRecord(Rec);
+        Card.DT.SetValue('1/1/0002 0');
+        if TryGoTo(Card, Other) then Seen := 'moved' else Seen := Err();
+        Seen += ' at ' + Card."Code".Value();
+        Card.Close();
+        Rec.Get('X');
+        Observer.Observe('goto', Seen + ' S=' + Log.ShowDT(Rec.DT));
+        Observer.Expect('goto', 'E TestRowNotFound: The row does not exist on the TestPage. at X S=2024-01-01  1:01:01');
+
+        Unstorable(Rec);
+        Card.OpenEdit();
+        Card.GoToRecord(Rec);
+        Card.DT.SetValue('1/1/0002 0');
+        Seen := 'next=' + Format(Card.Next(), 0, 9);
+        Seen += ' at ' + Card."Code".Value();
+        Card.Close();
+        Rec.Get('X');
+        Observer.Observe('next', Seen + ' S=' + Log.ShowDT(Rec.DT));
+        Observer.Expect('next', 'next=false at X S=2024-01-01  1:01:01');
+
+        Unstorable(Rec);
+        Card.OpenEdit();
+        Card.GoToRecord(Rec);
+        Card.DT.SetValue('1/1/0002 0');
+        Card.OK().Invoke();
+        Card.Close();
+        Rec.Get('X');
+        Observer.Observe('ok', 'S=' + Log.ShowDT(Rec.DT));
+        Observer.Expect('ok', 'S=2024-01-01  1:01:01');
+
+        Finish(Lang);
+    end;
+
+    [TryFunction]
+    local procedure TryBoundLookup(var P: TestRequestPage "CTX Clock Route Rec Request"; Which: Text)
+    begin
+        case Which of
+            'GT':
+                P.GT.Lookup();
+            'T':
+                P.T.Lookup();
+            'DT':
+                P.DT.Lookup();
+        end;
+    end;
+
+    [RequestPageHandler]
+    procedure RecRequestHandler(var P: TestRequestPage "CTX Clock Route Rec Request")
+    begin
+        if not TryBoundLookup(P, Route) then
+            Res := Err()
+        else
+            Res := 'accepted';
+        P.Cancel().Invoke();
+    end;
+
+    local procedure LookupRefusal(Name: Text; BoundName: Text; Txt: Text; Actual: Text)
+    begin
+        Observer.Observe(Name, Actual);
+        Observer.Expect(Name, StrSubstNo(
+            'E TestValidation: Validation error for Field: %1,  Message = ''Your entry of ''%2'' is not an acceptable value for ''%1''.''',
+            BoundName, Txt));
+    end;
+
+    [Test]
+    [HandlerFunctions('RecRequestHandler')]
+    procedure RequestPageWithSourceTable_LookupTextRefused()
+    var
+        Rec: Record "CTX Clock Route";
+        Log: Codeunit "CTX Clock Route Log";
+        Lang: Integer;
+        Which: Text;
+        Txt: Text;
+        Params: Text;
+        Pass: Integer;
+    begin
+        Lang := StartVariable(false);
+        for Pass := 1 to 2 do
+            foreach Which in 'GT;T;DT'.Split(';') do
+                foreach Txt in '12:34;'.Split(';') do begin
+                    Rec.DeleteAll();
+                    if Pass = 1 then begin
+                        Rec."Code" := 'X';
+                        Rec.Insert();
+                    end;
+                    Commit();
+                    Log.Reset(Txt);
+                    Route := Which;
+                    Params := Report.RunRequestPage(Report::"CTX Clock Route Rec Request");
+                    LookupRefusal(Format(Pass) + Which + ' ' + Txt, Which, Txt, Res);
+                end;
+        Finish(Lang);
+    end;
+
+    [TryFunction]
+    local procedure TryVarListLookup(var P: TestPage "CTX Clock Route Vars List")
+    begin
+        P.GT.Lookup();
+    end;
+
+    // Unlike a page variable on a card, one in a list repeater raises the entry refusal, which AL can trap.
+    [Test]
+    procedure ListRepeaterVariable_LookupTextRefused()
+    var
+        Log: Codeunit "CTX Clock Route Log";
+        P: TestPage "CTX Clock Route Vars List";
+        Lang: Integer;
+        Actual: Text;
+    begin
+        Lang := StartVariable(false);
+        Log.Reset('12:34');
+        P.OpenEdit();
+        if TryVarListLookup(P) then Actual := 'accepted' else Actual := Err();
+        LookupRefusal('list variable', 'GT', '12:34', Actual);
+        Finish(Lang);
     end;
 }
