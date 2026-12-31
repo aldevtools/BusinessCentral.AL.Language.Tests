@@ -499,7 +499,7 @@ page 77219 "HNT HMove"
                     Found: Boolean;
                 begin
                     Found := Rec.FindLast();
-                    Log.Add('last=' + Format(Found, 0, 9) + '/' + Rec."No.");
+                    Log.Add('last=' + Format(Found) + '/' + Rec."No.");
                     CurrPage.Update(false);
                 end;
             }

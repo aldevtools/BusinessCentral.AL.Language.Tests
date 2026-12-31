@@ -9,13 +9,18 @@
 //   editable on an edit host. A value typed in a host field runs the deferred rounds and its own. An OnFindRecord part runs one extra
 //   p.F before each pass. A List host runs 1 round and does not store the host; ListPlus and Worksheet store it and run 3. A part linked
 //   by const or filter stores the host and runs no round. A hidden part (constant Visible) runs nothing.
+//   A host action that moves the host right after New() runs the deferred rounds before its own code.
 // Cells: the test name is HostNewTiming_Part_Mode_Call.
 //   Part: FindNew, FindCurr, FindNewCurr = OnFindRecord with OnNewRecord, OnAfterGetCurrRecord or both; New, Curr, NewCurr = their
 //     controls without OnFindRecord. Every other name says what differs from the control host and part ("HNT H0" and "HNT P0").
 //   Mode: Edit = OpenEdit, View = OpenView, OpenNew = OpenNew.
 //   Call after New(): HostKey = a key typed, HostField = a non-key field typed, HostAction, PartAction, PartRead, PartNew = New() on the
 //     part, Close, NewHostKeyPartLine = a key typed, then a value in a part line.
-//   Stored before each test: host H1 with one line.
+//   Moved{Next,Last}{L,N}: hosts H1 and H2 with one line each (L) or none (N). After New() a host action runs Rec.Next() or
+//     Rec.FindLast() and CurrPage.Update(false). The name ends with what ran between: Dump = nothing, PartAction, HostKey.
+//   Stored before each test: host H1 with one line, except as under Moved.
+// Not measured: a key typed before Rec.FindLast() when the hosts have lines; a view host that moves after a part action or a key;
+//   a view host with Rec.Next() and lines or Rec.FindLast() without lines; pages driven by a client session.
 // Observed: each step is name[entries since the step before], then h<hosts>l<lines> when the counts are not 1 and 1.
 // Log: N / C = OnNewRecord / OnAfterGetCurrRecord of the host with Rec."No."; I = OnInsert of the host table; p.O, p.F, p.N, p.R, p.C =
 //   OnOpenPage, OnFindRecord (Which, link value of Rec, result), OnNewRecord (link value of Rec and xRec), OnAfterGetRecord and
@@ -58,6 +63,46 @@ codeunit 76134 "HNT Tests"
         if (Host.Count() <> 1) or (Line.Count() <> 1) then
             Counts := 'h' + Format(Host.Count()) + 'l' + Format(Line.Count());
         Log.Keep(Name, Counts);
+    end;
+
+    // Hosts H1 and H2, both with one line, or both without.
+    local procedure InitTwoHosts(WithLines: Boolean)
+    var
+        Host: Record "HNT Host";
+        Line: Record "HNT Line";
+    begin
+        Initialize();
+        Host."No." := 'H2';
+        Host.Name := 'L2';
+        Host.Insert();
+        if WithLines then begin
+            Line."Host No." := 'H2';
+            Line."Line No." := 10000;
+            Line.Descr := 'L2';
+            Line.Kind := 'A';
+            Line.Insert();
+        end else
+            Line.DeleteAll();
+        Log.Reset();
+    end;
+
+    // A host action moves the host after New(). Before: D = nothing, PA = the part's action, K = a key typed.
+    local procedure MoveHost(Mode: Code[1]; Last: Boolean; Before: Code[2])
+    var
+        P: TestPage "HNT HMove";
+    begin
+        case Mode of 'E': P.OpenEdit(); 'V': P.OpenView(); end;
+        Step('open'); P.New(); Step('new');
+        case Before of
+            'PA': begin P.Lines.DumpAct.Invoke(); Step('PA0'); end;
+            'K': begin P.NoCtl.SetValue('N1'); Step('K'); end;
+        end;
+        if Last then P.LastAct.Invoke() else P.NextAct.Invoke();
+        Step('move'); Step('hno=' + P.NoCtl.Value());
+        P.Lines.DumpAct.Invoke(); Step('PA');
+        P.DumpAct.Invoke(); Step('dump');
+        Step('d=' + P.Lines.DescrCtl.Value());
+        P.Close(); Step('close');
     end;
 
     local procedure Check(Expected: Text)
@@ -1674,6 +1719,97 @@ codeunit 76134 "HNT Tests"
     procedure HostNewTiming_ThreeLinks_View_HostAction()
     begin
         Initialize(); ThreeLinks('V', 'HA'); CheckLinksViewAction();
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedNextL_Edit_Dump()
+    begin
+        InitTwoHosts(true); MoveHost('E', false, 'D');
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;]h2l2 new[N:;C:;]h2l2 move[p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;next=1/H1;]h2l2 hno=[]h2l2 PA[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;act:/0//;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h3l2 dump[proc:/0//;C:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h3l2 d=[]h3l2 close[]h3l2');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedNextN_Edit_Dump()
+    begin
+        InitTwoHosts(false); MoveHost('E', false, 'D');
+        Check('open[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;]h2l0 new[N:;C:;]h2l0 move[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;next=1/H1;]h2l0 hno=[]h2l0 PA[I:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;act:/0//;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;]h3l0 dump[proc:/0//;C:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;]h3l0 d=[]h3l0 close[]h3l0');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedLastL_Edit_Dump()
+    begin
+        InitTwoHosts(true); MoveHost('E', true, 'D');
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;]h2l2 new[N:;C:;]h2l2 move[p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;last=Yes/H2;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l2 hno=H2[]h2l2 PA[I:H2;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;act:/0//;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;]h2l2 dump[]h2l2 d=[]h2l2 close[]h2l2');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedLastN_Edit_Dump()
+    begin
+        InitTwoHosts(false); MoveHost('E', true, 'D');
+        Check('open[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;]h2l0 new[N:;C:;]h2l0 move[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;last=Yes/H2;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;]h2l0 hno=H2[]h2l0 PA[I:H2;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;act:/0//;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;]h2l0 dump[]h2l0 d=[]h2l0 close[]h2l0');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedNextL_Edit_PartAction()
+    begin
+        InitTwoHosts(true); MoveHost('E', false, 'PA');
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;]h2l2 new[N:;C:;]h2l2 PA0[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;act:/0//;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h3l2 move[next=1/H1;C:H1;p.R:H1/10000;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;p.N:H1/x=H1;p.C:H1/0;]h3l2 hno=H1[]h3l2 PA[p.R:H1/0;act:H1/0//;p.R:H1/10000;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;p.N:H1/x=H1;p.C:H1/0;]h3l2 dump[proc:H1/0//;C:H1;p.R:H1/10000;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;p.N:H1/x=H1;p.C:H1/0;]h3l2 d=[]h3l2 close[]h3l2');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedNextN_Edit_PartAction()
+    begin
+        InitTwoHosts(false); MoveHost('E', false, 'PA');
+        Check('open[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;]h2l0 new[N:;C:;]h2l0 PA0[I:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;act:/0//;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;]h3l0 move[next=1/H1;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;]h3l0 hno=H1[]h3l0 PA[act:H1/0//;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;]h3l0 dump[proc:H1/0//;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;]h3l0 d=[]h3l0 close[]h3l0');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedLastL_Edit_PartAction()
+    begin
+        InitTwoHosts(true); MoveHost('E', true, 'PA');
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;]h2l2 new[N:;C:;]h2l2 PA0[I:;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;act:/0//;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h3l2 move[last=Yes/H2;C:H2;p.R:H2/10000;p.R:H2/10000;p.C:H2/10000;p.N:H2/x=H2;p.C:H2/0;]h3l2 hno=H2[]h3l2 PA[p.R:H2/0;act:H2/0//;p.R:H2/10000;p.R:H2/10000;p.R:H2/10000;p.C:H2/10000;p.N:H2/x=H2;p.C:H2/0;]h3l2 dump[proc:H2/0//;C:H2;p.R:H2/10000;p.R:H2/10000;p.R:H2/10000;p.C:H2/10000;p.N:H2/x=H2;p.C:H2/0;]h3l2 d=[]h3l2 close[]h3l2');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedLastN_Edit_PartAction()
+    begin
+        InitTwoHosts(false); MoveHost('E', true, 'PA');
+        Check('open[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;]h2l0 new[N:;C:;]h2l0 PA0[I:;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;act:/0//;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;]h3l0 move[last=Yes/H2;C:H2;p.N:H2/x=;p.C:H2/0;p.N:H2/x=;p.C:H2/0;p.N:H2/x=;p.C:H2/0;]h3l0 hno=H2[]h3l0 PA[act:H2/0//;p.N:H2/x=;p.C:H2/0;p.N:H2/x=;p.C:H2/0;p.N:H2/x=;p.C:H2/0;]h3l0 dump[proc:H2/0//;C:H2;p.N:H2/x=;p.C:H2/0;p.N:H2/x=;p.C:H2/0;p.N:H2/x=;p.C:H2/0;]h3l0 d=[]h3l0 close[]h3l0');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedNextL_Edit_HostKey()
+    begin
+        InitTwoHosts(true); MoveHost('E', false, 'K');
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;]h2l2 new[N:;C:;]h2l2 K[p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;p.N:/x=H1;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=H1;p.C:/0;]h2l2 move[I:N1;next=0/N1;C:N1;p.N:N1/x=H1;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=H1;p.C:N1/0;]h3l2 hno=N1[]h3l2 PA[act:N1/0//;p.N:N1/x=H1;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=H1;p.C:N1/0;]h3l2 dump[proc:N1/0//;C:N1;p.N:N1/x=H1;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=H1;p.C:N1/0;]h3l2 d=[]h3l2 close[]h3l2');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedNextN_Edit_HostKey()
+    begin
+        InitTwoHosts(false); MoveHost('E', false, 'K');
+        Check('open[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;]h2l0 new[N:;C:;]h2l0 K[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;]h2l0 move[I:N1;next=0/N1;C:N1;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;]h3l0 hno=N1[]h3l0 PA[act:N1/0//;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;]h3l0 dump[proc:N1/0//;C:N1;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;]h3l0 d=[]h3l0 close[]h3l0');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedLastN_Edit_HostKey()
+    begin
+        InitTwoHosts(false); MoveHost('E', true, 'K');
+        Check('open[p.O;C:H1;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;p.N:H1/x=;p.C:H1/0;]h2l0 new[N:;C:;]h2l0 K[p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;p.N:/x=;p.C:/0;]h2l0 move[I:N1;last=Yes/N1;C:N1;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;]h3l0 hno=N1[]h3l0 PA[act:N1/0//;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;]h3l0 dump[proc:N1/0//;C:N1;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;p.N:N1/x=;p.C:N1/0;]h3l0 d=[]h3l0 close[]h3l0');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedNextN_View_Dump()
+    begin
+        InitTwoHosts(false); MoveHost('V', false, 'D');
+        Check('open[p.O;C:H1;p.N:H1/x=;p.C:H1/0;]h2l0 new[N:;C:;]h2l0 move[p.N:/x=;p.C:/0;next=1/H1;]h2l0 hno=[]h2l0 PA[act:/0//;p.N:/x=;p.C:/0;]h2l0 dump[proc:/0//;]h2l0 d=[]h2l0 close[]h2l0');
+    end;
+
+    [Test]
+    procedure HostNewTiming_MovedLastL_View_Dump()
+    begin
+        InitTwoHosts(true); MoveHost('V', true, 'D');
+        Check('open[p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;]h2l2 new[N:;C:;]h2l2 move[p.N:/x=;p.C:/0;last=Yes/H2;p.N:/x=;p.C:/0;]h2l2 hno=H2[]h2l2 PA[act:/0//;p.N:/x=;p.C:/0;]h2l2 dump[proc:/0//;]h2l2 d=[]h2l2 close[]h2l2');
     end;
 
     // END OF CELLS
