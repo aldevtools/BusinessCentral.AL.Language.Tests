@@ -1505,6 +1505,27 @@ jobs:
             tests/al-language-isolation-probe 56373 61300
             tests/al-language-isolation-probe 56374 61300
             tests/al-language-isolation-probe 56375 61300
+            tests/al-language-isolation-probe 59815..59818 61300
+            tests/al-language-isolation-probe 59819..59820 61300
+            tests/al-language-isolation-probe 59821 61300
+            tests/al-language-isolation-probe 59822 61300
+            tests/al-language-isolation-probe 59823..59824 61300
+            tests/al-language-isolation-probe 59825 61300
+            tests/al-language-isolation-probe 59826..59827 61300
+            tests/al-language-isolation-probe 59828 61300
+            tests/al-language-isolation-probe 59829 61300
+            tests/al-language-isolation-probe 52656..52659 61300
+            tests/al-language-isolation-probe 52660 61300
+            tests/al-language-isolation-probe 52661 61300
+            tests/al-language-isolation-probe 52662 61300
+            tests/al-language-isolation-probe 52663 61300
+            tests/al-language-isolation-probe 52664..52665 61300
+            tests/al-language-isolation-probe 52666 61300
+            tests/al-language-isolation-probe 52667 61300
+            tests/al-language-isolation-probe 52668 61300
+            tests/al-language-isolation-probe 52669 61300
+            tests/al-language-isolation-probe 52670 61300
+            tests/al-language-isolation-probe 52671..52672 61300
         run: bash .github/scripts/run-webservice-tests.sh
       - if: ${{ always() }}
         uses: actions/upload-artifact@v4
