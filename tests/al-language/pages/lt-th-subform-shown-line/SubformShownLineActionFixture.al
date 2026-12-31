@@ -1,7 +1,7 @@
 // Fixtures for SubformShownLineActionTests.al (al-runner pull request 12651). The objects have the same shape as those of the
 // standalone app the expected results were measured with. Only LT SL Action Tests uses them.
 
-codeunit 85139 "LT SL AO Log"
+codeunit 85485"LT SL AO Log"
 {
     SingleInstance = true;
 
@@ -29,7 +29,7 @@ codeunit 85139 "LT SL AO Log"
 //   Outcome: ok; er = Error('boom'); ee = Error(''); rt = Get of a missing row; uk = CurrPage.Update(true), then success;
 //     run = `if Codeunit.Run` of a codeunit that fails.
 //   Before: x = nothing; cx = Commit; r = the part's OnAfterGetRecord raises on a row of the new link.
-codeunit 85140 "LT SL AO Cfg"
+codeunit 85486"LT SL AO Cfg"
 {
     SingleInstance = true;
 
@@ -93,7 +93,7 @@ codeunit 85140 "LT SL AO Cfg"
     end;
 }
 
-codeunit 85141 "LT SL AO Inner"
+codeunit 85487"LT SL AO Inner"
 {
     trigger OnRun()
     var
@@ -106,7 +106,7 @@ codeunit 85141 "LT SL AO Inner"
     end;
 }
 
-codeunit 85142 "LT SL AO Data"
+codeunit 85488"LT SL AO Data"
 {
     // Headers D1 and D3 (D3 is the target of Next). Lines of D1: 10, 20, 30. Lines of D2, the new link: 15, 25, 35.
     procedure Make()
@@ -154,7 +154,7 @@ codeunit 85142 "LT SL AO Data"
     end;
 }
 
-table 85144 "LT SL AO Doc"
+table 85490"LT SL AO Doc"
 {
     DataClassification = SystemMetadata;
 
@@ -171,7 +171,7 @@ table 85144 "LT SL AO Doc"
     }
 }
 
-table 85145 "LT SL AO Line"
+table 85491"LT SL AO Line"
 {
     DataClassification = SystemMetadata;
 
@@ -188,7 +188,7 @@ table 85145 "LT SL AO Line"
     }
 }
 
-table 85146 "LT SL AO Sub"
+table 85492"LT SL AO Sub"
 {
     DataClassification = SystemMetadata;
 
@@ -205,7 +205,7 @@ table 85146 "LT SL AO Sub"
 }
 
 // Part with both row triggers. Its OnAfterGetRecord raises when the case asks for it.
-page 85147 "LT SL AO Lines"
+page 85493"LT SL AO Lines"
 {
     PageType = ListPart;
     SourceTable = "LT SL AO Line";
@@ -240,7 +240,7 @@ page 85147 "LT SL AO Lines"
 }
 
 // Part with OnAfterGetRecord alone.
-page 85148 "LT SL AO AGR"
+page 85494"LT SL AO AGR"
 {
     PageType = ListPart;
     SourceTable = "LT SL AO Line";
@@ -266,7 +266,7 @@ page 85148 "LT SL AO AGR"
         Log: Codeunit "LT SL AO Log";
 }
 
-page 85149 "LT SL AO Subs"
+page 85495"LT SL AO Subs"
 {
     PageType = ListPart;
     SourceTable = "LT SL AO Sub";
@@ -298,7 +298,7 @@ page 85149 "LT SL AO Subs"
 }
 
 // BA: host with the OnAfterGetRecord part. BB: host with the part with both row triggers. PA: BA plus a part linked by Provider.
-page 85150 "LT SL AO BA"
+page 85496"LT SL AO BA"
 {
     PageType = Document;
     SourceTable = "LT SL AO Doc";
@@ -356,7 +356,7 @@ page 85150 "LT SL AO BA"
         Cfg: Codeunit "LT SL AO Cfg";
 }
 
-page 85151 "LT SL AO BB"
+page 85497"LT SL AO BB"
 {
     PageType = Document;
     SourceTable = "LT SL AO Doc";
@@ -414,7 +414,7 @@ page 85151 "LT SL AO BB"
         Cfg: Codeunit "LT SL AO Cfg";
 }
 
-page 85152 "LT SL AO PA"
+page 85498"LT SL AO PA"
 {
     PageType = Document;
     SourceTable = "LT SL AO Doc";

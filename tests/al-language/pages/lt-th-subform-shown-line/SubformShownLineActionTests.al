@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-data-type
 // Scope: in-scope
-// Fixtures used: SubformShownLineActionFixture.al (LT SL AO *, 85139-85152)
+// Fixtures used: SubformShownLineActionFixture.al (LT SL AO *, 85485-85498)
 // Probe for al-runner pull request 12651: what a linked ListPart reads and shows after a host action that succeeds, ends with
 //   Error('') or fails, when the action saves a dirty header first.
 // Trace: V end of the test's SetValue, M host OnModifyRecord, A/E action start and end, A2 a second action, Z the action
@@ -15,7 +15,7 @@
 //   action that committed; a long, grown, descending or filtered view; a raising trigger on the OnAfterGetRecord part or on the
 //   Provider part; the part's lines after a failing action that committed, on the OnAfterGetRecord part.
 
-codeunit 85143 "LT SL Action Tests"
+codeunit 85489"LT SL Action Tests"
 {
     Subtype = Test;
 
