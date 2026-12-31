@@ -49,6 +49,11 @@ table 97801 "QCF Head"
         field(22; BadOption; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(O = filter('Zzz'))); }
         field(23; TooLong; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(C = filter('ABCDEFGHIJ0123456789X'))); }
         field(24; OpenBar; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(C = filter('A|'))); }
+        field(25; AtOption; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(O = filter('@beta'))); }
+        field(26; AtDate; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(DT = filter('@2026-02-01'))); }
+        field(27; OpenParCode; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(C = filter('(A'))); }
+        field(28; OpenParInteger; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(W = filter('(4'))); }
+        field(29; MonthThirteen; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(DT = filter('2026-13-01'))); }
         field(30; Total; Integer) { FieldClass = FlowField; CalcFormula = sum("QCF Row".W where(C = filter('A.1..AB'))); }
         field(31; Rows; Integer) { FieldClass = FlowField; CalcFormula = count("QCF Row" where(C = filter('A.1..AB'))); }
         field(32; Any; Boolean) { FieldClass = FlowField; CalcFormula = exist("QCF Row" where(C = filter('A.1..AB'))); }

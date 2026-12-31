@@ -130,6 +130,34 @@ codeunit 97803 "QCF Quoted Filter Tests"
     end;
 
     [Test]
+    procedure AtBeforeOneValueOnOptionAndDateRaises()
+    var
+        H: Record "QCF Head";
+    begin
+        Seed(H);
+
+        asserterror H.CalcFields(AtOption);
+        Assert.ExpectedError('''@beta'' is not an option. The existing options are: First,Second,Third');
+        asserterror H.CalcFields(AtDate);
+        Assert.ExpectedError('The format of the Date ''@2026-02-01'' does not match your device''s date settings.');
+    end;
+
+    [Test]
+    procedure UnclosedParenthesisAndImpossibleDateRaise()
+    var
+        H: Record "QCF Head";
+    begin
+        Seed(H);
+
+        asserterror H.CalcFields(OpenParCode);
+        Assert.ExpectedError('A '')'' is missing.');
+        asserterror H.CalcFields(OpenParInteger);
+        Assert.ExpectedError('A '')'' is missing.');
+        asserterror H.CalcFields(MonthThirteen);
+        Assert.ExpectedError('The format of the Date ''2026-13-01'' does not match your device''s date settings.');
+    end;
+
+    [Test]
     procedure TooLongAndMalformedTextRaises()
     var
         H: Record "QCF Head";
@@ -191,6 +219,8 @@ codeunit 97803 "QCF Quoted Filter Tests"
         S.FindFirst();
         Assert.AreEqual('A.1', S.C, 'lowest alternative');
 
+        // With the row of the step above still there, 'A.1' matches 'A.*' and no error is raised.
+        S.DeleteAll();
         asserterror H.Validate(VStar, 7);
         Assert.ExpectedError('The expression ''A.*'' must be a single value or an inclusive range of permitted values such as A..Z.');
     end;
