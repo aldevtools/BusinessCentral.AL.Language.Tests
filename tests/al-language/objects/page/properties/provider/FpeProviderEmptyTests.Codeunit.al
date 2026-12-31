@@ -6,9 +6,9 @@
 // Result (BC 27.5, 28.5 and 29.0, identical): an Update of the part that then finds no row makes the part read again (OnFindRecord `=>`, then
 //   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Without an Update nothing
 //   is read and the FactBox stays.
-// A part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
+// After Update(false), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
 // The reads at the open are not asserted: the host fills the part before its first read, which al-runner issue 12634 measures.
-// Not measured: a part with four or more rows; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
+// Not measured: a part with two rows, or four or more; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
 //   and Document; a host opened with OpenView or run by a handler; a Provider part that allows insert.
 // BC versions: 27.5+
 
@@ -624,7 +624,7 @@ codeunit 68171 "FPE Provider Empty Tests"
 
     [Test]
     procedure UpdateFalse_ThreeRowProviderOnSecondRow_ReadsFromThatRow()
-    // CLAIM: on the second row the part reads from that row down and up, and the FactBox runs nothing.
+    // CLAIM: Update(false) of a Provider part on the second of three rows reads from that row down and up, and the FactBox runs nothing at it.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
