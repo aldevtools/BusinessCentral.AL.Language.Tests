@@ -23,7 +23,7 @@ table 88919 "GFS Route"
 // The key text of Find('=' / '>=' / '<=') with a filter on a FlowField without a CalcFormula, by the way the current key
 // was selected. The text lists the fields of the current key, then the primary key, whatever selected the key.
 // CurrentKeyIndex numbers: 1 Id, 2 (A, B), 3 (A), 4 (A, B, C).
-codeunit 88920 "GFS Key Route Tests"
+codeunit 88923 "GFS Key Route Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
