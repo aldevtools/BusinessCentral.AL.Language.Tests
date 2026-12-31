@@ -2794,7 +2794,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Find_1Above_PreviousAtTheTopRow()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 27 rows and Rec left on row 22, Previous() up to the top row held, then past it with 1 rows unread above
+    // CLAIM: observe: on a temporary list with OnFindRecord, 27 rows and Rec left on row 22, Previous() up to the top row held, then past it with 1 row unread above
     var
         P: TestPage "LT TE Find List";
     begin
@@ -2812,7 +2812,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Find_1Below_NextAtTheBottomRow()
-    // CLAIM: observe: on a temporary list with OnFindRecord, 25 rows and Rec left on row 5, Next() onto the bottom row held with 1 rows unread below, then on
+    // CLAIM: observe: on a temporary list with OnFindRecord, 25 rows and Rec left on row 5, Next() onto the bottom row held with 1 row unread below, then on
     var
         P: TestPage "LT TE Find List";
     begin
@@ -2938,7 +2938,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Plain_1Above_PreviousAtTheTopRow()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 27 rows and Rec left on row 22, Previous() up to the top row held, then past it with 1 rows unread above
+    // CLAIM: observe: on a temporary list without OnFindRecord, 27 rows and Rec left on row 22, Previous() up to the top row held, then past it with 1 row unread above
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -2956,7 +2956,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Plain_1Below_NextAtTheBottomRow()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 25 rows and Rec left on row 5, Next() onto the bottom row held with 1 rows unread below, then on
+    // CLAIM: observe: on a temporary list without OnFindRecord, 25 rows and Rec left on row 5, Next() onto the bottom row held with 1 row unread below, then on
     var
         P: TestPage "LT TE Plain List";
     begin
