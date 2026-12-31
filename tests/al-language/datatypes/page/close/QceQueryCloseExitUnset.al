@@ -1,9 +1,9 @@
 // A named return value that the trigger never assigns: it is read, then the trigger ends with a plain exit
 // or runs to its end.
-page 92781 "QCE Card Unset"
+page 92781 "QCXCard Unset"
 {
     PageType = Card;
-    SourceTable = "QCE Row";
+    SourceTable = "QCXRow";
     UsageCategory = None;
 
     layout
@@ -27,17 +27,17 @@ page 92781 "QCE Card Unset"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-report 92782 "QCE Src Unset"
+report 92782 "QCXSrc Unset"
 {
     UsageCategory = None;
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "QCE Row";
+        SourceTable = "QCXRow";
         SourceTableTemporary = true;
 
         layout
@@ -73,10 +73,10 @@ report 92782 "QCE Src Unset"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-report 92783 "QCE Plain Unset"
+report 92783 "QCXPlain Unset"
 {
     UsageCategory = None;
     ProcessingOnly = true;
@@ -110,6 +110,6 @@ report 92783 "QCE Plain Unset"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
         Choice: Text;
 }

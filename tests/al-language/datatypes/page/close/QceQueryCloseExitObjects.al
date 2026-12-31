@@ -1,6 +1,6 @@
-// Objects of the QCE cells: one card page, one request page with a source table and one without, per form of the
+// Objects of the QCX cells: one card page, one request page with a source table and one without, per form of the
 // OnQueryClosePage trigger.
-table 92760 "QCE Row"
+table 92760 "QCXRow"
 {
     DataClassification = SystemMetadata;
 
@@ -17,7 +17,7 @@ table 92760 "QCE Row"
 }
 
 // The log of one test, the flags a trigger reads, and the button a handler presses.
-codeunit 92761 "QCE State"
+codeunit 92761 "QCXState"
 {
     SingleInstance = true;
 
@@ -66,10 +66,10 @@ codeunit 92761 "QCE State"
     end;
 }
 
-page 92762 "QCE Card Absent"
+page 92762 "QCXCard Absent"
 {
     PageType = Card;
-    SourceTable = "QCE Row";
+    SourceTable = "QCXRow";
     UsageCategory = None;
 
     layout
@@ -86,13 +86,13 @@ page 92762 "QCE Card Absent"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-page 92763 "QCE Card Fall"
+page 92763 "QCXCard Fall"
 {
     PageType = Card;
-    SourceTable = "QCE Row";
+    SourceTable = "QCXRow";
     UsageCategory = None;
 
     layout
@@ -114,13 +114,13 @@ page 92763 "QCE Card Fall"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-page 92764 "QCE Card Only"
+page 92764 "QCXCard Only"
 {
     PageType = Card;
-    SourceTable = "QCE Row";
+    SourceTable = "QCXRow";
     UsageCategory = None;
 
     layout
@@ -142,13 +142,13 @@ page 92764 "QCE Card Only"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-page 92765 "QCE Card IfExit"
+page 92765 "QCXCard IfExit"
 {
     PageType = Card;
-    SourceTable = "QCE Row";
+    SourceTable = "QCXRow";
     UsageCategory = None;
 
     layout
@@ -173,13 +173,13 @@ page 92765 "QCE Card IfExit"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-page 92766 "QCE Card Literal"
+page 92766 "QCXCard Literal"
 {
     PageType = Card;
-    SourceTable = "QCE Row";
+    SourceTable = "QCXRow";
     UsageCategory = None;
 
     layout
@@ -204,13 +204,13 @@ page 92766 "QCE Card Literal"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-page 92767 "QCE Card Named"
+page 92767 "QCXCard Named"
 {
     PageType = Card;
-    SourceTable = "QCE Row";
+    SourceTable = "QCXRow";
     UsageCategory = None;
 
     layout
@@ -235,17 +235,17 @@ page 92767 "QCE Card Named"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-report 92768 "QCE Src Absent"
+report 96400 "QCXSrc Absent"
 {
     UsageCategory = None;
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "QCE Row";
+        SourceTable = "QCXRow";
         SourceTableTemporary = true;
 
         layout
@@ -274,17 +274,17 @@ report 92768 "QCE Src Absent"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-report 92769 "QCE Src Fall"
+report 96401 "QCXSrc Fall"
 {
     UsageCategory = None;
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "QCE Row";
+        SourceTable = "QCXRow";
         SourceTableTemporary = true;
 
         layout
@@ -318,17 +318,17 @@ report 92769 "QCE Src Fall"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-report 92770 "QCE Src Only"
+report 96402 "QCXSrc Only"
 {
     UsageCategory = None;
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "QCE Row";
+        SourceTable = "QCXRow";
         SourceTableTemporary = true;
 
         layout
@@ -362,17 +362,17 @@ report 92770 "QCE Src Only"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-report 92771 "QCE Src IfExit"
+report 96403 "QCXSrc IfExit"
 {
     UsageCategory = None;
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "QCE Row";
+        SourceTable = "QCXRow";
         SourceTableTemporary = true;
 
         layout
@@ -409,17 +409,17 @@ report 92771 "QCE Src IfExit"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-report 92772 "QCE Src Literal"
+report 96404 "QCXSrc Literal"
 {
     UsageCategory = None;
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "QCE Row";
+        SourceTable = "QCXRow";
         SourceTableTemporary = true;
 
         layout
@@ -456,17 +456,17 @@ report 92772 "QCE Src Literal"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-report 92773 "QCE Src Named"
+report 96405 "QCXSrc Named"
 {
     UsageCategory = None;
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "QCE Row";
+        SourceTable = "QCXRow";
         SourceTableTemporary = true;
 
         layout
@@ -503,10 +503,10 @@ report 92773 "QCE Src Named"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
 }
 
-report 92774 "QCE Plain Absent"
+report 96406 "QCXPlain Absent"
 {
     UsageCategory = None;
     ProcessingOnly = true;
@@ -533,11 +533,11 @@ report 92774 "QCE Plain Absent"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
         Choice: Text;
 }
 
-report 92775 "QCE Plain Fall"
+report 96407 "QCXPlain Fall"
 {
     UsageCategory = None;
     ProcessingOnly = true;
@@ -569,11 +569,11 @@ report 92775 "QCE Plain Fall"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
         Choice: Text;
 }
 
-report 92776 "QCE Plain Only"
+report 96408 "QCXPlain Only"
 {
     UsageCategory = None;
     ProcessingOnly = true;
@@ -605,11 +605,11 @@ report 92776 "QCE Plain Only"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
         Choice: Text;
 }
 
-report 92777 "QCE Plain IfExit"
+report 96409 "QCXPlain IfExit"
 {
     UsageCategory = None;
     ProcessingOnly = true;
@@ -644,11 +644,11 @@ report 92777 "QCE Plain IfExit"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
         Choice: Text;
 }
 
-report 92778 "QCE Plain Literal"
+report 96410 "QCXPlain Literal"
 {
     UsageCategory = None;
     ProcessingOnly = true;
@@ -683,11 +683,11 @@ report 92778 "QCE Plain Literal"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
         Choice: Text;
 }
 
-report 92779 "QCE Plain Named"
+report 96411 "QCXPlain Named"
 {
     UsageCategory = None;
     ProcessingOnly = true;
@@ -722,6 +722,6 @@ report 92779 "QCE Plain Named"
     end;
 
     var
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
         Choice: Text;
 }

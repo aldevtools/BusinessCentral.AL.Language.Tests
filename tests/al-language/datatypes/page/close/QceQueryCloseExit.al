@@ -7,13 +7,13 @@
 // source table (handler presses OK, presses Cancel, or leaves the page open).
 // Not measured: other page types, lookup mode, Page.Run, a page extension's trigger, an XmlPort request page,
 // a stored source table on a request page, a return value of another trigger.
-codeunit 92780 "QCE Tests"
+codeunit 92780 "QCXTests"
 {
     Subtype = Test;
 
     var
         Assert: Codeunit Assert;
-        State: Codeunit "QCE State";
+        State: Codeunit "QCXState";
         CardNoTriggerTok: Label '[close];CP;returned;error=The TestPage is not open.;[ok];CP;returned;error=The TestPage is not open.;', Locked = true;
         CardClosesTok: Label '[close];QC OK;CP;returned;error=The TestPage is not open.;[ok];QC OK;CP;returned;error=The TestPage is not open.;', Locked = true;
         CardStaysTok: Label '[close];QC OK;returned;error=The TestPage is not open.;[ok];QC OK;returned;open one;QC OK;', Locked = true;
@@ -29,7 +29,7 @@ codeunit 92780 "QCE Tests"
 
     local procedure Start(UseFirst: Boolean; UseSecond: Boolean)
     var
-        Row: Record "QCE Row";
+        Row: Record "QCXRow";
     begin
         State.Start(UseFirst, UseSecond);
         if not Row.Get('R1') then begin
@@ -62,13 +62,13 @@ codeunit 92780 "QCE Tests"
     [TryFunction]
     local procedure CardTry(Form: Integer)
     var
-        C1: TestPage "QCE Card Absent";
-        C2: TestPage "QCE Card Fall";
-        C3: TestPage "QCE Card Only";
-        C4: TestPage "QCE Card IfExit";
-        C5: TestPage "QCE Card Literal";
-        C6: TestPage "QCE Card Named";
-        C7: TestPage "QCE Card Unset";
+        C1: TestPage "QCXCard Absent";
+        C2: TestPage "QCXCard Fall";
+        C3: TestPage "QCXCard Only";
+        C4: TestPage "QCXCard IfExit";
+        C5: TestPage "QCXCard Literal";
+        C6: TestPage "QCXCard Named";
+        C7: TestPage "QCXCard Unset";
     begin
         case Form of
             1:
@@ -141,25 +141,25 @@ codeunit 92780 "QCE Tests"
     [TryFunction]
     local procedure ModalTry(Form: Integer)
     var
-        Row: Record "QCE Row";
+        Row: Record "QCXRow";
         Answer: Action;
     begin
         Row.Get('R1');
         case Form of
             1:
-                Answer := Page.RunModal(Page::"QCE Card Absent", Row);
+                Answer := Page.RunModal(Page::"QCXCard Absent", Row);
             2:
-                Answer := Page.RunModal(Page::"QCE Card Fall", Row);
+                Answer := Page.RunModal(Page::"QCXCard Fall", Row);
             3:
-                Answer := Page.RunModal(Page::"QCE Card Only", Row);
+                Answer := Page.RunModal(Page::"QCXCard Only", Row);
             4:
-                Answer := Page.RunModal(Page::"QCE Card IfExit", Row);
+                Answer := Page.RunModal(Page::"QCXCard IfExit", Row);
             5:
-                Answer := Page.RunModal(Page::"QCE Card Literal", Row);
+                Answer := Page.RunModal(Page::"QCXCard Literal", Row);
             6:
-                Answer := Page.RunModal(Page::"QCE Card Named", Row);
+                Answer := Page.RunModal(Page::"QCXCard Named", Row);
             7:
-                Answer := Page.RunModal(Page::"QCE Card Unset", Row);
+                Answer := Page.RunModal(Page::"QCXCard Unset", Row);
         end;
         State.Add('answer=' + Format(Answer));
     end;
@@ -178,14 +178,14 @@ codeunit 92780 "QCE Tests"
         State.Add('[' + Button + ']');
         State.SetButton(Button);
         if WithTable then
-            Id := Report::"QCE Src Absent" + Form - 1
+            Id := Report::"QCXSrc Absent" + Form - 1
         else
-            Id := Report::"QCE Plain Absent" + Form - 1;
+            Id := Report::"QCXPlain Absent" + Form - 1;
         if Form = 7 then
             if WithTable then
-                Id := Report::"QCE Src Unset"
+                Id := Report::"QCXSrc Unset"
             else
-                Id := Report::"QCE Plain Unset";
+                Id := Report::"QCXPlain Unset";
         if not RequestTry(Id) then
             State.Add('error=' + GetLastErrorText());
     end;
@@ -198,7 +198,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [ModalPageHandler]
-    procedure M1(var P: TestPage "QCE Card Absent")
+    procedure M1(var P: TestPage "QCXCard Absent")
     begin
         State.Add('handler');
         case State.Button() of
@@ -211,7 +211,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [ModalPageHandler]
-    procedure M2(var P: TestPage "QCE Card Fall")
+    procedure M2(var P: TestPage "QCXCard Fall")
     begin
         State.Add('handler');
         case State.Button() of
@@ -224,7 +224,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [ModalPageHandler]
-    procedure M3(var P: TestPage "QCE Card Only")
+    procedure M3(var P: TestPage "QCXCard Only")
     begin
         State.Add('handler');
         case State.Button() of
@@ -237,7 +237,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [ModalPageHandler]
-    procedure M4(var P: TestPage "QCE Card IfExit")
+    procedure M4(var P: TestPage "QCXCard IfExit")
     begin
         State.Add('handler');
         case State.Button() of
@@ -250,7 +250,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [ModalPageHandler]
-    procedure M5(var P: TestPage "QCE Card Literal")
+    procedure M5(var P: TestPage "QCXCard Literal")
     begin
         State.Add('handler');
         case State.Button() of
@@ -263,7 +263,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [ModalPageHandler]
-    procedure M6(var P: TestPage "QCE Card Named")
+    procedure M6(var P: TestPage "QCXCard Named")
     begin
         State.Add('handler');
         case State.Button() of
@@ -276,7 +276,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [ModalPageHandler]
-    procedure M7(var P: TestPage "QCE Card Unset")
+    procedure M7(var P: TestPage "QCXCard Unset")
     begin
         State.Add('handler');
         case State.Button() of
@@ -289,7 +289,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure S1(var R: TestRequestPage "QCE Src Absent")
+    procedure S1(var R: TestRequestPage "QCXSrc Absent")
     begin
         State.Add('handler');
         case State.Button() of
@@ -302,7 +302,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure S2(var R: TestRequestPage "QCE Src Fall")
+    procedure S2(var R: TestRequestPage "QCXSrc Fall")
     begin
         State.Add('handler');
         case State.Button() of
@@ -315,7 +315,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure S3(var R: TestRequestPage "QCE Src Only")
+    procedure S3(var R: TestRequestPage "QCXSrc Only")
     begin
         State.Add('handler');
         case State.Button() of
@@ -328,7 +328,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure S4(var R: TestRequestPage "QCE Src IfExit")
+    procedure S4(var R: TestRequestPage "QCXSrc IfExit")
     begin
         State.Add('handler');
         case State.Button() of
@@ -341,7 +341,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure S5(var R: TestRequestPage "QCE Src Literal")
+    procedure S5(var R: TestRequestPage "QCXSrc Literal")
     begin
         State.Add('handler');
         case State.Button() of
@@ -354,7 +354,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure S6(var R: TestRequestPage "QCE Src Named")
+    procedure S6(var R: TestRequestPage "QCXSrc Named")
     begin
         State.Add('handler');
         case State.Button() of
@@ -367,7 +367,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure S7(var R: TestRequestPage "QCE Src Unset")
+    procedure S7(var R: TestRequestPage "QCXSrc Unset")
     begin
         State.Add('handler');
         case State.Button() of
@@ -380,7 +380,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure N1(var R: TestRequestPage "QCE Plain Absent")
+    procedure N1(var R: TestRequestPage "QCXPlain Absent")
     begin
         State.Add('handler');
         case State.Button() of
@@ -393,7 +393,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure N2(var R: TestRequestPage "QCE Plain Fall")
+    procedure N2(var R: TestRequestPage "QCXPlain Fall")
     begin
         State.Add('handler');
         case State.Button() of
@@ -406,7 +406,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure N3(var R: TestRequestPage "QCE Plain Only")
+    procedure N3(var R: TestRequestPage "QCXPlain Only")
     begin
         State.Add('handler');
         case State.Button() of
@@ -419,7 +419,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure N4(var R: TestRequestPage "QCE Plain IfExit")
+    procedure N4(var R: TestRequestPage "QCXPlain IfExit")
     begin
         State.Add('handler');
         case State.Button() of
@@ -432,7 +432,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure N5(var R: TestRequestPage "QCE Plain Literal")
+    procedure N5(var R: TestRequestPage "QCXPlain Literal")
     begin
         State.Add('handler');
         case State.Button() of
@@ -445,7 +445,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure N6(var R: TestRequestPage "QCE Plain Named")
+    procedure N6(var R: TestRequestPage "QCXPlain Named")
     begin
         State.Add('handler');
         case State.Button() of
@@ -458,7 +458,7 @@ codeunit 92780 "QCE Tests"
     end;
 
     [RequestPageHandler]
-    procedure N7(var R: TestRequestPage "QCE Plain Unset")
+    procedure N7(var R: TestRequestPage "QCXPlain Unset")
     begin
         State.Add('handler');
         case State.Button() of
