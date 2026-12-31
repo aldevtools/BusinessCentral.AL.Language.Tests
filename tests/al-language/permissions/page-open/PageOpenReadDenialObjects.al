@@ -410,6 +410,69 @@ page 89135 "PERM PageOpen PlainCard"
     end;
 }
 
+page 89141 "PERM PageOpen Procs"
+{
+    PageType = List;
+    SourceTable = "PERM PageOpen Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Extra: Record "PERM PageOpen Extra";
+    begin
+        if Extra.Get(Rec."Code") then;
+    end;
+
+    procedure Nothing()
+    begin
+    end;
+
+    procedure Narrow()
+    begin
+        Rec.SetFilter("Code", 'R1');
+    end;
+}
+
+page 89142 "PERM PageOpen ProcsCard"
+{
+    PageType = Card;
+    SourceTable = "PERM PageOpen Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Extra: Record "PERM PageOpen Extra";
+    begin
+        if Extra.Get(Rec."Code") then;
+    end;
+
+    procedure Nothing()
+    begin
+    end;
+
+    procedure Narrow()
+    begin
+        Rec.SetFilter("Code", 'R1');
+    end;
+}
+
 permissionset 89126 "PERM PO DENY"
 {
     Assignable = true;
@@ -424,7 +487,9 @@ permissionset 89126 "PERM PO DENY"
         page "PERM PageOpen FindSet" = X,
         page "PERM PageOpen IsEmpty" = X,
         page "PERM PageOpen Plain" = X,
-        page "PERM PageOpen PlainCard" = X;
+        page "PERM PageOpen PlainCard" = X,
+        page "PERM PageOpen Procs" = X,
+        page "PERM PageOpen ProcsCard" = X;
 }
 
 permissionset 89127 "PERM PO GRANT"
@@ -442,7 +507,9 @@ permissionset 89127 "PERM PO GRANT"
         page "PERM PageOpen FindSet" = X,
         page "PERM PageOpen IsEmpty" = X,
         page "PERM PageOpen Plain" = X,
-        page "PERM PageOpen PlainCard" = X;
+        page "PERM PageOpen PlainCard" = X,
+        page "PERM PageOpen Procs" = X,
+        page "PERM PageOpen ProcsCard" = X;
 }
 
 permissionset 89128 "PERM PO READ"
@@ -459,7 +526,9 @@ permissionset 89128 "PERM PO READ"
         page "PERM PageOpen FindSet" = X,
         page "PERM PageOpen IsEmpty" = X,
         page "PERM PageOpen Plain" = X,
-        page "PERM PageOpen PlainCard" = X;
+        page "PERM PageOpen PlainCard" = X,
+        page "PERM PageOpen Procs" = X,
+        page "PERM PageOpen ProcsCard" = X;
 }
 
 table 89128 "PERM PageOpen ExactRow"

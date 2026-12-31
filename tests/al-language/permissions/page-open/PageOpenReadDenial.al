@@ -484,6 +484,191 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
+    // CLAIM: a page procedure that changes nothing, then Run of a List from a called procedure.
+    [Test]
+    procedure ListProcedureAfterNothing()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterNothing(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that changes nothing, then Run of a List in the frame of the asserterror.
+    [Test]
+    procedure ListSameFrameAfterNothing()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opening.Nothing();
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec, then Run of a List from a called procedure.
+    [Test]
+    procedure ListProcedureAfterNarrow()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterNarrow(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec, then Run of a List in the frame of the asserterror.
+    [Test]
+    procedure ListSameFrameAfterNarrow()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opening.Narrow();
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that changes nothing, then Run of a Card from a called procedure.
+    [Test]
+    procedure CardProcedureAfterNothing()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterNothing(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that changes nothing, then Run of a Card in the frame of the asserterror.
+    [Test]
+    procedure CardSameFrameAfterNothing()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opening.Nothing();
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec, then Run of a Card from a called procedure.
+    [Test]
+    procedure CardProcedureAfterNarrow()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterNarrow(Opened);
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec, then Run of a Card in the frame of the asserterror.
+    [Test]
+    procedure CardSameFrameAfterNarrow()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opening.Narrow();
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: Page.RunModal without a page variable, from a called procedure.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure ProcedureStaticRunModal()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror StaticRunModalPlain();
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: Page.RunModal without a page variable, in the frame of the asserterror.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure SameFrameStaticRunModal()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Page.RunModal(Page::"PERM PageOpen Plain");
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RunModal of a Card page variable.
+    [Test]
+    [HandlerFunctions('PlainCardHandler')]
+    procedure CardProcedureRunModal()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunModalPlainCard();
+        Finally();
+        Observer.Expect('open', '');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainCardHandler(var Opened: TestPage "PERM PageOpen PlainCard")
+    begin
+        Log.Add('handler');
+        Opened.OK().Invoke();
+    end;
+
     [ModalPageHandler]
     procedure PlainHandler(var Opened: TestPage "PERM PageOpen Plain")
     begin
@@ -667,5 +852,53 @@ codeunit 89128 "PERM PageOpen Read Denial"
             Opening.Run();
             Error('PERM opened');
         end;
+    end;
+
+    local procedure RunProcsAfterNothing(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.Nothing();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterNarrow(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.Narrow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterNothing(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.Nothing();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterNarrow(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.Narrow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure StaticRunModalPlain()
+    begin
+        Page.RunModal(Page::"PERM PageOpen Plain");
+    end;
+
+    local procedure RunModalPlainCard()
+    var
+        Opening: Page "PERM PageOpen PlainCard";
+    begin
+        Opening.RunModal();
     end;
 }
