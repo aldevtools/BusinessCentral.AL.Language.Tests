@@ -16,6 +16,10 @@ import sys
 from pathlib import Path
 
 ALLOWED = {
+    # Held state after OnRun (al-runner issue 11837): deletes and inserts one row in the app's own table, which is empty at the first
+    # publish; no reads that can raise. Published to a local BC 28.5 as a standalone extension, 17 tests passed.
+    # (HeldStateOnRunRows.al)
+    'tests/al-language-held-state codeunit 89624',  # "HLSR Install"
     # Neutral installed-task lifecycle: valid target, only not-ready or 2099-dated tasks; guarded observation insert.
     'tests/al-language-onprem-dotnet codeunit 99468',
     # Read-only install probes; failures captured in TryFunction, only guarded Insert(false) outside.
@@ -224,6 +228,9 @@ ALLOWED_SUBSCRIBERS = {
     'tests/al-language-install-session codeunit 75438',  # "LT NCI Subs"
     # Same probe: writes only `if Insert() then;` into the table of XApp A that the reads look at. (NciXaRows.al)
     'tests/al-language-xapp-a codeunit 88571',  # "LT NCI XA Seed"
+    # Per-database install code reads a named company with FlowFields, CountApprox and Count; reads Microsoft tables 50, 308, 3901
+    # and 8888, never writes them. (NciFlowField.al)
+    'tests/al-language-install-session codeunit 79282',  # "LT NCF Subs"
 }
 SUBSCRIBER = re.compile(r'\bEventSubscriber\s*\(\s*ObjectType::Codeunit\s*,\s*(?:Codeunit::\s*(?:System\.Environment\.Configuration\.|System\.)?"Extension Triggers"|2000000008)'
                         r'\s*,\s*\'?On(?:Install|Upgrade)', re.I)
