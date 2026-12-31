@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-data-type
 // Scope: in-scope
-// Fixtures used: SubformShownLineEditedFixture.al (LT SL E *, 98800-98817)
+// Fixtures used: SubformShownLineEditedFixture.al (LT SL E *, 88300-88317)
 // Probe for al-runner pull request 12651: what a linked ListPart reads and shows around a host action when the host record
 //   was edited before it, per host trigger set, part trigger set and order of steps.
 // Result per step: `<step>:<trigger log>=><line the part shows>`; x: the log of the close and Descr of D1 (and D2) in the
@@ -16,7 +16,7 @@
 //   on line 3 (FL: line 1); one linked part; the test edits Descr, never the link field.
 // Not measured: BC 27.5 and 29.0 (this pull request's CI runs them); a descending, filtered or long view; a second part.
 
-codeunit 98803 "LT SL E Tests"
+codeunit 88303 "LT SL E Tests"
 {
     Subtype = Test;
 

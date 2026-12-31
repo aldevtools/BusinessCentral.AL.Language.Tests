@@ -7,7 +7,7 @@
 // Trace: r/c part OnAfterGetRecord/OnAfterGetCurrRecord (+ line), H/K the same of the host, M host OnModifyRecord,
 //   A/E action start and end.
 
-codeunit 98800 "LT SL E Log"
+codeunit 88300 "LT SL E Log"
 {
     SingleInstance = true;
 
@@ -37,7 +37,7 @@ codeunit 98800 "LT SL E Log"
     end;
 }
 
-codeunit 98801 "LT SL E Do"
+codeunit 88301 "LT SL E Do"
 {
     var
         Log: Codeunit "LT SL E Log";
@@ -60,7 +60,7 @@ codeunit 98801 "LT SL E Do"
     end;
 }
 
-table 98800 "LT SL E Doc"
+table 88300 "LT SL E Doc"
 {
     fields
     {
@@ -71,7 +71,7 @@ table 98800 "LT SL E Doc"
     keys { key(PK; "No.") { } }
 }
 
-table 98801 "LT SL E Line"
+table 88301 "LT SL E Line"
 {
     fields
     {
@@ -81,7 +81,7 @@ table 98801 "LT SL E Line"
     keys { key(PK; "Line No.") { } }
 }
 
-page 98800 "LT SL E Part R"
+page 88300 "LT SL E Part R"
 {
     PageType = ListPart;
     SourceTable = "LT SL E Line";
@@ -96,7 +96,7 @@ page 98800 "LT SL E Part R"
         Log: Codeunit "LT SL E Log";
 }
 
-page 98801 "LT SL E Part C"
+page 88301 "LT SL E Part C"
 {
     PageType = ListPart;
     SourceTable = "LT SL E Line";
@@ -111,7 +111,7 @@ page 98801 "LT SL E Part C"
         Log: Codeunit "LT SL E Log";
 }
 
-page 98802 "LT SL E Part B"
+page 88302 "LT SL E Part B"
 {
     PageType = ListPart;
     SourceTable = "LT SL E Line";
@@ -131,14 +131,14 @@ page 98802 "LT SL E Part B"
         Log: Codeunit "LT SL E Log";
 }
 
-page 98803 "LT SL E Part N"
+page 88303 "LT SL E Part N"
 {
     PageType = ListPart;
     SourceTable = "LT SL E Line";
     layout { area(Content) { repeater(G) { field("Line No."; Rec."Line No.") { ApplicationArea = All; } } } }
 }
 
-page 98804 "LT SL E Host R"
+page 88304 "LT SL E Host R"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -181,7 +181,7 @@ page 98804 "LT SL E Host R"
         Log: Codeunit "LT SL E Log";
 }
 
-page 98805 "LT SL E Host C"
+page 88305 "LT SL E Host C"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -224,7 +224,7 @@ page 98805 "LT SL E Host C"
         Log: Codeunit "LT SL E Log";
 }
 
-page 98806 "LT SL E Host B"
+page 88306 "LT SL E Host B"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -267,7 +267,7 @@ page 98806 "LT SL E Host B"
         Log: Codeunit "LT SL E Log";
 }
 
-page 98807 "LT SL E Host N"
+page 88307 "LT SL E Host N"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -310,7 +310,7 @@ page 98807 "LT SL E Host N"
         Log: Codeunit "LT SL E Log";
 }
 
-page 98808 "LT SL E Host H"
+page 88308 "LT SL E Host H"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -363,7 +363,7 @@ page 98808 "LT SL E Host H"
         Log: Codeunit "LT SL E Log";
 }
 
-page 98809 "LT SL E Host K"
+page 88309 "LT SL E Host K"
 {
     PageType = Card;
     SourceTable = "LT SL E Doc";
@@ -407,7 +407,7 @@ page 98809 "LT SL E Host K"
         Does: Codeunit "LT SL E Do";
 }
 
-page 98810 "LT SL E Host F"
+page 88310 "LT SL E Host F"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -456,7 +456,7 @@ page 98810 "LT SL E Host F"
         Does: Codeunit "LT SL E Do";
 }
 
-page 98811 "LT SL E Host G"
+page 88311 "LT SL E Host G"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -500,7 +500,7 @@ page 98811 "LT SL E Host G"
         Does: Codeunit "LT SL E Do";
 }
 
-page 98812 "LT SL E Host L"
+page 88312 "LT SL E Host L"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -551,7 +551,7 @@ page 98812 "LT SL E Host L"
         Does: Codeunit "LT SL E Do";
 }
 
-page 98813 "LT SL E Host X"
+page 88313 "LT SL E Host X"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -595,7 +595,7 @@ page 98813 "LT SL E Host X"
         Does: Codeunit "LT SL E Do";
 }
 
-page 98814 "LT SL E Host Y"
+page 88314 "LT SL E Host Y"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -639,7 +639,7 @@ page 98814 "LT SL E Host Y"
         Does: Codeunit "LT SL E Do";
 }
 
-page 98815 "LT SL E Host W"
+page 88315 "LT SL E Host W"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -693,7 +693,7 @@ page 98815 "LT SL E Host W"
         Does: Codeunit "LT SL E Do";
 }
 
-page 98816 "LT SL E Host V"
+page 88316 "LT SL E Host V"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -747,7 +747,7 @@ page 98816 "LT SL E Host V"
         Does: Codeunit "LT SL E Do";
 }
 
-page 98817 "LT SL E Host T"
+page 88317 "LT SL E Host T"
 {
     PageType = Document;
     SourceTable = "LT SL E Doc";
@@ -799,7 +799,7 @@ page 98817 "LT SL E Host T"
 // Plays one order of steps on one host page and returns per step `<trigger log>=><line>`.
 // Steps: g part line 3, s action without a call, m action in the mode under test, d edit, 1 edit to empty, + host Next,
 // - host Previous.
-codeunit 98802 "LT SL E Driver"
+codeunit 88302 "LT SL E Driver"
 {
     var
         Log: Codeunit "LT SL E Log";
