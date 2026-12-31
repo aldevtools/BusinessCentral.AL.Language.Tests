@@ -16,11 +16,13 @@
 //   OnOpenPage also logs what Rec answers there (RecordId, GetPosition, HasFilter, IsTemporary, Count), and the same of a by-value copy (its
 //   filters, Count and Get of a row outside the link) and of a RecordRef.GetTable of Rec. QzRunPageLinkOnOpen.al measures the fields and
 //   GetFilters of such a copy, R7138RunPageLinkCopyGet.al its Count and Get only after the page has opened.
-// Result (28 tests, the same on 27.5, 28.5 and 29.0): Create opens a new record. It takes the value of a view with one value on the first
-//   key field (const or filter), not of a view with two values. OnOpenPage runs before that: Rec is empty there, or the record of
-//   RunPageOnRec, GetFilters shows no filter and Count counts the rows of the view. A by-value copy has no filters and counts all rows,
-//   RecordRef.GetTable keeps the view. With RunPageLink and Edit, GetFilters, HasFilter and Count of Rec in OnOpenPage include the link.
-//   The tests with a link, a view on Name or a view on Cust under Create report their values, not asserted yet.
+// Result (72 tests, the same on 27.5, 28.5 and 29.0): Create opens a new record. It takes the value of a view with one value on the first
+//   key field (const or filter), not of a view with two values, and no value from RunPageLink, RunPageView or a view on another field. A page
+//   gets the value of the link only where its own OnNewRecord or OnInsertRecord takes it from the filter. A row outside the filters is stored,
+//   and the SetValue that stores it raises "The view is filtered, and the entry is outside the filter".
+//   OnOpenPage runs before the new record: Rec is empty there, or the record of RunPageOnRec, with the value of the link and of the view of the
+//   action in its fields. GetFilters and HasFilter show the link, not a view, and Count counts the rows of all filters. A by-value copy has no
+//   filters and counts all rows, RecordRef.GetTable keeps them. With RunPageLink and Edit, OnOpenPage sees the same.
 // BC versions: 27-29
 
 table 92225 "LT RCV Row"
@@ -979,8 +981,8 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_CardConst_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with where(Kind = const(Second)), and the row it
-    //   stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Kind = const(Second)) opens a new record that
+    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1001,13 +1003,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=2;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=2;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardConst_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with where(Kind = const(Second)), and the row it
-    //   stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Kind = const(Second)) opens a new record that
+    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1028,13 +1041,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardConst_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with where(Kind = const(Second)),
-    //   and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Kind = const(Second)) opens a new
+    //   record that shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1055,7 +1080,18 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1143,8 +1179,8 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_CardFilter_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with where(Kind = filter(Second)), and the row it
-    //   stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Kind = filter(Second)) opens a new record that
+    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1165,13 +1201,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=2;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=2;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFilter_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with where(Kind = filter(Second)), and the row it
-    //   stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Kind = filter(Second)) opens a new record that
+    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1192,13 +1239,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFilter_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with where(Kind = filter(Second)),
-    //   and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Kind = filter(Second)) opens a
+    //   new record that shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1219,7 +1278,18 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1307,8 +1377,9 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_CardTwo_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with where(Kind = filter(First | Second)), and the
-    //   row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Kind = filter(First | Second)) opens a new record
+    //   that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1329,13 +1400,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=3;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=3;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardTwo_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with where(Kind = filter(First | Second)), and the
-    //   row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Kind = filter(First | Second)) opens a new record
+    //   that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1356,13 +1439,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardTwo_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with where(Kind = filter(First |
-    //   Second)), and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Kind = filter(First | Second))
+    //   opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new
+    //   rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1383,7 +1478,18 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1471,7 +1577,8 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_CardSort_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with order(descending), and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with order(descending) opens a new record that shows
+    //   [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1492,12 +1599,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=3;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=3;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardSort_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with order(descending), and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with order(descending) opens a new record that shows
+    //   [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1518,13 +1637,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardSort_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with order(descending), and the row
-    //   it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with order(descending) opens a new record
+    //   that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1545,7 +1676,18 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1574,8 +1716,9 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_CardLinked_Plain()
-    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a Card with where(Cust = const('C1')), the
-    //   field the link names, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card with where(Cust = const('C1')), the field the
+    //   link names opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then
+    //   has the new rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1596,13 +1739,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=2;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=2;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardLinked_OnRec()
-    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a Card with where(Cust = const('C1')), the field the link
-    //   names, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card with where(Cust = const('C1')), the field the link names
+    //   opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new
+    //   rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1623,13 +1778,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [Second,B2,C2,] filters=;rec id=LT RCV Row: Second,B2 position=Field1=0(1),Field2=0(B2) hasfilter=No temporary=No count=2;copy id=LT RCV Row: Second,B2 filters= count=5 get A1=Yes;ref id=LT RCV Row: Second,B2 filters= count=2;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardLinked_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with where(Cust = const('C1')), the field the link
-    //   names, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Cust = const('C1')), the field the link names
+    //   opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new
+    //   rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1650,13 +1817,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardLinked_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with where(Cust = const('C1')), the field the link
-    //   names, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Cust = const('C1')), the field the link names
+    //   opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new
+    //   rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1677,13 +1856,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardLinked_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with where(Cust = const('C1')), the
-    //   field the link names, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Cust = const('C1')), the field
+    //   the link names opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table
+    //   then has the new rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1704,7 +1895,18 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1792,8 +1994,8 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_CardNone_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card without SourceTableView (control), and the row it
-    //   stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card without SourceTableView (control) opens a new record that
+    //   shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1814,13 +2016,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=3;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=3;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardNone_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card without SourceTableView (control), and the row it
-    //   stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card without SourceTableView (control) opens a new record that
+    //   shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1841,13 +2054,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardNone_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card without SourceTableView (control),
-    //   and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card without SourceTableView (control) opens a
+    //   new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1868,7 +2093,18 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1956,8 +2192,8 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_DocumentConst_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Document with where(Kind = const(Second)), and the row
-    //   it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Document with where(Kind = const(Second)) opens a new record that
+    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1978,13 +2214,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=2;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=2;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_DocumentConst_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Document with where(Kind = const(Second)), and the row
-    //   it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a Document with where(Kind = const(Second)) opens a new record that
+    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2005,13 +2252,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_DocumentConst_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Document with where(Kind =
-    //   const(Second)), and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Document with where(Kind = const(Second)) opens a
+    //   new record that shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2032,7 +2291,18 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2120,8 +2390,8 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_ListConst_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a List with where(Kind = const(Second)), and the row it
-    //   stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a List with where(Kind = const(Second)) opens a new record that
+    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2142,13 +2412,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=2;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=2;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_ListConst_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a List with where(Kind = const(Second)), and the row it
-    //   stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a List with where(Kind = const(Second)) opens a new record that
+    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2169,13 +2450,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_ListConst_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a List with where(Kind = const(Second)),
-    //   and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a List with where(Kind = const(Second)) opens a new
+    //   record that shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2196,7 +2489,18 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2284,7 +2588,8 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_ListSort_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a List with order(descending), and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a List with order(descending) opens a new record that shows
+    //   [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2305,12 +2610,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=3;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=3;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_ListSort_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a List with order(descending), and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a List with order(descending) opens a new record that shows
+    //   [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2331,13 +2648,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_ListSort_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a List with order(descending), and the row
-    //   it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a List with order(descending) opens a new record
+    //   that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2358,7 +2687,18 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2445,8 +2785,8 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_ListNone_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a List without SourceTableView (control), and the row it
-    //   stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a List without SourceTableView (control) opens a new record that
+    //   shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2467,13 +2807,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=3;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=3;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_ListNone_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a List without SourceTableView (control), and the row it
-    //   stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a List without SourceTableView (control) opens a new record that
+    //   shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2494,13 +2845,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_ListNone_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a List without SourceTableView (control),
-    //   and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a List without SourceTableView (control) opens a
+    //   new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2521,7 +2884,18 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [First,,,];agcr [First,,,];');
+        Observer.Expect('shown', '[First,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[First,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [First,N1,,];');
+        Observer.Expect('Name shown', '[First,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[First,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2551,8 +2925,8 @@ codeunit 92225 "LT RCV Tests"
 
     [Test]
     procedure RunPageModeCreate_CardFillNew_Plain()
-    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a Card with where(Kind = const(Second)) whose
-    //   OnNewRecord takes Cust and Name from the filters, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card with where(Kind = const(Second)) whose
+    //   OnNewRecord takes Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2573,13 +2947,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=3;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=3;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'returned');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFillNew_OnRec()
-    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a Card with where(Kind = const(Second)) whose OnNewRecord
-    //   takes Cust and Name from the filters, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card with where(Kind = const(Second)) whose OnNewRecord takes
+    //   Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2600,13 +2985,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [Second,B2,C2,] filters=;rec id=LT RCV Row: Second,B2 position=Field1=0(1),Field2=0(B2) hasfilter=No temporary=No count=3;copy id=LT RCV Row: Second,B2 filters= count=5 get A1=Yes;ref id=LT RCV Row: Second,B2 filters= count=3;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'returned');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFillNew_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with where(Kind = const(Second)) whose OnNewRecord
-    //   takes Cust and Name from the filters, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Kind = const(Second)) whose OnNewRecord takes
+    //   Cust and Name from the filters opens a new record that shows [Second,,C2,] and stores [Second,N1,C2,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2627,13 +3023,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=2;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=2;new [Second,,,];agcr [Second,,C2,];');
+        Observer.Expect('shown', '[Second,,C2,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,C2,] editable=Yes');
+        Observer.Expect('Name', 'returned');
+        Observer.Expect('Name triggers', 'insert [Second,N1,C2,];');
+        Observer.Expect('Name shown', '[Second,N1,C2,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,C2,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFillNew_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with where(Kind = const(Second)) whose OnNewRecord
-    //   takes Cust and Name from the filters, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Kind = const(Second)) whose OnNewRecord takes
+    //   Cust and Name from the filters opens a new record that shows [Second,,,]; typing No. returns, typing Name fails with
+    //   TestValidation; the table then has the new rows [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2654,13 +3062,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFillNew_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with where(Kind = const(Second))
-    //   whose OnNewRecord takes Cust and Name from the filters, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Kind = const(Second)) whose
+    //   OnNewRecord takes Cust and Name from the filters opens a new record that shows [Second,,C2,]; typing No. returns, typing Name
+    //   fails with TestValidation; the table then has the new rows [Second,N1,C2,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2681,13 +3101,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [Second,,,];agcr [Second,,C2,];');
+        Observer.Expect('shown', '[Second,,C2,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,C2,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,C2,];');
+        Observer.Expect('Name shown', '[Second,N1,C2,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,C2,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeEdit_CardFillNew_Link()
-    // CLAIM: what an action with RunPageMode = Edit and RunPageLink opens on a Card with where(Kind = const(Second)) whose OnNewRecord
-    //   takes Cust and Name from the filters.
+    // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card with where(Kind = const(Second)) whose OnNewRecord takes Cust
+    //   and Name from the filters shows the row [Second,B2,C2,].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2702,13 +3133,17 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=2;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=2;agr [Second,B2,C2,];agcr [Second,B2,C2,];');
+        Observer.Expect('shown', '[Second,B2,C2,] editable=Yes');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', ' of 5');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFillInsert_Plain()
-    // CLAIM: what an action with RunPageMode = Create and no link, view or record opens on a Card with where(Kind = const(Second)) whose
-    //   OnInsertRecord takes Cust and Name from the filters, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card with where(Kind = const(Second)) whose
+    //   OnInsertRecord takes Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2729,13 +3164,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=3;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=3;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'returned');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFillInsert_OnRec()
-    // CLAIM: what an action with RunPageMode = Create and RunPageOnRec opens on a Card with where(Kind = const(Second)) whose
-    //   OnInsertRecord takes Cust and Name from the filters, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card with where(Kind = const(Second)) whose OnInsertRecord takes
+    //   Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2756,13 +3202,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [Second,B2,C2,] filters=;rec id=LT RCV Row: Second,B2 position=Field1=0(1),Field2=0(B2) hasfilter=No temporary=No count=3;copy id=LT RCV Row: Second,B2 filters= count=5 get A1=Yes;ref id=LT RCV Row: Second,B2 filters= count=3;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'returned');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFillInsert_Link()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink opens on a Card with where(Kind = const(Second)) whose
-    //   OnInsertRecord takes Cust and Name from the filters, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Kind = const(Second)) whose OnInsertRecord takes
+    //   Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,C2,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2783,13 +3240,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=2;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=2;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'returned');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,C2,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,C2,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFillInsert_View()
-    // CLAIM: what an action with RunPageMode = Create and RunPageView opens on a Card with where(Kind = const(Second)) whose
-    //   OnInsertRecord takes Cust and Name from the filters, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Kind = const(Second)) whose OnInsertRecord takes
+    //   Cust and Name from the filters opens a new record that shows [Second,,,]; typing No. returns, typing Name fails with
+    //   TestValidation; the table then has the new rows [Second,N1,,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2810,13 +3279,25 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,,view] filters=;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=No temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters= count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeCreate_CardFillInsert_LinkView()
-    // CLAIM: what an action with RunPageMode = Create and RunPageLink and RunPageView opens on a Card with where(Kind = const(Second))
-    //   whose OnInsertRecord takes Cust and Name from the filters, and the row it stores.
+    // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Kind = const(Second)) whose
+    //   OnInsertRecord takes Cust and Name from the filters opens a new record that shows [Second,,,]; typing No. returns, typing Name
+    //   fails with TestValidation; the table then has the new rows [Second,N1,C2,typed].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2837,13 +3318,24 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,view] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=0;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=0;new [Second,,,];agcr [Second,,,];');
+        Observer.Expect('shown', '[Second,,,] editable=Yes');
+        Observer.Expect('No', 'returned');
+        Observer.Expect('No triggers', '');
+        Observer.Expect('No shown', '[Second,N1,,] editable=Yes');
+        Observer.Expect('Name', 'raised TestValidation|Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Expect('Name triggers', 'insert [Second,N1,,];');
+        Observer.Expect('Name shown', '[Second,N1,C2,typed] editable=Yes');
+        Observer.Expect('Close', 'returned');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', '[Second,N1,C2,typed] of 6');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RunPageModeEdit_CardFillInsert_Link()
-    // CLAIM: what an action with RunPageMode = Edit and RunPageLink opens on a Card with where(Kind = const(Second)) whose OnInsertRecord
-    //   takes Cust and Name from the filters.
+    // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card with where(Kind = const(Second)) whose OnInsertRecord takes
+    //   Cust and Name from the filters shows the row [Second,B2,C2,].
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2858,7 +3350,11 @@ codeunit 92225 "LT RCV Tests"
         Observer.Observe('closed', Trace.Take());
         Observer.Observe('added', Added());
         Launcher.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'open [First,,C2,] filters=Cust: C2;rec id=LT RCV Row: First,"" position=Field1=0(0),Field2=0() hasfilter=Yes temporary=No count=2;copy id=LT RCV Row: First,"" filters= count=5 get A1=Yes;ref id=LT RCV Row: First,"" filters=Cust: C2 count=2;agr [Second,B2,C2,];agcr [Second,B2,C2,];');
+        Observer.Expect('shown', '[Second,B2,C2,] editable=Yes');
+        Observer.Expect('closed', '');
+        Observer.Expect('added', ' of 5');
+        Observer.Verify();
     end;
 
     [TryFunction]
