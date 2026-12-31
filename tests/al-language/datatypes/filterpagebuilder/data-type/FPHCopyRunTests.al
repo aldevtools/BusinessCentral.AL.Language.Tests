@@ -441,7 +441,6 @@ codeunit 80103 "PAG FPH Cells V"
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
     procedure V_Bool_Record_true()
     var
         Observer: Codeunit "Probe Observer";
@@ -457,7 +456,6 @@ codeunit 80103 "PAG FPH Cells V"
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
     procedure V_Bool_RecRef_true()
     var
         Observer: Codeunit "Probe Observer";
@@ -474,7 +472,6 @@ codeunit 80103 "PAG FPH Cells V"
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
     procedure V_Bool_Builder_true()
     var
         Observer: Codeunit "Probe Observer";
@@ -490,7 +487,6 @@ codeunit 80103 "PAG FPH Cells V"
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
     procedure V_Bool_Record_false()
     var
         Observer: Codeunit "Probe Observer";
@@ -506,7 +502,6 @@ codeunit 80103 "PAG FPH Cells V"
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
     procedure V_Bool_RecRef_false()
     var
         Observer: Codeunit "Probe Observer";
@@ -523,7 +518,6 @@ codeunit 80103 "PAG FPH Cells V"
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
     procedure V_Bool_Builder_false()
     var
         Observer: Codeunit "Probe Observer";
@@ -539,7 +533,6 @@ codeunit 80103 "PAG FPH Cells V"
     end;
 
     [Test]
-    [HandlerFunctions('StepHandler')]
     procedure V_Bool_RecordNot()
     var
         Observer: Codeunit "Probe Observer";

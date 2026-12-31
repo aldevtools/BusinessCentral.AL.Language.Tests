@@ -18,6 +18,7 @@ codeunit 80104 "PAG FPH Cells S"
         GlobalRef: RecordRef;
         LogOthers: Boolean;
         GlobalFPB: FilterPageBuilder;
+        StatementFPB: FilterPageBuilder;
         GlobalTab: Record "FPH U Table";
         GlobalPage: Page "FPH U Page";
 
@@ -717,12 +718,12 @@ codeunit 80104 "PAG FPH Cells S"
     procedure S_ClosedWithHandler_Used()
     var
         Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
     begin
         Start();
-        Clear(GlobalFPB);
-        BuildTable(GlobalFPB, true);
-        Run(Observer, GlobalFPB, 'Close', true, 'run1');
-        Run(Observer, GlobalFPB, 'Untouched', true, 'run2');
+        BuildTable(FPB, true);
+        Run(Observer, FPB, 'Close', true, 'run1');
+        Run(Observer, FPB, 'Untouched', true, 'run2');
         Observer.Observe('run2 lasterror', GetLastErrorText());
         Observer.Observe('run2 errorcode', GetLastErrorCode());
         Observer.Expect('run1', 'true');
@@ -739,12 +740,12 @@ codeunit 80104 "PAG FPH Cells S"
     procedure S_ClosedWithHandler_Statement()
     var
         Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
     begin
         Start();
-        Clear(GlobalFPB);
-        BuildTable(GlobalFPB, true);
-        Run(Observer, GlobalFPB, 'Close', true, 'run1');
-        RunStatement(Observer, GlobalFPB, 'run2');
+        BuildTable(FPB, true);
+        Run(Observer, FPB, 'Close', true, 'run1');
+        RunStatement(Observer, FPB, 'run2');
         Observer.Expect('run1', 'true');
         Observer.Expect('run1 saw', '[in 67698 S(F1) W(F1=1(1..3)) out error The record is not open.]');
         Observer.Expect('run2|text', 'The record is not open.');
@@ -758,12 +759,12 @@ codeunit 80104 "PAG FPH Cells S"
     procedure S_ClearedWithHandler_Used()
     var
         Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
     begin
         Start();
-        Clear(GlobalFPB);
-        BuildTable(GlobalFPB, true);
-        Run(Observer, GlobalFPB, 'Clear', true, 'run1');
-        Run(Observer, GlobalFPB, 'Untouched', true, 'run2');
+        BuildTable(FPB, true);
+        Run(Observer, FPB, 'Clear', true, 'run1');
+        Run(Observer, FPB, 'Untouched', true, 'run2');
         Observer.Observe('run2 lasterror', GetLastErrorText());
         Observer.Observe('run2 errorcode', GetLastErrorCode());
         Observer.Expect('run1', 'true');
@@ -804,12 +805,12 @@ codeunit 80104 "PAG FPH Cells S"
     procedure S_ClosedAnsweredFalse_Used()
     var
         Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
     begin
         Start();
-        Clear(GlobalFPB);
-        BuildTable(GlobalFPB, true);
-        Run(Observer, GlobalFPB, 'Close', false, 'run1');
-        Run(Observer, GlobalFPB, 'Untouched', true, 'run2');
+        BuildTable(FPB, true);
+        Run(Observer, FPB, 'Close', false, 'run1');
+        Run(Observer, FPB, 'Untouched', true, 'run2');
         Observer.Observe('run2 lasterror', GetLastErrorText());
         Observer.Observe('run2 errorcode', GetLastErrorCode());
         Observer.Expect('run1', 'false');
@@ -828,9 +829,9 @@ codeunit 80104 "PAG FPH Cells S"
         Observer: Codeunit "Probe Observer";
     begin
         Start();
-        Clear(GlobalFPB);
-        BuildTable(GlobalFPB, true);
-        Run(Observer, GlobalFPB, 'Close', true, 'run1');
+        // a builder of its own: the next test reads it
+        BuildTable(StatementFPB, true);
+        Run(Observer, StatementFPB, 'Close', true, 'run1');
         Observer.Expect('run1', 'true');
         Observer.Expect('run1 saw', '[in 67698 S(F1) W(F1=1(1..3)) out error The record is not open.]');
         Observer.Verify();
@@ -841,7 +842,7 @@ codeunit 80104 "PAG FPH Cells S"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunStatement(Observer, GlobalFPB, 'run2');
+        RunStatement(Observer, StatementFPB, 'run2');
         Observer.Expect('run2|text', 'The record is not open.');
         Observer.Expect('run2|code', 'RecordNotOpened');
         Observer.Expect('run2 saw', '');
@@ -878,14 +879,14 @@ codeunit 80104 "PAG FPH Cells S"
     procedure S_CallerClosedByTest_BeforeRun()
     var
         Observer: Codeunit "Probe Observer";
+        FPB: FilterPageBuilder;
     begin
         Start();
-        Clear(GlobalFPB);
         CallerRef.Open(Database::"W3 Row");
-        GlobalFPB.AddRecordRef('Rows', CallerRef);
-        GlobalFPB.AddFieldNo('Rows', 1);
+        FPB.AddRecordRef('Rows', CallerRef);
+        FPB.AddFieldNo('Rows', 1);
         CallerRef.Close();
-        Run(Observer, GlobalFPB, 'Untouched', true, 'run1');
+        Run(Observer, FPB, 'Untouched', true, 'run1');
         Observer.Expect('run1', 'true');
         Observer.Expect('run1 saw', '[in error The record is not open. out error The record is not open.]');
         Observer.Verify();
