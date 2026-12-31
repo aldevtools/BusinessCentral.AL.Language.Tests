@@ -20,8 +20,9 @@
 //   - The asked update does not stay waiting. When the host control's OnValidate or the host action returns, the part has read
 //     again: OnAfterGetRecord of the cursor row, OnFindRecord('=>'), 19 rows after it, the cursor row, 20 rows before it.
 //     An action also reads the cursor row once or more before that (in a host, the host's OnAfterGetRecord runs again).
-//     Previous() and Next() over those rows then read nothing. The same without a refill, with one, and with another app's
-//     extension of the host, of the lines or of both, and for a top-level list's own action.
+//     Previous() and Next() over those rows then read nothing. The same for an update from a host control with and without
+//     a refill on the plain part; with a refill under another app's extension of the host; with and without a refill under
+//     one of the lines or of both; and for a top-level list's own action.
 //   - A walk past the top row then held reads 20 more rows with OnNextRecord(-1), and Previous() keeps answering true.
 //   - A refill to fewer rows reads all of them in the update, and Previous() on the first row then answers false.
 //   - The host's OnAfterGetRecord runs again in a host action, so a refill asked there is replaced by the host's own length
