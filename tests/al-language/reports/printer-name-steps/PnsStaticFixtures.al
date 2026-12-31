@@ -2,7 +2,7 @@
 // while their event runs (al-runner 12693). The object ids are part of the fixture: subscribers run in codeunit id order.
 // Every subscriber answers only for report "PNS Rdlc".
 
-codeunit 52250 "PNS Log"
+codeunit 52300 "PNS Log"
 {
     SingleInstance = true;
 
@@ -102,7 +102,7 @@ report 60156 "PNS Rdlc"
     end;
 }
 
-codeunit 52251 "PNS TL"
+codeunit 52301 "PNS TL"
 {
     EventSubscriberInstance = Manual;
 
@@ -125,7 +125,7 @@ codeunit 52251 "PNS TL"
     end;
 }
 
-codeunit 52252 "PNS F SL"
+codeunit 52302 "PNS F SL"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterGetPrinterName', '', false, false)]
     local procedure OnF(ReportID: Integer)
@@ -146,7 +146,7 @@ codeunit 52252 "PNS F SL"
     end;
 }
 
-codeunit 52253 "PNS F IL"
+codeunit 52303 "PNS F IL"
 {
     SingleInstance = true;
 
@@ -169,7 +169,7 @@ codeunit 52253 "PNS F IL"
     end;
 }
 
-codeunit 52256 "PNS MB"
+codeunit 52306 "PNS MB"
 {
     EventSubscriberInstance = Manual;
 
@@ -192,7 +192,7 @@ codeunit 52256 "PNS MB"
     end;
 }
 
-codeunit 52257 "PNS MT"
+codeunit 52307 "PNS MT"
 {
     EventSubscriberInstance = Manual;
 
@@ -215,7 +215,7 @@ codeunit 52257 "PNS MT"
     end;
 }
 
-codeunit 52258 "PNS F SH"
+codeunit 52308 "PNS F SH"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterGetPrinterName', '', false, false)]
     local procedure OnF(ReportID: Integer)
@@ -236,7 +236,7 @@ codeunit 52258 "PNS F SH"
     end;
 }
 
-codeunit 52259 "PNS TH"
+codeunit 52309 "PNS TH"
 {
     EventSubscriberInstance = Manual;
 

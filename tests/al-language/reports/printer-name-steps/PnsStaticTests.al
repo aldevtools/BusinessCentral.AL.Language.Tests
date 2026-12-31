@@ -2,7 +2,7 @@
 // Measured on BC 28.5. Test names: <binder><event>_<bound during it>. Binders: sl static, il static SingleInstance,
 // mb manual, sh static behind mb and MT. F is OnAfterGetPrinterName, TF OnAfterGetPaperTrayForReport.
 // Not measured: two static subscribers of one codeunit, a subscriber bound by one that was itself bound during the event.
-codeunit 52261 "Test PNS Static"
+codeunit 52311 "Test PNS Static"
 {
     Subtype = Test;
     TestPermissions = Disabled;
