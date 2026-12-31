@@ -12,6 +12,7 @@
 //   write|text and write|code: the error of the write, 'none' without one. stored: Body of the row after the write, 'no row' without one.
 // Not measured: LockTable(false) and RecordRef.LockTable(true, true), which raise an error of their own; a lock taken through the variable that
 //   writes (every lock here is taken through a variable of its own); a variable that wrote a row before it locks.
+// Measured by CI run 52922461916 on BC 27.5, 28.5 and 29.0: every cell reads as expected, alike on each version.
 // BC versions: 27, 28, 29 by CI
 table 76826 "REC RefLs Row"
 {
