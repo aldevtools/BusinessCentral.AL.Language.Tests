@@ -2137,10 +2137,10 @@ codeunit 94397 "ASN Numbering Card Part"
         P.Lines.First();
         asserterror P.Lines.New();
         Assert.ExpectedError('The line cannot be split.');
-        AssertShown('11', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('11', 'b', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(2, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('10:a 11:b');
+        AssertStored('H1/10:a H1/11:b');
     end;
 
     [Test]
@@ -2157,13 +2157,13 @@ codeunit 94397 "ASN Numbering Card Part"
         P.Lines.First();
         asserterror P.Lines.New();
         Assert.ExpectedError('The line cannot be split.');
-        AssertShown('11', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('11', 'b', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         P.Lines.Next();
         AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         P.Lines.Next();
         AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         P.Close();
-        AssertStored('10:a 11:b');
+        AssertStored('H1/10:a H1/11:b');
     end;
 
     [Test]
@@ -2181,9 +2181,9 @@ codeunit 94397 "ASN Numbering Card Part"
         asserterror P.Lines.New();
         Assert.ExpectedError('The line cannot be split.');
         P.Lines.Name.SetValue('n1');
-        AssertShown('11', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('11', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         P.Close();
-        AssertStored('10:a 11:n1');
+        AssertStored('H1/10:a H1/11:n1');
     end;
 
     [Test]
@@ -2205,9 +2205,9 @@ codeunit 94397 "ASN Numbering Card Part"
         Assert.ExpectedError('fine');
         AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         P.Lines.Name.SetValue('n1');
-        AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('0', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         P.Close();
-        AssertStored('10:a 11:n1 12:b');
+        AssertStored('H1/10:a H1/11:n1 H1/12:b');
     end;
 
     [Test]
@@ -2229,10 +2229,10 @@ codeunit 94397 "ASN Numbering Card Part"
         Assert.ExpectedError('fine');
         asserterror P.Lines.New();
         Assert.ExpectedError('The line cannot be split.');
-        AssertShown('12', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('12', 'b', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(2, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('10:a 12:b');
+        AssertStored('H1/10:a H1/12:b');
     end;
 
     [Test]
@@ -2255,9 +2255,9 @@ codeunit 94397 "ASN Numbering Card Part"
         asserterror P.Lines.New();
         Assert.ExpectedError('The line cannot be split.');
         P.Lines.Name.SetValue('n1');
-        AssertShown('12', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('12', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         P.Close();
-        AssertStored('10:a 12:n1');
+        AssertStored('H1/10:a H1/12:n1');
     end;
 
     [Test]
@@ -2280,10 +2280,10 @@ codeunit 94397 "ASN Numbering Card Part"
         P.Lines.Name.SetValue('n1');
         asserterror P.Lines.New();
         Assert.ExpectedError('The line cannot be split.');
-        AssertShown('12', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('12', 'b', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(2, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('10:a 12:b');
+        AssertStored('H1/10:a H1/12:b');
     end;
 
     [Test]
@@ -2310,9 +2310,9 @@ codeunit 94397 "ASN Numbering Card Part"
         Assert.ExpectedError('fine');
         asserterror P.Lines.New();
         Assert.ExpectedError('The line cannot be split.');
-        AssertShown('13', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('13', 'b', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         P.Close();
-        AssertStored('10:a 13:b');
+        AssertStored('H1/10:a H1/13:b');
     end;
 
     [Test]
@@ -2338,9 +2338,9 @@ codeunit 94397 "ASN Numbering Card Part"
         end;
         Assert.ExpectedError('fine');
         P.Lines.Name.SetValue('n1');
-        AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('0', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         P.Close();
-        AssertStored('10:a 12:n1 13:b');
+        AssertStored('H1/10:a H1/12:n1 H1/13:b');
     end;
 
     [Test]
@@ -2492,7 +2492,7 @@ codeunit 94397 "ASN Numbering Card Part"
         Commit();
         P.OpenEdit();
         P.Lines.Name.SetValue('n1');
-        AssertShown('10000', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('10000', 'n1', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         asserterror begin
             P.Lines.New();
@@ -2500,10 +2500,10 @@ codeunit 94397 "ASN Numbering Card Part"
         end;
         Assert.ExpectedError('fine');
         P.Lines.Name.SetValue('n2');
-        AssertShown('0', '', P.Lines."Line No.".Value(), P.Lines.Name.Value());
+        AssertShown('0', 'n2', P.Lines."Line No.".Value(), P.Lines.Name.Value());
         Assert.AreEqual(0, Rows.Count(), 'stored rows after this step');
         P.Close();
-        AssertStored('20000:n2');
+        AssertStored('H1/20000:n2');
     end;
 
     [Test]
@@ -2926,7 +2926,7 @@ codeunit 94397 "ASN Numbering Card Part"
         Commit();
         P.Lines.New();
         asserterror P.Lines.Name.SetValue('n2');
-        Assert.ExpectedError('Validation error for Field: Name, Message = ''This field cannot be validated since the key fields are not valid.''');
+        Assert.ExpectedError('Validation error for Field: Name,  Message = ''This field cannot be validated since the key fields are not valid.''');
     end;
 
     [Test]
@@ -3144,7 +3144,7 @@ codeunit 94397 "ASN Numbering Card Part"
         asserterror Error('roll');
         P.Lines.New();
         asserterror P.Lines.Name.SetValue('n2');
-        Assert.ExpectedError('Validation error for Field: Name, Message = ''This field cannot be validated since the key fields are not valid.''');
+        Assert.ExpectedError('Validation error for Field: Name,  Message = ''This field cannot be validated since the key fields are not valid.''');
     end;
 
     [Test]
@@ -3167,7 +3167,7 @@ codeunit 94397 "ASN Numbering Card Part"
         P.Lines.Next();
         P.Lines.New();
         asserterror P.Lines.Name.SetValue('n2');
-        Assert.ExpectedError('Validation error for Field: Name, Message = ''This field cannot be validated since the key fields are not valid.''');
+        Assert.ExpectedError('Validation error for Field: Name,  Message = ''This field cannot be validated since the key fields are not valid.''');
     end;
 
     [Test]

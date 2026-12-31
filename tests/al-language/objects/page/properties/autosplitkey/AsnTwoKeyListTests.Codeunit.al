@@ -313,7 +313,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         P.First();
         asserterror P.New();
         Assert.ExpectedError('The line cannot be split.');
-        AssertShown('11', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('11', 'b', P."Line No.".Value(), P.Name.Value());
         Assert.AreEqual(2, Rows.Count(), 'stored rows after this step');
         P.Close();
         AssertStored('H1/10:a H1/11:b');
@@ -333,7 +333,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         P.First();
         asserterror P.New();
         Assert.ExpectedError('The line cannot be split.');
-        AssertShown('11', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('11', 'b', P."Line No.".Value(), P.Name.Value());
         P.Next();
         AssertShown('0', '', P."Line No.".Value(), P.Name.Value());
         P.Next();
@@ -357,7 +357,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         asserterror P.New();
         Assert.ExpectedError('The line cannot be split.');
         P.Name.SetValue('n1');
-        AssertShown('11', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('11', 'n1', P."Line No.".Value(), P.Name.Value());
         P.Close();
         AssertStored('H1/10:a H1/11:n1');
     end;
@@ -381,7 +381,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         Assert.ExpectedError('fine');
         AssertShown('0', '', P."Line No.".Value(), P.Name.Value());
         P.Name.SetValue('n1');
-        AssertShown('0', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('0', 'n1', P."Line No.".Value(), P.Name.Value());
         P.Close();
         AssertStored('/11:n1 H1/10:a H1/12:b');
     end;
@@ -405,7 +405,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         Assert.ExpectedError('fine');
         asserterror P.New();
         Assert.ExpectedError('The line cannot be split.');
-        AssertShown('12', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('12', 'b', P."Line No.".Value(), P.Name.Value());
         Assert.AreEqual(2, Rows.Count(), 'stored rows after this step');
         P.Close();
         AssertStored('H1/10:a H1/12:b');
@@ -431,7 +431,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         asserterror P.New();
         Assert.ExpectedError('The line cannot be split.');
         P.Name.SetValue('n1');
-        AssertShown('12', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('12', 'n1', P."Line No.".Value(), P.Name.Value());
         P.Close();
         AssertStored('H1/10:a H1/12:n1');
     end;
@@ -456,7 +456,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         P.Name.SetValue('n1');
         asserterror P.New();
         Assert.ExpectedError('The line cannot be split.');
-        AssertShown('12', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('12', 'b', P."Line No.".Value(), P.Name.Value());
         Assert.AreEqual(2, Rows.Count(), 'stored rows after this step');
         P.Close();
         AssertStored('H1/10:a H1/12:b');
@@ -486,7 +486,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         Assert.ExpectedError('fine');
         asserterror P.New();
         Assert.ExpectedError('The line cannot be split.');
-        AssertShown('13', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('13', 'b', P."Line No.".Value(), P.Name.Value());
         P.Close();
         AssertStored('H1/10:a H1/13:b');
     end;
@@ -514,7 +514,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         end;
         Assert.ExpectedError('fine');
         P.Name.SetValue('n1');
-        AssertShown('0', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('0', 'n1', P."Line No.".Value(), P.Name.Value());
         P.Close();
         AssertStored('/12:n1 H1/10:a H1/13:b');
     end;
@@ -668,7 +668,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         Commit();
         P.OpenEdit();
         P.Name.SetValue('n1');
-        AssertShown('10000', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('10000', 'n1', P."Line No.".Value(), P.Name.Value());
         Assert.AreEqual(1, Rows.Count(), 'stored rows after this step');
         asserterror begin
             P.New();
@@ -676,7 +676,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         end;
         Assert.ExpectedError('fine');
         P.Name.SetValue('n2');
-        AssertShown('0', '', P."Line No.".Value(), P.Name.Value());
+        AssertShown('0', 'n2', P."Line No.".Value(), P.Name.Value());
         Assert.AreEqual(0, Rows.Count(), 'stored rows after this step');
         P.Close();
         AssertStored('/20000:n2');
@@ -1098,7 +1098,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         Commit();
         P.New();
         asserterror P.Name.SetValue('n2');
-        Assert.ExpectedError('Validation error for Field: Name, Message = ''This field cannot be validated since the key fields are not valid.''');
+        Assert.ExpectedError('Validation error for Field: Name,  Message = ''This field cannot be validated since the key fields are not valid.''');
     end;
 
     [Test]
@@ -1316,7 +1316,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         asserterror Error('roll');
         P.New();
         asserterror P.Name.SetValue('n2');
-        Assert.ExpectedError('Validation error for Field: Name, Message = ''This field cannot be validated since the key fields are not valid.''');
+        Assert.ExpectedError('Validation error for Field: Name,  Message = ''This field cannot be validated since the key fields are not valid.''');
     end;
 
     [Test]
@@ -1339,7 +1339,7 @@ codeunit 94398 "ASN Numbering Two Key List"
         P.Next();
         P.New();
         asserterror P.Name.SetValue('n2');
-        Assert.ExpectedError('Validation error for Field: Name, Message = ''This field cannot be validated since the key fields are not valid.''');
+        Assert.ExpectedError('Validation error for Field: Name,  Message = ''This field cannot be validated since the key fields are not valid.''');
     end;
 
     [Test]

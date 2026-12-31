@@ -1,4 +1,9 @@
 // Each expected text is BC 28.5's own answer.
+// Scope: in-scope
+// Fixtures used: ASN R3 Row, ASN R3 TRow, ASN R3 Head, ASN R3 Hook and the ASN R3 pages (AsnMoveObjects.al)
+// BC versions: 27.5+
+// Not measured: H3_K_L_I_Dt_Top, H3_K_L_M_Dt_Top, H3_K_L_V_Dt_Top, H3_K_C_I_Dt_Top, H3_K_C_M_Dt_Top, H3_K_C_V_Dt_Top and
+// H3_K_C_V_Dt_End. BC 28.5 ended them with "The line cannot be split." (AutoKeyException), which asserterror did not catch.
 codeunit 95401 "ASN R3 Tests"
 {
     Subtype = Test;

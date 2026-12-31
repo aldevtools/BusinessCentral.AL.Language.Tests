@@ -1,4 +1,7 @@
 // The line a page with OnInsertRecord saves, and where the page stands after it. Each expected text is BC 28.5's own answer.
+// Scope: in-scope
+// Fixtures used: ASN Oi Row, ASN Oi Head, ASN Oi Hook and the ASN Oi pages (AsnOnInsertObjects.al)
+// BC versions: 27.5+
 codeunit 94544 "ASN Oi Tests"
 {
     Subtype = Test;
