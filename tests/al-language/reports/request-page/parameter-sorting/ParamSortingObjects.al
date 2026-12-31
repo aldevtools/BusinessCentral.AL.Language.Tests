@@ -1,7 +1,7 @@
-// Fixtures for ReportParameterSortingTests.al (codeunit 95546). Every report logs, per data item run, '[CurrentKey|Ascending]'
+// Fixtures for ReportParameterSortingTests.al (codeunit 95601). Every report logs, per data item run, '[CurrentKey|Ascending]'
 // in OnPreDataItem and then the "No." of each row, so one string shows the key, the direction and the row order.
 
-table 95545 "PSO Row"
+table 95602 "PSO Row"
 {
     DataClassification = SystemMetadata;
 
@@ -18,7 +18,7 @@ table 95545 "PSO Row"
     }
 }
 
-table 95546 "PSO Group"
+table 95603 "PSO Group"
 {
     DataClassification = SystemMetadata;
 
@@ -32,7 +32,7 @@ table 95546 "PSO Group"
     }
 }
 
-table 95547 "PSO Blob"
+table 95604 "PSO Blob"
 {
     DataClassification = SystemMetadata;
 
@@ -47,7 +47,7 @@ table 95547 "PSO Blob"
     }
 }
 
-codeunit 95545 "PSO Log"
+codeunit 95600 "PSO Log"
 {
     SingleInstance = true;
 
@@ -71,7 +71,7 @@ codeunit 95545 "PSO Log"
 }
 
 // No DataItemTableView.
-report 95545 "PSO Open"
+report 95600 "PSO Open"
 {
     ProcessingOnly = true;
 
@@ -97,7 +97,7 @@ report 95545 "PSO Open"
         L: Codeunit "PSO Log";
 }
 
-report 95546 "PSO Sort No"
+report 95601 "PSO Sort No"
 {
     ProcessingOnly = true;
 
@@ -124,7 +124,7 @@ report 95546 "PSO Sort No"
         L: Codeunit "PSO Log";
 }
 
-report 95547 "PSO Where"
+report 95602 "PSO Where"
 {
     ProcessingOnly = true;
 
@@ -150,7 +150,7 @@ report 95547 "PSO Where"
         L: Codeunit "PSO Log";
 }
 
-report 95548 "PSO Sort Grp Desc"
+report 95603 "PSO Sort Grp Desc"
 {
     ProcessingOnly = true;
 
@@ -176,7 +176,7 @@ report 95548 "PSO Sort Grp Desc"
         L: Codeunit "PSO Log";
 }
 
-report 95549 "PSO Sort Where"
+report 95604 "PSO Sort Where"
 {
     ProcessingOnly = true;
 
@@ -203,7 +203,7 @@ report 95549 "PSO Sort Where"
 }
 
 // Sorts by a field that no key starts with.
-report 95550 "PSO Sort No Key"
+report 95605 "PSO Sort No Key"
 {
     ProcessingOnly = true;
 
@@ -229,7 +229,7 @@ report 95550 "PSO Sort No Key"
         L: Codeunit "PSO Log";
 }
 
-report 95551 "PSO Order Only"
+report 95606 "PSO Order Only"
 {
     ProcessingOnly = true;
 
@@ -256,7 +256,7 @@ report 95551 "PSO Order Only"
 }
 
 // The parameters name the nested data item.
-report 95552 "PSO Child Open"
+report 95607 "PSO Child Open"
 {
     ProcessingOnly = true;
 
@@ -285,7 +285,7 @@ report 95552 "PSO Child Open"
         L: Codeunit "PSO Log";
 }
 
-report 95553 "PSO Child Sort"
+report 95608 "PSO Child Sort"
 {
     ProcessingOnly = true;
 
@@ -316,7 +316,7 @@ report 95553 "PSO Child Sort"
 }
 
 // The two reports for Report.SaveAs: not ProcessingOnly, and they log the rows only.
-report 95554 "PSO Save Sort No"
+report 95609 "PSO Save Sort No"
 {
     dataset
     {
@@ -336,7 +336,7 @@ report 95554 "PSO Save Sort No"
         L: Codeunit "PSO Log";
 }
 
-report 95555 "PSO Save Open"
+report 95610 "PSO Save Open"
 {
     dataset
     {

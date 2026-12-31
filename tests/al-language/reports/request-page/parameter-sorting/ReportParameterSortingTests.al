@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-execute-method
 // Scope: in-scope
-// Fixtures: ParamSortingObjects.al (tables 95545-95547, log codeunit 95545, reports 95545-95555)
+// Fixtures: ParamSortingObjects.al (tables 95602-95604, log codeunit 95600, reports 95600-95610)
 // Probe: standalone app on BC 28.5 (2026-12-31, al-runner 12729); every literal below is what the service tier produced.
 // Facts: which key and direction a data item gets from SORTING / ORDER in <DataItem name="..">VIEW</DataItem> of the request
 //   page parameters, against the data item's DataItemTableView, on a root and a nested data item, and on the routes Execute,
@@ -12,7 +12,7 @@
 //   two data items share; parameters with a sorting for a parent and a child at once; a temporary or FlowField sort field;
 //   a report or data item extension; BC 27 and 29 before the CI of this file.
 // BC versions: 27, 28, 29
-codeunit 95546 "PSO Parameter Sorting Tests"
+codeunit 95601 "PSO Parameter Sorting Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
