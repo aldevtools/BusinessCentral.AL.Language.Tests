@@ -13,7 +13,7 @@
 //   Replace line of Compact.
 // BC versions: 27-29
 
-codeunit 65317 "LT CLV Cell"
+codeunit 91912"LT CLV Cell"
 {
     var
         Log: Codeunit "LT CLV Log";
@@ -259,7 +259,7 @@ codeunit 65317 "LT CLV Cell"
     end;
 }
 
-codeunit 65318 "LT CLV Tests"
+codeunit 91913"LT CLV Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

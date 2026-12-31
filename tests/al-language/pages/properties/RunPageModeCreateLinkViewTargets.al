@@ -1,4 +1,4 @@
-page 65317 "LT CLV T0"
+page 91912"LT CLV T0"
 {
     PageType = Card;
     SourceTable = "LT CLV Doc";
@@ -23,7 +23,7 @@ page 65317 "LT CLV T0"
         Log: Codeunit "LT CLV Log";
 }
 
-page 65318 "LT CLV T0R"
+page 91913"LT CLV T0R"
 {
     PageType = Card;
     SourceTable = "LT CLV Doc";
@@ -49,7 +49,7 @@ page 65318 "LT CLV T0R"
         Log: Codeunit "LT CLV Log";
 }
 
-page 65319 "LT CLV R0"
+page 91914"LT CLV R0"
 {
     PageType = Card;
     SourceTable = "LT CLV Host";
@@ -74,7 +74,7 @@ page 65319 "LT CLV R0"
         Log: Codeunit "LT CLV Log";
 }
 
-page 65320 "LT CLV R0R"
+page 91915"LT CLV R0R"
 {
     PageType = Card;
     SourceTable = "LT CLV Host";
@@ -100,7 +100,7 @@ page 65320 "LT CLV R0R"
         Log: Codeunit "LT CLV Log";
 }
 
-page 65321 "LT CLV V1"
+page 91916"LT CLV V1"
 {
     PageType = Card;
     SourceTable = "LT CLV Doc";
@@ -123,7 +123,7 @@ page 65321 "LT CLV V1"
         Log: Codeunit "LT CLV Log";
 }
 
-pageextension 65315"LT CLV V1 Ext" extends "LT CLV V1"
+pageextension 91910"LT CLV V1 Ext" extends "LT CLV V1"
 {
     layout
     {
@@ -138,7 +138,7 @@ pageextension 65315"LT CLV V1 Ext" extends "LT CLV V1"
         XLog: Codeunit "LT CLV Log";
 }
 
-page 65322 "LT CLV V2"
+page 91917"LT CLV V2"
 {
     PageType = Card;
     SourceTable = "LT CLV Doc";
@@ -161,7 +161,7 @@ page 65322 "LT CLV V2"
         Log: Codeunit "LT CLV Log";
 }
 
-pageextension 65316"LT CLV V2 Ext" extends "LT CLV V2"
+pageextension 91911"LT CLV V2 Ext" extends "LT CLV V2"
 {
     layout
     {
@@ -176,7 +176,7 @@ pageextension 65316"LT CLV V2 Ext" extends "LT CLV V2"
         XLog: Codeunit "LT CLV Log";
 }
 
-page 65323 "LT CLV V3"
+page 91918"LT CLV V3"
 {
     PageType = Card;
     SourceTable = "LT CLV Doc";
@@ -199,7 +199,7 @@ page 65323 "LT CLV V3"
         Log: Codeunit "LT CLV Log";
 }
 
-page 65324 "LT CLV V4"
+page 91919"LT CLV V4"
 {
     PageType = Card;
     SourceTable = "LT CLV Doc";
@@ -222,7 +222,7 @@ page 65324 "LT CLV V4"
         Log: Codeunit "LT CLV Log";
 }
 
-page 65325 "LT CLV V5"
+page 91920"LT CLV V5"
 {
     PageType = Card;
     SourceTable = "LT CLV Doc";
@@ -245,7 +245,7 @@ page 65325 "LT CLV V5"
         Log: Codeunit "LT CLV Log";
 }
 
-pageextension 65317"LT CLV V5 Ext" extends "LT CLV V5"
+pageextension 91912"LT CLV V5 Ext" extends "LT CLV V5"
 {
     layout
     {
@@ -261,7 +261,7 @@ pageextension 65317"LT CLV V5 Ext" extends "LT CLV V5"
 }
 
 // V6: the own OnValidate closes the page.
-page 65326 "LT CLV V6"
+page 91921"LT CLV V6"
 {
     PageType = Card;
     SourceTable = "LT CLV Doc";
@@ -295,7 +295,7 @@ page 65326 "LT CLV V6"
         Log: Codeunit "LT CLV Log";
 }
 
-page 65327 "LT CLV V7"
+page 91922"LT CLV V7"
 {
     PageType = Card;
     SourceTable = "LT CLV Doc";
@@ -318,7 +318,7 @@ page 65327 "LT CLV V7"
         Log: Codeunit "LT CLV Log";
 }
 
-codeunit 65316 "LT CLV Subs"
+codeunit 91911"LT CLV Subs"
 {
     var
         Log: Codeunit "LT CLV Log";
