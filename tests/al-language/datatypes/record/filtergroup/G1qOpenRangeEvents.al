@@ -14,7 +14,7 @@
 // R4 (O3) The first event sets the range: the first row is still written, all later rows follow the new set. "replace" takes
 //    Qty 2..6 back first, "gain" keeps it, so both filters hold.
 // R5 (O6) A second variable replaces >=3 by >=3, >=5 or <=4, before the write or in its first event: the last one holds.
-codeunit 77105 "LT G1Q Open Range Tests"
+codeunit 77674 "LT G1Q Open Range Tests"
 {
     Subtype = Test;
 

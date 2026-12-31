@@ -2,7 +2,7 @@
 // Scope: in-scope
 // The log, login and install codeunits of G1qOpenRangeEvents.al. The global database triggers are on for the tables of
 // G1qOpenRangeTables.al only.
-codeunit 77102 "LT G1Q Ctx"
+codeunit 77671 "LT G1Q Ctx"
 {
     SingleInstance = true;
 
@@ -275,7 +275,7 @@ codeunit 77102 "LT G1Q Ctx"
     end;
 }
 
-codeunit 77103 "LT G1Q Login"
+codeunit 77672 "LT G1Q Login"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterLogin', '', false, false)]
     local procedure OnAfterLogin()
@@ -290,7 +290,7 @@ codeunit 77103 "LT G1Q Login"
     end;
 }
 
-codeunit 77104 "LT G1Q Install"
+codeunit 77673 "LT G1Q Install"
 {
     Subtype = Install;
 
