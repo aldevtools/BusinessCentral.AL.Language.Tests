@@ -12,14 +12,16 @@
 //   five actions (nothing, RunPageOnRec, RunPageLink, RunPageView, RunPageLink with RunPageView). RunPageModeEdit_* is the RunPageLink cell with Edit.
 //   The launcher stands on Second, B2, C2. Each test logs the page triggers with the record and the filters of OnOpenPage, reads the controls,
 //   types "No." and Name (not with Edit), closes the page and reads the stored row. Where the new row does not match the filters, SetValue on Name
-//   raises an error, so those tests run each step in a TryFunction.
+//   raises an error, so those tests run each step in a TryFunction, which does not roll back.
+//   Endings: StoresFirst and StoresSecond = Kind of the stored row, AndRaises = SetValue on Name raised, ShowsExistingRow, ShowsEmptyRecord.
 //   OnOpenPage also logs what Rec answers there (RecordId, GetPosition, HasFilter, IsTemporary, Count), and the same of a by-value copy (its
 //   filters, Count and Get of a row outside the link) and of a RecordRef.GetTable of Rec. QzRunPageLinkOnOpen.al measures the fields and
 //   GetFilters of such a copy, R7138RunPageLinkCopyGet.al its Count and Get only after the page has opened.
 // Result (72 tests, the same on 27.5, 28.5 and 29.0): Create opens a new record. It takes the value of a view with one value on the first
 //   key field (const or filter), not of a view with two values, and no value from RunPageLink, RunPageView or a view on another field. A page
-//   gets the value of the link only where its own OnNewRecord or OnInsertRecord takes it from the filter. A row outside the filters is stored,
-//   and the SetValue that stores it raises "The view is filtered, and the entry is outside the filter".
+//   gets the value of the link only where its own OnNewRecord or OnInsertRecord takes it from the filter. A row outside the filters is stored
+//   and the SetValue that stores it raises "The view is filtered, and the entry is outside the filter"; measured with the error caught by a
+//   TryFunction, which keeps the row. What is left after an asserterror is not measured here.
 //   OnOpenPage runs before the new record: Rec is empty there, or the record of RunPageOnRec, with the value of the link and of the view of the
 //   action in its fields. GetFilters and HasFilter show the link, not a view, and Count counts the rows of all filters. A by-value copy has no
 //   filters and counts all rows, RecordRef.GetTable keeps them. With RunPageLink and Edit, OnOpenPage sees the same.
@@ -922,9 +924,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardConst_Plain()
+    procedure RunPageModeCreate_CardConst_Plain_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card with where(Kind = const(Second)) opens a new
-    //   record that shows [Second,,,] and stores [Second,N1,,typed].
+    //   record that shows [Second,,,] and stores [Second,N1,,typed]. In OnOpenPage Rec has an empty key, HasFilter is No and Count is 3;
+    //   a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -951,9 +954,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardConst_OnRec()
+    procedure RunPageModeCreate_CardConst_OnRec_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card with where(Kind = const(Second)) opens a new record that
-    //   shows [Second,,,] and stores [Second,N1,,typed].
+    //   shows [Second,,,] and stores [Second,N1,,typed]. In OnOpenPage Rec is the row B2 of RunPageOnRec, HasFilter is No and Count is 3;
+    //   a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -980,9 +984,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardConst_Link()
+    procedure RunPageModeCreate_CardConst_Link_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Kind = const(Second)) opens a new record that
-    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
+    //   shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 2; a by-value copy
+    //   has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1018,9 +1024,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardConst_View()
+    procedure RunPageModeCreate_CardConst_View_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Kind = const(Second)) opens a new record that
-    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
+    //   shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view, HasFilter is No and Count is 0; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1056,10 +1064,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardConst_LinkView()
+    procedure RunPageModeCreate_CardConst_LinkView_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Kind = const(Second)) opens a new
-    //   record that shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
-    //   [Second,N1,,typed].
+    //   record that shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the
+    //   new rows [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2 and Name view, GetFilters is Cust: C2 and Count
+    //   is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1095,9 +1104,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_CardConst_Link()
+    procedure RunPageModeEdit_CardConst_Link_ShowsExistingRow()
     // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card with where(Kind = const(Second)) shows the row
-    //   [Second,B2,C2,].
+    //   [Second,B2,C2,]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 2; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1120,9 +1130,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFilter_Plain()
+    procedure RunPageModeCreate_CardFilter_Plain_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card with where(Kind = filter(Second)) opens a new
-    //   record that shows [Second,,,] and stores [Second,N1,,typed].
+    //   record that shows [Second,,,] and stores [Second,N1,,typed]. In OnOpenPage Rec has an empty key, HasFilter is No and Count is 3;
+    //   a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1149,9 +1160,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFilter_OnRec()
+    procedure RunPageModeCreate_CardFilter_OnRec_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card with where(Kind = filter(Second)) opens a new record that
-    //   shows [Second,,,] and stores [Second,N1,,typed].
+    //   shows [Second,,,] and stores [Second,N1,,typed]. In OnOpenPage Rec is the row B2 of RunPageOnRec, HasFilter is No and Count is 3;
+    //   a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1178,9 +1190,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFilter_Link()
+    procedure RunPageModeCreate_CardFilter_Link_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Kind = filter(Second)) opens a new record that
-    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
+    //   shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 2; a by-value copy
+    //   has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1216,9 +1230,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFilter_View()
+    procedure RunPageModeCreate_CardFilter_View_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Kind = filter(Second)) opens a new record that
-    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
+    //   shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view, HasFilter is No and Count is 0; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1254,10 +1270,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFilter_LinkView()
+    procedure RunPageModeCreate_CardFilter_LinkView_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Kind = filter(Second)) opens a
-    //   new record that shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
-    //   [Second,N1,,typed].
+    //   new record that shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has
+    //   the new rows [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2 and Name view, GetFilters is Cust: C2 and
+    //   Count is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1293,9 +1310,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_CardFilter_Link()
+    procedure RunPageModeEdit_CardFilter_Link_ShowsExistingRow()
     // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card with where(Kind = filter(Second)) shows the row
-    //   [Second,B2,C2,].
+    //   [Second,B2,C2,]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 2; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1318,9 +1336,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardTwo_Plain()
+    procedure RunPageModeCreate_CardTwo_Plain_StoresFirst()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card with where(Kind = filter(First | Second)) opens
-    //   a new record that shows [First,,,] and stores [First,N1,,typed].
+    //   a new record that shows [First,,,] and stores [First,N1,,typed]. In OnOpenPage Rec has an empty key, HasFilter is No and Count is
+    //   5; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1347,9 +1366,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardTwo_OnRec()
+    procedure RunPageModeCreate_CardTwo_OnRec_StoresFirst()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card with where(Kind = filter(First | Second)) opens a new
-    //   record that shows [First,,,] and stores [First,N1,,typed].
+    //   record that shows [First,,,] and stores [First,N1,,typed]. In OnOpenPage Rec is the row B2 of RunPageOnRec, HasFilter is No and
+    //   Count is 5; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1376,10 +1396,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardTwo_Link()
+    procedure RunPageModeCreate_CardTwo_Link_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Kind = filter(First | Second)) opens a new record
-    //   that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
-    //   [First,N1,,typed].
+    //   that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new
+    //   rows [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 3; a by-value
+    //   copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1415,10 +1436,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardTwo_View()
+    procedure RunPageModeCreate_CardTwo_View_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Kind = filter(First | Second)) opens a new record
-    //   that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
-    //   [First,N1,,typed].
+    //   that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new
+    //   rows [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view, HasFilter is No and Count is 0; a by-value copy
+    //   has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1454,10 +1476,12 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardTwo_LinkView()
+    procedure RunPageModeCreate_CardTwo_LinkView_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Kind = filter(First | Second))
-    //   opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new
-    //   rows [First,N1,,typed].
+    //   opens a new record that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table
+    //   then has the new rows [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2 and Name view, GetFilters is Cust:
+    //   C2 and Count is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count
+    //   of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1493,9 +1517,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_CardTwo_Link()
+    procedure RunPageModeEdit_CardTwo_Link_ShowsExistingRow()
     // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card with where(Kind = filter(First | Second)) shows the row
-    //   [First,A2,C2,].
+    //   [First,A2,C2,]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 3; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1518,9 +1543,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardSort_Plain()
+    procedure RunPageModeCreate_CardSort_Plain_StoresFirst()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card with order(descending) opens a new record that
-    //   shows [First,,,] and stores [First,N1,,typed].
+    //   shows [First,,,] and stores [First,N1,,typed]. In OnOpenPage Rec has an empty key, HasFilter is No and Count is 5; a by-value
+    //   copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1547,9 +1573,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardSort_OnRec()
+    procedure RunPageModeCreate_CardSort_OnRec_StoresFirst()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card with order(descending) opens a new record that shows
-    //   [First,,,] and stores [First,N1,,typed].
+    //   [First,,,] and stores [First,N1,,typed]. In OnOpenPage Rec is the row B2 of RunPageOnRec, HasFilter is No and Count is 5; a
+    //   by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1576,9 +1603,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardSort_Link()
+    procedure RunPageModeCreate_CardSort_Link_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with order(descending) opens a new record that shows
-    //   [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
+    //   [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 3; a by-value copy
+    //   has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1614,9 +1643,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardSort_View()
+    procedure RunPageModeCreate_CardSort_View_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with order(descending) opens a new record that shows
-    //   [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
+    //   [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view, HasFilter is No and Count is 0; a by-value copy has no
+    //   filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1652,10 +1683,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardSort_LinkView()
+    procedure RunPageModeCreate_CardSort_LinkView_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with order(descending) opens a new record
-    //   that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
-    //   [First,N1,,typed].
+    //   that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new
+    //   rows [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2 and Name view, GetFilters is Cust: C2 and Count is
+    //   0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1691,8 +1723,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_CardSort_Link()
-    // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card with order(descending) shows the row [Second,B3,C2,].
+    procedure RunPageModeEdit_CardSort_Link_ShowsExistingRow()
+    // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card with order(descending) shows the row [Second,B3,C2,]. In
+    //   OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 3; a by-value copy has no filters, counts
+    //   all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1715,10 +1749,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardLinked_Plain()
+    procedure RunPageModeCreate_CardLinked_Plain_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card with where(Cust = const('C1')), the field the
-    //   link names opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then
-    //   has the new rows [First,N1,,typed].
+    //   link names opens a new record that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation;
+    //   the table then has the new rows [First,N1,,typed]. In OnOpenPage Rec has an empty key, HasFilter is No and Count is 2; a by-value
+    //   copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1754,10 +1789,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardLinked_OnRec()
+    procedure RunPageModeCreate_CardLinked_OnRec_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card with where(Cust = const('C1')), the field the link names
-    //   opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new
-    //   rows [First,N1,,typed].
+    //   opens a new record that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table
+    //   then has the new rows [First,N1,,typed]. In OnOpenPage Rec is the row B2 of RunPageOnRec, HasFilter is No and Count is 2; a
+    //   by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1793,10 +1829,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardLinked_Link()
+    procedure RunPageModeCreate_CardLinked_Link_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Cust = const('C1')), the field the link names
-    //   opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new
-    //   rows [First,N1,,typed].
+    //   opens a new record that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table
+    //   then has the new rows [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count
+    //   is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1832,10 +1869,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardLinked_View()
+    procedure RunPageModeCreate_CardLinked_View_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Cust = const('C1')), the field the link names
-    //   opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new
-    //   rows [First,N1,,typed].
+    //   opens a new record that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table
+    //   then has the new rows [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view, HasFilter is No and Count is 0;
+    //   a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1871,10 +1909,12 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardLinked_LinkView()
+    procedure RunPageModeCreate_CardLinked_LinkView_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Cust = const('C1')), the field
-    //   the link names opens a new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table
-    //   then has the new rows [First,N1,,typed].
+    //   the link names opens a new record that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with
+    //   TestValidation; the table then has the new rows [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2 and Name
+    //   view, GetFilters is Cust: C2 and Count is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable
+    //   keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1910,9 +1950,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_CardLinked_Link()
+    procedure RunPageModeEdit_CardLinked_Link_ShowsEmptyRecord()
     // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card with where(Cust = const('C1')), the field the link names shows
-    //   an empty new record.
+    //   an empty new record. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 0; a by-value copy
+    //   has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1935,9 +1976,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardNone_Plain()
+    procedure RunPageModeCreate_CardNone_Plain_StoresFirst()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card without SourceTableView (control) opens a new
-    //   record that shows [First,,,] and stores [First,N1,,typed].
+    //   record that shows [First,,,] and stores [First,N1,,typed]. In OnOpenPage Rec has an empty key, HasFilter is No and Count is 5; a
+    //   by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1964,9 +2006,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardNone_OnRec()
+    procedure RunPageModeCreate_CardNone_OnRec_StoresFirst()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card without SourceTableView (control) opens a new record that
-    //   shows [First,,,] and stores [First,N1,,typed].
+    //   shows [First,,,] and stores [First,N1,,typed]. In OnOpenPage Rec is the row B2 of RunPageOnRec, HasFilter is No and Count is 5; a
+    //   by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -1993,9 +2036,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardNone_Link()
+    procedure RunPageModeCreate_CardNone_Link_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card without SourceTableView (control) opens a new record that
-    //   shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
+    //   shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 3; a by-value copy
+    //   has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2031,9 +2076,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardNone_View()
+    procedure RunPageModeCreate_CardNone_View_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card without SourceTableView (control) opens a new record that
-    //   shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
+    //   shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view, HasFilter is No and Count is 0; a by-value copy has no
+    //   filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2069,10 +2116,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardNone_LinkView()
+    procedure RunPageModeCreate_CardNone_LinkView_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card without SourceTableView (control) opens a
-    //   new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
-    //   [First,N1,,typed].
+    //   new record that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has
+    //   the new rows [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2 and Name view, GetFilters is Cust: C2 and
+    //   Count is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2108,9 +2156,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_CardNone_Link()
+    procedure RunPageModeEdit_CardNone_Link_ShowsExistingRow()
     // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card without SourceTableView (control) shows the row
-    //   [First,A2,C2,].
+    //   [First,A2,C2,]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 3; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2133,9 +2182,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_DocumentConst_Plain()
+    procedure RunPageModeCreate_DocumentConst_Plain_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Document with where(Kind = const(Second)) opens a new
-    //   record that shows [Second,,,] and stores [Second,N1,,typed].
+    //   record that shows [Second,,,] and stores [Second,N1,,typed]. In OnOpenPage Rec has an empty key, HasFilter is No and Count is 3;
+    //   a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2162,9 +2212,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_DocumentConst_OnRec()
+    procedure RunPageModeCreate_DocumentConst_OnRec_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Document with where(Kind = const(Second)) opens a new record
-    //   that shows [Second,,,] and stores [Second,N1,,typed].
+    //   that shows [Second,,,] and stores [Second,N1,,typed]. In OnOpenPage Rec is the row B2 of RunPageOnRec, HasFilter is No and Count
+    //   is 3; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2191,9 +2242,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_DocumentConst_Link()
+    procedure RunPageModeCreate_DocumentConst_Link_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Document with where(Kind = const(Second)) opens a new record that
-    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
+    //   shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 2; a by-value copy
+    //   has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2229,9 +2282,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_DocumentConst_View()
+    procedure RunPageModeCreate_DocumentConst_View_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a Document with where(Kind = const(Second)) opens a new record that
-    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
+    //   shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view, HasFilter is No and Count is 0; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2267,10 +2322,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_DocumentConst_LinkView()
+    procedure RunPageModeCreate_DocumentConst_LinkView_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Document with where(Kind = const(Second)) opens a
-    //   new record that shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
-    //   [Second,N1,,typed].
+    //   new record that shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has
+    //   the new rows [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2 and Name view, GetFilters is Cust: C2 and
+    //   Count is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2306,9 +2362,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_DocumentConst_Link()
+    procedure RunPageModeEdit_DocumentConst_Link_ShowsExistingRow()
     // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Document with where(Kind = const(Second)) shows the row
-    //   [Second,B2,C2,].
+    //   [Second,B2,C2,]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 2; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2331,9 +2388,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListConst_Plain()
+    procedure RunPageModeCreate_ListConst_Plain_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a List with where(Kind = const(Second)) opens a new
-    //   record that shows [Second,,,] and stores [Second,N1,,typed].
+    //   record that shows [Second,,,] and stores [Second,N1,,typed]. In OnOpenPage Rec has an empty key, HasFilter is No and Count is 3;
+    //   a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2360,9 +2418,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListConst_OnRec()
+    procedure RunPageModeCreate_ListConst_OnRec_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a List with where(Kind = const(Second)) opens a new record that
-    //   shows [Second,,,] and stores [Second,N1,,typed].
+    //   shows [Second,,,] and stores [Second,N1,,typed]. In OnOpenPage Rec is the row B2 of RunPageOnRec, HasFilter is No and Count is 3;
+    //   a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2389,9 +2448,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListConst_Link()
+    procedure RunPageModeCreate_ListConst_Link_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a List with where(Kind = const(Second)) opens a new record that
-    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
+    //   shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 2; a by-value copy
+    //   has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2427,9 +2488,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListConst_View()
+    procedure RunPageModeCreate_ListConst_View_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a List with where(Kind = const(Second)) opens a new record that
-    //   shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [Second,N1,,typed].
+    //   shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view, HasFilter is No and Count is 0; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2465,10 +2528,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListConst_LinkView()
+    procedure RunPageModeCreate_ListConst_LinkView_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a List with where(Kind = const(Second)) opens a new
-    //   record that shows [Second,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
-    //   [Second,N1,,typed].
+    //   record that shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the
+    //   new rows [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2 and Name view, GetFilters is Cust: C2 and Count
+    //   is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2504,9 +2568,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_ListConst_Link()
+    procedure RunPageModeEdit_ListConst_Link_ShowsExistingRow()
     // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a List with where(Kind = const(Second)) shows the row
-    //   [Second,B2,C2,].
+    //   [Second,B2,C2,]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 2; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2529,9 +2594,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListSort_Plain()
+    procedure RunPageModeCreate_ListSort_Plain_StoresFirst()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a List with order(descending) opens a new record that
-    //   shows [First,,,] and stores [First,N1,,typed].
+    //   shows [First,,,] and stores [First,N1,,typed]. In OnOpenPage Rec has an empty key, HasFilter is No and Count is 5; a by-value
+    //   copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2558,9 +2624,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListSort_OnRec()
+    procedure RunPageModeCreate_ListSort_OnRec_StoresFirst()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a List with order(descending) opens a new record that shows
-    //   [First,,,] and stores [First,N1,,typed].
+    //   [First,,,] and stores [First,N1,,typed]. In OnOpenPage Rec is the row B2 of RunPageOnRec, HasFilter is No and Count is 5; a
+    //   by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2587,9 +2654,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListSort_Link()
+    procedure RunPageModeCreate_ListSort_Link_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a List with order(descending) opens a new record that shows
-    //   [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
+    //   [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 3; a by-value copy
+    //   has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2625,9 +2694,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListSort_View()
+    procedure RunPageModeCreate_ListSort_View_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a List with order(descending) opens a new record that shows
-    //   [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
+    //   [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view, HasFilter is No and Count is 0; a by-value copy has no
+    //   filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2663,10 +2734,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListSort_LinkView()
+    procedure RunPageModeCreate_ListSort_LinkView_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a List with order(descending) opens a new record
-    //   that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
-    //   [First,N1,,typed].
+    //   that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new
+    //   rows [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2 and Name view, GetFilters is Cust: C2 and Count is
+    //   0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2702,8 +2774,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_ListSort_Link()
-    // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a List with order(descending) shows the row [Second,B3,C2,].
+    procedure RunPageModeEdit_ListSort_Link_ShowsExistingRow()
+    // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a List with order(descending) shows the row [Second,B3,C2,]. In
+    //   OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 3; a by-value copy has no filters, counts
+    //   all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2726,9 +2800,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListNone_Plain()
+    procedure RunPageModeCreate_ListNone_Plain_StoresFirst()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a List without SourceTableView (control) opens a new
-    //   record that shows [First,,,] and stores [First,N1,,typed].
+    //   record that shows [First,,,] and stores [First,N1,,typed]. In OnOpenPage Rec has an empty key, HasFilter is No and Count is 5; a
+    //   by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2755,9 +2830,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListNone_OnRec()
+    procedure RunPageModeCreate_ListNone_OnRec_StoresFirst()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a List without SourceTableView (control) opens a new record that
-    //   shows [First,,,] and stores [First,N1,,typed].
+    //   shows [First,,,] and stores [First,N1,,typed]. In OnOpenPage Rec is the row B2 of RunPageOnRec, HasFilter is No and Count is 5; a
+    //   by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2784,9 +2860,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListNone_Link()
+    procedure RunPageModeCreate_ListNone_Link_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a List without SourceTableView (control) opens a new record that
-    //   shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
+    //   shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 3; a by-value copy
+    //   has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2822,9 +2900,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListNone_View()
+    procedure RunPageModeCreate_ListNone_View_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a List without SourceTableView (control) opens a new record that
-    //   shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows [First,N1,,typed].
+    //   shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has the new rows
+    //   [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view, HasFilter is No and Count is 0; a by-value copy has no
+    //   filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2860,10 +2940,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_ListNone_LinkView()
+    procedure RunPageModeCreate_ListNone_LinkView_StoresFirstAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a List without SourceTableView (control) opens a
-    //   new record that shows [First,,,]; typing No. returns, typing Name fails with TestValidation; the table then has the new rows
-    //   [First,N1,,typed].
+    //   new record that shows [First,,,]; typing No. returns, typing Name in a TryFunction fails with TestValidation; the table then has
+    //   the new rows [First,N1,,typed]. In OnOpenPage Rec has an empty key and holds Cust C2 and Name view, GetFilters is Cust: C2 and
+    //   Count is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2899,9 +2980,10 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_ListNone_Link()
+    procedure RunPageModeEdit_ListNone_Link_ShowsExistingRow()
     // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a List without SourceTableView (control) shows the row
-    //   [First,A2,C2,].
+    //   [First,A2,C2,]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 3; a by-value copy has
+    //   no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2924,9 +3006,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFillNew_Plain()
+    procedure RunPageModeCreate_CardFillNew_Plain_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card with where(Kind = const(Second)) whose
-    //   OnNewRecord takes Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed].
+    //   OnNewRecord takes Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed]. In
+    //   OnOpenPage Rec has an empty key, HasFilter is No and Count is 3; a by-value copy has no filters, counts all 5 rows and gets A1;
+    //   RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -2962,9 +3046,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFillNew_OnRec()
+    procedure RunPageModeCreate_CardFillNew_OnRec_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card with where(Kind = const(Second)) whose OnNewRecord takes
-    //   Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed].
+    //   Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed]. In OnOpenPage Rec is the
+    //   row B2 of RunPageOnRec, HasFilter is No and Count is 3; a by-value copy has no filters, counts all 5 rows and gets A1;
+    //   RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -3000,9 +3086,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFillNew_Link()
+    procedure RunPageModeCreate_CardFillNew_Link_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Kind = const(Second)) whose OnNewRecord takes
-    //   Cust and Name from the filters opens a new record that shows [Second,,C2,] and stores [Second,N1,C2,typed].
+    //   Cust and Name from the filters opens a new record that shows [Second,,C2,] and stores [Second,N1,C2,typed]. In OnOpenPage Rec has
+    //   an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 2; a by-value copy has no filters, counts all 5 rows and gets
+    //   A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -3038,10 +3126,12 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFillNew_View()
+    procedure RunPageModeCreate_CardFillNew_View_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Kind = const(Second)) whose OnNewRecord takes
-    //   Cust and Name from the filters opens a new record that shows [Second,,,]; typing No. returns, typing Name fails with
-    //   TestValidation; the table then has the new rows [Second,N1,,typed].
+    //   Cust and Name from the filters opens a new record that shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails
+    //   with TestValidation; the table then has the new rows [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view,
+    //   HasFilter is No and Count is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the
+    //   filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -3077,10 +3167,12 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFillNew_LinkView()
+    procedure RunPageModeCreate_CardFillNew_LinkView_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Kind = const(Second)) whose
-    //   OnNewRecord takes Cust and Name from the filters opens a new record that shows [Second,,C2,]; typing No. returns, typing Name
-    //   fails with TestValidation; the table then has the new rows [Second,N1,C2,typed].
+    //   OnNewRecord takes Cust and Name from the filters opens a new record that shows [Second,,C2,]; typing No. returns, typing Name in
+    //   a TryFunction fails with TestValidation; the table then has the new rows [Second,N1,C2,typed]. In OnOpenPage Rec has an empty key
+    //   and holds Cust C2 and Name view, GetFilters is Cust: C2 and Count is 0; a by-value copy has no filters, counts all 5 rows and
+    //   gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -3116,9 +3208,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_CardFillNew_Link()
+    procedure RunPageModeEdit_CardFillNew_Link_ShowsExistingRow()
     // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card with where(Kind = const(Second)) whose OnNewRecord takes Cust
-    //   and Name from the filters shows the row [Second,B2,C2,].
+    //   and Name from the filters shows the row [Second,B2,C2,]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is
+    //   Cust: C2 and Count is 2; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and
+    //   Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -3141,9 +3235,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFillInsert_Plain()
+    procedure RunPageModeCreate_CardFillInsert_Plain_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and no link, view or record onto a Card with where(Kind = const(Second)) whose
-    //   OnInsertRecord takes Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed].
+    //   OnInsertRecord takes Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed]. In
+    //   OnOpenPage Rec has an empty key, HasFilter is No and Count is 3; a by-value copy has no filters, counts all 5 rows and gets A1;
+    //   RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -3179,9 +3275,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFillInsert_OnRec()
+    procedure RunPageModeCreate_CardFillInsert_OnRec_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and RunPageOnRec onto a Card with where(Kind = const(Second)) whose OnInsertRecord takes
-    //   Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed].
+    //   Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,,typed]. In OnOpenPage Rec is the
+    //   row B2 of RunPageOnRec, HasFilter is No and Count is 3; a by-value copy has no filters, counts all 5 rows and gets A1;
+    //   RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -3217,9 +3315,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFillInsert_Link()
+    procedure RunPageModeCreate_CardFillInsert_Link_StoresSecond()
     // CLAIM: an action with RunPageMode = Create and RunPageLink onto a Card with where(Kind = const(Second)) whose OnInsertRecord takes
-    //   Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,C2,typed].
+    //   Cust and Name from the filters opens a new record that shows [Second,,,] and stores [Second,N1,C2,typed]. In OnOpenPage Rec has
+    //   an empty key and holds Cust C2, GetFilters is Cust: C2 and Count is 2; a by-value copy has no filters, counts all 5 rows and gets
+    //   A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -3255,10 +3355,12 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFillInsert_View()
+    procedure RunPageModeCreate_CardFillInsert_View_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageView onto a Card with where(Kind = const(Second)) whose OnInsertRecord takes
-    //   Cust and Name from the filters opens a new record that shows [Second,,,]; typing No. returns, typing Name fails with
-    //   TestValidation; the table then has the new rows [Second,N1,,typed].
+    //   Cust and Name from the filters opens a new record that shows [Second,,,]; typing No. returns, typing Name in a TryFunction fails
+    //   with TestValidation; the table then has the new rows [Second,N1,,typed]. In OnOpenPage Rec has an empty key and holds Name view,
+    //   HasFilter is No and Count is 0; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the
+    //   filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -3294,10 +3396,12 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeCreate_CardFillInsert_LinkView()
+    procedure RunPageModeCreate_CardFillInsert_LinkView_StoresSecondAndRaises()
     // CLAIM: an action with RunPageMode = Create and RunPageLink and RunPageView onto a Card with where(Kind = const(Second)) whose
-    //   OnInsertRecord takes Cust and Name from the filters opens a new record that shows [Second,,,]; typing No. returns, typing Name
-    //   fails with TestValidation; the table then has the new rows [Second,N1,C2,typed].
+    //   OnInsertRecord takes Cust and Name from the filters opens a new record that shows [Second,,,]; typing No. returns, typing Name in
+    //   a TryFunction fails with TestValidation; the table then has the new rows [Second,N1,C2,typed]. In OnOpenPage Rec has an empty key
+    //   and holds Cust C2 and Name view, GetFilters is Cust: C2 and Count is 0; a by-value copy has no filters, counts all 5 rows and
+    //   gets A1; RecordRef.GetTable keeps the filters and Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
@@ -3333,9 +3437,11 @@ codeunit 92225 "LT RCV Tests"
     end;
 
     [Test]
-    procedure RunPageModeEdit_CardFillInsert_Link()
+    procedure RunPageModeEdit_CardFillInsert_Link_ShowsExistingRow()
     // CLAIM: an action with RunPageMode = Edit and RunPageLink onto a Card with where(Kind = const(Second)) whose OnInsertRecord takes
-    //   Cust and Name from the filters shows the row [Second,B2,C2,].
+    //   Cust and Name from the filters shows the row [Second,B2,C2,]. In OnOpenPage Rec has an empty key and holds Cust C2, GetFilters is
+    //   Cust: C2 and Count is 2; a by-value copy has no filters, counts all 5 rows and gets A1; RecordRef.GetTable keeps the filters and
+    //   Count of Rec.
     var
         Observer: Codeunit "Probe Observer";
         Launcher: TestPage "LT RCV Launcher";
