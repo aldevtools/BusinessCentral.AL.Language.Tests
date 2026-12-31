@@ -406,7 +406,7 @@ codeunit 69781 "CARMCClose Store"
     end;
 }
 
-codeunit 69785 "CARMCItem Store"
+codeunit 69787 "CARMCItem Store"
 {
     var
         TempRow: Record "CARMRow" temporary;
