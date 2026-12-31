@@ -515,6 +515,215 @@ codeunit 79861 "LT ORB Tests"
             '1>15>15>>', '|F;R15;V15;v15;|A;A0;');
     end;
 
+    // InsertAllowed = false and CurrPage.Editable := true. Pos = row of the Rec.Get (0 = none). EPlain is the empty result
+    // without OnNewRecord (LRCI, SRCI), ENew the one with it (LAI, SAI). PTail '' with Pos = 0: no such cell.
+    local procedure F4(Pages: Text; N: Integer; Pos: Integer; KeepExp: Text; NextExp: Text; PrevExp: Text; EPlain: Text; ENew: Text)
+    var
+        Pg: Text;
+        Base: Text;
+        K: Integer;
+    begin
+        Rows(N);
+        K := Pos;
+        if K = 0 then
+            K := 1;
+        Base := 'F4.' + Format(N) + '.' + Format(Pos) + '.';
+        foreach Pg in Pages.Split(',') do begin
+            Cell(Base + 'K', Pg, Pos, 1, '', 'F<>7;A', KeepExp);
+            Cell(Base + 'N', Pg, Pos, 1, '', 'F<>' + Format(K) + ';A', NextExp);
+            if K > 1 then
+                Cell(Base + 'P', Pg, Pos, 1, '', 'F..' + Format(K - 1) + ';A', PrevExp);
+            if Pg in ['LRCI', 'SRCI'] then
+                Cell(Base + 'E', Pg, Pos, 1, '', 'F0;A', EPlain)
+            else
+                Cell(Base + 'E', Pg, Pos, 1, '', 'F0;A', ENew);
+        end;
+    end;
+
+    // CurrPage.Editable := false on a sheet: a filter to no row and back.
+    local procedure F5(N: Integer; Pos: Integer; From3: Text; AllRows: Text; Twice: Text; TwiceAll: Text)
+    var
+        Base: Text;
+    begin
+        Rows(N);
+        Base := 'F5.' + Format(N) + '.' + Format(Pos) + '.';
+        Cell(Base + 'from3', 'W', Pos, 2, '', 'F0;F3..;A', From3);
+        Cell(Base + 'all', 'W', Pos, 2, '', 'F0;F;A', AllRows);
+        Cell(Base + 'twice', 'W', Pos, 2, '', 'F0;F3..;F0;F3..;A', Twice);
+        Cell(Base + 'twiceall', 'W', Pos, 2, '', 'F0;F;F0;F;A', TwiceAll);
+    end;
+
+    // A view of V rows out of V + 1 on a sheet: the shown row is the first, a middle or the last one, kept or dropped.
+    local procedure F6(V: Integer; Kept1: Text; KeptM: Text; KeptL: Text; Next1: Text; NextM: Text; NextL: Text; Prev: Text)
+    var
+        Base: Text;
+        M: Integer;
+    begin
+        Rows(V + 1);
+        M := V div 2;
+        Base := 'F6.' + Format(V) + '.';
+        Cell(Base + 'kept1', 'W', 1, 0, '', 'F<>7;A', Kept1);
+        Cell(Base + 'keptm', 'W', M, 0, '', 'F<>7;A', KeptM);
+        Cell(Base + 'keptl', 'W', V + 1, 0, '', 'F<>7;A', KeptL);
+        Cell(Base + 'next1', 'W', 1, 0, '', 'F<>1;A', Next1);
+        Cell(Base + 'nextm', 'W', M, 0, '', 'F<>' + Format(M) + ';A', NextM);
+        Cell(Base + 'nextl', 'W', V, 0, '', 'F<>' + Format(V) + ';A', NextL);
+        Cell(Base + 'prev', 'W', V + 1, 0, '', 'F..' + Format(V) + ';A', Prev);
+    end;
+
+    [Test]
+    [HandlerFunctions('HSRCI,HSAI')]
+    procedure F4_8_NoGet()
+    begin
+        F4('LRCI,LAI,SRCI,SAI', 8, 0,
+            '1>1>1=O;R1-8;R1;R1;C1;|F;V1;v1;R1-6;R8;R1;R1;C1;|A;R1;A1;R1;R1-6;R8;R1;R1;C1;',
+            '1>2>2=O;R1-8;R1;R1;C1;|F;V1;v1;R2-8;R2;R2;C2;|A;R2;A2;R2;R2-8;R2;R2;C2;',
+            '',
+            '1>>=O;R1-8;R1;R1;C1;|F;V1;v1;C0;|A;A0;C0;',
+            '1>>=O;R1-8;R1;R1;C1;|F;V1;v1;N0;C0;|A;A0;N0;C0;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HSRCI,HSAI')]
+    procedure F4_8_Get5()
+    begin
+        F4('LRCI,LAI,SRCI,SAI', 8, 5,
+            '5>5>5=O;R5-8;R5-1;R5;R5;C5;|F;V5;v5;R5-6;R8;R5-1;R5;R5;C5;|A;R5;A5;R5;R5-6;R8;R5-1;R5;R5;C5;',
+            '5>6>6=O;R5-8;R5-1;R5;R5;C5;|F;V5;v5;R6-8;R6;R4-1;R6;R6;C6;|A;R6;A6;R6;R6-8;R6;R4-1;R6;R6;C6;',
+            '5>4>4=O;R5-8;R5-1;R5;R5;C5;|F;V5;v5;R4-1;R4;R4;C4;|A;R4;A4;R4;R4-1;R4;R4;C4;',
+            '5>>=O;R5-8;R5-1;R5;R5;C5;|F;V5;v5;C0;|A;A0;C0;',
+            '5>>=O;R5-8;R5-1;R5;R5;C5;|F;V5;v5;N0;C0;|A;A0;N0;C0;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HSRCI,HSAI')]
+    procedure F4_30_Get5()
+    begin
+        F4('SRCI,SAI', 30, 5,
+            '5>5>5=O;R5-24;R5-1;R5;R5;C5;|F;V5;v5;R5-6;R8-25;R5-1;R5;R5;C5;|A;R5;A5;R5;R5-6;R8-25;R5-1;R5;R5;C5;',
+            '5>6>6=O;R5-24;R5-1;R5;R5;C5;|F;V5;v5;R6-25;R6;R4-1;R6;R6;C6;|A;R6;A6;R6;R6-25;R6;R4-1;R6;R6;C6;',
+            '5>4>4=O;R5-24;R5-1;R5;R5;C5;|F;V5;v5;R4-1;R4;R4;C4;|A;R4;A4;R4;R4-1;R4;R4;C4;',
+            '5>>=O;R5-24;R5-1;R5;R5;C5;|F;V5;v5;C0;|A;A0;C0;',
+            '5>>=O;R5-24;R5-1;R5;R5;C5;|F;V5;v5;N0;C0;|A;A0;N0;C0;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HW')]
+    procedure F5_8_NoGet()
+    begin
+        F5(8, 0,
+            '1>>3>3=O;R1-8;R1;R1;C1;|F;V1;v1;|F;V0;v0;R3-8;R3;R3;C3;|A;R3;A3;R3;R3-8;R3;R3;C3;',
+            '1>>1>1=O;R1-8;R1;R1;C1;|F;V1;v1;|F;V0;v0;R1-8;R1;R1;C1;|A;R1;A1;R1;R1-8;R1;R1;C1;',
+            '1>>3>>3>3=O;R1-8;R1;R1;C1;|F;V1;v1;|F;V0;v0;R3-8;R3;R3;C3;|F;V3;v3;|F;V0;v0;R3-8;R3;R3;C3;|A;R3;A3;R3;R3-8;R3;R3;C3;',
+            '1>>1>>1>1=O;R1-8;R1;R1;C1;|F;V1;v1;|F;V0;v0;R1-8;R1;R1;C1;|F;V1;v1;|F;V0;v0;R1-8;R1;R1;C1;|A;R1;A1;R1;R1-8;R1;R1;C1;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HW')]
+    procedure F5_8_Get5()
+    begin
+        F5(8, 5,
+            '5>>3>3=O;R5-8;R5-1;R5;R5;C5;|F;V5;v5;|F;V0;v0;R3-8;R3;R3;C3;|A;R3;A3;R3;R3-8;R3;R3;C3;',
+            '5>>1>1=O;R5-8;R5-1;R5;R5;C5;|F;V5;v5;|F;V0;v0;R1-8;R1;R1;C1;|A;R1;A1;R1;R1-8;R1;R1;C1;',
+            '5>>3>>3>3=O;R5-8;R5-1;R5;R5;C5;|F;V5;v5;|F;V0;v0;R3-8;R3;R3;C3;|F;V3;v3;|F;V0;v0;R3-8;R3;R3;C3;|A;R3;A3;R3;R3-8;R3;R3;C3;',
+            '5>>1>>1>1=O;R5-8;R5-1;R5;R5;C5;|F;V5;v5;|F;V0;v0;R1-8;R1;R1;C1;|F;V1;v1;|F;V0;v0;R1-8;R1;R1;C1;|A;R1;A1;R1;R1-8;R1;R1;C1;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HW')]
+    procedure F5_30_NoGet()
+    begin
+        F5(30, 0,
+            '1>>3>3=O;R1-20;R1;R1;C1;|F;V1;v1;|F;V0;v0;R3-22;R3;R3;C3;|A;R3;A3;R3;R3-22;R3;R3;C3;',
+            '1>>1>1=O;R1-20;R1;R1;C1;|F;V1;v1;|F;V0;v0;R1-20;R1;R1;C1;|A;R1;A1;R1;R1-20;R1;R1;C1;',
+            '1>>3>>3>3=O;R1-20;R1;R1;C1;|F;V1;v1;|F;V0;v0;R3-22;R3;R3;C3;|F;V3;v3;|F;V0;v0;R3-22;R3;R3;C3;|A;R3;A3;R3;R3-22;R3;R3;C3;',
+            '1>>1>>1>1=O;R1-20;R1;R1;C1;|F;V1;v1;|F;V0;v0;R1-20;R1;R1;C1;|F;V1;v1;|F;V0;v0;R1-20;R1;R1;C1;|A;R1;A1;R1;R1-20;R1;R1;C1;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HW')]
+    procedure F6_19()
+    begin
+        F6(19,
+            '1>1>1=O;R1-20;R1;R1;C1;|F;V1;v1;R1-6;R8-20;R1;R1;C1;|A;R1;A1;R1;R1-6;R8-20;R1;R1;C1;',
+            '9>9>9=O;R9-20;R9-1;R9;R9;C9;|F;V9;v9;R9-20;R9-8;R6-1;R9;R9;C9;|A;R9;A9;R9;R9-20;R9-8;R6-1;R9;R9;C9;',
+            '20>20>20=O;R20-1;R20;R20;C20;|F;V20;v20;R20-8;R6-1;R20;R20;C20;|A;R20;A20;R20;R20-8;R6-1;R20;R20;C20;',
+            '1>2>2=O;R1-20;R1;R1;C1;|F;V1;v1;R2-20;R2;R2;C2;|A;R2;A2;R2;R2-20;R2;R2;C2;',
+            '9>10>10=O;R9-20;R9-1;R9;R9;C9;|F;V9;v9;R10-20;R10;R8-1;R10;R10;C10;|A;R10;A10;R10;R10-20;R10;R8-1;R10;R10;C10;',
+            '19>20>20=O;R19-20;R19-1;R19;R19;C19;|F;V19;v19;R20;R18-1;R20;R20;C20;|A;R20;A20;R20;R20;R18-1;R20;R20;C20;',
+            '20>19>19=O;R20-1;R20;R20;C20;|F;V20;v20;R19-1;R19;R19;C19;|A;R19;A19;R19;R19-1;R19;R19;C19;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HW')]
+    procedure F6_20()
+    begin
+        F6(20,
+            '1>1>1=O;R1-20;R1;R1;C1;|F;V1;v1;R1-6;R8-21;R1;R1;C1;|A;R1;A1;R1;R1-6;R8-21;R1;R1;C1;',
+            '10>10>10=O;R10-21;R10-1;R10;R10;C10;|F;V10;v10;R10-21;R10-8;R6-1;R10;R10;C10;|A;R10;A10;R10;R10-21;R10-8;R6-1;R10;R10;C10;',
+            '21>21>21=O;R21-1;R21;R21;C21;|F;V21;v21;R21-8;R6-1;R21;R21;C21;|A;R21;A21;R21;R21-8;R6-1;R21;R21;C21;',
+            '1>2>2=O;R1-20;R1;R1;C1;|F;V1;v1;R2-21;R2;R2;C2;|A;R2;A2;R2;R2-21;R2;R2;C2;',
+            '10>11>11=O;R10-21;R10-1;R10;R10;C10;|F;V10;v10;R11-21;R11;R9-1;R11;R11;C11;|A;R11;A11;R11;R11-21;R11;R9-1;R11;R11;C11;',
+            '20>21>21=O;R20-21;R20-1;R20;R20;C20;|F;V20;v20;R21;R19-1;R21;R21;C21;|A;R21;A21;R21;R21;R19-1;R21;R21;C21;',
+            '21>20>20=O;R21-1;R21;R21;C21;|F;V21;v21;R20-1;R20;R20;C20;|A;R20;A20;R20;R20-1;R20;R20;C20;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HW')]
+    procedure F6_21()
+    begin
+        F6(21,
+            '1>1>1=O;R1-20;R1;R1;C1;|F;V1;v1;R1-6;R8-21;R1;R1;C1;|A;R1;A1;R1;R1-6;R8-21;R1;R1;C1;',
+            '10>10>10=O;R10-22;R10-1;R10;R10;C10;|F;V10;v10;R10-22;R10-8;R6-1;R10;R10;C10;|A;R10;A10;R10;R10-22;R10-8;R6-1;R10;R10;C10;',
+            '22>22>22=O;R22-2;R22;R22;C22;|F;V22;v22;R22-8;R6-1;R22;R22;C22;|A;R22;A22;R22;R22-8;R6-1;R22;R22;C22;',
+            '1>2>2=O;R1-20;R1;R1;C1;|F;V1;v1;R2-21;R2;R2;C2;|A;R2;A2;R2;R2-21;R2;R2;C2;',
+            '10>11>11=O;R10-22;R10-1;R10;R10;C10;|F;V10;v10;R11-22;R11;R9-1;R11;R11;C11;|A;R11;A11;R11;R11-22;R11;R9-1;R11;R11;C11;',
+            '21>22>22=O;R21-22;R21-1;R21;R21;C21;|F;V21;v21;R22;R20-1;R22;R22;C22;|A;R22;A22;R22;R22;R20-1;R22;R22;C22;',
+            '22>21>21=O;R22-2;R22;R22;C22;|F;V22;v22;R21-1;R21;R21;C21;|A;R21;A21;R21;R21-1;R21;R21;C21;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HW')]
+    procedure F6_22()
+    begin
+        F6(22,
+            '1>1>1=O;R1-20;R1;R1;C1;|F;V1;v1;R1-6;R8-21;R1;R1;C1;|A;R1;A1;R1;R1-6;R8-21;R1;R1;C1;',
+            '11>11>11=O;R11-23;R11-1;R11;R11;C11;|F;V11;v11;R11-23;R11-8;R6-1;R11;R11;C11;|A;R11;A11;R11;R11-23;R11-8;R6-1;R11;R11;C11;',
+            '23>23>23=O;R23-3;R23;R23;C23;|F;V23;v23;R23-8;R6-2;R23;R2-1;R23;R23;C23;|A;R23;A23;R23;R23-8;R6-2;R23;R2-1;R23;R23;C23;',
+            '1>2>2=O;R1-20;R1;R1;C1;|F;V1;v1;R2-21;R2;R2;C2;|A;R2;A2;R2;R2-21;R2;R2;C2;',
+            '11>12>12=O;R11-23;R11-1;R11;R11;C11;|F;V11;v11;R12-23;R12;R10-1;R12;R12;C12;|A;R12;A12;R12;R12-23;R12;R10-1;R12;R12;C12;',
+            '22>23>23=O;R22-23;R22-2;R22;R22;C22;|F;V22;v22;R23;R21-2;R23;R2-1;R23;R23;C23;|A;R23;A23;R23;R23;R21-2;R23;R2-1;R23;R23;C23;',
+            '23>22>22=O;R23-3;R23;R23;C23;|F;V23;v23;R22-2;R22;R2-1;R22;R22;C22;|A;R22;A22;R22;R22-2;R22;R2-1;R22;R22;C22;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HW')]
+    procedure F6_40()
+    begin
+        F6(40,
+            '1>1>1=O;R1-20;R1;R1;C1;|F;V1;v1;R1-6;R8-21;R1;R1;C1;|A;R1;A1;R1;R1-6;R8-21;R1;R1;C1;',
+            '20>20>20=O;R20-39;R20-1;R20;R20;C20;|F;V20;v20;R20-39;R20-8;R6-1;R20;R20;C20;|A;R20;A20;R20;R20-39;R20-8;R6-1;R20;R20;C20;',
+            '41>41>41=O;R41-21;R41;R41;C41;|F;V41;v41;R41-21;R41;R21-8;R6-1;R41;R41;C41;|A;R41;A41;R41;R41-21;R41;R21-8;R6-1;R41;R41;C41;',
+            '1>2>2=O;R1-20;R1;R1;C1;|F;V1;v1;R2-21;R2;R2;C2;|A;R2;A2;R2;R2-21;R2;R2;C2;',
+            '20>21>21=O;R20-39;R20-1;R20;R20;C20;|F;V20;v20;R21-40;R21;R19-1;R21;R21;C21;|A;R21;A21;R21;R21-40;R21;R19-1;R21;R21;C21;',
+            '40>41>41=O;R40-41;R40-20;R40;R40;C40;|F;V40;v40;R41;R39-20;R41;R20-1;R41;R41;C41;|A;R41;A41;R41;R41;R39-20;R41;R20-1;R41;R41;C41;',
+            '41>40>40=O;R41-21;R41;R41;C41;|F;V41;v41;R40-20;R40;R20-1;R40;R40;C40;|A;R40;A40;R40;R40-20;R40;R20-1;R40;R40;C40;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HW')]
+    procedure F6_41()
+    begin
+        F6(41,
+            '1>1>1=O;R1-20;R1;R1;C1;|F;V1;v1;R1-6;R8-21;R1;R1;C1;|A;R1;A1;R1;R1-6;R8-21;R1;R1;C1;',
+            '20>20>20=O;R20-39;R20-1;R20;R20;C20;|F;V20;v20;R20-39;R20-8;R6-1;R20;R20;C20;|A;R20;A20;R20;R20-39;R20-8;R6-1;R20;R20;C20;',
+            '42>42>42=O;R42-22;R42;R42;C42;|F;V42;v42;R42-22;R42;R22-8;R6-1;R42;R1;R42;C42;|A;R42;A42;R42;R42-22;R42;R22-8;R6-1;R42;R1;R42;C42;',
+            '1>2>2=O;R1-20;R1;R1;C1;|F;V1;v1;R2-21;R2;R2;C2;|A;R2;A2;R2;R2-21;R2;R2;C2;',
+            '20>21>21=O;R20-39;R20-1;R20;R20;C20;|F;V20;v20;R21-40;R21;R19-1;R21;R21;C21;|A;R21;A21;R21;R21-40;R21;R19-1;R21;R21;C21;',
+            '41>42>42=O;R41-42;R41-21;R41;R41;C41;|F;V41;v41;R42;R40-21;R42;R21-1;R42;R1;R42;C42;|A;R42;A42;R42;R42;R40-21;R42;R21-1;R42;R1;R42;C42;',
+            '42>41>41=O;R42-22;R42;R42;C42;|F;V42;v42;R41-21;R41;R21-1;R41;R1;R41;C41;|A;R41;A41;R41;R41-21;R41;R21-1;R41;R1;R41;C41;');
+    end;
+
     [Test]
     procedure F1_25_U_R_NR()
     begin
