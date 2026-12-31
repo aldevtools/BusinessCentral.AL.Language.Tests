@@ -8,8 +8,10 @@
 //   OnAfterGetCurrRecord without filters; First is false and every value is blank, also with rows stored under blank link values.
 //   edit mode (OpenEdit, Page.Run): the linked part finds with both link fields filtered to blank and shows a stored row whose two
 //   fields are blank; a row with only "Task No." blank is not shown. New on it stores a row with blank link values.
-//   New on the linked part copies a link value into the new row only when the field is in the primary key.
-//   Declared in the card, extension in Content and extension in FactBoxes read alike; a FactBox part is not editable.
+//   New on the linked part copies the link values into the new row when both link fields are in the primary key; when
+//   neither is, no value is copied.
+//   Declared in the card, extension in Content and extension in FactBoxes read alike, except that a FactBox part is not
+//   editable and New on it stores no row.
 // BC versions: 27+ (tested by the corpus CI matrix)
 
 codeunit 70027 "PNR Tests"

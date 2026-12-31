@@ -4,6 +4,8 @@
 //   codeunits 70017 70029, pages 70012 70014 70015 70069 70070 70071, page extensions 70043 70044 70045
 // Fixtures of "PNR Tests" and "PNR Cross Tests": the ListPart linked through Provider = Lines, declared in the card, added by a page
 // extension of the same app (in Content or in FactBoxes), or added by a page extension to a card of another app.
+// local object: the Detail table, its parts, cards and page extensions are what the cells measure; only the two PNR test
+//   codeunits use them.
 
 table 70030 "PNR Detail"
 {
