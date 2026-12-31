@@ -486,7 +486,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that changes nothing, then Run of a List from a called procedure.
+    // CLAIM: a page procedure that changes nothing, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure ListProcedureAfterNothing()
     var
@@ -500,7 +500,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that changes nothing, then Run of a List in the frame of the asserterror.
+    // CLAIM: a page procedure that changes nothing, then Run of a List in the frame of the asserterror: it raises the read denial (DB:ClientReadDenied).
     [Test]
     procedure ListSameFrameAfterNothing()
     var
@@ -520,7 +520,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that filters Rec, then Run of a List from a called procedure.
+    // CLAIM: a page procedure that filters Rec, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure ListProcedureAfterNarrow()
     var
@@ -534,7 +534,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that filters Rec, then Run of a List in the frame of the asserterror.
+    // CLAIM: a page procedure that filters Rec, then Run of a List in the frame of the asserterror: it raises the read denial (DB:ClientReadDenied).
     [Test]
     procedure ListSameFrameAfterNarrow()
     var
@@ -554,7 +554,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that changes nothing, then Run of a Card from a called procedure.
+    // CLAIM: a page procedure that changes nothing, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure CardProcedureAfterNothing()
     var
@@ -568,7 +568,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that changes nothing, then Run of a Card in the frame of the asserterror.
+    // CLAIM: a page procedure that changes nothing, then Run of a Card in the frame of the asserterror: it raises the read denial (DB:ClientReadDenied).
     [Test]
     procedure CardSameFrameAfterNothing()
     var
@@ -588,7 +588,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that filters Rec, then Run of a Card from a called procedure.
+    // CLAIM: a page procedure that filters Rec, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure CardProcedureAfterNarrow()
     var
@@ -602,7 +602,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that filters Rec, then Run of a Card in the frame of the asserterror.
+    // CLAIM: a page procedure that filters Rec, then Run of a Card in the frame of the asserterror: it raises the read denial (DB:ClientReadDenied).
     [Test]
     procedure CardSameFrameAfterNarrow()
     var
@@ -622,7 +622,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: Page.RunModal without a page variable, from a called procedure.
+    // CLAIM: Page.RunModal without a page variable, from a called procedure: it raises the denial text with ClientPageAbort:FormAbort.
     [Test]
     [HandlerFunctions('PlainHandler')]
     procedure ProcedureStaticRunModal()
@@ -637,7 +637,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: Page.RunModal without a page variable, in the frame of the asserterror.
+    // CLAIM: Page.RunModal without a page variable, in the frame of the asserterror: it raises the denial text with ClientPageAbort:FormAbort.
     [Test]
     [HandlerFunctions('PlainHandler')]
     procedure SameFrameStaticRunModal()
@@ -655,7 +655,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: RunModal of a Card page variable.
+    // CLAIM: RunModal of a Card page variable: it raises the denial text with ClientPageAbort:FormAbort.
     [Test]
     [HandlerFunctions('PlainCardHandler')]
     procedure CardProcedureRunModal()
@@ -670,7 +670,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: RunModal with its result assigned, from a called procedure.
+    // CLAIM: RunModal with its result assigned, from a called procedure: it raises the denial text with ClientPageAbort:FormAbort.
     [Test]
     [HandlerFunctions('PlainHandler')]
     procedure ProcedureRunModalResultAssigned()
@@ -685,7 +685,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: RunModal with its result assigned, in the frame of the asserterror.
+    // CLAIM: RunModal with its result assigned, in the frame of the asserterror: it raises the denial text with ClientPageAbort:FormAbort.
     [Test]
     [HandlerFunctions('PlainHandler')]
     procedure SameFrameRunModalResultAssigned()
@@ -706,7 +706,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: RunModal with its result compared, from a called procedure.
+    // CLAIM: RunModal with its result compared, from a called procedure: it raises the denial text with ClientPageAbort:FormAbort.
     [Test]
     [HandlerFunctions('PlainHandler')]
     procedure ProcedureRunModalResultCompared()
@@ -721,7 +721,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: RunModal with its result compared, in the frame of the asserterror.
+    // CLAIM: RunModal with its result compared, in the frame of the asserterror: it raises the denial text with ClientPageAbort:FormAbort.
     [Test]
     [HandlerFunctions('PlainHandler')]
     procedure SameFrameRunModalResultCompared()
