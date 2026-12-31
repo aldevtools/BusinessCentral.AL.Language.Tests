@@ -196,7 +196,7 @@
 //               One Date entry with the same value runs the parts after each of the two host loads. With host rows 'A', 'B',
 //               'A' and GoToRecord to row 3 the parts run after the 'B' load and after the last one.
 //   Observe cells, no result asserted yet: Lnk_Lines21_, Lnk_Lines50_ and Lnk_Lines50Wrote_Quiet, more part rows than the
-//               first load of a part (21 and 50; the last also changes a row and adds one after the open).
+//               first load of a part (21 and 50; the last also changes row 1 and adds one after the open).
 //   Not measured by the Lnk_* cells: const() and filter() entries, a Boolean entry that is true on both rows, two entries
 //               that both differ or are both the same, three entries without a Boolean one or of which some are the same,
 //               a single Integer entry that differs, other field types, an Enum, Date, Guid,
@@ -17374,7 +17374,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         LnkObserver.More();
     end;
 
-    // Lnk_Lines50Wrote_Quiet: 50 rows each; after the reads the test changes row 40 and adds row 51, then as above.
+    // Lnk_Lines50Wrote_Quiet: 50 rows each; after the reads the test changes row 1 and adds row 51, then as above.
     // CLAIM: observe, not measured yet.
     [Test]
     procedure Lnk_Lines50Wrote_Quiet()
@@ -17407,7 +17407,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(LnkObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
         SibSee(LnkObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
-        Link.Get(40);
+        Link.Get(1);
         Link.Message := 'Changed';
         Link.Modify();
         Link.Init();
