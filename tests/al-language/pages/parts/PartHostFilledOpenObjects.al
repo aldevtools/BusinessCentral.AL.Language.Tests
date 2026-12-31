@@ -1,6 +1,6 @@
 // Facts: what BC reads in a list part that its host filled before the part's first read, leaving the part's Rec past the first row.
 // Fixtures: local objects (no fixture library page has a part with logging OnFindRecord and OnNextRecord).
-// local object: the hosts' table
+// local object: its triggers and properties are what the tests check (the hosts' table)
 table 68821 "PHF Host"
 {
     DataClassification = CustomerContent;
@@ -11,7 +11,7 @@ table 68821 "PHF Host"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-// local object: rows of the parts
+// local object: its triggers and properties are what the tests check (rows of the parts)
 table 68822 "PHF Row"
 {
     DataClassification = CustomerContent;
@@ -23,7 +23,7 @@ table 68822 "PHF Row"
     keys { key(PK; "Line No.") { Clustered = true; } }
 }
 
-// local object: what the test configures and what the page triggers report
+// local object: its triggers and properties are what the tests check (what the test configures and what the page triggers report)
 codeunit 68821 "PHF Log"
 {
     SingleInstance = true;
@@ -69,7 +69,7 @@ codeunit 68821 "PHF Log"
     end;
 }
 
-// local object: the part under measure, over a temporary table
+// local object: its triggers and properties are what the tests check (the part under measure, over a temporary table)
 page 68821 "PHF Lines"
 {
     PageType = ListPart;
@@ -142,7 +142,7 @@ page 68821 "PHF Lines"
     end;
 }
 
-// local object: the same part over a stored table
+// local object: its triggers and properties are what the tests check (the same part over a stored table)
 page 68828 "PHF Stored Lines"
 {
     PageType = ListPart;
@@ -205,7 +205,7 @@ page 68828 "PHF Stored Lines"
     end;
 }
 
-// local object: the same part with inserts allowed
+// local object: its triggers and properties are what the tests check (the same part with inserts allowed)
 page 68830 "PHF Edit Lines"
 {
     PageType = ListPart;
@@ -275,7 +275,7 @@ page 68830 "PHF Edit Lines"
     end;
 }
 
-// local object: Card host
+// local object: its triggers and properties are what the tests check (Card host)
 page 68822 "PHF Card"
 {
     PageType = Card;
@@ -321,7 +321,7 @@ page 68822 "PHF Card"
     end;
 }
 
-// local object: Document host
+// local object: its triggers and properties are what the tests check (Document host)
 page 68823 "PHF Document"
 {
     PageType = Document;
@@ -367,7 +367,7 @@ page 68823 "PHF Document"
     end;
 }
 
-// local object: ListPlus host
+// local object: its triggers and properties are what the tests check (ListPlus host)
 page 68824 "PHF ListPlus"
 {
     PageType = ListPlus;
@@ -413,7 +413,7 @@ page 68824 "PHF ListPlus"
     end;
 }
 
-// local object: List host with the part as a FactBox
+// local object: its triggers and properties are what the tests check (List host with the part as a FactBox)
 page 68825 "PHF List"
 {
     PageType = List;
@@ -462,7 +462,7 @@ page 68825 "PHF List"
     end;
 }
 
-// local object: Card host with SubPageLink
+// local object: its triggers and properties are what the tests check (Card host with SubPageLink)
 page 68826 "PHF Linked Card"
 {
     PageType = Card;
@@ -508,7 +508,7 @@ page 68826 "PHF Linked Card"
     end;
 }
 
-// local object: Card host of the stored-table part
+// local object: its triggers and properties are what the tests check (Card host of the stored-table part)
 page 68827 "PHF Stored Card"
 {
     PageType = Card;
@@ -554,7 +554,7 @@ page 68827 "PHF Stored Card"
     end;
 }
 
-// local object: Card host of the part with inserts allowed
+// local object: its triggers and properties are what the tests check (Card host of the part with inserts allowed)
 page 68829 "PHF Edit Card"
 {
     PageType = Card;
