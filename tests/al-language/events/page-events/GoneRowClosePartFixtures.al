@@ -3,7 +3,7 @@
 // raises an error in the trigger the log says ('pq' = its OnQueryClosePage, 'pc' = its OnClosePage). The parts XQ, XC and XB have a
 // page extension that declares OnQueryClosePage, OnClosePage or both.
 
-table 65315 "LT GRP Head"
+table 75067 "LT GRP Head"
 {
     DataClassification = SystemMetadata;
 
@@ -14,7 +14,7 @@ table 65315 "LT GRP Head"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 65316 "LT GRP Line"
+table 75068 "LT GRP Line"
 {
     DataClassification = SystemMetadata;
 
@@ -26,7 +26,7 @@ table 65316 "LT GRP Line"
     keys { key(PK; HeadId, LineNo) { Clustered = true; } }
 }
 
-codeunit 65315 "LT GRP Log"
+codeunit 75031 "LT GRP Log"
 {
     SingleInstance = true;
 
@@ -106,7 +106,7 @@ codeunit 65315 "LT GRP Log"
     end;
 }
 
-codeunit 65316 "LT GRP Subs"
+codeunit 75032 "LT GRP Subs"
 {
     var
         Log: Codeunit "LT GRP Log";
@@ -194,7 +194,7 @@ codeunit 65316 "LT GRP Subs"
     end;
 }
 
-page 65316 "LT GRP Lines P"
+page 75579 "LT GRP Lines P"
 {
     PageType = ListPart;
     SourceTable = "LT GRP Line";
@@ -218,7 +218,7 @@ page 65316 "LT GRP Lines P"
         Log: Codeunit "LT GRP Log";
 }
 
-page 65317 "LT GRP Lines XQ"
+page 75580 "LT GRP Lines XQ"
 {
     PageType = ListPart;
     SourceTable = "LT GRP Line";
@@ -240,7 +240,7 @@ page 65317 "LT GRP Lines XQ"
         Log: Codeunit "LT GRP Log";
 }
 
-page 65318 "LT GRP Lines XC"
+page 75581 "LT GRP Lines XC"
 {
     PageType = ListPart;
     SourceTable = "LT GRP Line";
@@ -262,7 +262,7 @@ page 65318 "LT GRP Lines XC"
         Log: Codeunit "LT GRP Log";
 }
 
-page 65319 "LT GRP Lines XB"
+page 75582 "LT GRP Lines XB"
 {
     PageType = ListPart;
     SourceTable = "LT GRP Line";
@@ -284,7 +284,7 @@ page 65319 "LT GRP Lines XB"
         Log: Codeunit "LT GRP Log";
 }
 
-pageextension 65315 "LT GRP Lines XQ Ext" extends "LT GRP Lines XQ"
+pageextension 75007"LT GRP Lines XQ Ext" extends "LT GRP Lines XQ"
 {
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
@@ -296,7 +296,7 @@ pageextension 65315 "LT GRP Lines XQ Ext" extends "LT GRP Lines XQ"
         LogX: Codeunit "LT GRP Log";
 }
 
-pageextension 65316 "LT GRP Lines XC Ext" extends "LT GRP Lines XC"
+pageextension 75008"LT GRP Lines XC Ext" extends "LT GRP Lines XC"
 {
     trigger OnClosePage()
     begin
@@ -307,7 +307,7 @@ pageextension 65316 "LT GRP Lines XC Ext" extends "LT GRP Lines XC"
         LogX: Codeunit "LT GRP Log";
 }
 
-pageextension 65317 "LT GRP Lines XB Ext" extends "LT GRP Lines XB"
+pageextension 75009"LT GRP Lines XB Ext" extends "LT GRP Lines XB"
 {
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
@@ -324,7 +324,7 @@ pageextension 65317 "LT GRP Lines XB Ext" extends "LT GRP Lines XB"
         LogX: Codeunit "LT GRP Log";
 }
 
-page 65320 "LT GRP Card P"
+page 75583"LT GRP Card P"
 {
     PageType = Card;
     SourceTable = "LT GRP Head";
@@ -354,7 +354,7 @@ page 65320 "LT GRP Card P"
         Log: Codeunit "LT GRP Log";
 }
 
-page 65321 "LT GRP Doc P"
+page 75584"LT GRP Doc P"
 {
     PageType = Document;
     SourceTable = "LT GRP Head";
@@ -384,7 +384,7 @@ page 65321 "LT GRP Doc P"
         Log: Codeunit "LT GRP Log";
 }
 
-page 65322 "LT GRP Card XQ"
+page 75585"LT GRP Card XQ"
 {
     PageType = Card;
     SourceTable = "LT GRP Head";
@@ -414,7 +414,7 @@ page 65322 "LT GRP Card XQ"
         Log: Codeunit "LT GRP Log";
 }
 
-page 65323 "LT GRP Card XC"
+page 75586"LT GRP Card XC"
 {
     PageType = Card;
     SourceTable = "LT GRP Head";
@@ -444,7 +444,7 @@ page 65323 "LT GRP Card XC"
         Log: Codeunit "LT GRP Log";
 }
 
-page 65324 "LT GRP Card XB"
+page 75587"LT GRP Card XB"
 {
     PageType = Card;
     SourceTable = "LT GRP Head";
@@ -474,7 +474,7 @@ page 65324 "LT GRP Card XB"
         Log: Codeunit "LT GRP Log";
 }
 
-page 65325 "LT GRP Doc XB"
+page 75588"LT GRP Doc XB"
 {
     PageType = Document;
     SourceTable = "LT GRP Head";

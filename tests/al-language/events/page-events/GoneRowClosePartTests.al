@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-trigger-events
 // Scope: in-scope
-// Fixtures used: GoneRowClosePartFixtures.al (tables 65315-65316, log 65315, subscribers 65316, pages 65316-65325, page extensions 65315-65317)
+// Fixtures used: GoneRowClosePartFixtures.al (tables 75067-75068, log 75031, subscribers 75032, pages 75579-75588, page extensions 75007-75009)
 // Probe: every expected line was recorded on a BC 28.5 service tier with a standalone app (al-runner issue 12725).
 // local object: the test codeunit and the fixtures in GoneRowClosePartFixtures.al.
 // Facts: a card or document page with a part closes because an action on it deleted the page's row. The close events run,
@@ -20,7 +20,7 @@
 // Not measured: BC 27.5 and 29.0; a part that raises anything but Error; a part extension on a Document page without both triggers.
 // BC versions: 27 to 29 (CI matrix)
 
-codeunit 65318 "LT GRP Part Tests"
+codeunit 75033 "LT GRP Part Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
