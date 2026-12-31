@@ -471,7 +471,7 @@ codeunit 76855 "Test Bulk Write Held Buffer"
         PlainModifyAll();
         Commit();
         asserterror ModifyPlain(Held);
-        Assert.ExpectedError(PlainStaleTxt);
+        Assert.ExpectedError(SorryTxt);
     end;
 
     [Test]
