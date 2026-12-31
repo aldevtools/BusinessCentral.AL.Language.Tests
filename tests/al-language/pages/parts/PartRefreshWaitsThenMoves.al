@@ -36,8 +36,9 @@
 //   with reads before the host's SetValue (step Q: Value and Editable of the host control not set next, and Visible of the
 //   columns and the hidden part), with both, and with a subscriber that changes the shown Allocated; and a refill from
 //   PeriodLen with both extensions, the subscriber and the reads (step QA).
-//   Not measured with these facts: a refill with the subscriber alone or the reads alone, OpenEdit, the plain part, the host
-//   extension alone, a top-level list, First, Last and Next() onto the last row held.
+//   Not measured with these facts: a refill with the subscriber alone or the reads alone, the Allocated change with the lines
+//   extension alone or with reads, OpenEdit, the plain part, the host extension alone, a top-level list, First, Last and
+//   Next() onto the last row held.
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
