@@ -1,0 +1,602 @@
+// Facts: what BC reads in a list part that its host filled before the part's first read, leaving the part's Rec past the first row.
+// Fixtures: local objects (no fixture library page has a part with logging OnFindRecord and OnNextRecord).
+table 67870 "PHF Host"
+{
+    DataClassification = CustomerContent;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+// local object: rows of the parts
+table 67871 "PHF Row"
+{
+    DataClassification = CustomerContent;
+    fields
+    {
+        field(1; "Line No."; Integer) { }
+        field(2; "Host No."; Code[20]) { }
+    }
+    keys { key(PK; "Line No.") { Clustered = true; } }
+}
+
+// local object: what the test configures and what the page triggers report
+codeunit 67870 "PHF Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        Rows: Integer;
+        Pos: Integer;
+        At: Text;
+
+    procedure Setup(NewRows: Integer; NewPos: Integer; NewAt: Text)
+    begin
+        Rows := NewRows;
+        Pos := NewPos;
+        At := NewAt;
+        Entries := '';
+    end;
+
+    procedure RowCount(): Integer
+    begin
+        exit(Rows);
+    end;
+
+    procedure Position(): Integer
+    begin
+        exit(Pos);
+    end;
+
+    procedure FillsAt(Trigger: Text): Boolean
+    begin
+        exit(At = Trigger);
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+}
+
+// local object: the part under measure, over a temporary table
+page 67870 "PHF Lines"
+{
+    PageType = ListPart;
+    SourceTable = "PHF Row";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(LineNo; Rec."Line No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('O');
+        if Log.FillsAt('PartOpenPage') then
+            Fill();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "PHF Log";
+        Found: Boolean;
+    begin
+        Found := Rec.Find(Which);
+        Log.Add('F(' + Which + ')=' + Format(Found, 0, 9) + ':' + Format(Rec."Line No."));
+        exit(Found);
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "PHF Log";
+        Moved: Integer;
+    begin
+        Moved := Rec.Next(Steps);
+        Log.Add('N(' + Format(Steps) + ')=' + Format(Moved) + ':' + Format(Rec."Line No."));
+        exit(Moved);
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('R' + Format(Rec."Line No."));
+    end;
+
+    procedure Fill()
+    var
+        Log: Codeunit "PHF Log";
+        LineNo: Integer;
+    begin
+        Rec.DeleteAll();
+        for LineNo := 1 to Log.RowCount() do begin
+            Rec."Line No." := LineNo;
+            Rec."Host No." := 'H1';
+            Rec.Insert();
+        end;
+        if Log.Position() <> Log.RowCount() then
+            Rec.Get(Log.Position());
+        Log.Add('filled@' + Format(Rec."Line No."));
+    end;
+}
+
+// local object: the same part over a stored table
+page 67877 "PHF Stored Lines"
+{
+    PageType = ListPart;
+    SourceTable = "PHF Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(LineNo; Rec."Line No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('O');
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "PHF Log";
+        Found: Boolean;
+    begin
+        Found := Rec.Find(Which);
+        Log.Add('F(' + Which + ')=' + Format(Found, 0, 9) + ':' + Format(Rec."Line No."));
+        exit(Found);
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "PHF Log";
+        Moved: Integer;
+    begin
+        Moved := Rec.Next(Steps);
+        Log.Add('N(' + Format(Steps) + ')=' + Format(Moved) + ':' + Format(Rec."Line No."));
+        exit(Moved);
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('R' + Format(Rec."Line No."));
+    end;
+
+    procedure Fill()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Rec.Get(Log.Position());
+        Log.Add('filled@' + Format(Rec."Line No."));
+    end;
+}
+
+// local object: the same part with inserts allowed
+page 67879 "PHF Edit Lines"
+{
+    PageType = ListPart;
+    SourceTable = "PHF Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(LineNo; Rec."Line No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('O');
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "PHF Log";
+        Found: Boolean;
+    begin
+        Found := Rec.Find(Which);
+        Log.Add('F(' + Which + ')=' + Format(Found, 0, 9) + ':' + Format(Rec."Line No."));
+        exit(Found);
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "PHF Log";
+        Moved: Integer;
+    begin
+        Moved := Rec.Next(Steps);
+        Log.Add('N(' + Format(Steps) + ')=' + Format(Moved) + ':' + Format(Rec."Line No."));
+        exit(Moved);
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('R' + Format(Rec."Line No."));
+    end;
+
+    procedure Fill()
+    var
+        Log: Codeunit "PHF Log";
+        LineNo: Integer;
+    begin
+        Rec.DeleteAll();
+        for LineNo := 1 to Log.RowCount() do begin
+            Rec."Line No." := LineNo;
+            Rec."Host No." := 'H1';
+            Rec.Insert();
+        end;
+        if Log.Position() <> Log.RowCount() then
+            Rec.Get(Log.Position());
+        Log.Add('filled@' + Format(Rec."Line No."));
+    end;
+}
+
+// local object: Card host
+page 67871 "PHF Card"
+{
+    PageType = Card;
+    SourceTable = "PHF Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { ApplicationArea = All; }
+            }
+            part(Lines; "PHF Lines") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostOpenPage') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('H.R');
+        if Log.FillsAt('HostGetRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostGetCurrRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+}
+
+// local object: Document host
+page 67872 "PHF Document"
+{
+    PageType = Document;
+    SourceTable = "PHF Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { ApplicationArea = All; }
+            }
+            part(Lines; "PHF Lines") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostOpenPage') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('H.R');
+        if Log.FillsAt('HostGetRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostGetCurrRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+}
+
+// local object: ListPlus host
+page 67873 "PHF ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "PHF Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { ApplicationArea = All; }
+            }
+            part(Lines; "PHF Lines") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostOpenPage') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('H.R');
+        if Log.FillsAt('HostGetRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostGetCurrRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+}
+
+// local object: List host with the part as a FactBox
+page 67874 "PHF List"
+{
+    PageType = List;
+    SourceTable = "PHF Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(No; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "PHF Lines") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostOpenPage') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('H.R');
+        if Log.FillsAt('HostGetRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostGetCurrRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+}
+
+// local object: Card host with SubPageLink
+page 67875 "PHF Linked Card"
+{
+    PageType = Card;
+    SourceTable = "PHF Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { ApplicationArea = All; }
+            }
+            part(Lines; "PHF Lines") { ApplicationArea = All; SubPageLink = "Host No." = field("No."); }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostOpenPage') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('H.R');
+        if Log.FillsAt('HostGetRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostGetCurrRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+}
+
+// local object: Card host of the stored-table part
+page 67876 "PHF Stored Card"
+{
+    PageType = Card;
+    SourceTable = "PHF Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { ApplicationArea = All; }
+            }
+            part(Lines; "PHF Stored Lines") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostOpenPage') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('H.R');
+        if Log.FillsAt('HostGetRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostGetCurrRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+}
+
+// local object: Card host of the part with inserts allowed
+page 67878 "PHF Edit Card"
+{
+    PageType = Card;
+    SourceTable = "PHF Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { ApplicationArea = All; }
+            }
+            part(Lines; "PHF Edit Lines") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostOpenPage') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        Log.Add('H.R');
+        if Log.FillsAt('HostGetRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PHF Log";
+    begin
+        if Log.FillsAt('HostGetCurrRecord') then
+            CurrPage.Lines.Page.Fill();
+    end;
+}
