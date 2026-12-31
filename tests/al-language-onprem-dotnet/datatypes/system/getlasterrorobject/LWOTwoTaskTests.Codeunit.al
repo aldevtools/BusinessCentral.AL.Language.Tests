@@ -4,7 +4,7 @@
 // Scope: in-scope, but ONLY for a Target = OnPrem app (GetLastErrorObject has scope OnPrem; must-not-compile case 0110), AL compiler 18.0 or newer
 // local object: what a second page background task's worker reads of GetLastErrorObject is what is under test
 // Fixtures used: Assert (60021); table 97390 "LEW Host" and page 97392 "LEW Hosts" of the AL Language Coverage Tests app
-//   (pages/background-tasks/BgTaskWorkerLastError.al); worker codeunit 99408 "LWO Reader" (BgTaskWorkerLastErrorObject.al);
+//   (tests/al-language-support/datatypes/system/data-type/BgTaskWorkerLastError.al); worker codeunit 99408 "LWO Reader" (BgTaskWorkerLastErrorObject.al);
 //   codeunit 99410 (tests)
 // Probe (al-runner issue 8697, next to BgTaskWorkerLastErrorObject.al): each worker starts in a session of its own.
 // Cells:

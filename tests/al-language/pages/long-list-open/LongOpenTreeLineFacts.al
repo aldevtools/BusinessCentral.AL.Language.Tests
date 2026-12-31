@@ -11,13 +11,16 @@
 //   has an ApplicationArea of its own. The part is a CardPart over another table with Editable = false and a field with OnDrillDown; it gets a
 //   computed number, not a field of Rec, and finds no row for a level-0 row. The test runs under TransactionModel AutoRollback and inserts
 //   its data without a Commit.
+//   Three facts of cell A differ as well: AccessByPermission is on the table field, not on the Price control; StyleVar is '' on every row but
+//   row 73 (cell A: 'Strong' or 'Standard' on every row); the columns Note and Place are not there, Seq and "Extra Text" are.
 //   103 rows numbered 1 to 103 (Seq) in key order: enum Alpha has rows 1 to 38, Beta 39 to 74, Gamma 75 to 103; rows 73 and 74 have the code D2.
 //   Every row is at level 0 except row 74. Steps as cell A: OpenView, the two filters, GoToRecord of row 73, Expand(true), GoToRecord of row
 //   74, GoToRecord of row 73, Close. The walk test walks First/Next after the open and after each filter and records which rows show.
 // A reading is the log of one step, in order: r<Seq of OnAfterGetRecord>, c<Seq of OnAfterGetCurrRecord>, p<number the part's procedure got>,
 //   with runs of consecutive numbers as a..b; then the current row's Seq and what the part shows.
-// Every expected value is a guess; the corpus CI run of this file is the measurement. The guess: the reads are those of cell A, the part shows
-//   nothing where it finds no row, and the walk shows every row but the collapsed child.
+// Measured by corpus CI as of commit c62fbad2a2, the same on BC 27.5, 28.5 and 29.0: at every step BC reads the rows cell A reads; the part
+//   gets the computed number instead of the row's, shows nothing where it finds no row, and shows 74 on row 74. First/Next shows every row but
+//   the collapsed child: rows 1 to 73 and 75 to 103 after the open, 39 to 73 after the enum filter, row 73 after the code filter.
 // BC versions: 27, 28, 29
 
 table 62984 "VTF Line"
@@ -416,56 +419,56 @@ codeunit 62993 "VTF Tree Line Facts Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CellF_1_Open()
     begin
-        Check(RunF(1), 'r1..20,r1,r1,c1,p0,r20..103 cur=1 part='); // guess
+        Check(RunF(1), 'r1..20,r1,r1,c1,p0,r20..103 cur=1 part=');
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CellF_2_FilterEnum()
     begin
-        Check(RunF(2), 'r39..58,r39,r39,c39,p0,r58..74 cur=39 part='); // guess
+        Check(RunF(2), 'r39..58,r39,r39,c39,p0,r58..74 cur=39 part=');
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CellF_3_FilterCode()
     begin
-        Check(RunF(3), 'r73..74,r73,r73,c73,p0 cur=73 part='); // guess
+        Check(RunF(3), 'r73..74,r73,r73,c73,p0 cur=73 part=');
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CellF_4_Parent()
     begin
-        Check(RunF(4), ' cur=73 part='); // guess
+        Check(RunF(4), ' cur=73 part=');
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CellF_5_Expand()
     begin
-        Check(RunF(5), ' cur=73 part='); // guess
+        Check(RunF(5), ' cur=73 part=');
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CellF_6_Child()
     begin
-        Check(RunF(6), 'r74,r74,c74,p74 cur=74 part=N74'); // guess
+        Check(RunF(6), 'r74,r74,c74,p74 cur=74 part=N74');
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CellF_7_ParentAgain()
     begin
-        Check(RunF(7), 'r73,r73,c73,p0 cur=73 part='); // guess
+        Check(RunF(7), 'r73,r73,c73,p0 cur=73 part=');
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CellF_8_Close()
     begin
-        Check(RunF(8), ''); // guess
+        Check(RunF(8), '');
     end;
 
     [Test]
@@ -483,7 +486,7 @@ codeunit 62993 "VTF Tree Line Facts Tests"
         P.Filter.SetFilter("Doc Code", 'D2');
         Reading += ' code=' + Walk(P);
         P.Close();
-        Check(Reading, 'open=1..73,75..103 enum=39..73 code=73'); // guess
+        Check(Reading, 'open=1..73,75..103 enum=39..73 code=73');
     end;
 
     local procedure RunF(Last: Integer) Reading: Text

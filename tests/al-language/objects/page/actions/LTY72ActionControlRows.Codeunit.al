@@ -8,7 +8,7 @@
 //   (Contact."Phone No." with a quoted, spaced field name) with and without Editable and ExtendedDatatype.
 //   Row text: Action ID | Parent Action ID | Indentation | Action Type | Name | Caption | RunObjectType | RunObjectID;
 //   control: TableNo | FieldNo | SourceExpression | Editable | Visible | Enabled | OptionString | Sequence.
-// Neighbours: record/TestPageActionVirtualTable.al, record/QzPageActionCaption.al, misc/W2PageMetadata.al:324-331,
+// Neighbours: datatypes/record/data-type/TestPageActionVirtualTable.al, record/QzPageActionCaption.al, misc/W2PageMetadata.al:324-331,
 //   record/PageControlFieldSourceFormsSM.al.
 // Measured (27.5, 28.5, 29.0 and SaaS 29 alike): "Page Action" has no row for an actionref: Tools_Promoted, Other_Promoted and
 //   ExtAct_Promoted are not found by Name, and no row is named *_Promoted. The actions Tools, Other and ExtAct (the page extension's) are

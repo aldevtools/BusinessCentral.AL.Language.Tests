@@ -136,8 +136,6 @@ def why_full(sel, text, **kw):
 
 why_full(selection(mode='full'), 'the selection is a full run')
 why_full(selection(changed_files=['.github/workflows/ci.yml']), 'a CI file changed')
-why_full(selection(changed_files=['.github/scripts/facts.py'], ignored_files=['.github/scripts/facts.py']),
-         'a CI script changed even when the selection ignores it')
 why_full(selection(changed_files=[APP + '/app.json']), 'app.json changed')
 why_full(selection(changed_files=[APP + '/_fixtures/Fix.al']), 'a shared fixture changed')
 why_full(selection(changed_files=[APP + '/g/Install.al']), 'a file with a global effect changed')
@@ -152,9 +150,63 @@ why_full(selection(changed_files=[APP + '/a/Test.al']), 'too many seeds', config
 why_full(selection(changed_files=[], apps={}), 'no seed file')
 ig = plan(selection(changed_files=[APP + '/a/Test.al', 'docs/x.md'], ignored_files=['docs/x.md']))
 check('plan: an ignored file outside the app is no reason', ig['mode'] == 'slim', ig)
+# A changed file of the support app: every leg compiles that app whole, so only what the selected tests reach in it counts.
+SUPPORT = sa.st.SUPPORT_APPS[0]
+
+
+def with_support(uses, **files):
+    texts = dict(paths())
+    texts[APP + '/a/Test.al'] = codeunit(50001, 'Test A', '    procedure T() var L: Codeunit "%s"; begin end;' % uses)
+    texts.update({SUPPORT + '/%s.al' % k: v for k, v in files.items()})
+    return texts
+
+
+helper = codeunit(70001, 'Sup Helper')
+lister = codeunit(70002, 'Sup Lister', '    procedure L() var O: Record AllObj; begin end;')
+sup = selection(changed_files=[SUPPORT + '/Helper.al'])
+s1 = plan(sup, texts=with_support('Sup Helper', Helper=helper, Lister=lister))
+check('plan: a changed file of the support app is a slim app', s1['mode'] == 'slim' and s1['seeds'] == [APP + '/a/Test.al'], s1)
+why_full(sup, 'the selected test reaches a support object that lists the app', texts=with_support('Sup Lister', Helper=helper, Lister=lister))
+why_full(selection(changed_files=[APP + '/a/Test.al']), 'the same with no change in the support app',
+         texts=with_support('Sup Lister', Helper=helper, Lister=lister))
+why_full(sup, 'a changed support file with a global effect', texts=with_support('Sup Helper', Lister=lister,
+         Helper='tableextension 70003 "Sup Ext" extends Customer { fields { field(70003; X; Integer) { } } }'))
+why_full(selection(changed_files=[SUPPORT + '/app.json']), 'app.json of the support app changed')
+why_full(selection(changed_files=[SUPPORT + '/Gone.al'], apps={}), 'a support file that no selected test uses')
 odd = dict(paths())
 odd[APP + "/a/It's.al"] = codeunit(50040, 'Odd')
 why_full(selection(changed_files=[APP + "/a/It's.al"]), 'a path with a quote is never put into a command', texts=odd)
+
+# --- layouts: a layout belongs to the objects that name it
+def report(id_, name, layout, body=''):
+    return ('report %d "%s"\n{\n    rendering { layout(L) { Type = Word; LayoutFile = \'./a/%s\'; } }\n'
+            '    trigger OnPreReport()\n    begin\n%s\n    end;\n}\n' % (id_, name, layout, body))
+
+
+def with_layouts(**al):
+    texts = dict(paths())
+    texts.update({APP + '/a/%s.al' % k: v for k, v in al.items()})
+    return texts
+
+
+def layout(name, folder=APP):
+    return selection(changed_files=['%s/a/%s' % (folder, name)])
+
+
+for ext in ('docx', 'rdl', 'rdlc', 'xlsx'):
+    lay = plan(layout('Y.' + ext), texts=with_layouts(Rep=report(50050, 'Rep', 'Y.' + ext)))
+    check('plan: a changed .%s layout is a slim app that compiles the object naming it' % ext,
+          lay['mode'] == 'slim' and APP + '/a/Rep.al' in lay['seeds'], lay)
+why_full(layout('Y.docx'), 'a layout that no object names')
+why_full(layout('Y.docx'), 'a layout named only in a comment', texts=with_layouts(Rep=codeunit(50050, 'Rep', '// Y.docx')))
+why_full(layout('Y.docx'), 'a layout of an object that lists the app',
+         texts=with_layouts(Rep=report(50050, 'Rep', 'Y.docx', 'if AllObj.FindFirst() then;')))
+why_full(layout('Y.docx'), 'a layout of an object with a global effect',
+         texts=with_layouts(Rep='reportextension 50050 "Rep Ext" extends "Detail Trial Balance"\n{\n    rendering { layout(L) { LayoutFile = \'./a/Y.docx\'; } }\n}\n'))
+why_full(layout('Y.json'), 'a file that is no layout, also when an object names it', texts=with_layouts(Rep=report(50050, 'Rep', 'Y.json')))
+sup_layout = plan(layout('Y.docx', SUPPORT), texts=with_support('Sup Helper', Helper=helper, **{'Rep': report(70004, 'Sup Rep', 'Y.docx')}))
+check('plan: a changed layout of the support app is a slim app', sup_layout['mode'] == 'slim', sup_layout)
+why_full(layout('Y.docx', SUPPORT), 'a support layout that no support object names', texts=with_support('Sup Helper', Helper=helper))
 
 # --- apply
 with tempfile.TemporaryDirectory() as d:
@@ -185,12 +237,25 @@ try:
 except SystemExit:
     check('seeds: an unsafe path is refused', True)
 
+# --- the two forms of the walk: per object (pull request) and per file (full master run)
+two = {APP + '/h/Test.al': codeunit(50060, 'Two A', '"Two Helper".Run();'),
+       APP + '/h/Helper.al': codeunit(50061, 'Two Helper') + codeunit(50062, 'Two Sibling', '"Two Far".Run();'),
+       APP + '/h/Far.al': codeunit(50063, 'Two Far', 'AllObj.FindFirst();')}
+t = sa.Tree(two)
+start = t.files[APP + '/h/Test.al']
+check('reached per object: the sibling of a named object does not run', sa.whole_app_reasons(t, sa.reached(t, start), CONFIG) == [])
+r = sa.whole_app_reasons(t, sa.reached(t, start, whole_files=True), CONFIG)
+check('reached per file: every object of a brought file counts, and what it names', len(r) == 1 and 'Two Far' in r[0], r)
+r = sa.whole_app_reasons(t, sa.reached(t, t.files[APP + '/h/Helper.al'][:1], whole_files=True), CONFIG)
+check('reached per file: every object of a start file counts', len(r) == 1 and 'Two Far' in r[0], r)
+
 # --- the real tree and the real config
 # --- whole-app listings (review r1, finding 2)
 check('whole-app read: Record "Event Subscription"', sa.whole_app_reads('var R: Record "Event Subscription";', ['Event Subscription']) == ['Event Subscription'])
 check('whole-app read: Database::Field and Record Field', sa.whole_app_reads('x := Database::Field; var F: Record Field;', ['Field']) == ['Field'])
 check('whole-app read: a field(...) declaration is not a read', sa.whole_app_reads('fields { field(1; Id; Integer) { } }', ['Field']) == [])
-check('whole-app read: a comment is not a read', sa.whole_app_reads('// Record Field\nx := 1;', ['Field']) == [])
+check('whole-app read: a page, a report and an XMLport on the table', all(sa.whole_app_reads(t, ['Field']) == ['Field'] for t in
+      ('SourceTable = Field;', 'dataitem(Row; Field) { }', 'tableelement(Row; "Field") { }')))
 check('whole-app read: Record FieldX is another table', sa.whole_app_reads('var R: Record FieldX;', ['Field']) == [])
 PIDS = sa.platform_ids(CONFIG)
 check('whole-app read: a platform system table number that lists the app', bool(sa.whole_app_reads('RecRef.Open(2000000141);', [], PIDS)))
@@ -212,24 +277,131 @@ texts[APP + '/g/PlatformSub.al'] = texts[APP + '/g/PlatformSub.al'].replace('loc
 p = plan(selection(changed_files=[APP + '/a/Test.al']), texts=texts)
 check('slim: an always file nothing reached does not force the full app', p['mode'] == 'slim', p)
 
+# --- a listing counts for the object that reads it, not for its file: the other objects of a compiled file do not run
+LISTING = 'codeunit %d "%s"\n{\n    Subtype = Test;\n    trigger OnRun()\n    var\n        R: Record "Event Subscription";\n    begin\n        R.FindSet();\n    end;\n}\n'
+MIXED = APP + '/m/Mixed.al'
+
+
+def with_files(**kw):
+    out = paths()
+    for name, text in kw.items():
+        out[{'mixed': MIXED, 'lib': APP + '/a/LibA.al', 'test': APP + '/a/Test.al'}[name]] = text
+    return out
+
+
+def reads(sel=None, **kw):
+    return plan(sel or selection(changed_files=[APP + '/a/Test.al']), texts=with_files(**kw))
+
+
+EXT = 'tableextension 50050 "Ext A2" extends "Table A"\n{\n    trigger OnAfterInsert()\n    %s\n    begin\n    end;\n}\n'
+p = reads(mixed=EXT % '' + LISTING % (50051, 'Listing Test'))
+check('slim: an object that is only in a compiled file does not count, and its file is compiled', p['mode'] == 'slim' and MIXED in p['keep'], p)
+p = reads(mixed=EXT % 'var F: Record Field;' + codeunit(50051, 'Other'))
+check('full: an extension of a table the test uses reads a listing', p['mode'] == 'full' and any('Ext A2' in r for r in p['reasons']), p)
+p = reads(mixed=EXT % '' + LISTING % (50051, 'Listing Test'), lib=codeunit(50002, 'Lib A', 'Codeunit.Run(Codeunit::"Listing Test");'))
+check('full: a test codeunit that a reached object names reads a listing', p['mode'] == 'full' and any('Listing Test' in r for r in p['reasons']), p)
+p = reads(mixed=EXT % '' + LISTING % (50051, 'Listing Test'), lib=codeunit(50002, 'Lib A', 'Codeunit.Run(50051);'))
+check('full: the same by its number', p['mode'] == 'full', p)
+p = reads(mixed=codeunit(50050, 'Other') + 'codeunit 50051 "Sub A3"\n{\n    [EventSubscriber(ObjectType::Table, Database::"Table A", \'OnAfterInsertEvent\', \'\', false, false)]\n'
+          '    local procedure X()\n    var\n        F: Record Field;\n    begin\n    end;\n}\n')
+check('full: an automatic subscriber of a table the test uses reads a listing', p['mode'] == 'full' and any('Sub A3' in r for r in p['reasons']), p)
+p = reads(mixed='codeunit 50051 "Sub A3"\n{\n    [EventSubscriber(ObjectType::Table, Database::Customer, \'OnAfterInsertEvent\', \'\', false, false)]\n    local procedure Y() begin end;\n'
+          '    [EventSubscriber(ObjectType::Table, Database::"Table A", \'OnAfterInsertEvent\', \'\', false, false)]\n    local procedure X() var F: Record Field; begin end;\n}\n')
+check('full: also when it subscribes to a table outside the app first', p['mode'] == 'full' and any('Sub A3' in r for r in p['reasons']), p)
+p = reads(selection(changed_files=[APP + '/b/LibB.al']), test=TREE['a/Test.al'] + LISTING % (50051, 'Listing Test'))
+check('slim: a selected codeunit counts, the other test codeunit of its file does not', p['mode'] == 'slim' and APP + '/a/Test.al' in p['keep'], p)
+p = reads(test=TREE['a/Test.al'] + LISTING % (50051, 'Listing Test'))
+check('full: every object of a changed file counts', p['mode'] == 'full', p)
+p = reads(lib=codeunit(50002, 'Lib A', "Message('see http://x'); RecRef.Open(Database::Field);"))
+check('full: a string with // does not hide the read after it', p['mode'] == 'full', p)
+p = reads(lib=codeunit(50002, 'Lib A', '// RecRef.Open(Database::Field);\n/* F: Record Field */'))
+check('slim: a comment is not a read', p['mode'] == 'slim', p)
+
+# An object of a compiled file that runs without being named (Install, Upgrade, TestRunner, a subscriber to a publisher outside
+# the app) stores what it read in that file's tables: it counts when the run reaches any object of the file.
+for label, head, attrs in (('an install codeunit', '', 'Subtype = Install;'),
+                           ('a platform subscriber', '    [EventSubscriber(ObjectType::Table, Database::Customer, \'OnAfterInsertEvent\', \'\', false, false)]\n'
+                                                     '    local procedure X() begin end;\n', '')):
+    runner = codeunit(50052, 'Silent Runner', '        AllObj.FindFirst();', attrs + '\n' + head)
+    p = reads(mixed=runner + table(50053, 'Run Log'), lib=codeunit(50002, 'Lib A', '"Run Log".Init();'))
+    check('full: %s beside a table the run reaches lists the app' % label, p['mode'] == 'full' and 'Silent Runner' in ' '.join(p['reasons']).title(), p)
+    p = reads(mixed=runner + table(50053, 'Run Log'))
+    check('slim: %s in a file the run does not reach' % label, p['mode'] == 'slim', p)
+
+# --- changed files that the legs of the app do not read
+CI = '''jobs:
+  test:
+    uses: ./.github/workflows/bc-leg.yml
+    with:
+      app_dirs: |
+        tests/dep
+      test_app_dirs: "tests/app"
+      codeunit_range: "50000..59999"
+  test-side:
+    uses: ./.github/workflows/bc-leg.yml
+    with:
+      app_dirs: |
+        tests/app
+        tests/side-dep
+      test_app_dirs: "tests/side"
+      codeunit_range: "70000..79999"
+'''
+A, WITH_CI = APP + '/a/Test.al', dict(paths(), **{'.github/workflows/ci.yml': CI})
+p = plan(selection(changed_files=[A, 'tests/side/T.al', 'tests/side-dep/D.al']), texts=WITH_CI)
+check('slim: a changed file of an app that only the jobs of another test app build', p['mode'] == 'slim' and p['seeds'] == [A], p)
+why_full(selection(changed_files=[A, 'tests/dep/D.al']), 'a changed file of an app that the job of this app builds', texts=WITH_CI)
+why_full(selection(changed_files=[A, 'tests/unknown/D.al']), 'a changed file of an app that no job builds', texts=WITH_CI)
+why_full(selection(changed_files=[A, 'tests/side/T.al']), 'no ci.yml to say which apps the legs build')
+F = '.github/scripts/facts.py'
+p = plan(selection(changed_files=[A, F], ignored_files=[F], check_only_files=[F]))
+check('slim: a changed script that no leg reads (the selection ignores it)', p['mode'] == 'slim' and p['seeds'] == [A], p)
+why_full(selection(changed_files=[A, '.github/scripts/slim-app.py'], ignored_files=[F]), 'a changed script that the selection does not ignore')
+
 # --- extensions of objects outside the app (finding 3)
 t = tree()
 check('always: an extension of a Base Application object', APP + '/g/BaseExt.al' in t.always, sorted(t.always))
 check('always: an extension of an object of this app is not always', APP + '/a/ExtA.al' not in t.always)
 check('kept in every slim app: the extension of a Base Application object', 'g/BaseExt.al' in rel(kept(['b/TestB.al'])))
 
-# --- the slim run must have run tests (finding 5)
+# --- the slim run must have run tests (finding 5); a re-run lists the earlier attempt's files too, oldest first
 with tempfile.TemporaryDirectory() as d:
-    def junit(name, tests):
+    def junit(name, *suites):
+        """suites: (codeunit id, tests, failures, errors)."""
         f = Path(d) / name
-        f.write_text('<testsuites><testsuite name="x" tests="%d"/></testsuites>' % tests, encoding='utf-8')
+        f.write_text('<testsuites>%s</testsuites>' % ''.join(
+            '<testsuite name="Codeunit %d" tests="%d" failures="%d" errors="%d"/>' % x for x in suites), encoding='utf-8')
         return str(f)
-    check('check: one shard with tests', sa.check_results([junit('a.xml', 3)], 1)[0])
-    check('check: a shard with zero tests fails', not sa.check_results([junit('b.xml', 0)], 1)[0])
-    check('check: a missing shard file fails', not sa.check_results([junit('c.xml', 3)], 2)[0])
-    check('check: an unreadable file fails', not sa.check_results([str(Path(d) / 'none.xml')], 1)[0])
-    check('check: command line, exit code', sa.main(['check', '--expected', '1', junit('d.xml', 2)]) == 0
-          and sa.main(['check', '--expected', '1', junit('e.xml', 0)]) == 1)
+    one, two = ['100..199'], ['100..199', '200|205..299']
+    ok = lambda files, ranges: sa.check_results(files, ranges)[0]
+    a = junit('a.xml', (100, 3, 0, 0))
+    b = junit('b.xml', (200, 2, 0, 0))
+    red_a = junit('red_a.xml', (100, 3, 1, 0))
+    err_a = junit('err_a.xml', (100, 3, 0, 1))
+    none = junit('none.xml', (100, 0, 0, 0))
+    check('check: one attempt, one shard with tests', ok([a], one))
+    check('check: one attempt, two shards', ok([a, b], two))
+    check('check: one attempt, a shard with zero tests', not ok([none], one))
+    check('check: one attempt, a shard without a file', not ok([a], two))
+    check('check: no file at all', not ok([], one))
+    check('check: one attempt, a failure', not ok([red_a], one))
+    check('check: one attempt, an error', not ok([err_a], one))
+    check('check: two attempts both green', ok([a, a], one))
+    check('check: two attempts, attempt 1 red, attempt 2 green', ok([red_a, a], one))
+    check('check: two attempts, attempt 1 green, attempt 2 red', not ok([a, red_a], one))
+    check('check: attempt 2 without a result file, attempt 1 red stays red', not ok([red_a], one))
+    check('check: attempt 2 without a result file, attempt 1 green stays', ok([a], one))
+    check('check: two shards, only the red one ran again', ok([red_a, b, a], two))
+    check('check: two shards, only the green one ran again, the red one stays', not ok([red_a, b, b], two))
+    check('check: two shards, one never left a result, the other one twice', not ok([a, a], two))
+    check('check: an old red result of another codeunit of the range stays', not ok([junit('r.xml', (150, 1, 1, 0)), a], one))
+    check('check: ranges with commas, single ids and |', ok([a, b], ['100,101', '200|205..299']))
+    check('check: no range given, any codeunit', ok([a], ['']))
+    check('check: an unreadable file fails', not ok([str(Path(d) / 'missing.xml')], one))
+    shards = json.dumps([{'n': '1 of 2', 'range': two[0]}, {'n': '2 of 2', 'range': two[1]}])
+    check('check: command line, shards as JSON', sa.main(['check', '--shards', shards, a, b]) == 0
+          and sa.main(['check', '--shards', shards, a]) == 1)
+    check('check: command line, no shard list: the leg range', sa.main(['check', '--shards', 'null', '--range', '100', a]) == 0
+          and sa.main(['check', '--shards', 'null', '--range', '101', a]) == 1)
 
 
 # --- side apps (OnPrem, OnPrem DotNet, Test Libraries): the seeds are what the side app names
@@ -252,6 +424,18 @@ with tempfile.TemporaryDirectory() as d:
     check('side: slim, the seed is the file of the named object', sp['mode'] == 'slim' and sp['seeds'] == [APP + '/x/Used.al'], sp)
     check('side: the closure follows what the seed names, and keeps the fixtures', sp['keep'] == [APP + '/_fixtures/Fix.al', APP + '/x/Helper.al', APP + '/x/Used.al'], sp.get('keep'))
     check('side: an unused object is left out', APP + '/x/Unused.al' not in sp['keep'])
+    put(APP + '/x/Helper.al', codeunit(50102, 'Helper') + LISTING % (50104, 'Listing Test'))
+    so = sa.side_plan(str(root), CONFIG, 'tests/side')
+    check('side: slim when an object that nothing reached, in a compiled file, reads a listing', so['mode'] == 'slim' and APP + '/x/Helper.al' in so['keep'], so)
+    (root / 'c.json').write_text(json.dumps(CONFIG))
+    for event, want in (('pull_request', True), ('schedule', False), ('workflow_dispatch', False)):
+        sa.main(['side', '--repo', str(root), '--config', str(root / 'c.json'), '--apps', 'tests/side', '--event', event, '--json', str(root / 'ev.json')])
+        got = json.loads((root / 'ev.json').read_text())
+        check('side: %s asks %s' % (event, 'per object' if want else 'per file, as a full master run does'), bool(got['tests/side']) == want, got)
+    put(APP + '/x/Helper.al', codeunit(50102, 'Helper', '"Listing Test".Run();') + LISTING % (50104, 'Listing Test'))
+    so = sa.side_plan(str(root), CONFIG, 'tests/side')
+    check('side: full when a reached object reads a listing', so['mode'] == 'full', so)
+    put(APP + '/x/Helper.al', codeunit(50102, 'Helper'))
     sm = sa.side_plan(str(root), CONFIG, 'tests/side-meta')
     check('side: full when a side file names the metadata of the whole app', sm['mode'] == 'full' and any('allobj' in r.lower() for r in sm['reasons']), sm)
     sl = sa.side_plan(str(root), CONFIG, 'tests/side-listing')
@@ -278,6 +462,9 @@ with tempfile.TemporaryDirectory() as d:
     pathlib.Path(junit).write_text('<testsuites><testsuite name="Codeunit 50001 A"><testcase name="One"/><testcase name="Old"/></testsuite></testsuites>')
     got = sa.missing_tests({'a.al': src}, [], '50001', junit)
     check('tests: every test has a result', got == (2, []), got)
+    got = sa.missing_tests({'a.al': src}, [], '61400,99447 | 50001, 50009', junit)
+    check('tests: ranges separated by commas, as select-tests.py gives them for the side apps',
+          got == (3, [(50009, 'Out Of Range')]), got)
 
 entry = {'reviewed_reads': {'x.al': {'sha256': sa.text_hash('abc'), 'why': 'w'}}}
 check('reviewed read: the reviewed text passes', sa.reads_same_rows('x.al', 'abc', entry))

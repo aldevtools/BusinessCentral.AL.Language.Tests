@@ -42,13 +42,13 @@ jobs:
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/onprem'] || '60000..60099' }}
 """
 
-def fake_app(names):
+def fake_app(names, kind='Tables'):
     """A symbol package: the 40-byte NAVX header, then a zip with SymbolReference.json."""
     import io
     import zipfile
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w') as z:
-        z.writestr('SymbolReference.json', json.dumps({'Namespaces': [{'Tables': [{'Id': 18, 'Name': n} for n in names]}]}))
+        z.writestr('SymbolReference.json', json.dumps({'Namespaces': [{kind: [{'Id': 18, 'Name': n} for n in names]}]}))
     return b'NAVX' + b' ' * 36 + buf.getvalue()
 
 
@@ -187,6 +187,30 @@ def subscribers():
         st.MAX_PUBLISHER_USERS = saved
     check('full run: subscriber to a publisher used by more than MAX_PUBLISHER_USERS test codeunits', r['mode'] == 'full'
           and any('test codeunits use (more than 1)' in x for x in r['reasons']), r['reasons'])
+
+    # The second argument is only a number: ObjectType::Codeunit, Report::"Probe Report" is the codeunit with the report's id.
+    other = 'Codeunit, Report::"Probe Report"'
+    twin = dict(BASE_FILES)
+    twin['tests/main/Twin.al'] = ('codeunit 50004 "Id Twin"\n{\n}\ncodeunit 50016 "Uses Id Twin"\n{\n    Subtype = Test;\n    [Test]\n'
+                                  '    procedure A()\n    var T: Codeunit "Id Twin";\n    begin end;\n}\n')
+    r = make({'tests/main/Subs.al': subscriber(50020, other, 'OnX')}, twin)
+    check('subscriber with the kind word of another kind: the tests that use the named object or the one with its id',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50015, 50016], r.get('reasons') or r['apps'])
+    r = make({'tests/main/Subs.al': subscriber(50020, other, 'OnX')})
+    check('full run: another kind word, and no object of the ObjectType kind has that id', r['mode'] == 'full'
+          and any('no codeunit of the test apps has the id of report "probe report"' in x for x in r['reasons']), r['reasons'])
+    r = make({'tests/main/Subs.al': subscriber(50020, 'Codeunit, Report::"Customer - List"', 'OnX')}, twin)
+    check('full run: another kind word, and the named object is not in the test apps', r['mode'] == 'full'
+          and any('subscribes to report "customer - list" event onx, which is not an object' in x for x in r['reasons']), r['reasons'])
+    held = dict(twin, **{'tests/main/Subs.al': subscriber(50020, other, 'OnX')})
+    r = make({'tests/main/Rep.al': BASE_FILES['tests/main/Rep.al'].replace('report 50004', 'report 50024')}, held)
+    check('full run: the object that such a subscriber names gets another id, so its publisher before the change is another one',
+          r['mode'] == 'full' and any('has another id than before' in x for x in r['reasons']), r['reasons'])
+    clash = dict(twin)
+    clash['tests/main/.alpackages/Base Application.app'] = fake_app(['Probe Report'], 'Reports')
+    r = make({'tests/main/Subs.al': subscriber(50020, other, 'OnX')}, clash)
+    check('full run: another kind word, and a Microsoft object of that kind has the name too', r['mode'] == 'full'
+          and any('a Microsoft object has that name too' in x for x in r['reasons']), r['reasons'])
 
     named = dict(BASE_FILES)
     named['tests/main/.alpackages/Base Application.app'] = fake_app(['Probe Rec'])
@@ -461,7 +485,121 @@ def check_only_cases():
     for where, text in scanned.items():
         hit = [m for m in listed if script_refers(code_of(text), m)]
         check('%s does not name a check-only script, with or without the suffix' % where, not hit, hit)
+    # the Windows nightly's own files (st.NIGHTLY_ONLY) stay its own: nothing a leg reads names one
+    named = [w for w, t in list(scanned.items()) + [(n, names_of[n]) for n in sorted(reached - {'select-tests.py'})]
+             if 'nightly-windows' in code_of(t) or 'expected-failures' in code_of(t)]
+    check('no workflow job or script of a BC leg names a file of the Windows nightly', not named, named)
+    for d, sub in ((gh / 'actions', 'actions'), (gh / 'workflows', 'workflows')):
+        for f in sorted(p for p in d.rglob('*') if p.is_file()):
+            rel = '.github/' + f.relative_to(gh).as_posix()
+            if rel != st.CI_YML and not any(p.search(rel) for p in st.NIGHTLY_ONLY):
+                check('%s does not use a file of the Windows nightly' % rel, 'nightly-windows' not in code_of(f.read_text()))
     script_refers_cases()
+
+
+def nightly_cases():
+    """Files that only the Windows nightly reads (st.NIGHTLY_ONLY): the BC legs run the sentinels only."""
+    nightly = {'.github/actions/nightly-windows-container/action.yml': 'x', '.github/nightly-windows/check-shards.py': 'x',
+               '.github/nightly-windows/shards.json': '{}', '.github/nightly-windows/runner/app.json': '{}',
+               '.github/nightly-windows/runner/src/Runner.al': 'codeunit 50099 "R"\n{\n    Subtype = TestRunner;\n}\n',
+               '.github/workflows/nightly-windows.yml': 'on: push', '.github/expected-failures/a.json': '{}'}
+    sentinels = lambda r: r['mode'] == 'subset' and r['reasons'] == [] and r['apps'] and all(
+        e['sentinel'] and all(c.get('sentinel') for c in e['codeunits']) for e in r['apps'].values())
+    for name, changes in [(f, {f: t}) for f, t in nightly.items()] + [
+            ('all of them', nightly),
+            ('with their self-tests', dict(nightly, **{'.github/scripts/test-nightly-windows-run.py': 'x', '.github/scripts/test-ci-shards.py': 'x'})),
+            ('with documentation', dict(nightly, **{'README.md': '# changed\n', 'docs/a.md': 'x'}))]:
+        r = make(changes)
+        check('nightly only, %s: sentinels only' % name, sentinels(r), r.get('reasons') or r['apps'])
+    r = make({'.github/nightly-windows/run.ps1': None}, dict(BASE_FILES, **{'.github/nightly-windows/run.ps1': 'x'}))
+    check('nightly only, a deleted file: sentinels only', sentinels(r), r.get('reasons') or r['apps'])
+    r = make(dict(touch('tests/main/T1.al'), **nightly))
+    check('nightly files with a test change: the usual selection', r['mode'] == 'subset' and ids(r, 'tests/main') == [50010], r.get('reasons') or r)
+    for name, extra in (('another action', {'.github/actions/setup-bc/action.yml': 'x'}),
+                        ('a file next to the actions', {'.github/actions/nightly-windows.yml': 'x'}),
+                        ('a workflow with a longer name', {'.github/workflows/nightly-windows-legs.yml': 'x'}),
+                        ('bc-leg.yml', {'.github/workflows/bc-leg.yml': 'x'}),
+                        ('ci.yml', {'.github/workflows/ci.yml': 'x'}),
+                        ('the shard script of both workflows', {'.github/scripts/ci-shards.py': 'x'}),
+                        ('the shards of the Linux legs', {'.github/ci-shards.json': '{}'}),
+                        ('an app manifest', {'tests/main/app.json': '{"x": 1}'})):
+        r = make(dict(nightly, **extra))
+        check('nightly files with %s: still a full run' % name, r['mode'] == 'full', r.get('apps'))
+
+
+def number_cases():
+    """Which numbers of an object are read as object ids: every one, except a character code and the id of a declared field or
+    enum value."""
+    def nums(body, decl='codeunit 50060 X'):
+        o = st.parse_al('n.al', '%s\n{\n%s\n}\n' % (decl, body))[0]
+        return {t for t in o.tokens if t.isdigit() and int(t) >= 1000}
+
+    def proc(code, var="Code: Integer;", params='Value: Text; Id: Integer; Rec: Record "Probe Rec"'):
+        return '    procedure P(%s)\n    var\n        i: Integer;\n        %s\n    begin\n        %s\n    end;' % (params, var, code)
+
+    escape = ('for i := 1 to StrLen(Value) do begin\n Code := Value[i];\n if (Code < 32) or (Code = 65534) or ((Code >= 55296) and (Code <= 57343)) then\n'
+              " Out += '\\u' + CopyStr(Hex, (Code div 4096) + 1, 1)\n else\n Out += CopyStr(Value, i, 1);\n end;")
+    got = nums(proc(escape))
+    check('a number compared with a character of a text is no object id', got == {'4096'}, got)
+    got = nums(proc(escape + '\n Page.Run(65534);'))
+    check('the same number in an object call of that codeunit stays one', '65534' in got and '55296' not in got, got)
+
+    got = nums(proc(escape, params='Value: Text; Key: Code[20]') + '\n' + proc('Log(Key);', params='Key: Code[10]').replace('P(', 'Q('))
+    check('the type Code[20] is not the variable Code', got == {'4096'}, got)
+
+    # every other place of a number stays a reference: a codeunit left out is worse than one too many
+    for name, body in {
+            'object call': proc('Page.Run(65534);'),
+            'RecordRef.Open': proc('Ref.Open(65534);'),
+            'assignment': proc('Id := 65534;'),
+            'assignment to the character variable': proc('Code := Value[i]; Code := 65534;'),
+            'filter': proc('Obj.SetRange("Object ID", 65534);'),
+            'case label': proc('Code := Value[i]; case Code of 65534: exit; end;'),
+            'property': '    TableNo = 65534;',
+            'link constant': '    SubPageLink = "Table No." = const(65534);',
+            'variable type': '    var R: Record 65534;',
+            'subscriber argument': "    [EventSubscriber(ObjectType::Table, 65534, 'OnAfterInsertEvent', '', false, false)]\n" + proc(''),
+            'compared parameter': proc('if (Id = 65534) then Hits += 1;'),
+            'compared parameter that is run': proc('if Id = 65534 then Page.Run(Id);'),
+            'compared field': proc('if Rec."Object ID" = 65534 then Hits += 1;'),
+            'compared call': proc('if Ref.Number() = 65534 then Hits += 1;'),
+            'id from a loop over the objects': proc('Code := Obj."Object ID"; if Code = 65534 then Page.Run(Code);'),
+            'number of a loop': proc('for Code := 65530 to 65540 do if Code = 65534 then Page.Run(Code);'),
+            'character and other source': proc('Code := Value[i]; if Value = \'\' then Code := Id; if Code = 65534 then exit;'),
+            'character variable that is run': proc('Code := Value[i]; if Code = 65534 then Page.Run(Code);'),
+            'character variable that is copied': proc('Code := Value[i]; if Code = 65534 then Id := Code;'),
+            'character variable that a call can set': proc('Code := Value[i]; Find(Code, Value); if Code = 65534 then exit;'),
+            'element of a list of numbers': proc('Code := Value[i]; if (Code = 65534) then exit;', params='Value: List of [Integer]'),
+            'element of an array of numbers': proc('Code := Value[i]; if (Code = 65534) then exit;', params='Value: array[9] of Integer'),
+            'name that is a text in one procedure only': proc('Code := Value[i]; if (Code = 65534) then exit;')
+            + '\n' + proc('Code := Value[i];', params='Value: List of [Integer]').replace('P(', 'Q('),
+            'named return value': proc('Code := Value[i]; if (Code = 65534) then exit;')
+            + '\n    procedure R(Value: Text) Code: Integer\n    begin\n        Code := Value[1];\n    end;',
+            'array of characters': proc('Code := Value[i]; if (Code = 65534) then exit;')
+            + '\n' + proc('Page.Run(Code[1]);', var='Code: array[3] of Integer;').replace('P(', 'Q('),
+            'name that is also a parameter': proc('Code := Value[i]; if (Code = 65534) then exit;')
+            + '\n' + proc('if Code = 65534 then exit;', var='', params='Code: Integer').replace('P(', 'Q('),
+    }.items():
+        got = nums(body)
+        check('a number stays an object id: %s' % name, '65534' in got, got)
+
+    ext = 'tableextension 50061 E extends "Probe Rec"'
+    got = nums('    fields\n    {\n        field(60250; "My Field"; Integer) { TableRelation = 60251; }\n        FIELD( 60252 ;Other; Code[10]) { }\n    }', ext)
+    check('the id of a declared field is no object id, its properties are read', got == {'60251'}, got)
+    got = nums('    value(60250; "My Value") { Implementation = I = "Impl"; }', 'enumextension 50062 V extends "Some Enum"')
+    check('the id of a declared enum value is no object id', got == set(), got)
+    got = nums(proc('Ref.Field(60250).Value(60251);'))
+    check('Field(N) and Value(N) in code are read as before', got == {'60250', '60251'}, got)
+
+    # the whole path: a shared codeunit compares characters, and a new object has that number as its id
+    observer = {'tests/main/Observer.al': 'codeunit 50063 "Observer"\n{\n%s\n}\n' % proc(escape),
+                'tests/main/TO.al': ('codeunit 50064 "Uses Observer"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+                                     '    var O: Codeunit Observer;\n    begin end;\n}\n')}
+    r = make({'tests/main/New.al': 'page 65534 "New Page"\n{\n}\n',
+              'tests/main/TN.al': ('codeunit 50065 "Uses New Page"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+                                   '    begin Page.Run(65534); end;\n}\n')}, base_files=dict(BASE_FILES, **observer))
+    check('a new object with the number of a character code selects no user of the shared codeunit',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50065], r)
 
 
 def script_refers(code, name):
@@ -747,9 +885,9 @@ def ws_edit_cases():
     real = (HERE.parent / 'workflows' / 'ci.yml').read_text()
     rest, lines = st.split_ws_lines(real)
     left = [l for l in rest.split('\n') if 'al-language-isolation-probe' in l]
-    check('real ci.yml: the isolation probe is read only by its list lines and the step affected', len(lines) >= 4
-          and len(left) == 1 and 'git diff --name-only' in left[0], left)
-    check('real ci.yml: the step affected of test-webservice runs the job for every change to ci.yml',
+    check('real ci.yml: the isolation probe is read only by its list lines and the step webservice', len(lines) >= 4
+          and len(left) == 1 and 'grep -qE' in left[0], left)
+    check('real ci.yml: the step webservice of prepare runs the job test-webservice for every change to ci.yml',
           r'\.github/workflows/ci\.yml$' in left[0], left)
     check('real ci.yml: a new isolation line is a ws edit', st.ci_edit(real, real.replace(
         '            tests/al-language-isolation-probe 65562 61300\n',
@@ -863,6 +1001,16 @@ def real_repo_case(jobs):
           and all(e['sentinel'] for a, e in r['apps'].items() if a != app), r['reasons'] or {a: ids(r, a)[:5] for a in r['apps']})
 
 
+def header_cases():
+    """A header may have no space before a quoted name; the AL compiler accepts it."""
+    for head in ('page 92951"LT Y49 Blob Shared Card"', 'page 92951 "LT Y49 Blob Shared Card"',
+                 'pageextension 92952"LT Y49 Ext" extends "LT Y49 Blob Shared Card"'):
+        m = st.declaration(head + '\n')
+        got = m and (m.group(1), m.group(2), m.group(3))
+        want = (head.split()[0], head.split()[1].split('"')[0], '"%s"' % head.split('"')[1])
+        check('object header read: %s' % head, got == want, got)
+
+
 def main():
     support_app_cases()
     r = make(touch('tests/main/T1.al'))
@@ -949,6 +1097,7 @@ def main():
         'more than MAX_FILES': ({'tests/main/gen/T%d.al' % i: 'codeunit %d "G%d"\n{\n}\n' % (50100 + i, i)
                                  for i in range(st.MAX_FILES + 1)}, 'more than'),
     }
+    nightly_cases()
     r = make(dict(touch('tests/main/T1.al'), **{'.github/nightly-windows/run.ps1': 'x',
                                                 '.github/workflows/nightly-windows.yml': 'on: push'}))
     check('nightly-windows files are ignored', r['mode'] == 'subset' and ids(r, 'tests/main') == [50010]
@@ -994,6 +1143,35 @@ def main():
     r = make(dict(touch('tests/main/T1.al'), **{'.github/workflows/ci.yml': other_key}))
     check('ci.yml edit of another with: key: full run', r['mode'] == 'full'
           and any('CI configuration' in x for x in r['reasons']), r['reasons'])
+
+    # a job with one row per test app (matrix: set:): one entry per row, and a row's range edit is a CI range edit
+    sets = CI + ("""  test-sets:
+    strategy:
+      matrix:
+        leg: ${{ fromJson(needs.prepare.outputs.matrix).include }}
+        set:
+          # a comment
+          - name: One
+            app: tests/one
+            range: 70000..70009
+            settings: "A=1"
+          - name: Two
+            app: tests/two
+            range: 70010..70019
+            settings: ""
+    uses: ./.github/workflows/bc-leg.yml
+    with:
+      app_dirs: |
+        tests/lib
+      test_app_dirs:        ${{ matrix.set.app }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)[matrix.set.app] || matrix.set.range }}
+""")
+    rows = [(j['key'], j['test_app_dirs'], j['range'], j['app_dirs']) for j in st.parse_ci(sets) if j['job'] == 'test-sets']
+    check('parse_ci: one entry per row of matrix: set:', rows == [
+        ('tests/one', ['tests/one'], '70000..70009', ['tests/lib']), ('tests/two', ['tests/two'], '70010..70019', ['tests/lib'])], rows)
+    check('CI range edit: the range of a row', st.ci_range_edit(sets, sets.replace('70010..70019', '70010..70029')) is True)
+    check('no CI range edit: the settings of a row', st.ci_range_edit(sets, sets.replace('"A=1"', '"A=2"')) is False)
+    check('no CI range edit: the app of a row', st.ci_range_edit(sets, sets.replace('tests/two', 'tests/six')) is False)
 
     # the parser: several objects per file, braces in strings, quoted and namespaced names
     objs = st.parse_al('x.al', BASE_FILES['tests/main/Rep.al'] + BASE_FILES['tests/main/CustExt.al'])
@@ -1063,7 +1241,9 @@ def main():
     except Exception as e:
         check('a new file with a space in its path is read, and selects its own codeunit', False, repr(e))
 
+    header_cases()
     blind_cases()
+    number_cases()
     ws_edit_cases()
     dependency_cases()
     real_repo_case(real)
