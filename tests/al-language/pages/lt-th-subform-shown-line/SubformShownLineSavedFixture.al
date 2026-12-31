@@ -1,7 +1,7 @@
 // Fixtures for SubformShownLineSavedTests.al (al-runner pull request 12651). The objects have the same shape as those of the
 // standalone app the expected traces were measured with. The line and sub tables are those of SubformShownLineWalkFixture.al.
 
-codeunit 81435 "LT SL R4 Log"
+codeunit 81444 "LT SL R4 Log"
 {
     SingleInstance = true;
 
@@ -186,7 +186,7 @@ table 81441 "LT SL R4 Doc"
 }
 
 // The saves that move the link of a dirty header.
-codeunit 81436 "LT SL R4 Events"
+codeunit 81445 "LT SL R4 Events"
 {
     [EventSubscriber(ObjectType::Table, Database::"LT SL R4 Doc", OnBeforeModifyEvent, '', false, false)]
     local procedure BeforeModifyDoc(var Rec: Record "LT SL R4 Doc"; var xRec: Record "LT SL R4 Doc"; RunTrigger: Boolean)
