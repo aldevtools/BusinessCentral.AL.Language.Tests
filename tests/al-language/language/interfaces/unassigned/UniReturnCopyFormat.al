@@ -239,12 +239,12 @@ codeunit 81718 "LT UNI CopyArray Tests"
         CopyArray(Short, L, 1, 2);
         Observer.Observe('shorter.target', Uses.Who(Short[1]) + ',' + Uses.Who(Short[2]));
 
-        ExpectNI(Observer, 'global');
+        ExpectNIError(Observer, 'global');
         Observer.Expect('global.target', 'unset,unset,unset');
-        ExpectNI(Observer, 'returned');
+        ExpectNIError(Observer, 'returned');
         Observer.Expect('returned.target', 'unset,unset,unset');
-        ExpectNI(Observer, 'byValueParameter');
-        ExpectNI(Observer, 'varParameter');
+        ExpectNIError(Observer, 'byValueParameter');
+        ExpectNIError(Observer, 'varParameter');
         Observer.Expect('shorter.target', 'a,a');
         Observer.Verify();
     end;
@@ -252,6 +252,12 @@ codeunit 81718 "LT UNI CopyArray Tests"
     local procedure ExpectNI(var Observer: Codeunit "Probe Observer"; Cell: Text)
     begin
         Observer.Expect(Cell, 'Interface not initialized|InvalidOperation');
+    end;
+
+    local procedure ExpectNIError(var Observer: Codeunit "Probe Observer"; Cell: Text)
+    begin
+        Observer.Expect(Cell + '|text', 'Interface not initialized');
+        Observer.Expect(Cell + '|code', 'InvalidOperation');
     end;
 
     local procedure Note(var Observer: Codeunit "Probe Observer"; Cell: Text; Ok: Boolean)
