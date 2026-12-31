@@ -5,7 +5,7 @@
 // Fixtures of HostMoveTests.al: a host table with keys H1, H2, H3, a line table, and parts that write every trigger into
 // one SingleInstance log. The triggers are the fact under test, so the pages differ only in type and in part triggers.
 
-table 83164 "HM Host"
+table 97984 "HM Host"
 {
     DataClassification = SystemMetadata;
 
@@ -27,7 +27,7 @@ table 83164 "HM Host"
     end;
 }
 
-table 83165 "HM Line"
+table 97985 "HM Line"
 {
     DataClassification = SystemMetadata;
 
@@ -43,7 +43,7 @@ table 83165 "HM Line"
     }
 }
 
-codeunit 83164 "HM Log"
+codeunit 97963 "HM Log"
 {
     SingleInstance = true;
 
@@ -84,7 +84,7 @@ codeunit 83164 "HM Log"
     end;
 }
 
-page 83164 "HM PNC"
+page 97345 "HM PNC"
 {
     PageType = ListPart;
     SourceTable = "HM Line";
@@ -131,7 +131,7 @@ page 83164 "HM PNC"
         Log: Codeunit "HM Log";
 }
 
-page 83165 "HM PN"
+page 97346 "HM PN"
 {
     PageType = ListPart;
     SourceTable = "HM Line";
@@ -168,7 +168,7 @@ page 83165 "HM PN"
         Log: Codeunit "HM Log";
 }
 
-page 83166 "HM PC"
+page 97347 "HM PC"
 {
     PageType = ListPart;
     SourceTable = "HM Line";
@@ -205,7 +205,7 @@ page 83166 "HM PC"
         Log: Codeunit "HM Log";
 }
 
-page 83167 "HM PF"
+page 97348 "HM PF"
 {
     PageType = ListPart;
     SourceTable = "HM Line";
@@ -243,7 +243,7 @@ page 83167 "HM PF"
         Log: Codeunit "HM Log";
 }
 
-page 83169 "HM Doc"
+page 97350 "HM Doc"
 {
     PageType = Document;
     SourceTable = "HM Host";
@@ -274,7 +274,7 @@ page 83169 "HM Doc"
         Log: Codeunit "HM Log";
 }
 
-page 83170 "HM LP"
+page 97351 "HM LP"
 {
     PageType = ListPlus;
     SourceTable = "HM Host";
@@ -305,7 +305,7 @@ page 83170 "HM LP"
         Log: Codeunit "HM Log";
 }
 
-page 83171 "HM LI"
+page 97352 "HM LI"
 {
     PageType = List;
     SourceTable = "HM Host";
@@ -339,7 +339,7 @@ page 83171 "HM LI"
         Log: Codeunit "HM Log";
 }
 
-page 83172 "HM WS"
+page 97353 "HM WS"
 {
     PageType = Worksheet;
     SourceTable = "HM Host";
@@ -373,7 +373,7 @@ page 83172 "HM WS"
         Log: Codeunit "HM Log";
 }
 
-page 83173 "HM DocN"
+page 97354 "HM DocN"
 {
     PageType = Document;
     SourceTable = "HM Host";
@@ -404,7 +404,7 @@ page 83173 "HM DocN"
         Log: Codeunit "HM Log";
 }
 
-page 83174 "HM DocC"
+page 97355 "HM DocC"
 {
     PageType = Document;
     SourceTable = "HM Host";
@@ -435,7 +435,7 @@ page 83174 "HM DocC"
         Log: Codeunit "HM Log";
 }
 
-page 83175 "HM DocF"
+page 97356 "HM DocF"
 {
     PageType = Document;
     SourceTable = "HM Host";

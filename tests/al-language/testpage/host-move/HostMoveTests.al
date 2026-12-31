@@ -17,7 +17,7 @@
 // Document; a part without a link on a List host other than an edit row with lines; a failing insert on a view or OpenNew
 // host, after OnInsert subscribers, with a second part or with a page error collected; OnFindRecord on a part without a
 // link; why a failing insert shows the test no error.
-codeunit 83165 "HM Tests"
+codeunit 97964 "HM Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
