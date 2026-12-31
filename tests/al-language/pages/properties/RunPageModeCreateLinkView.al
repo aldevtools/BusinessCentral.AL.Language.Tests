@@ -454,7 +454,7 @@ codeunit 91913 "LT CLV Tests"
         if StrPos(Message_, 'has to close.') > 0 then
             Message_ := CopyStr(Message_, 1, StrPos(Message_, 'has to close.') + StrLen('has to close.') - 1);
         Observer.Observe('V6_OwnCloses', Message_);
-        Observer.Expect('V6_OwnCloses', 'Unexpected CLR exception thrown.: Microsoft.Dynamics.Framework.UI.FormAbortException: Page New - LT CLV V6 - Order has to close.');
+        Observer.Expect('V6_OwnCloses', 'Page New - LT CLV V6 - Order has to close.');
         Observer.Verify();
     end;
 
