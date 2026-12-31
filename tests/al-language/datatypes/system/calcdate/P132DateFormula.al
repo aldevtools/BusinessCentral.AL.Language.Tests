@@ -267,8 +267,23 @@ codeunit 73701 "LT P132 DateFormula"
         exit(Format(Ret, 0, 9) + '|' + Format(F, 0, 9) + '|' + GetLastErrorCode() + '|' + GetLastErrorText());
     end;
 
-    // Evaluate with its result used: the two-argument form, format 9 and a record field as the target give one answer.
+    // Evaluate with its result used: the two-argument form, format 9 and a record field as the target give one answer,
+    // except for a text with an English time unit in a German session (UsedEnglishUnit below).
     local procedure UsedCell(var Observer: Codeunit "Probe Observer"; Input: Text; Expected: Text)
+    begin
+        UsedForms(Observer, Input, Expected, Expected, Expected);
+    end;
+
+    // German session: format 9 reads the English unit, the two-argument form and the record field refuse it.
+    local procedure UsedEnglishUnit(var Observer: Codeunit "Probe Observer"; Input: Text)
+    var
+        Refused: Text;
+    begin
+        Refused := 'false|7D|Evaluate|' + NoUnitGerman(Input);
+        UsedForms(Observer, Input, Refused, 'true|' + Input + '||', Refused);
+    end;
+
+    local procedure UsedForms(var Observer: Codeunit "Probe Observer"; Input: Text; ExpectedTwoArguments: Text; ExpectedFormatNine: Text; ExpectedField: Text)
     var
         R: Record "LT Y89 DF Row";
         F: DateFormula;
@@ -292,9 +307,9 @@ codeunit 73701 "LT P132 DateFormula"
             Observer.Observe(Input + ' field', UsedOutcome(Ret, R.DF))
         else
             Observer.ObserveError(Input + ' field');
-        Observer.Expect(Input + ' eval', Expected);
-        Observer.Expect(Input + ' eval9', Expected);
-        Observer.Expect(Input + ' field', Expected);
+        Observer.Expect(Input + ' eval', ExpectedTwoArguments);
+        Observer.Expect(Input + ' eval9', ExpectedFormatNine);
+        Observer.Expect(Input + ' field', ExpectedField);
     end;
 
     local procedure StatementCell(var Observer: Codeunit "Probe Observer"; Input: Text; Expected: Text)
@@ -409,7 +424,8 @@ codeunit 73701 "LT P132 DateFormula"
         Observer.Verify();
     end;
 
-    // Session language 1031. A sign gives the German "should include a number" text; a number with an English unit is refused too.
+    // Session language 1031. A sign gives the German "should include a number" text. A number with an English unit is refused too,
+    // but not by Evaluate with format 9 and its result used.
     [Test]
     procedure P132_German_Evaluate_SignOnly_ResultUsed()
     var
@@ -434,8 +450,10 @@ codeunit 73701 "LT P132 DateFormula"
         UsedRefused(Observer, '++', NoNumberGerman('++'));
         UsedRefused(Observer, '-+', NoNumberGerman('-+'));
         UsedRefused(Observer, '<>-', NoNumberGerman('<>-'));
-        UsedRefused(Observer, '1D', NoUnitGerman('1D'));
+        UsedEnglishUnit(Observer, '1D');
         UsedCell(Observer, '<>', 'true|||');
+        UsedEnglishUnit(Observer, '-1D');
+        UsedCell(Observer, '   ', 'true|||');
         GlobalLanguage(OldLanguage);
         Observer.Verify();
     end;
