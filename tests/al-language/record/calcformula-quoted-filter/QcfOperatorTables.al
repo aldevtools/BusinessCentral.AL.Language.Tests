@@ -128,7 +128,7 @@ table 97859 "QCF Lang Head"
     }
 }
 
-table 97860 "QCF Check"
+table 97804"QCF Check"
 {
     DataClassification = SystemMetadata;
 

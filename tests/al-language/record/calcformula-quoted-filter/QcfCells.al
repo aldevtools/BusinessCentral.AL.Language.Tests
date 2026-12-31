@@ -1,5 +1,5 @@
 // The three row sets the cells were measured on. Amount is one bit for each row, so a sum names the rows that matched.
-codeunit 97933 "QCF Cells"
+codeunit 97874"QCF Cells"
 {
     procedure SeedEight()
     begin

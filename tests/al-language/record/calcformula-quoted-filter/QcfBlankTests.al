@@ -1,6 +1,6 @@
 // A content of blanks only is one value for each field type, and outer blanks of any other content are dropped.
 // Every step seeds again, because asserterror rolls the rows back.
-codeunit 97934 "QCF Blank Text Tests"
+codeunit 97875"QCF Blank Text Tests"
 {
     Subtype = Test;
 
