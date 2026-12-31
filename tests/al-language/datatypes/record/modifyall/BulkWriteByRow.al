@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modifyall-method
 // Scope: in-scope
-// Fixtures used: Assert; own tables 76813 (Plain) and 76814 (Watched) and subscriber codeunit 76815.
+// Fixtures used: Assert; own tables 76851 (Plain) and 76852 (Watched) and subscriber codeunit 76853.
 //
 // ModifyAll and DeleteAll run as one statement, or row by row. A subscriber of "Global Triggers".GetDatabaseTableTriggerSetup
 // that sets the Modify and Delete flags for a table makes them run row by row. What a later write through another variable
@@ -13,7 +13,7 @@
 //   before ModifyAll on Windows.
 // BC versions: 27, 28, 29
 
-table 76813 "BWR Plain"
+table 76851 "BWR Plain"
 {
     DataClassification = SystemMetadata;
 
@@ -25,7 +25,7 @@ table 76813 "BWR Plain"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 76814 "BWR Watched"
+table 76852 "BWR Watched"
 {
     DataClassification = SystemMetadata;
 
@@ -37,7 +37,7 @@ table 76814 "BWR Watched"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 76815 "BWR Flags"
+codeunit 76853 "BWR Flags"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
     local procedure Setup(TableId: Integer; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean)
@@ -49,7 +49,7 @@ codeunit 76815 "BWR Flags"
     end;
 }
 
-codeunit 76816 "Test Bulk Write By Row"
+codeunit 76854 "Test Bulk Write By Row"
 {
     Subtype = Test;
     TestPermissions = Disabled;
