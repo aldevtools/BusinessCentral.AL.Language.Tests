@@ -5,7 +5,7 @@
 //   test codeunit 68987
 // Probe (al-runner issue 12438): a list over a temporary table whose OnOpenPage leaves Rec on a row, with and without
 //   OnFindRecord: what First(), Next(), Previous(), Last() and GoToRecord read after the open when rows are left
-//   unread above or below the row (5 to 80 rows, 19 to 41 rows on either side), and Previous() past the top row held and
+//   unread above or below the row (5 to 80 rows), and Previous() past the top row held and
 //   Next() onto the bottom row held with 1, 20, 21 and 40 rows left unread past it.
 // Log: F<row Rec stood on>(<which>)<1 or 0>@<row after> for OnFindRecord; R<from>..<to> for a run of OnAfterGetRecord.
 // Result (BC 27.5, 28.5, 29.0 alike): First() and Last() past the rows held read the current row, then from the edge of
