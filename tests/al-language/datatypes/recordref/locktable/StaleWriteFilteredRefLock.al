@@ -12,7 +12,9 @@
 //           both; FilterByView, by SetView; FilterThenFindFirst, the variable reads the row by its filter before it locks; WaitTrue,
 //           LockTable(true) without a filter. OtherTable: a filtered lock of another table only.
 //   write|text and write|code: the error of the write, 'none' without one. stored: Body of the row after the write, 'no row' without one.
-// Not measured: LockTable(false), which raises an error of its own; the VersionCheck argument, MARKs, a filter group other than 0, a lock of a RecordRef from GetTable with a filter.
+// Not measured: LockTable(false), which raises an error of its own; the VersionCheck argument; marks; a filter group other than 0; a lock of a
+//   RecordRef from GetTable with a filter; a lock taken through the variable that writes (every lock here is taken through a variable of its own).
+// Measured by CI run 52909911497 on BC 27.5, 28.5 and 29.0: every cell reads as expected, alike on each version.
 // BC versions: 27, 28, 29 by CI
 table 76814 "REC RefLf Row"
 {
