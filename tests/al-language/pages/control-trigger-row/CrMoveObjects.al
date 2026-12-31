@@ -1,7 +1,7 @@
 // Fixtures of CrMoveTests.al: card and list pages over temporary and database rows, one per save rule.
 // Page names: L list, C temporary card, B card over the database table. Second letter: S saves (ModifyAllowed default),
 // R refuses (ModifyAllowed = false), X records at Close (also InsertAllowed = false).
-table 88550 "LT CRM Row"
+table 88590 "LT CRM Row"
 {
     fields
     {
