@@ -118,6 +118,72 @@
           <target>Alpha-DE</target>
           <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Text Outer - ReportLabel LblA</note>
         </trans-unit>
+        <trans-unit id="Table 3786427233 - Field 2063403660 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>AmtCap</source>
+          <target>AmtCap-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Unit Row - Field Amt - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3786427233 - Field 2848067100 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcCap</source>
+          <target>CcCap-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Unit Row - Field Cc - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3786427233 - Field 4188738455 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>D1Cap</source>
+          <target>D1Cap-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Unit Row - Field D1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3786427233 - Field 3513102363 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>DUCap</source>
+          <target>DUCap-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Unit Row - Field DU - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3786427233 - Field 1962274414 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>PlainCap</source>
+          <target>PlainCap-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Unit Row - Field Plain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Report 1780232762 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>RepCap</source>
+          <target>RepCap-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Source Region - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Report 1780232762 - ReportLabel 3875331757" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Alpha</source>
+          <target>Alpha-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Source Region - ReportLabel LblA</note>
+        </trans-unit>
+        <trans-unit id="Report 2184853516 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>RepCap</source>
+          <target>RepCap-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Source Report - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Report 2184853516 - ReportLabel 3875331757" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Alpha</source>
+          <target>Alpha-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Source Report - ReportLabel LblA</note>
+        </trans-unit>
+        <trans-unit id="Report 1307184317 - ReportLabel 2587104785" size-unit="char" translate="yes" xml:space="preserve">
+          <source>D1Lbl</source>
+          <target>D1Lbl-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Unit Report - ReportLabel LblD1</note>
+        </trans-unit>
+        <trans-unit id="Report 1307184317 - ReportLabel 1911468693" size-unit="char" translate="yes" xml:space="preserve">
+          <source>DULbl</source>
+          <target>DULbl-DE</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Unit Report - ReportLabel LblDU</note>
+        </trans-unit>
       </group>
     </body>
   </file>

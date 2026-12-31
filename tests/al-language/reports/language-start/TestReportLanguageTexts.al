@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: from app "AL Language XApp Xliff Both" (XsReportLanguage.al): log codeunit 65191, table 65192, reports
 // 65190 (plain), 65191 (FormatRegion de-CH), 65193 (labels block), 65194 (custom layout); that app has de-DE and de-AT
-// translation files and no en-GB file.
+// translation files and no en-GB unit for these objects.
 // Facts: the language of a saved dataset is the one OnInitReport assigned to CurrReport.Language; without it the one
 // OnPreReport assigns; without both the session language. The whole dataset follows it: the language attributes, the
 // report request, the DateAndTime text, the IncludeCaption captions and the report labels. A FormatRegion (property or

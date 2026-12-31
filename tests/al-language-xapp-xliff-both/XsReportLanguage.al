@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-language-method
 // Reports with translated captions and report labels, one row, and a log codeunit that sets the language they assign.
 // tests/al-language/reports/language-start/TestReportLanguageTexts.al reads them. They live in this app because it ships
-// both a de-DE and a de-AT translation file and no en-GB file.
+// both a de-DE and a de-AT translation file, and no en-GB unit for these objects.
 
 // local object: the log belongs to the reports below and to their one test codeunit.
 codeunit 65191 "LT XS Lang Log"
