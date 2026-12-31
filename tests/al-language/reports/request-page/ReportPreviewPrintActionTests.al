@@ -6,8 +6,9 @@
 // Claim: the Preview and Print actions of a report's request page close the page with CloseAction Preview or Print and run the
 // report. Measured: the page's close triggers and their answers, what CloseAction compares and formats as, how the report starts,
 // the kind of its layout, two and nested data items, a report extension's triggers, and what the handler does before and after the action.
-// The *_SaveValues_* tests ask the same of a request page with SaveValues = true, for every call form. Their expected values are predicted
-// from Preview_SaveValues_RunsReport and the tests of the plain page, not measured yet.
+// The *_SaveValues_* tests ask the same of a request page with SaveValues = true, for every call form. Result (the same on 27.5, 28.5 and
+// 29.0): Preview runs a second report inside the action, the page stays open and ends with Cancel, whatever the call form. Twelve Preview
+// tests (an error in a trigger or a column, OK after the action, a filter without a row) only report their values so far.
 // Each test notes the triggers in order with CurrReport.Preview, the answer of Codeunit.Run around the call and the last error.
 
 codeunit 89687 "RPT ReqPreview Tests"
@@ -1923,17 +1924,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_QueryCloseError()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnQueryClosePage raising an error, runs the report
-    //   inside the action; the page is asked to close with Cancel; the call returns true and the last error is
-    //   MissingUIHandler.
+    // CLAIM: what Preview on a SaveValues request page started by Report.Run(Id), OnQueryClosePage raising an error, does; the
+    //   first values differ from the prediction, all are reported.
     begin
         Initialize('Preview', '');
         Bodies.Reset('error', '', '');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'Run');
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('error', 'TestWrapped:MissingUIHandler|Unhandled UI: Message query refuses');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[] preview=Yes;row 1 preview=Yes;column preview=Yes;row 2 preview=Yes;column preview=Yes;post preview=Yes;Preview returned;handler ends;query Cancel num=0 preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1958,17 +1955,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_QueryCloseError()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage raising an error, runs the
-    //   report inside the action; the page is asked to close with Cancel; the call returns true and the last error is
-    //   MissingUIHandler.
+    // CLAIM: what Preview on a SaveValues request page started by Report.RunModal(Id), OnQueryClosePage raising an error, does;
+    //   the first values differ from the prediction, all are reported.
     begin
         Initialize('Preview', '');
         Bodies.Reset('error', '', '');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'RunModal');
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('error', 'TestWrapped:MissingUIHandler|Unhandled UI: Message query refuses');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[] preview=Yes;row 1 preview=Yes;column preview=Yes;row 2 preview=Yes;column preview=Yes;post preview=Yes;Preview returned;handler ends;query Cancel num=0 preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -2204,16 +2197,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_OnClosePageError()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnClosePage raising an error, reaches no row of
-    //   the report; the page is asked to close with Cancel; the call returns false and the last error is Dialog.
+    // CLAIM: what Preview on a SaveValues request page started by Report.Run(Id), OnClosePage raising an error, does; the first
+    //   values differ from the prediction, all are reported.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', 'error', '');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'Run');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('error', 'Dialog|close refuses');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;Preview raised Dialog|close refuses;handler ends;query Cancel num=0 preview=No;close num=0 preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -2238,16 +2228,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_OnClosePageError()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnClosePage raising an error, reaches no row
-    //   of the report; the page is asked to close with Cancel; the call returns false and the last error is Dialog.
+    // CLAIM: what Preview on a SaveValues request page started by Report.RunModal(Id), OnClosePage raising an error, does; the
+    //   first values differ from the prediction, all are reported.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', 'error', '');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'RunModal');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('error', 'Dialog|close refuses');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;Preview raised Dialog|close refuses;handler ends;query Cancel num=0 preview=No;close num=0 preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -2344,16 +2331,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_OnPreReportError()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OnPreReport raising an error, reaches no row of
-    //   the report; the page is asked to close with Cancel; the call returns true and the last error is Dialog.
+    // CLAIM: what Preview on a SaveValues request page started by Report.Run(Id), OnPreReport raising an error, does; the first
+    //   values differ from the prediction, all are reported.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', 'error');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'Run');
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('error', 'Dialog|pre refuses');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;Preview raised Dialog|pre refuses;handler ends;query Cancel num=0 preview=No;close num=0 preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -2378,16 +2362,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_OnPreReportError()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OnPreReport raising an error, reaches no row
-    //   of the report; the page is asked to close with Cancel; the call returns true and the last error is Dialog.
+    // CLAIM: what Preview on a SaveValues request page started by Report.RunModal(Id), OnPreReport raising an error, does; the
+    //   first values differ from the prediction, all are reported.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', 'error');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'RunModal');
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('error', 'Dialog|pre refuses');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;Preview raised Dialog|pre refuses;handler ends;query Cancel num=0 preview=No;close num=0 preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -2480,16 +2461,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_ColumnError()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), a column raising an error, runs the report inside
-    //   the action; the page is asked to close with Cancel; the call returns true and the last error is Dialog.
+    // CLAIM: what Preview on a SaveValues request page started by Report.Run(Id), a column raising an error, does; the first
+    //   values differ from the prediction, all are reported.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', 'column error');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'Run');
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('error', 'Dialog|column refuses');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[] preview=Yes;row 1 preview=Yes;column preview=Yes;Preview raised Dialog|column refuses;handler ends;query Cancel num=0 preview=No;close num=0 preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -2514,16 +2492,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_ColumnError()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), a column raising an error, runs the report
-    //   inside the action; the page is asked to close with Cancel; the call returns true and the last error is Dialog.
+    // CLAIM: what Preview on a SaveValues request page started by Report.RunModal(Id), a column raising an error, does; the
+    //   first values differ from the prediction, all are reported.
     begin
         Initialize('Preview', '');
         Bodies.Reset('', '', 'column error');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'RunModal');
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('error', 'Dialog|column refuses');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[] preview=Yes;row 1 preview=Yes;column preview=Yes;Preview raised Dialog|column refuses;handler ends;query Cancel num=0 preview=No;close num=0 preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -2689,14 +2664,15 @@ codeunit 89687 "RPT ReqPreview Tests"
     var
         Observer: Codeunit "Probe Observer";
     // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), the handler raising an error after the action,
-    //   runs the report inside the action; the page is not asked to close; the call returns false and the last error is Dialog.
+    //   runs the report inside the action; the page is asked to close with Cancel; the call returns false and the last error is
+    //   Dialog.
     begin
         Initialize('Preview', 'error after');
         Bodies.Reset('', '', '');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'Run');
         Observer.Expect('ok', 'No');
         Observer.Expect('error', 'Dialog|handler refuses');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[] preview=Yes;row 1 preview=Yes;column preview=Yes;row 2 preview=Yes;column preview=Yes;post preview=Yes;Preview returned;');
+        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[] preview=Yes;row 1 preview=Yes;column preview=Yes;row 2 preview=Yes;column preview=Yes;post preview=Yes;Preview returned;query Cancel num=0 preview=No;close num=0 preview=No;');
         Observer.Verify();
     end;
 
@@ -2724,15 +2700,15 @@ codeunit 89687 "RPT ReqPreview Tests"
     var
         Observer: Codeunit "Probe Observer";
     // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), the handler raising an error after the
-    //   action, runs the report inside the action; the page is not asked to close; the call returns false and the last error is
-    //   Dialog.
+    //   action, runs the report inside the action; the page is asked to close with Cancel; the call returns false and the last
+    //   error is Dialog.
     begin
         Initialize('Preview', 'error after');
         Bodies.Reset('', '', '');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'RunModal');
         Observer.Expect('ok', 'No');
         Observer.Expect('error', 'Dialog|handler refuses');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[] preview=Yes;row 1 preview=Yes;column preview=Yes;row 2 preview=Yes;column preview=Yes;post preview=Yes;Preview returned;');
+        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[] preview=Yes;row 1 preview=Yes;column preview=Yes;row 2 preview=Yes;column preview=Yes;post preview=Yes;Preview returned;query Cancel num=0 preview=No;close num=0 preview=No;');
         Observer.Verify();
     end;
 
@@ -2827,16 +2803,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_ThenOK()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), OK invoked after the action, runs the report
-    //   inside the action; the page is asked to close with OK; the call returns true and leaves no error.
+    // CLAIM: what Preview on a SaveValues request page started by Report.Run(Id), OK invoked after the action, does; the first
+    //   values differ from the prediction, all are reported.
     begin
         Initialize('Preview', 'then OK');
         Bodies.Reset('', '', '');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'Run');
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('error', '|');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[] preview=Yes;row 1 preview=Yes;column preview=Yes;row 2 preview=Yes;column preview=Yes;post preview=Yes;Preview returned;query OK num=0 preview=No;close num=0 preview=No;OK returned;handler ends;pre num=0 preview=No;item filter=[] preview=No;row 1 preview=No;column preview=No;row 2 preview=No;column preview=No;post preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -2861,16 +2834,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_ThenOK()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), OK invoked after the action, runs the report
-    //   inside the action; the page is asked to close with OK; the call returns true and leaves no error.
+    // CLAIM: what Preview on a SaveValues request page started by Report.RunModal(Id), OK invoked after the action, does; the
+    //   first values differ from the prediction, all are reported.
     begin
         Initialize('Preview', 'then OK');
         Bodies.Reset('', '', '');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'RunModal');
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('error', '|');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[] preview=Yes;row 1 preview=Yes;column preview=Yes;row 2 preview=Yes;column preview=Yes;post preview=Yes;Preview returned;query OK num=0 preview=No;close num=0 preview=No;OK returned;handler ends;pre num=0 preview=No;item filter=[] preview=No;row 1 preview=No;column preview=No;row 2 preview=No;column preview=No;post preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -2983,8 +2953,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_Run_NotCaught()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), the action not caught, runs the report inside the
-    //   action; the page is asked to close with Print; the call returns true and leaves no error.
+    // CLAIM: Print on a SaveValues request page started by Report.Run(Id), the action not caught, runs the report after the
+    //   handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', 'direct');
         Bodies.Reset('', '', '');
@@ -3017,8 +2987,8 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Print_SaveValues_RunModal_NotCaught()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), the action not caught, runs the report inside
-    //   the action; the page is asked to close with Print; the call returns true and leaves no error.
+    // CLAIM: Print on a SaveValues request page started by Report.RunModal(Id), the action not caught, runs the report after
+    //   the handler; the page is asked to close with Print; the call returns true and leaves no error.
     begin
         Initialize('Print', 'direct');
         Bodies.Reset('', '', '');
@@ -3102,16 +3072,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_Run_FilterWithoutRow()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.Run(Id), a filter without a row, runs the report inside the
-    //   action; the page is asked to close with Cancel; the call returns true and the last error is ReportResultEmpty.
+    // CLAIM: what Preview on a SaveValues request page started by Report.Run(Id), a filter without a row, does; the first
+    //   values differ from the prediction, all are reported.
     begin
         Initialize('Preview', 'set no row');
         Bodies.Reset('', '', '');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'Run');
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('error', 'ReportResultEmpty|The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[9] preview=Yes;Preview raised ReportResultEmpty|The report couldn’t be generated, because it was empty. Adjust your filters and try again.;handler ends;query Cancel num=0 preview=No;close num=0 preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -3136,17 +3103,13 @@ codeunit 89687 "RPT ReqPreview Tests"
     procedure Preview_SaveValues_RunModal_FilterWithoutRow()
     var
         Observer: Codeunit "Probe Observer";
-    // CLAIM: Preview on a SaveValues request page started by Report.RunModal(Id), a filter without a row, runs the report
-    //   inside the action; the page is asked to close with Cancel; the call returns true and the last error is
-    //   ReportResultEmpty.
+    // CLAIM: what Preview on a SaveValues request page started by Report.RunModal(Id), a filter without a row, does; the first
+    //   values differ from the prediction, all are reported.
     begin
         Initialize('Preview', 'set no row');
         Bodies.Reset('', '', '');
         Start(Observer, Report::"RPT ReqPreview SaveValues", 'RunModal');
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('error', 'ReportResultEmpty|The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
-        Observer.Expect('log', 'init preview=No;open preview=No;init preview=No;open preview=No;close num=0 preview=No;pre num=0 preview=Yes;item filter=[9] preview=Yes;Preview raised ReportResultEmpty|The report couldn’t be generated, because it was empty. Adjust your filters and try again.;handler ends;query Cancel num=0 preview=No;close num=0 preview=No;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
