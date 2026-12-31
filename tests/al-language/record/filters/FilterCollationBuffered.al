@@ -437,6 +437,11 @@ codeunit 99806 "Write Buffered Spelling"
                     W.SetRange(F, 55);
                     W.ModifyAll(F, 56);
                 end;
+            'deleteallnone':
+                begin
+                    W.SetRange(F, 55);
+                    W.DeleteAll();
+                end;
             'modifyallrow':
                 begin
                     W.SetRange(F, 1);
@@ -614,6 +619,19 @@ codeunit 99806 "Write Buffered Spelling"
     begin
         Check(StepsAfter('insertcopy'), 'nknnnknkkkknkkennnnnknk nknnnknkkkknkkennnnnknk ');
         Check(StepsAfter('byvalueinsert'), 'nknnnknkkkknkkennnnnknk nknnnknkkkknkkennnnnknk ');
+    end;
+
+    [Test]
+    procedure PlainInsertKeepsAfterDeleteAllOfNoRow()
+    var
+        Res: Text;
+        Pair: Integer;
+    begin
+        for Pair := 1 to 2 do begin
+            SetPair(Pair);
+            Res += CopyStr(Cell('insert', 'deleteallnone', 'M'), 1, 1);
+        end;
+        Check(Res, 'kk');
     end;
 
     [Test]
