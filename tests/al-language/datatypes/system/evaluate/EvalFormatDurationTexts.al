@@ -8,7 +8,7 @@
 // Not measured: other session languages; units 7 and 8 of the pair text.
 // BC versions: 28.5 measured (27 and 29 by CI)
 
-codeunit 62039 "Eval Format Duration Texts"
+codeunit 62052 "Eval Format Duration Texts"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -15,7 +15,7 @@ enum 62011 "Eval Fmt Option Enum"
     value(1; "Second") { Caption = 'Second Caption'; }
 }
 
-codeunit 62040 "Eval Format Option Types"
+codeunit 62053 "Eval Format Option Types"
 {
     Subtype = Test;
     TestPermissions = Disabled;
