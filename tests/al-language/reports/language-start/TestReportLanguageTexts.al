@@ -16,9 +16,11 @@
 // Every text is read in that language: table, table extension and report extension captions, labels, ObjectId(true),
 // FieldCaption. A field without Caption and a modified caption translate too. de-AT without a unit takes the de-DE
 // unit, de-DE never a de-AT one; without unit or file the text is the source. CaptionML DEU serves de-DE and de-AT,
-// ENU everything else, and beats the unit of a label. CaptionClass gets the report language; GlobalLanguage() inside
-// its resolver is 1033. These datasets are compared without the data columns, except ObjectId, Language, FieldCaption
-// and GlobalLanguage.
+// ENU everything else, and beats the unit of a label. CaptionClass gets the report language. BC calls its resolver once
+// per expression and language and keeps the caption: GlobalLanguage() inside the resolver is the session language at
+// that first call, not the report language, and a later call with another session language still returns the first
+// caption. Each test therefore uses its own expression. These datasets are compared without the data columns, except
+// ObjectId, Language, FieldCaption and GlobalLanguage.
 // Not measured: a session language other than 1033 together with an assigned language; Print; Excel, Html and Word
 // built-in output; static Report.SaveAs with labels; a caption unit of another app; other sibling cultures than de-AT.
 
@@ -323,7 +325,7 @@ codeunit 53845 "Test Report Language Texts"
     end;
 
     [Test]
-    procedure TextSources_Session3079_CaptionClassGlobalLanguageIs1033()
+    procedure TextSources_Session3079_CaptionClassGlobalLanguageIsSessionLanguage()
     var
         Content: Text;
     begin
@@ -332,9 +334,32 @@ codeunit 53845 "Test Report Language Texts"
         GlobalLanguage(1033);
         AssertTexts(
             'language=de-AT;formatRegion=en-US;PlainCaption=PlainCap-AT;NoCapCaption=NoCap-AT;MlCaption=MlDe;MlNoCaption=MlNoEn;' +
-            'ModiCaption=ModNew-AT;CcCaption=CC-arg3079-gl1033;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap-AT;' +
+            'ModiCaption=ModNew-AT;CcCaption=CC-arg3079-gl3079;OnlyDECaption=OnlyDECap-DE;OnlyATCaption=OnlyATCap-AT;' +
             'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap-AT;LblMl=LmlDe;LblA=Alpha-AT;LblSib=Sib-DE;LblNone=NoneLbl;' +
             'RxCaption=RxCap-AT;LblExt=ExtLbl-AT;Oid=Report RepCap-AT;Lg=3079;Fc=PlainCap-AT;', Content);
+    end;
+
+    // The second run has another session language and the same expression and report language: the resolver's first
+    // caption, with the first session language, is used again.
+    [Test]
+    procedure TextSources_SameExpressionAndLanguage_FirstCaptionIsKept()
+    var
+        First: Text;
+        Second: Text;
+        Expected: Text;
+    begin
+        StartTexts(1033, 0, 0);
+        First := SaveTexts(2057);
+        GlobalLanguage(2057);
+        Second := SaveTexts(2057);
+        GlobalLanguage(1033);
+        Expected :=
+            'language=en-GB;formatRegion=en-US;PlainCaption=PlainCap;NoCapCaption=NoCap;MlCaption=MlEn;MlNoCaption=MlNoEn;' +
+            'ModiCaption=ModNew;CcCaption=CC-arg2057-gl1033;OnlyDECaption=OnlyDECap;OnlyATCaption=OnlyATCap;' +
+            'NoUnitCaption=NoUnitCap;InExtCaption=InExtCap;LblMl=LmlEn;LblA=Alpha;LblSib=Sib;LblNone=NoneLbl;RxCaption=RxCap;' +
+            'LblExt=ExtLbl;Oid=Report RepCap;Lg=2057;Fc=PlainCap;';
+        AssertTexts(Expected, First);
+        AssertTexts(Expected, Second);
     end;
 
     [Test]
@@ -412,6 +437,7 @@ codeunit 53845 "Test Report Language Texts"
         Row.Id := 1;
         Row.Insert();
         Log.Setup(InitLanguage, PreLanguage);
+        Log.NewCaptionExpression();
         GlobalLanguage(SessionLanguage);
     end;
 

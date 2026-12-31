@@ -15,6 +15,19 @@ codeunit 65191 "LT XS Lang Log"
         OuterLanguage: Integer;
         InnerXml: Text;
         AfterInner: Text;
+        CaptionExpression: Text;
+
+    // A CaptionClass expression of "LT XS Text Row" that no earlier run has resolved. BC keeps a resolved caption per
+    // expression and language and does not call the resolver again for it.
+    procedure NewCaptionExpression()
+    begin
+        CaptionExpression := '65195,' + DelChr(Format(CreateGuid()), '=', '{}-');
+    end;
+
+    procedure GetCaptionExpression(): Text
+    begin
+        exit(CaptionExpression);
+    end;
 
     procedure Setup(NewInitLanguage: Integer; NewPreLanguage: Integer)
     begin

@@ -18,7 +18,7 @@ table 65195 "LT XS Text Row"
         field(7; Cc; Integer)
         {
             Caption = 'CcCap';
-            CaptionClass = '65195,x';
+            CaptionClass = CaptionExpression();
         }
         field(8; Rx; Integer) { Caption = 'RxCap'; }
         field(9; OnlyDE; Integer) { Caption = 'OnlyDECap'; }
@@ -29,6 +29,14 @@ table 65195 "LT XS Text Row"
     {
         key(PK; Id) { }
     }
+
+    // The expression the test set, so that no caption another test resolved is reused.
+    procedure CaptionExpression(): Text
+    var
+        Log: Codeunit "LT XS Lang Log";
+    begin
+        exit(Log.GetCaptionExpression());
+    end;
 }
 
 // local object: a table extension field and a modified caption.
