@@ -19,7 +19,7 @@
 //     runs with its OnPreReport calling ClearAll(), used or not.
 // Not measured: Execute and SaveAs; a report without a data item or temporary record.
 
-codeunit 67031 "CARRRunning Report Tests" implements "CARRClearer"
+codeunit 67133 "CARRRunning Report Tests" implements "CARRClearer"
 {
     Subtype = Test;
     TestPermissions = Disabled;

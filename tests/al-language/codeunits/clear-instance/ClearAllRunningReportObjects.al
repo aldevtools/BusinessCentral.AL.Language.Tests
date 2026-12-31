@@ -1,7 +1,7 @@
 // Fixtures of ClearAllRunningReportTests.al.
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 
-table 67025 "CARRRow"
+table 67030 "CARRRow"
 {
     fields { field(1; "No."; Integer) { } }
     keys { key(PK; "No.") { Clustered = true; } }
@@ -13,7 +13,7 @@ interface "CARRClearer"
     procedure CallStore();
 }
 
-codeunit 67027 "CARRCtl"
+codeunit 67072 "CARRCtl"
 {
     SingleInstance = true;
 
@@ -91,7 +91,7 @@ codeunit 67027 "CARRCtl"
     end;
 }
 
-codeunit 67028 "CARRPublisher"
+codeunit 67074 "CARRPublisher"
 {
     procedure Raise(Clearer: Interface "CARRClearer")
     begin
@@ -104,7 +104,7 @@ codeunit 67028 "CARRPublisher"
     end;
 }
 
-codeunit 67029 "CARRSubscriber"
+codeunit 67075 "CARRSubscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"CARRPublisher", OnHit, '', false, false)]
     local procedure HandleHit(Clearer: Interface "CARRClearer")
@@ -253,7 +253,7 @@ report 67025 "CARRReport"
     end;
 }
 
-codeunit 67030 "CARRStore"
+codeunit 67132 "CARRStore"
 {
     var
         TempRow: Record "CARRRow" temporary;

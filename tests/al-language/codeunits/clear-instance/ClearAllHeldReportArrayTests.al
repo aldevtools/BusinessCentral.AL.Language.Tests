@@ -7,7 +7,7 @@
 //   Clear(array[1] of codeunit) keeps the element instance.
 // Not measured: a report array of more than two elements.
 
-codeunit 67038 "CARHNested Held Tests"
+codeunit 67142 "CARHNested Held Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -155,7 +155,7 @@ codeunit 67038 "CARHNested Held Tests"
     end;
 }
 
-codeunit 67039 "CARHStore Array Tests"
+codeunit 67143 "CARHStore Array Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
