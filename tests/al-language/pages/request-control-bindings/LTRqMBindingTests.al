@@ -1,3 +1,12 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
+// Scope: in-scope (Cloud-compatible)
+// Fixtures used: Assert, ALTFixtureCleanup
+// BC versions: 27.5+
+// Area: request page controls, binding (report variable, record field, array element, requestpage variable,
+// reportextension control) by value type (14 types): SetValue, Value(), AssertEquals, OnValidate, value after OK.
+// Then, not on every binding: Enum entry forms, no group, no OnValidate, temporary record, table field OnValidate,
+// SaveValues, RunRequestPage parameters. Not measured: XmlPort request page, pages.
+// local object: every object here is the request page under test or its own log (the reports assert control names)
 codeunit 62266 "LT RqM Tests"
 {
     Subtype = Test;
