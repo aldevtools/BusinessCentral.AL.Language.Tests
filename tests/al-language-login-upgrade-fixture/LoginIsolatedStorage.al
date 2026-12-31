@@ -171,6 +171,55 @@ codeunit 98158 "LUT Iso Api"
             exit(false);
         exit(Value = Format(SessionId()));
     end;
+
+    // The calls of the cells (LoginIsolatedStorageCells.al). Scope: 1 Module, 2 Company, 3 User, 4 CompanyAndUser.
+    local procedure ScopeOf(Scope: Integer): DataScope
+    begin
+        case Scope of
+            1:
+                exit(DataScope::Module);
+            2:
+                exit(DataScope::Company);
+            3:
+                exit(DataScope::User);
+        end;
+        exit(DataScope::CompanyAndUser);
+    end;
+
+    // 'sid' for the SessionId of the reading session.
+    procedure Show(Value: Text): Text
+    begin
+        if Value = Format(SessionId()) then
+            exit('sid');
+        exit(Value);
+    end;
+
+    // The stored text; '-' when Get and Contains say there is no key.
+    procedure Read(Scope: Integer; KeyName: Text): Text
+    var
+        Value: Text;
+    begin
+        if not IsolatedStorage.Get(KeyName, ScopeOf(Scope), Value) then begin
+            if IsolatedStorage.Contains(KeyName, ScopeOf(Scope)) then
+                exit('contains without get');
+            exit('-');
+        end;
+        if not IsolatedStorage.Contains(KeyName, ScopeOf(Scope)) then
+            exit('get without contains');
+        exit(Value);
+    end;
+
+    procedure Write(Scope: Integer; KeyName: Text; Value: Text)
+    begin
+        IsolatedStorage.Set(KeyName, Value, ScopeOf(Scope));
+    end;
+
+    procedure Remove(Scope: Integer; KeyName: Text): Boolean
+    begin
+        if not IsolatedStorage.Contains(KeyName, ScopeOf(Scope)) then
+            exit(false);
+        exit(IsolatedStorage.Delete(KeyName, ScopeOf(Scope)));
+    end;
 }
 
 // Reads the storage from a page background task.
@@ -179,8 +228,17 @@ codeunit 98159 "LUT Iso Worker"
     trigger OnRun()
     var
         Api: Codeunit "LUT Iso Api";
+        Parameters: Dictionary of [Text, Text];
         Results: Dictionary of [Text, Text];
+        Scope: Integer;
     begin
+        Parameters := Page.GetBackgroundParameters();
+        if Parameters.ContainsKey('key') then begin
+            Evaluate(Scope, Parameters.Get('scope'));
+            Results.Add('value', Api.Read(Scope, Parameters.Get('key')));
+            Page.SetBackgroundTaskResult(Results);
+            exit;
+        end;
         Results.Add('dump', Api.Dump());
         Results.Add('iso', Api.DumpIso('D'));
         Results.Add('mine', Format(Api.SidIsMine()));
