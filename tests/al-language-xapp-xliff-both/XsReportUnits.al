@@ -63,7 +63,8 @@ table 65197 "LT XS Unit Row"
         field(3; Cc; Integer)
         {
             Caption = 'CcCap';
-            CaptionClass = '65195,x';
+            // An expression of its own: a caption another test resolved is not reused here, and the other way round.
+            CaptionClass = '65195,units';
         }
         field(4; Amt; Decimal) { Caption = 'AmtCap'; }
         field(5; N0; Integer) { Caption = 'N0Cap'; }
