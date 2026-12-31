@@ -8,13 +8,13 @@
 // Measured on 28.5: SetValue gives the view error for every quiet source; a raise rolls the row back and shows blank; a changed field stays.
 // Not measured: two link fields, temporary table, RunModal; C and W from the own trigger (only Q and M).
 
-table 65326 "PB3 Host"
+table 94417 "PB3 Host"
 {
     fields { field(1; "No."; Code[10]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65327 "PB3 Doc"
+table 94418 "PB3 Doc"
 {
     fields
     {
@@ -95,7 +95,7 @@ codeunit 65326 "PB3 Log"
     end;
 }
 
-page 65326 "PB3 TExt"
+page 94451 "PB3 TExt"
 {
     PageType = Card;
     SourceTable = "PB3 Doc";
@@ -120,7 +120,7 @@ page 65326 "PB3 TExt"
         Log: Codeunit "PB3 Log";
 }
 
-pageextension 65326 "PB3 TExt Ext" extends "PB3 TExt"
+pageextension 94395 "PB3 TExt Ext" extends "PB3 TExt"
 {
     layout
     {
@@ -136,7 +136,7 @@ pageextension 65326 "PB3 TExt Ext" extends "PB3 TExt"
     }
 }
 
-page 65327 "PB3 TSub"
+page 94452 "PB3 TSub"
 {
     PageType = Card;
     SourceTable = "PB3 Doc";
@@ -161,7 +161,7 @@ page 65327 "PB3 TSub"
         Log: Codeunit "PB3 Log";
 }
 
-codeunit 65328 "PB3 Sub"
+codeunit 94415 "PB3 Sub"
 {
     [EventSubscriber(ObjectType::Page, Page::"PB3 TSub", 'OnAfterValidateEvent', 'Sell', false, false)]
     local procedure After(var Rec: Record "PB3 Doc")
@@ -172,7 +172,7 @@ codeunit 65328 "PB3 Sub"
     end;
 }
 
-page 65328 "PB3 TOwn"
+page 94453 "PB3 TOwn"
 {
     PageType = Card;
     SourceTable = "PB3 Doc";
@@ -197,7 +197,7 @@ page 65328 "PB3 TOwn"
         Log: Codeunit "PB3 Log";
 }
 
-page 65329 "PB3 H"
+page 94454 "PB3 H"
 {
     PageType = Card;
     SourceTable = "PB3 Host";

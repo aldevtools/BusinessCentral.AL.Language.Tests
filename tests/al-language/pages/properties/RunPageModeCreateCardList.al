@@ -14,7 +14,7 @@ table 65335 "PB5 Host"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65336 "PB5 Doc"
+table 94420 "PB5 Doc"
 {
     fields
     {
@@ -80,7 +80,7 @@ codeunit 65335 "PB5 Log"
     end;
 }
 
-page 65335 "PB5 Lines"
+page 94460 "PB5 Lines"
 {
     PageType = ListPart;
     SourceTable = "PB5 Line";
@@ -94,7 +94,7 @@ page 65335 "PB5 Lines"
         Log: Codeunit "PB5 Log";
 }
 
-page 65336 "PB5 Card"
+page 94461 "PB5 Card"
 {
     PageType = Card;
     SourceTable = "PB5 Doc";
@@ -120,7 +120,7 @@ page 65336 "PB5 Card"
         Log: Codeunit "PB5 Log";
 }
 
-page 65337 "PB5 CardV"
+page 94462 "PB5 CardV"
 {
     PageType = Card;
     SourceTable = "PB5 Doc";
@@ -147,7 +147,7 @@ page 65337 "PB5 CardV"
         Log: Codeunit "PB5 Log";
 }
 
-page 65338 "PB5 List"
+page 94463 "PB5 List"
 {
     PageType = List;
     SourceTable = "PB5 Doc";
@@ -179,7 +179,7 @@ page 65338 "PB5 List"
         Log: Codeunit "PB5 Log";
 }
 
-page 65339 "PB5 ListV"
+page 94464 "PB5 ListV"
 {
     PageType = List;
     SourceTable = "PB5 Doc";

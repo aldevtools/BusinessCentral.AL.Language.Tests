@@ -8,7 +8,7 @@
 // Measured on 28.5: the first part access after open inserts the host, then reads the lines the insert code wrote.
 // Not measured: RunModal, temporary table, two link fields, a key-field RunPageLink start value (only OnNewRecord).
 
-table 65330 "PB4 Cust"
+table 94419 "PB4 Cust"
 {
     fields { field(1; "No."; Code[10]) { } field(2; Name; Text[30]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
@@ -125,7 +125,7 @@ codeunit 65330 "PB4 Log"
     end;
 }
 
-page 65330 "PB4 Lines"
+page 94455 "PB4 Lines"
 {
     PageType = ListPart;
     SourceTable = "PB4 Line";
@@ -139,7 +139,7 @@ page 65330 "PB4 Lines"
         Log: Codeunit "PB4 Log";
 }
 
-page 65331 "PB4 Info"
+page 94456 "PB4 Info"
 {
     PageType = CardPart;
     SourceTable = "PB4 Cust";
@@ -152,7 +152,7 @@ page 65331 "PB4 Info"
         Log: Codeunit "PB4 Log";
 }
 
-page 65332 "PB4 TS"
+page 94457 "PB4 TS"
 {
     PageType = Document;
     SourceTable = "PB4 Doc";
@@ -181,7 +181,7 @@ page 65332 "PB4 TS"
         Log: Codeunit "PB4 Log";
 }
 
-page 65333 "PB4 TK"
+page 94458 "PB4 TK"
 {
     PageType = Document;
     SourceTable = "PB4 Doc";
@@ -210,7 +210,7 @@ page 65333 "PB4 TK"
         Log: Codeunit "PB4 Log";
 }
 
-page 65334 "PB4 H"
+page 94459 "PB4 H"
 {
     PageType = Card;
     SourceTable = "PB4 Cust";
@@ -227,7 +227,7 @@ page 65334 "PB4 H"
     }
 }
 
-codeunit 65331 "RPM Create Part Insert"
+codeunit 94416 "RPM Create Part Insert"
 {
     Subtype = Test;
     TestPermissions = Disabled;

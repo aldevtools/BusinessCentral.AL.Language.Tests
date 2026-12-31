@@ -9,7 +9,7 @@
 // Measured on 28.5: OnOpenPage reads the same in all six facts, for Edit and for Create.
 // Not measured: RunModal, temporary source table, two link fields, PopulateAllFields.
 
-table 65316 "PB1 Host"
+table 94412 "PB1 Host"
 {
     fields
     {
@@ -20,7 +20,7 @@ table 65316 "PB1 Host"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65317 "PB1 Row"
+table 94413 "PB1 Row"
 {
     fields
     {
@@ -31,7 +31,7 @@ table 65317 "PB1 Row"
     keys { key(PK; "Doc Type", "No.") { Clustered = true; } }
 }
 
-codeunit 65316 "PB1 Log"
+codeunit 94412 "PB1 Log"
 {
     SingleInstance = true;
 
@@ -107,7 +107,7 @@ codeunit 65316 "PB1 Log"
     end;
 }
 
-page 65316 "PB1 T"
+page 94441 "PB1 T"
 {
     PageType = Card;
     SourceTable = "PB1 Row";
@@ -131,7 +131,7 @@ page 65316 "PB1 T"
         Log: Codeunit "PB1 Log";
 }
 
-page 65317 "PB1 TR"
+page 94442 "PB1 TR"
 {
     PageType = Card;
     SourceTable = "PB1 Row";
@@ -156,7 +156,7 @@ page 65317 "PB1 TR"
         Log: Codeunit "PB1 Log";
 }
 
-page 65318 "PB1 H"
+page 94443 "PB1 H"
 {
     PageType = Card;
     SourceTable = "PB1 Host";
@@ -182,7 +182,7 @@ page 65318 "PB1 H"
     end;
 }
 
-page 65319 "PB1 HR"
+page 94444 "PB1 HR"
 {
     PageType = Card;
     SourceTable = "PB1 Host";
@@ -207,7 +207,7 @@ page 65319 "PB1 HR"
     end;
 }
 
-codeunit 65317 "RPM Create Host Axes"
+codeunit 94413 "RPM Create Host Axes"
 {
     Subtype = Test;
     TestPermissions = Disabled;

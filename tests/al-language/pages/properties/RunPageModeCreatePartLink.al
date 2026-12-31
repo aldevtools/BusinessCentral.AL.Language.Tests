@@ -10,7 +10,7 @@
 //   from OnNewRecord the first part call inserts the host and then works on the start value's rows.
 // Not measured: two link fields, PopulateAllFields, temporary table, RunModal.
 
-table 65320 "PB2 Host"
+table 94414 "PB2 Host"
 {
     fields
     {
@@ -20,7 +20,7 @@ table 65320 "PB2 Host"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65321 "PB2 Doc"
+table 94415 "PB2 Doc"
 {
     fields
     {
@@ -32,7 +32,7 @@ table 65321 "PB2 Doc"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65322 "PB2 Line"
+table 94416 "PB2 Line"
 {
     fields
     {
@@ -44,7 +44,7 @@ table 65322 "PB2 Line"
     keys { key(PK; CK, IK, "Line No.") { Clustered = true; } }
 }
 
-codeunit 65320 "PB2 Log"
+codeunit 94414 "PB2 Log"
 {
     SingleInstance = true;
 
@@ -98,7 +98,7 @@ codeunit 65320 "PB2 Log"
     end;
 }
 
-page 65320 "PB2 Lines"
+page 94445 "PB2 Lines"
 {
     PageType = ListPart;
     SourceTable = "PB2 Line";
@@ -116,7 +116,7 @@ page 65320 "PB2 Lines"
         Log: Codeunit "PB2 Log";
 }
 
-page 65321 "PB2 TLC"
+page 94446 "PB2 TLC"
 {
     PageType = Document;
     SourceTable = "PB2 Doc";
@@ -142,7 +142,7 @@ page 65321 "PB2 TLC"
         Log: Codeunit "PB2 Log";
 }
 
-page 65322 "PB2 TLI"
+page 94447 "PB2 TLI"
 {
     PageType = Document;
     SourceTable = "PB2 Doc";
@@ -168,7 +168,7 @@ page 65322 "PB2 TLI"
         Log: Codeunit "PB2 Log";
 }
 
-page 65323 "PB2 TNC"
+page 94448 "PB2 TNC"
 {
     PageType = Document;
     SourceTable = "PB2 Doc";
@@ -194,7 +194,7 @@ page 65323 "PB2 TNC"
         Log: Codeunit "PB2 Log";
 }
 
-page 65324 "PB2 TNI"
+page 94449 "PB2 TNI"
 {
     PageType = Document;
     SourceTable = "PB2 Doc";
@@ -220,7 +220,7 @@ page 65324 "PB2 TNI"
         Log: Codeunit "PB2 Log";
 }
 
-page 65325 "PB2 H"
+page 94450 "PB2 H"
 {
     PageType = Card;
     SourceTable = "PB2 Host";

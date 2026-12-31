@@ -9,13 +9,13 @@
 //   DelayedInsert the part shows the start key's lines at open and nothing is inserted until a key is typed.
 // Not measured: DelayedInsert with a two-field key, S with another key type than Code, RunModal, temporary table.
 
-table 65341 "PB6 DocC"
+table 94421 "PB6 DocC"
 {
     fields { field(1; "No."; Code[10]) { } field(2; Memo; Text[30]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65342 "PB6 DocI"
+table 94422 "PB6 DocI"
 {
     fields { field(1; "No."; Integer) { } field(2; Memo; Text[30]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
@@ -33,13 +33,13 @@ table 65344 "PB6 LineC"
     keys { key(PK; DocNo, "Line No.") { Clustered = true; } }
 }
 
-table 65345 "PB6 LineI"
+table 94423 "PB6 LineI"
 {
     fields { field(1; DocNo; Integer) { } field(2; "Line No."; Integer) { } field(3; Txt; Text[30]) { } }
     keys { key(PK; DocNo, "Line No.") { Clustered = true; } }
 }
 
-codeunit 65341 "PB6 Log"
+codeunit 94417 "PB6 Log"
 {
     SingleInstance = true;
 
@@ -83,7 +83,7 @@ codeunit 65341 "PB6 Log"
     end;
 }
 
-page 65341 "PB6 LinesC"
+page 94465 "PB6 LinesC"
 {
     PageType = ListPart;
     SourceTable = "PB6 LineC";
@@ -134,7 +134,7 @@ page 65343 "PB6 TC"
         Log: Codeunit "PB6 Log";
 }
 
-page 65344 "PB6 TCd"
+page 94466 "PB6 TCd"
 {
     PageType = Document;
     SourceTable = "PB6 DocC";
@@ -205,7 +205,7 @@ page 65346 "PB6 TId"
         Log: Codeunit "PB6 Log";
 }
 
-page 65347 "PB6 TK"
+page 94467 "PB6 TK"
 {
     PageType = Document;
     SourceTable = "PB6 DocK";
@@ -250,7 +250,7 @@ page 65348 "PB6 H"
 }
 
 // Op: R read the part only; T type another key, read the part; S type the same key, read the part.
-codeunit 65342 "RPM Create Part Key Start"
+codeunit 94418 "RPM Create Part Key Start"
 {
     Subtype = Test;
     TestPermissions = Disabled;
