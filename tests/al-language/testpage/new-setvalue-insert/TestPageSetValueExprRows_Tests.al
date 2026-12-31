@@ -14,7 +14,7 @@ codeunit 76443 "TPG SetValueExprRows Tests"
     Subtype = Test;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         Log: Codeunit "SVB Log";
 
     local procedure Init()
