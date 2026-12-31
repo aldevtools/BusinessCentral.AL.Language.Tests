@@ -11,7 +11,7 @@ codeunit 91281 "HNPA Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         Log: Codeunit "HNPA Log";
 
     [Test]
