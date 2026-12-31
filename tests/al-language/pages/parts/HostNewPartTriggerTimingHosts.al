@@ -2,7 +2,7 @@
 // row. "HNT H0" is the control: a Document with part "HNT P0" linked by field("No."). Every other host differs from it in one thing.
 // local object: the host page type, its layout, the part's link and properties and the host's actions are under test.
 
-page 76961 "HNT H0"
+page 77203 "HNT H0"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -29,7 +29,7 @@ page 76961 "HNT H0"
         Log: Codeunit "HNT Log";
 }
 
-page 76962 "HNT HP1"
+page 77204 "HNT HP1"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -56,7 +56,7 @@ page 76962 "HNT HP1"
         Log: Codeunit "HNT Log";
 }
 
-page 76963 "HNT HP2"
+page 77205 "HNT HP2"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -84,7 +84,7 @@ page 76963 "HNT HP2"
 }
 
 // The part control has Editable = false.
-page 76964 "HNT HCE"
+page 77206 "HNT HCE"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -112,7 +112,7 @@ page 76964 "HNT HCE"
 }
 
 // The part is in the FactBoxes.
-page 76965 "HNT HFB"
+page 77207 "HNT HFB"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -143,7 +143,7 @@ page 76965 "HNT HFB"
 }
 
 // The part control's Editable is a variable, set from the log's flag at open.
-page 76966 "HNT HEVar"
+page 77208 "HNT HEVar"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -173,7 +173,7 @@ page 76966 "HNT HEVar"
 }
 
 // The part is inside a group with Editable = false.
-page 76967 "HNT HGrp"
+page 77209 "HNT HGrp"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -205,7 +205,7 @@ page 76967 "HNT HGrp"
 }
 
 // The part control's Visible is a variable, false until the action ShowAct.
-page 76968 "HNT HVVar"
+page 77210 "HNT HVVar"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -235,7 +235,7 @@ page 76968 "HNT HVVar"
 }
 
 // The part control has the constant Visible = false.
-page 76969 "HNT HVis"
+page 77211 "HNT HVis"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -262,7 +262,7 @@ page 76969 "HNT HVis"
         Log: Codeunit "HNT Log";
 }
 
-page 76970 "HNT HPN"
+page 77212 "HNT HPN"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -289,7 +289,7 @@ page 76970 "HNT HPN"
         Log: Codeunit "HNT Log";
 }
 
-page 76971 "HNT HPS"
+page 77213 "HNT HPS"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -316,7 +316,7 @@ page 76971 "HNT HPS"
         Log: Codeunit "HNT Log";
 }
 
-page 76972 "HNT LP"
+page 77214 "HNT LP"
 {
     PageType = ListPlus;
     SourceTable = "HNT Host";
@@ -343,7 +343,7 @@ page 76972 "HNT LP"
         Log: Codeunit "HNT Log";
 }
 
-page 76973 "HNT List"
+page 77215 "HNT List"
 {
     PageType = List;
     SourceTable = "HNT Host";
@@ -376,7 +376,7 @@ page 76973 "HNT List"
         Log: Codeunit "HNT Log";
 }
 
-page 76974 "HNT Ws"
+page 77216 "HNT Ws"
 {
     PageType = Worksheet;
     SourceTable = "HNT Host";
@@ -406,7 +406,7 @@ page 76974 "HNT Ws"
         Log: Codeunit "HNT Log";
 }
 
-page 76975 "HNT HConst"
+page 77217 "HNT HConst"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -433,7 +433,7 @@ page 76975 "HNT HConst"
         Log: Codeunit "HNT Log";
 }
 
-page 76976 "HNT HFilt"
+page 77218 "HNT HFilt"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -461,7 +461,7 @@ page 76976 "HNT HFilt"
 }
 
 // Actions that move the host and update the page.
-page 76977 "HNT HMove"
+page 77219 "HNT HMove"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -513,7 +513,7 @@ page 76977 "HNT HMove"
 }
 
 // Two link entries, field and field.
-page 76978 "HNT HL2"
+page 77220 "HNT HL2"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -541,7 +541,7 @@ page 76978 "HNT HL2"
 }
 
 // Two link entries, field and const.
-page 76979 "HNT HL2C"
+page 77221 "HNT HL2C"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -569,7 +569,7 @@ page 76979 "HNT HL2C"
 }
 
 // Three link entries.
-page 76980 "HNT HL3"
+page 77222 "HNT HL3"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -596,7 +596,7 @@ page 76980 "HNT HL3"
         Log: Codeunit "HNT Log";
 }
 
-page 76981 "HNT HFN"
+page 77223 "HNT HFN"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -623,7 +623,7 @@ page 76981 "HNT HFN"
         Log: Codeunit "HNT Log";
 }
 
-page 76982 "HNT HFC"
+page 77224 "HNT HFC"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -650,7 +650,7 @@ page 76982 "HNT HFC"
         Log: Codeunit "HNT Log";
 }
 
-page 76983 "HNT HFNC"
+page 77225 "HNT HFNC"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -677,7 +677,7 @@ page 76983 "HNT HFNC"
         Log: Codeunit "HNT Log";
 }
 
-page 76984 "HNT HEN"
+page 77226 "HNT HEN"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -704,7 +704,7 @@ page 76984 "HNT HEN"
         Log: Codeunit "HNT Log";
 }
 
-page 76985 "HNT HEC"
+page 77227 "HNT HEC"
 {
     PageType = Document;
     SourceTable = "HNT Host";
@@ -731,7 +731,7 @@ page 76985 "HNT HEC"
         Log: Codeunit "HNT Log";
 }
 
-page 76986 "HNT HENC"
+page 77228 "HNT HENC"
 {
     PageType = Document;
     SourceTable = "HNT Host";

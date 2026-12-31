@@ -22,7 +22,7 @@
 //   OnAfterGetCurrRecord (link value, Line No.) of the part; s.N = the OnNewRecord subscriber; act / proc = the part's row, dumped by
 //   the part's action or by the host's action (link value/Line No./Descr/Kind).
 
-codeunit 75061 "HNT Tests"
+codeunit 76134 "HNT Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -99,7 +99,7 @@ codeunit 75061 "HNT Tests"
     begin
         P.OpenView(); Step('open'); P.New(); Step('new');
         asserterror P.Lines.New();
-        CheckInsertNotAllowed('HNT FN', 76953, 'open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] p.F:=></H1/No;p.N:/x=;');
+        CheckInsertNotAllowed('HNT FN', 77195, 'open[C:H1;p.F:=></H1/Yes;] new[N:;C:;] p.F:=></H1/No;p.N:/x=;');
         P.Close();
     end;
 
@@ -130,7 +130,7 @@ codeunit 75061 "HNT Tests"
     begin
         P.OpenView(); Step('open'); P.New(); Step('new');
         asserterror P.Lines.New();
-        CheckInsertNotAllowed('HNT FC', 76954, 'open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] p.F:=></H1/No;p.C:/0;');
+        CheckInsertNotAllowed('HNT FC', 77196, 'open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] p.F:=></H1/No;p.C:/0;');
         P.Close();
     end;
 
@@ -161,7 +161,7 @@ codeunit 75061 "HNT Tests"
     begin
         P.OpenView(); Step('open'); P.New(); Step('new');
         asserterror P.Lines.New();
-        CheckInsertNotAllowed('HNT FNC', 76955, 'open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] p.F:=></H1/No;p.N:/x=;p.C:/0;');
+        CheckInsertNotAllowed('HNT FNC', 77197, 'open[C:H1;p.F:=></H1/Yes;p.F:=/H1/Yes;p.C:H1/10000;] new[N:;C:;] p.F:=></H1/No;p.N:/x=;p.C:/0;');
         P.Close();
     end;
 
@@ -192,7 +192,7 @@ codeunit 75061 "HNT Tests"
     begin
         P.OpenView(); Step('open'); P.New(); Step('new');
         asserterror P.Lines.New();
-        CheckInsertNotAllowed('HNT EN', 76956, 'open[C:H1;] new[N:;C:;] p.N:/x=;');
+        CheckInsertNotAllowed('HNT EN', 77198, 'open[C:H1;] new[N:;C:;] p.N:/x=;');
         P.Close();
     end;
 
@@ -223,7 +223,7 @@ codeunit 75061 "HNT Tests"
     begin
         P.OpenView(); Step('open'); P.New(); Step('new');
         asserterror P.Lines.New();
-        CheckInsertNotAllowed('HNT EC', 76957, 'open[C:H1;p.C:H1/10000;] new[N:;C:;] p.C:/0;');
+        CheckInsertNotAllowed('HNT EC', 77199, 'open[C:H1;p.C:H1/10000;] new[N:;C:;] p.C:/0;');
         P.Close();
     end;
 
@@ -254,7 +254,7 @@ codeunit 75061 "HNT Tests"
     begin
         P.OpenView(); Step('open'); P.New(); Step('new');
         asserterror P.Lines.New();
-        CheckInsertNotAllowed('HNT ENC', 76958, 'open[C:H1;p.C:H1/10000;] new[N:;C:;] p.N:/x=;p.C:/0;');
+        CheckInsertNotAllowed('HNT ENC', 77200, 'open[C:H1;p.C:H1/10000;] new[N:;C:;] p.N:/x=;p.C:/0;');
         P.Close();
     end;
 

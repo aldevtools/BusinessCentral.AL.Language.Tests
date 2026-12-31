@@ -2,7 +2,7 @@
 // Each part page differs from "HNT P0" in one thing. The hosts are in HostNewPartTriggerTimingHosts.al.
 // local object: the triggers of the part page, its properties and the host's link and layout are under test.
 
-table 75051 "HNT Host"
+table 76007 "HNT Host"
 {
     DataClassification = SystemMetadata;
 
@@ -24,7 +24,7 @@ table 75051 "HNT Host"
     end;
 }
 
-table 75052 "HNT Line"
+table 76008 "HNT Line"
 {
     DataClassification = SystemMetadata;
 
@@ -41,7 +41,7 @@ table 75052 "HNT Line"
     }
 }
 
-codeunit 75059 "HNT Log"
+codeunit 76132 "HNT Log"
 {
     SingleInstance = true;
 
@@ -95,7 +95,7 @@ codeunit 75059 "HNT Log"
     end;
 }
 
-codeunit 75060 "HNT Subs"
+codeunit 76133 "HNT Subs"
 {
     [EventSubscriber(ObjectType::Page, Page::"HNT PS", 'OnNewRecordEvent', '', false, false)]
     local procedure PSOnNewRecord(var Rec: Record "HNT Line"; var xRec: Record "HNT Line")
@@ -107,7 +107,7 @@ codeunit 75060 "HNT Subs"
 }
 
 // The control part: AutoSplitKey, DelayedInsert, OnOpenPage, OnNewRecord, OnAfterGetRecord, OnAfterGetCurrRecord.
-page 76950 "HNT P0"
+page 77192 "HNT P0"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
@@ -149,7 +149,7 @@ page 76950 "HNT P0"
 }
 
 // Editable = false.
-page 76951 "HNT P1"
+page 77193 "HNT P1"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
@@ -191,7 +191,7 @@ page 76951 "HNT P1"
 }
 
 // InsertAllowed = false.
-page 76952 "HNT P2"
+page 77194 "HNT P2"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
@@ -233,7 +233,7 @@ page 76952 "HNT P2"
 }
 
 // OnFindRecord and OnNewRecord.
-page 76953 "HNT FN"
+page 77195 "HNT FN"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
@@ -273,7 +273,7 @@ page 76953 "HNT FN"
 }
 
 // OnFindRecord and OnAfterGetCurrRecord.
-page 76954 "HNT FC"
+page 77196 "HNT FC"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
@@ -313,7 +313,7 @@ page 76954 "HNT FC"
 }
 
 // OnFindRecord, OnNewRecord and OnAfterGetCurrRecord.
-page 76955 "HNT FNC"
+page 77197 "HNT FNC"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
@@ -354,7 +354,7 @@ page 76955 "HNT FNC"
 }
 
 // The control of "HNT FN": OnNewRecord.
-page 76956 "HNT EN"
+page 77198 "HNT EN"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
@@ -388,7 +388,7 @@ page 76956 "HNT EN"
 }
 
 // The control of "HNT FC": OnAfterGetCurrRecord.
-page 76957 "HNT EC"
+page 77199 "HNT EC"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
@@ -422,7 +422,7 @@ page 76957 "HNT EC"
 }
 
 // The control of "HNT FNC": OnNewRecord and OnAfterGetCurrRecord.
-page 76958 "HNT ENC"
+page 77200 "HNT ENC"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
@@ -457,7 +457,7 @@ page 76958 "HNT ENC"
 }
 
 // OnNewRecord in the page only; no AutoSplitKey, no DelayedInsert.
-page 76959 "HNT PN"
+page 77201 "HNT PN"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
@@ -489,7 +489,7 @@ page 76959 "HNT PN"
 }
 
 // No page trigger; OnNewRecord by the subscriber in codeunit "HNT Subs" only. No AutoSplitKey, no DelayedInsert.
-page 76960 "HNT PS"
+page 77202 "HNT PS"
 {
     PageType = ListPart;
     SourceTable = "HNT Line";
