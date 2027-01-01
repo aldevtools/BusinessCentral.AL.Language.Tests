@@ -40,11 +40,26 @@ codeunit 94153 "LT FZU Log"
         ActN: Text;
         Order: Text;
         Db: Boolean;
+        RunNo: Integer;
+
+    procedure CurrentRun(): Integer
+    begin
+        exit(RunNo);
+    end;
+
+    // A line of a page trigger. A list over database rows that an earlier test could not close stays open and reads its row
+    // again when another page changes the table; its lines are not part of this test.
+    procedure Own(PageRun: Integer; Line: Text)
+    begin
+        if PageRun = RunNo then
+            Add(Line);
+    end;
 
     procedure Start(NewMode: Text; NewAct: Text; NewOrder: Text; NewDb: Boolean)
     var
         R: Record "LT FZU Row";
     begin
+        RunNo += 1;
         T := '';
         Md := NewMode;
         ActN := NewAct;
@@ -246,11 +261,12 @@ page 94172 "LT FZU CardDb"
 
     var
         L: Codeunit "LT FZU Log";
+        PageRun: Integer;
 
-    trigger OnOpenPage() begin L.Open(Rec); end;
-    trigger OnAfterGetRecord() begin L.Add('gr' + Format(Rec."No.")); end;
-    trigger OnQueryClosePage(CloseAction: Action): Boolean begin L.Add('qc' + Format(Rec."No.")); exit(true); end;
-    trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
+    trigger OnOpenPage() begin PageRun := L.CurrentRun(); L.Open(Rec); end;
+    trigger OnAfterGetRecord() begin L.Own(PageRun, 'gr' + Format(Rec."No.")); end;
+    trigger OnQueryClosePage(CloseAction: Action): Boolean begin L.Own(PageRun, 'qc' + Format(Rec."No.")); exit(true); end;
+    trigger OnClosePage() begin L.Own(PageRun, 'cl' + Format(Rec."No.")); end;
 }
 
 // D: List over database rows.
@@ -276,11 +292,12 @@ page 94173 "LT FZU ListDb"
 
     var
         L: Codeunit "LT FZU Log";
+        PageRun: Integer;
 
-    trigger OnOpenPage() begin L.Open(Rec); end;
-    trigger OnAfterGetRecord() begin L.Add('gr' + Format(Rec."No.")); end;
-    trigger OnQueryClosePage(CloseAction: Action): Boolean begin L.Add('qc' + Format(Rec."No.")); exit(true); end;
-    trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
+    trigger OnOpenPage() begin PageRun := L.CurrentRun(); L.Open(Rec); end;
+    trigger OnAfterGetRecord() begin L.Own(PageRun, 'gr' + Format(Rec."No.")); end;
+    trigger OnQueryClosePage(CloseAction: Action): Boolean begin L.Own(PageRun, 'qc' + Format(Rec."No.")); exit(true); end;
+    trigger OnClosePage() begin L.Own(PageRun, 'cl' + Format(Rec."No.")); end;
 }
 
 // X: List over temporary rows, InsertAllowed = false.
@@ -350,10 +367,11 @@ page 94175 "LT FZU ListNoInsertDb"
 
     var
         L: Codeunit "LT FZU Log";
+        PageRun: Integer;
 
-    trigger OnOpenPage() begin L.Open(Rec); end;
-    trigger OnAfterGetRecord() begin L.Add('gr' + Format(Rec."No.")); end;
-    trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
+    trigger OnOpenPage() begin PageRun := L.CurrentRun(); L.Open(Rec); end;
+    trigger OnAfterGetRecord() begin L.Own(PageRun, 'gr' + Format(Rec."No.")); end;
+    trigger OnClosePage() begin L.Own(PageRun, 'cl' + Format(Rec."No.")); end;
 }
 
 // U: Card over temporary rows, InsertAllowed = false.
@@ -417,8 +435,9 @@ page 94177 "LT FZU CardNoInsertDb"
 
     var
         L: Codeunit "LT FZU Log";
+        PageRun: Integer;
 
-    trigger OnOpenPage() begin L.Open(Rec); end;
-    trigger OnAfterGetRecord() begin L.Add('gr' + Format(Rec."No.")); end;
-    trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
+    trigger OnOpenPage() begin PageRun := L.CurrentRun(); L.Open(Rec); end;
+    trigger OnAfterGetRecord() begin L.Own(PageRun, 'gr' + Format(Rec."No.")); end;
+    trigger OnClosePage() begin L.Own(PageRun, 'cl' + Format(Rec."No.")); end;
 }

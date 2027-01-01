@@ -10,6 +10,9 @@
 // X, Y, U, W have InsertAllowed = false and one drill-down: X list over temporary rows, Y list over database rows, U card
 // over temporary rows, W card over database rows; K second key, Z descending. Steps: N Next, K1 GoToKey(1), GO a page
 // action, SF Filter.SetFilter "No." '1..3', C Close, NNN = N, N, drill-down, N.
+//
+// D_Z_S_N, D_cD_S, D_cD_U and D_cK_S leave their page open. Such a page reads its row again when a later test changes the
+// table. The log drops those lines ("LT FZU Log".Own). Not asserted: how often they come; the count differs per BC version.
 codeunit 94155 "LT FZU Tests"
 {
     Subtype = Test;
@@ -36,9 +39,9 @@ codeunit 94155 "LT FZU Tests"
     [Test] procedure GK_Z_U_N() begin Is(R.FrozenG('K', 'cA', 'U', 'D,N,C', 'Z'), '/ 1c / u tm1 v1d / gr1 gr1 gr2 gr3 gr4 gr1 N 1d / qc1 cl1 | 1d 2n2 3n3 4n4'); end;
     [Test] procedure GK_U_Z_N() begin Is(R.FrozenG('K', 'cA', 'U', 'Z,N,C', 'D'), '/ u tm1 v1d / gr1 gr2 gr3 gr4 gr1 gr1 gr2 gr3 gr4 gr1 1d / Y 2n2 / gr2 qc2 cl2 | 1d 2n2 3n3 4n4'); end;
     [Test] procedure D_Z_S_N() begin Is(R.FrozenD('cA', 'S', 'Z,D,N,C'), '/ 2c / u tm2 v2d / N 2d / | 1n1 2d 3n3 4n4'); end;
-    [Test] procedure D_Z_U_N() begin Is(R.FrozenD('cA', 'U', 'Z,D,N,C'), '/ 2c / u tm2 v2d / gr2 gr1 gr2 gr3 gr4 gr2 N 2d / gr2 qc2 cl2 | 1n1 2d 3n3 4n4'); end;
+    [Test] procedure D_Z_U_N() begin Is(R.FrozenD('cA', 'U', 'Z,D,N,C'), '/ 2c / u tm2 v2d / gr2 gr1 gr2 gr3 gr4 N 2d / gr2 qc2 cl2 | 1n1 2d 3n3 4n4'); end;
     [Test] procedure D_Z_F_N() begin Is(R.FrozenD('cA', 'F', 'Z,D,N,C'), '/ 2c / u v2d / gr2 gr1 gr2 gr3 gr4 N 2c / gr2 qc2 cl2 | 1n1 2c 3n3 4n4'); end;
-    [Test] procedure D_U_Z_N() begin Is(R.FrozenD('cA', 'U', 'D,Z,N,C'), '/ u tm2 v2d / gr2 gr1 gr2 gr3 gr4 gr2 2d / Y 1n1 / gr1 qc1 cl1 | 1n1 2d 3n3 4n4'); end;
+    [Test] procedure D_U_Z_N() begin Is(R.FrozenD('cA', 'U', 'D,Z,N,C'), '/ u tm2 v2d / gr2 gr1 gr2 gr3 gr4 2d / Y 1n1 / gr1 qc1 cl1 | 1n1 2d 3n3 4n4'); end;
     [Test] procedure A_AE_S() begin Is(R.FrozenA('cA', 'S', 'N,N,C', 'A'), '/ u tm2 v2d gr2 / gr3 Y 3n3 / gr4 Y 4n4 / qc4 cl4 | 1n1 2d 3n3 4n4'); end;
     [Test] procedure A_AE_U() begin Is(R.FrozenA('cA', 'U', 'N,N,C', 'A'), '/ u tm2 v2d gr2 / gr3 gr3 Y 3n3 / gr4 Y 4n4 / qc4 cl4 | 1n1 2d 3n3 4n4'); end;
     [Test] procedure A_AE_F() begin Is(R.FrozenA('cA', 'F', 'N,N,C', 'A'), '/ u v2d / gr2 N 2c / gr3 Y 3n3 / qc3 cl3 | 1n1 2c 3n3 4n4'); end;
@@ -54,15 +57,15 @@ codeunit 94155 "LT FZU Tests"
     [Test] procedure B_cD_S() begin Is(R.FrozenB('cD', 'S', 'D,N,N,C'), '/ u tm2 ERR[TestWrapped:CSideRecordNotFound: The LT FZU Row does not exist. Identification fields and values: No.=''2''] / N 2c / N 2c / | 1n1 2c 3n3 4n4'); end;
     [Test] procedure B_cD_U() begin Is(R.FrozenB('cD', 'U', 'D,N,N,C'), '/ u tm2 ERR[TestWrapped:CSideRecordNotFound: The LT FZU Row does not exist. Identification fields and values: No.=''2''] / N 2c / N 2c / | 1n1 2c 3n3 4n4'); end;
     [Test] procedure B_cD_F() begin Is(R.FrozenB('cD', 'F', 'D,N,N,C'), '/ u v2c / N 2c / N 2c / | 1n1 3n3 4n4'); end;
-    [Test] procedure B_cK_S() begin Is(R.FrozenB('cK', 'S', 'D,N,N,C'), '/ u v2c / gr9 gr9 N 2c / N 2c / | 1n1 3n3 4n4 9c'); end;
-    [Test] procedure B_cK_U() begin Is(R.FrozenB('cK', 'U', 'D,N,N,C'), '/ u v2c / gr3 gr9 gr9 N 3n3 / gr4 Y 4n4 / qc4 cl4 | 1n1 3n3 4n4 9c'); end;
-    [Test] procedure B_cK_F() begin Is(R.FrozenB('cK', 'F', 'D,N,N,C'), '/ u v9c / gr9 gr9 gr9 N 9c / N 9c / qc9 cl9 | 1n1 3n3 4n4 9c'); end;
+    [Test] procedure B_cK_S() begin Is(R.FrozenB('cK', 'S', 'D,N,N,C'), '/ u v2c / N 2c / N 2c / | 1n1 3n3 4n4 9c'); end;
+    [Test] procedure B_cK_U() begin Is(R.FrozenB('cK', 'U', 'D,N,N,C'), '/ u v2c / gr3 N 3n3 / gr4 Y 4n4 / qc4 cl4 | 1n1 3n3 4n4 9c'); end;
+    [Test] procedure B_cK_F() begin Is(R.FrozenB('cK', 'F', 'D,N,N,C'), '/ u v9c / gr9 N 9c / N 9c / qc9 cl9 | 1n1 3n3 4n4 9c'); end;
     [Test] procedure D_cD_S() begin Is(R.FrozenD('cD', 'S', 'D,N,N,C'), '/ u tm2 ERR[TestWrapped:CSideRecordNotFound: The LT FZU Row does not exist. Identification fields and values: No.=''2''] / N 2c / N 2c / | 1n1 2c 3n3 4n4'); end;
     [Test] procedure D_cD_U() begin Is(R.FrozenD('cD', 'U', 'D,N,N,C'), '/ u tm2 ERR[TestWrapped:CSideRecordNotFound: The LT FZU Row does not exist. Identification fields and values: No.=''2''] / N 2c / N 2c / | 1n1 2c 3n3 4n4'); end;
     [Test] procedure D_cD_F() begin Is(R.FrozenD('cD', 'F', 'D,N,N,C'), '/ u v2c / gr3 gr4 gr3 gr1 N 3n3 / Y 4n4 / gr4 qc4 cl4 | 1n1 3n3 4n4'); end;
-    [Test] procedure D_cK_S() begin Is(R.FrozenD('cK', 'S', 'D,N,N,C'), '/ u v2c / gr9 gr9 N 2c / N 2c / | 1n1 3n3 4n4 9c'); end;
-    [Test] procedure D_cK_U() begin Is(R.FrozenD('cK', 'U', 'D,N,N,C'), '/ u v2c / gr3 gr4 gr9 gr3 gr1 gr9 gr9 N 3n3 / Y 4n4 / gr4 qc4 cl4 | 1n1 3n3 4n4 9c'); end;
-    [Test] procedure D_cK_F() begin Is(R.FrozenD('cK', 'F', 'D,N,N,C'), '/ u v9c / gr9 gr4 gr3 gr1 gr9 gr9 N 9c / N 9c / gr9 qc9 cl9 | 1n1 3n3 4n4 9c'); end;
+    [Test] procedure D_cK_S() begin Is(R.FrozenD('cK', 'S', 'D,N,N,C'), '/ u v2c / N 2c / N 2c / | 1n1 3n3 4n4 9c'); end;
+    [Test] procedure D_cK_U() begin Is(R.FrozenD('cK', 'U', 'D,N,N,C'), '/ u v2c / gr3 gr4 gr9 gr3 gr1 N 3n3 / Y 4n4 / gr4 qc4 cl4 | 1n1 3n3 4n4 9c'); end;
+    [Test] procedure D_cK_F() begin Is(R.FrozenD('cK', 'F', 'D,N,N,C'), '/ u v9c / gr9 gr4 gr3 gr1 N 9c / N 9c / gr9 qc9 cl9 | 1n1 3n3 4n4 9c'); end;
 
     [Test] procedure XK_cA_N() begin Is(R.NoInsertX('K', 'cA', 'N,C'), '/ gr1 u 1d / N 1d / cl1 | 1n1 2n2 3n3 4n4'); end;
     [Test] procedure XK_cA_K1() begin Is(R.NoInsertX('K', 'cA', 'K1,C'), '/ gr1 u 1d / Y 1d / cl1 | 1n1 2n2 3n3 4n4'); end;
@@ -89,20 +92,20 @@ codeunit 94155 "LT FZU Tests"
     [Test] procedure YK_cA_GO() begin Is(R.NoInsertY('K', 'cA', 'GO,C'), '/ gr3 u 3d / 3d / cl3 | 1n1 2n2 3n3 4n4'); end;
     [Test] procedure YK_cA_SF() begin Is(R.NoInsertY('K', 'cA', 'SF,C'), '/ gr3 u 3d / gr3 gr2 gr1 3n3 / gr3 cl3 | 1n1 2n2 3n3 4n4'); end;
     [Test] procedure YK_cA_C() begin Is(R.NoInsertY('K', 'cA', 'C'), '/ gr3 u 3d / cl3 | 1n1 2n2 3n3 4n4'); end;
-    [Test] procedure YK_cM_N() begin Is(R.NoInsertY('K', 'cM', 'N,C'), '/ gr3 u tm3 3d / gr3 gr3 gr3 gr3 gr3 gr3 gr3 gr3 Y 2n2 / gr2 cl2 | 1n1 2n2 3d 4n4'); end;
-    [Test] procedure YK_cM_K1() begin Is(R.NoInsertY('K', 'cM', 'K1,C'), '/ gr3 u tm3 3d / gr3 gr3 gr3 gr3 Y 1n1 / gr1 cl1 | 1n1 2n2 3d 4n4'); end;
-    [Test] procedure YK_cM_GO() begin Is(R.NoInsertY('K', 'cM', 'GO,C'), '/ gr3 u tm3 3d / gr3 gr3 gr3 gr3 3d / cl3 | 1n1 2n2 3d 4n4'); end;
-    [Test] procedure YK_cM_SF() begin Is(R.NoInsertY('K', 'cM', 'SF,C'), '/ gr3 u tm3 3d / gr3 gr2 gr1 gr3 gr3 gr3 gr3 3d / gr3 cl3 | 1n1 2n2 3d 4n4'); end;
+    [Test] procedure YK_cM_N() begin Is(R.NoInsertY('K', 'cM', 'N,C'), '/ gr3 u tm3 3d / Y 2n2 / gr2 cl2 | 1n1 2n2 3d 4n4'); end;
+    [Test] procedure YK_cM_K1() begin Is(R.NoInsertY('K', 'cM', 'K1,C'), '/ gr3 u tm3 3d / Y 1n1 / gr1 cl1 | 1n1 2n2 3d 4n4'); end;
+    [Test] procedure YK_cM_GO() begin Is(R.NoInsertY('K', 'cM', 'GO,C'), '/ gr3 u tm3 3d / 3d / cl3 | 1n1 2n2 3d 4n4'); end;
+    [Test] procedure YK_cM_SF() begin Is(R.NoInsertY('K', 'cM', 'SF,C'), '/ gr3 u tm3 3d / gr3 gr2 gr1 3d / gr3 cl3 | 1n1 2n2 3d 4n4'); end;
     [Test] procedure YK_cM_C() begin Is(R.NoInsertY('K', 'cM', 'C'), '/ gr3 u tm3 3d / cl3 | 1n1 2n2 3d 4n4'); end;
     [Test] procedure YZ_cA_N() begin Is(R.NoInsertY('Z', 'cA', 'N,C'), '/ gr3 u 3d / Y 2n2 / gr2 cl2 | 1n1 2n2 3n3 4n4'); end;
     [Test] procedure YZ_cA_K1() begin Is(R.NoInsertY('Z', 'cA', 'K1,C'), '/ gr3 u 3d / Y 1n1 / gr1 cl1 | 1n1 2n2 3n3 4n4'); end;
     [Test] procedure YZ_cA_GO() begin Is(R.NoInsertY('Z', 'cA', 'GO,C'), '/ gr3 u 3d / 3d / cl3 | 1n1 2n2 3n3 4n4'); end;
     [Test] procedure YZ_cA_SF() begin Is(R.NoInsertY('Z', 'cA', 'SF,C'), '/ gr3 u 3d / gr3 gr2 gr1 3n3 / gr3 cl3 | 1n1 2n2 3n3 4n4'); end;
     [Test] procedure YZ_cA_C() begin Is(R.NoInsertY('Z', 'cA', 'C'), '/ gr3 u 3d / cl3 | 1n1 2n2 3n3 4n4'); end;
-    [Test] procedure YZ_cM_N() begin Is(R.NoInsertY('Z', 'cM', 'N,C'), '/ gr3 u tm3 3d / gr3 gr3 gr3 gr3 Y 2n2 / gr2 cl2 | 1n1 2n2 3d 4n4'); end;
-    [Test] procedure YZ_cM_K1() begin Is(R.NoInsertY('Z', 'cM', 'K1,C'), '/ gr3 u tm3 3d / gr3 gr3 gr3 gr3 Y 1n1 / gr1 cl1 | 1n1 2n2 3d 4n4'); end;
-    [Test] procedure YZ_cM_GO() begin Is(R.NoInsertY('Z', 'cM', 'GO,C'), '/ gr3 u tm3 3d / gr3 gr3 gr3 gr3 3d / cl3 | 1n1 2n2 3d 4n4'); end;
-    [Test] procedure YZ_cM_SF() begin Is(R.NoInsertY('Z', 'cM', 'SF,C'), '/ gr3 u tm3 3d / gr3 gr2 gr1 gr3 gr3 gr3 gr3 3d / gr3 cl3 | 1n1 2n2 3d 4n4'); end;
+    [Test] procedure YZ_cM_N() begin Is(R.NoInsertY('Z', 'cM', 'N,C'), '/ gr3 u tm3 3d / Y 2n2 / gr2 cl2 | 1n1 2n2 3d 4n4'); end;
+    [Test] procedure YZ_cM_K1() begin Is(R.NoInsertY('Z', 'cM', 'K1,C'), '/ gr3 u tm3 3d / Y 1n1 / gr1 cl1 | 1n1 2n2 3d 4n4'); end;
+    [Test] procedure YZ_cM_GO() begin Is(R.NoInsertY('Z', 'cM', 'GO,C'), '/ gr3 u tm3 3d / 3d / cl3 | 1n1 2n2 3d 4n4'); end;
+    [Test] procedure YZ_cM_SF() begin Is(R.NoInsertY('Z', 'cM', 'SF,C'), '/ gr3 u tm3 3d / gr3 gr2 gr1 3d / gr3 cl3 | 1n1 2n2 3d 4n4'); end;
     [Test] procedure YZ_cM_C() begin Is(R.NoInsertY('Z', 'cM', 'C'), '/ gr3 u tm3 3d / cl3 | 1n1 2n2 3d 4n4'); end;
     [Test] procedure UK_cA_N() begin Is(R.NoInsertU('K', 'cA', 'N,C'), '/ u 1d / N 1d / cl1 | 1n1 2n2 3n3 4n4'); end;
     [Test] procedure UK_cA_K1() begin Is(R.NoInsertU('K', 'cA', 'K1,C'), '/ u 1d / gr4 gr3 gr2 gr1 Y 1n1 / cl1 | 1n1 2n2 3n3 4n4'); end;
