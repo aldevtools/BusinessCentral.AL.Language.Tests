@@ -24,6 +24,12 @@ codeunit 52388 "Test Report Ready Matrix"
         VariableLanguage: Integer;
         VariableRegion: Text;
         Prebind: Boolean;
+        BindAt: Text;
+        UnbindAt: Text;
+        ErrorAt: Text;
+        QuitAt: Text;
+        SetLanguageAt: Text;
+        Replace: Boolean;
 
     [Test]
     procedure FormatRegionProperty_SubscriberFormatsAsOnPostReport()
@@ -61,21 +67,23 @@ codeunit 52388 "Test Report Ready Matrix"
         Changed: Text;
         Label1: Text;
         OldLanguage: Integer;
+        LanguageAfter: Integer;
     begin
         Initialize();
         Prebind := true;
         OldLanguage := GlobalLanguage();
-        Log.SetLanguageSetAt('Pre');
+        SetLanguageAt := 'Pre';
         foreach Label1 in 'RXS RPS RDS RES WXS WPS WDS WHS RXA R-R R-M R-X'.Split(' ') do begin
-            GlobalLanguage(OldLanguage);
             Before := Log.Values();
             Run(Label1, Report::"LT ReadyMx Rdlc", Report::"LT ReadyMx Word");
-            // The language of OnPreReport is still in force after the call.
-            Assert.AreEqual(1030, GlobalLanguage(), Label1 + ' after the call');
+            LanguageAfter := GlobalLanguage();
             Changed := Log.Values();
+            // Restore before the asserts, so a failing one does not leave the language of the run in the session.
+            GlobalLanguage(OldLanguage);
+            // The language of OnPreReport is still in force after the call.
+            Assert.AreEqual(1030, LanguageAfter, Label1 + ' after the call');
             Assert.AreEqual(StrSubstNo('Pre=%1;Ready=%2;Post=%2;', Before, Changed), Log.GetSeen(), Label1);
         end;
-        GlobalLanguage(OldLanguage);
     end;
 
     [Test]
@@ -98,7 +106,7 @@ codeunit 52388 "Test Report Ready Matrix"
     procedure BoundInOnInitReport_IsCalled()
     begin
         Initialize();
-        Log.SetBindAt('Init');
+        BindAt := 'Init';
         AssertPlainStarts('doc', '', 'Init,Pre,Get1,Get2,PostItem,Ready,Post,');
     end;
 
@@ -106,7 +114,7 @@ codeunit 52388 "Test Report Ready Matrix"
     procedure BoundInOnPreReport_IsCalled()
     begin
         Initialize();
-        Log.SetBindAt('Pre');
+        BindAt := 'Pre';
         AssertPlainStarts('doc', '', 'Init,Pre,Get1,Get2,PostItem,Ready,Post,');
     end;
 
@@ -114,7 +122,7 @@ codeunit 52388 "Test Report Ready Matrix"
     procedure BoundInTheLastOnAfterGetRecord_IsCalled()
     begin
         Initialize();
-        Log.SetBindAt('Get2');
+        BindAt := 'Get2';
         AssertPlainStarts('doc', '', 'Init,Pre,Get1,Get2,PostItem,Ready,Post,');
     end;
 
@@ -122,7 +130,7 @@ codeunit 52388 "Test Report Ready Matrix"
     procedure BoundInOnPostDataItem_IsCalled()
     begin
         Initialize();
-        Log.SetBindAt('PostItem');
+        BindAt := 'PostItem';
         AssertPlainStarts('doc', '', 'Init,Pre,Get1,Get2,PostItem,Ready,Post,');
     end;
 
@@ -130,7 +138,7 @@ codeunit 52388 "Test Report Ready Matrix"
     procedure BoundInOnPostReport_IsNotCalled()
     begin
         Initialize();
-        Log.SetBindAt('Post');
+        BindAt := 'Post';
         AssertPlainStarts('doc', '', 'Init,Pre,Get1,Get2,PostItem,Post,');
     end;
 
@@ -139,7 +147,7 @@ codeunit 52388 "Test Report Ready Matrix"
     begin
         Initialize();
         Prebind := true;
-        Log.SetUnbindAt('Post');
+        UnbindAt := 'Post';
         AssertPlainStarts('doc', '', 'Init,Pre,Get1,Get2,PostItem,Ready,Post,');
     end;
 
@@ -148,7 +156,7 @@ codeunit 52388 "Test Report Ready Matrix"
     begin
         Initialize();
         Prebind := true;
-        Log.SetErrorAt('Ready');
+        ErrorAt := 'Ready';
         AssertPlainStarts('empty', 'ERR-Ready', 'Init,Pre,Get1,Get2,PostItem,Ready,');
     end;
 
@@ -157,7 +165,7 @@ codeunit 52388 "Test Report Ready Matrix"
     begin
         Initialize();
         Prebind := true;
-        Log.SetErrorAt('Ready');
+        ErrorAt := 'Ready';
         AssertExtendedStarts('empty', 'ERR-Ready', 'Ready,');
     end;
 
@@ -166,7 +174,7 @@ codeunit 52388 "Test Report Ready Matrix"
     begin
         Initialize();
         Prebind := true;
-        Log.SetQuitAt('Post');
+        QuitAt := 'Post';
         AssertPlainStarts('doc', '', 'Init,Pre,Get1,Get2,PostItem,Ready,Post,');
     end;
 
@@ -175,7 +183,7 @@ codeunit 52388 "Test Report Ready Matrix"
     begin
         Initialize();
         Prebind := true;
-        Log.SetQuitAt('Post');
+        QuitAt := 'Post';
         AssertExtendedStarts('doc', '', 'Ready,Post,');
     end;
 
@@ -184,7 +192,7 @@ codeunit 52388 "Test Report Ready Matrix"
     begin
         Initialize();
         Prebind := true;
-        Log.SetQuitAt('XPost');
+        QuitAt := 'XPost';
         AssertExtendedStarts('doc', '', 'Ready,Post,XPost,');
     end;
 
@@ -193,7 +201,7 @@ codeunit 52388 "Test Report Ready Matrix"
     begin
         Initialize();
         Prebind := true;
-        Log.SetReplace();
+        Replace := true;
         AssertPlainStarts('own4', '', 'Init,Pre,Get1,Get2,PostItem,Ready,Post,');
     end;
 
@@ -202,13 +210,36 @@ codeunit 52388 "Test Report Ready Matrix"
     begin
         Initialize();
         Prebind := true;
-        Log.SetReplace();
+        Replace := true;
         AssertExtendedStarts('own4', '', 'Ready,Post,XPost,');
+    end;
+
+    [Test]
+    procedure SubscriberOwnStream_ReportAfterTheRunIsNotReplaced()
+    var
+        OutStr: OutStream;
+    begin
+        Initialize();
+        Prebind := true;
+        Replace := true;
+        Run('RXS', Report::"LT ReadyMx Rdlc", Report::"LT ReadyMx Word");
+        Assert.AreEqual('own4', Delivery(), 'during the run');
+        Clear(Blob);
+        Blob.CreateOutStream(OutStr);
+        Report.SaveAs(Report::"LT ReadyMx Rdlc", '', ReportFormat::Xml, OutStr);
+        Assert.AreEqual('doc', Delivery(), 'after the run');
     end;
 
     local procedure Initialize()
     begin
-        Log.ClearModes();
+        Log.Release();
+        Log.Reset();
+        BindAt := '';
+        UnbindAt := '';
+        ErrorAt := '';
+        QuitAt := '';
+        SetLanguageAt := '';
+        Replace := false;
         VariableLanguage := 0;
         VariableRegion := '';
         Prebind := false;
@@ -304,6 +335,7 @@ codeunit 52388 "Test Report Ready Matrix"
         end;
         Form := CopyStr(Start, 3, 1);
         Log.Reset();
+        ArmLog();
         if Prebind then
             Log.Bind();
         Clear(Blob);
@@ -321,11 +353,29 @@ codeunit 52388 "Test Report Ready Matrix"
             'r', 'm':
                 Ok := TryRunVariable(ReportId, Form);
         end;
+        // Every start above is a TryFunction, so a failing one gets here too.
+        Log.Release();
         if not Ok then
             exit('raised');
         if Form in ['A', 'B'] then
             exit(Format(Answer, 0, 9));
         exit('ok');
+    end;
+
+    local procedure ArmLog()
+    begin
+        if BindAt <> '' then
+            Log.SetBindAt(BindAt);
+        if UnbindAt <> '' then
+            Log.SetUnbindAt(UnbindAt);
+        if ErrorAt <> '' then
+            Log.SetErrorAt(ErrorAt);
+        if QuitAt <> '' then
+            Log.SetQuitAt(QuitAt);
+        if SetLanguageAt <> '' then
+            Log.SetLanguageSetAt(SetLanguageAt);
+        if Replace then
+            Log.SetReplace();
     end;
 
     local procedure Delivery(): Text

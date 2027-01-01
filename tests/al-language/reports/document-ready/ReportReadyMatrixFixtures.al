@@ -21,7 +21,8 @@ codeunit 52393 "LT ReadyMx Log"
         if UnbindSubscription(Subscriber) then;
     end;
 
-    procedure ClearModes()
+    // Leaves nothing behind in the session after a run: no binding and no mode. Keeps what the run logged.
+    procedure Release()
     begin
         BindAt := '';
         UnbindAt := '';
@@ -29,7 +30,7 @@ codeunit 52393 "LT ReadyMx Log"
         QuitAt := '';
         SetLanguageAt := '';
         Replace := false;
-        Reset();
+        if UnbindSubscription(Subscriber) then;
     end;
 
     procedure SetBindAt(Step: Text)
@@ -118,6 +119,12 @@ codeunit 52392 "LT ReadyMx Subscriber"
     var
         Log: Codeunit "LT ReadyMx Log";
     begin
+        // Only the reports of this file: the event is published for every report document of the session.
+        if not (ObjectId in [Report::"LT ReadyMx Rdlc", Report::"LT ReadyMx Word", Report::"LT ReadyMx Excel",
+            Report::"LT ReadyMx Region Rdlc", Report::"LT ReadyMx Region Word", Report::"LT ReadyMx Ext Rdlc",
+            Report::"LT ReadyMx Ext Word"])
+        then
+            exit;
         Log.Step('Ready');
         if Log.Replacing() then begin
             TargetStream.WriteText('REPL');
