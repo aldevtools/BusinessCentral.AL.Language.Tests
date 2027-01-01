@@ -16,7 +16,7 @@
 // Not measured: BC 27.5 and 29.0. A call that nothing catches fails the test, so it has no test here.
 // BC 28 and later only: StartSession needs TestIsolation = Disabled, which BC 27 has no runner for.
 #if BC28PLUS
-codeunit 99979 "LT SOE Tests"
+codeunit 99966 "LT SOE Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

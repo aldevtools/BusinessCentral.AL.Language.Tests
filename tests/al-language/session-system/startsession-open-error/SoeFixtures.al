@@ -38,7 +38,7 @@ table 99976 "LT SOE Row"
     }
 }
 
-codeunit 99974 "LT SOE State"
+codeunit 99959 "LT SOE State"
 {
     procedure Step(Ev: Code[10])
     var
@@ -91,7 +91,7 @@ codeunit 99974 "LT SOE State"
     end;
 }
 
-codeunit 99975 "LT SOE Subs"
+codeunit 99961 "LT SOE Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterInitialization', '', false, false)]
     local procedure OnInit()
@@ -110,7 +110,7 @@ codeunit 99975 "LT SOE Subs"
     end;
 }
 
-codeunit 99976 "LT SOE Ran"
+codeunit 99963 "LT SOE Ran"
 {
     trigger OnRun()
     var
@@ -121,7 +121,7 @@ codeunit 99976 "LT SOE Ran"
     end;
 }
 
-codeunit 99977 "LT SOE Ran Rec"
+codeunit 99964 "LT SOE Ran Rec"
 {
     TableNo = "LT SOE Row";
 
@@ -134,7 +134,7 @@ codeunit 99977 "LT SOE Ran Rec"
     end;
 }
 
-codeunit 99978 "LT SOE Starts"
+codeunit 99965 "LT SOE Starts"
 {
     trigger OnRun()
     var
