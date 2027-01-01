@@ -390,7 +390,7 @@ page 65081 "PHF Provider Card"
                 field(No; Rec."No.") { ApplicationArea = All; }
             }
             part(Lines; "PHF Lines") { ApplicationArea = All; }
-            part(Child; "PHF B Lines") { ApplicationArea = All; Provider = Lines; SubPageLink = "Host No." = field("Host No."); }
+            part(Child; "PHF Own Lines") { ApplicationArea = All; Provider = Lines; SubPageLink = "Host No." = field("Host No."); }
         }
     }
 
