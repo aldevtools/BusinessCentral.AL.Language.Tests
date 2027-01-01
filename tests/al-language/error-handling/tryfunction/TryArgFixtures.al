@@ -24,7 +24,7 @@ table 77053 "TAE Row"
     end;
 }
 
-codeunit 77311"TAE Square" implements "TAE Shape"
+codeunit 77311 "TAE Square" implements "TAE Shape"
 {
     procedure Sides(): Integer
     begin
@@ -32,7 +32,7 @@ codeunit 77311"TAE Square" implements "TAE Shape"
     end;
 }
 
-codeunit 77312"TAE Other"
+codeunit 77312 "TAE Other"
 {
     [TryFunction]
     procedure TryOther(Shape: Interface "TAE Shape"; var Ran: Boolean)
