@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/blob/blob-createinstream-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, support app), own table 99890 "LT ISR Blob"
+// Fixtures used: Probe Observer (codeunit 69160, support app), own table 99977 "LT ISR Blob"
 // Probe: AL Runner (an InStream variable keeps the decoder of its first text read). Written against a local BC 28.5 service tier;
 //   every literal asserted below is what that tier produced. 27.5 and 29.0 were not measured locally.
 // Facts: an InStream VARIABLE whose UTF8 or UTF16 Blob stream was read as text (ReadText, ReadText with length 1, Read(Text),
@@ -18,7 +18,7 @@
 //   Read(Text, Length) that cuts the text; an empty first stream; a character cut off at the end of the data.
 // BC versions: 27, 28, 29
 
-table 99890 "LT ISR Blob"
+table 99977 "LT ISR Blob"
 {
     DataClassification = SystemMetadata;
     fields
@@ -29,7 +29,7 @@ table 99890 "LT ISR Blob"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 99891 "LT ISR Tests"
+codeunit 99978 "LT ISR Tests"
 {
     Subtype = Test;
 
