@@ -3,7 +3,7 @@
 // A joined expected value reads: Format(V) | Format(V, 0, 1) | Format(V, 0, 2) | Format(V, 0, 9).
 // <Text> and <Number> are asserted in tests of their own. Measured on BC 28.5.
 // Not measured: the error text of a <Text> or <Number> that raises.
-table 74959 "FormatOptionFieldClass Row"
+table 74169 "FormatOptionFieldClass Row"
 {
     fields
     {
@@ -40,14 +40,14 @@ table 74959 "FormatOptionFieldClass Row"
     }
 }
 
-enum 74950 "FormatOptionFieldClass Enum"
+enum 74160 "FormatOptionFieldClass Enum"
 {
     value(0; Normal) { }
     value(1; FlowField) { }
     value(2; FlowFilter) { }
 }
 
-codeunit 74958 "FormatOptionFieldClass Tests"
+codeunit 74168 "FormatOptionFieldClass Tests"
 {
     Subtype = Test;
 

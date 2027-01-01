@@ -1,7 +1,7 @@
 // Format(Value, 0, <format string>) with <Filler Character,..> elements, one cell per test.
 // Value: Decimal -123.4, passed to Format as a Variant. Measured on BC 28.5.
 // A cell that raises asserts the whole error text.
-codeunit 74951 "FormatFillerElement DecNeg"
+codeunit 74161 "FormatFillerElement DecNeg"
 {
     Subtype = Test;
 

@@ -1,7 +1,7 @@
 // Format(Value, 0, <format string>) with <Filler Character,..> elements, one cell per test.
 // Value: Integer -123, passed to Format as a Variant. Measured on BC 28.5.
 // A cell that raises asserts the whole error text.
-codeunit 74954 "FormatFillerElement IntNeg"
+codeunit 74164 "FormatFillerElement IntNeg"
 {
     Subtype = Test;
 
