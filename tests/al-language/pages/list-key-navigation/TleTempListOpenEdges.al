@@ -23,8 +23,11 @@
 //   then a GoToKey, GoToRecord, an action that does nothing or a read of the column's Visible, and two moves. The same on
 //   27.5, 28.5 and 29.0. GoTo to a row already read reads nothing; to a row not read it reads on in blocks until the row is
 //   read. The property read changes nothing. The action reads the list again from the current row. Each cell pins its rows.
-// Round 4 (al-runner issue 12770), the Forget_* cells, observe-only until BC's values are asserted: Next() 20 times, then
-// GoToKey, GoToRecord, a property read or an action with a body, then Last() or Next() past the rows held.
+// Round 4 (al-runner issue 12770), the Forget_* cells: 45 and 65 rows, Next() 20 times, then GoToKey, GoToRecord, a read of
+//   the column's Visible or an action with a body, then Last() or Next() past the rows held. The same on 27.5, 28.5 and 29.0.
+//   None of these calls ends the reading on past the rows held: Last() reads the current row and then from the edge, and the
+//   Next() onto the bottom row held reads on. The action that does Rec.Get of row 30 reads the list again from row 30.
+//   At 45 rows that read reaches row 45, so no row is left past the held ones and the moves after it read nothing.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
@@ -4563,7 +4566,7 @@ codeunit 68987 "LT TE Temp List Edge Tests"
 
     [Test]
     procedure Forget_45Rows_Walked_GoToKeyHeld_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4576,12 +4579,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|10|');
+        Observer.Expect('4move', '1|45|R10;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_45Rows_Walked_GoToKeyHeld_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then 37 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then 37 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4592,12 +4601,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         GoToKeyPlain(P, 10, '3call');
         StepPlain(P, 37, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|10|');
+        Observer.Expect('4move', '0|45|30:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_45Rows_Walked_GoToRecordHeld_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4610,12 +4623,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|10|');
+        Observer.Expect('4move', '1|45|R10;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_45Rows_Walked_GoToRecordHeld_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then 37 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then 37 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4626,12 +4645,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         GoToPlain(P, 10, '3call');
         StepPlain(P, 37, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|10|');
+        Observer.Expect('4move', '0|45|30:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_45Rows_Walked_Property_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4644,12 +4667,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_45Rows_Walked_Property_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then 26 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then 26 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4660,12 +4689,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         Observer.Observe('3call', Format(P."No.".Visible(), 0, 2) + '|' + Trace.Take());
         StepPlain(P, 26, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|');
+        Observer.Expect('4move', '0|45|19:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_45Rows_Walked_ActionMark_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, an action that only logs, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, an action that only logs, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4679,12 +4712,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', 'R21;R21;A;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_45Rows_Walked_ActionMark_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, an action that only logs, then 26 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, an action that only logs, then 26 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4696,12 +4735,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         Observer.Observe('3call', Trace.Take());
         StepPlain(P, 26, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', 'R21;R21;A;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '0|45|19:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_45Rows_Walked_ActionGet_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, an action that does Rec.Get of row 30, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, an action that does Rec.Get of row 30, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4715,12 +4758,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '30|R21;R21;R30;R30..45;R30..10;');
+        Observer.Expect('4move', '1|45|');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_45Rows_Walked_ActionGet_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, an action that does Rec.Get of row 30, then 26 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, an action that does Rec.Get of row 30, then 26 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4732,12 +4781,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         Observer.Observe('3call', P."No.".Value() + '|' + Trace.Take());
         StepPlain(P, 26, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '30|R21;R21;R30;R30..45;R30..10;');
+        Observer.Expect('4move', '0|45|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_GoToKeyHeld_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4750,12 +4803,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|10|');
+        Observer.Expect('4move', '1|65|R10;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_GoToKeyHeld_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then 54 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then 54 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4766,12 +4825,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         GoToKeyPlain(P, 10, '3call');
         StepPlain(P, 54, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|10|');
+        Observer.Expect('4move', '1|64|30:40:R39..60;50:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_GoToRecordHeld_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4784,12 +4847,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|10|');
+        Observer.Expect('4move', '1|65|R10;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_GoToRecordHeld_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then 54 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then 54 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4800,12 +4869,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         GoToPlain(P, 10, '3call');
         StepPlain(P, 54, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|10|');
+        Observer.Expect('4move', '1|64|30:40:R39..60;50:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_Property_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4818,12 +4891,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_Property_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then 43 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then 43 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4834,12 +4913,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         Observer.Observe('3call', Format(P."No.".Visible(), 0, 2) + '|' + Trace.Take());
         StepPlain(P, 43, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|');
+        Observer.Expect('4move', '1|64|19:40:R39..60;39:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_ActionMark_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, an action that only logs, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, an action that only logs, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4853,12 +4936,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', 'R21;R21;A;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_ActionMark_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, an action that only logs, then 43 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, an action that only logs, then 43 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4870,12 +4959,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         Observer.Observe('3call', Trace.Take());
         StepPlain(P, 43, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', 'R21;R21;A;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|64|19:40:R39..60;39:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_ActionGet_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, an action that does Rec.Get of row 30, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, an action that does Rec.Get of row 30, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4889,12 +4982,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '30|R21;R21;R30;R30..49;R30..10;');
+        Observer.Expect('4move', '1|65|R30;R49..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_ActionGet_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, an action that does Rec.Get of row 30, then 43 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, an action that does Rec.Get of row 30, then 43 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4906,12 +5005,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         Observer.Observe('3call', P."No.".Value() + '|' + Trace.Take());
         StepPlain(P, 43, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '30|R21;R21;R30;R30..49;R30..10;');
+        Observer.Expect('4move', '0|65|19:49:R48..65;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_GoToKeyUnread_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToKey to row 44, not yet read, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToKey to row 44, not yet read, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4924,12 +5027,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|44|R39..60;');
+        Observer.Expect('4move', '1|65|R44;R60..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_GoToKeyUnread_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToKey to row 44, not yet read, then 20 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToKey to row 44, not yet read, then 20 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4940,12 +5049,16 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         GoToKeyPlain(P, 44, '3call');
         StepPlain(P, 20, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|44|R39..60;');
+        Observer.Expect('4move', '1|64|16:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_GoToRecordUnread_Last()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToRecord to row 44, not yet read, then Last(), Next() and Previous()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToRecord to row 44, not yet read, then Last(), Next() and Previous()
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4958,12 +5071,18 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '5move');
         MovePlain(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|44|R39..60;');
+        Observer.Expect('4move', '1|65|R44;R60..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Forget_65Rows_Walked_GoToRecordUnread_NextPast()
-    // CLAIM: observe: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToRecord to row 44, not yet read, then 20 Next(), each one that reads noted
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToRecord to row 44, not yet read, then 20 Next(), each one that reads noted
     var
         P: TestPage "LT TE Plain List";
     begin
@@ -4974,7 +5093,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         GoToPlain(P, 44, '3call');
         StepPlain(P, 20, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|44|R39..60;');
+        Observer.Expect('4move', '1|64|16:60:R59..65;');
+        Observer.Verify();
     end;
 
     local procedure StepPlain(var P: TestPage "LT TE Plain List"; Times: Integer; Cell: Text)
