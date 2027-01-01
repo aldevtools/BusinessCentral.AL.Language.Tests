@@ -213,7 +213,7 @@ codeunit 87789 "BKN Tests"
         // Without an error the page opens: its handler runs.
         Line.SetRange("Doc No.", 'D');
         Log.SetKind(0);
-        Open(1);
+        Page.RunModal(Page::"BKN Codes", Line);
         for Kind := 34 to 35 do begin
             Clear(Line);
             Line.SetRange("Doc No.", 'D');
