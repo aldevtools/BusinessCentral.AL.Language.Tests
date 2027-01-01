@@ -10,10 +10,10 @@
 //   Every other boundary measured (if Codeunit.Run, a Codeunit.Run statement, an event, an isolated event, a page trigger,
 //   a report trigger, a page background task) does not contain it: the test ends there, so no test can pin those.
 //   Values: BC 28.5 (a standalone app); 27 and 29 by CI.
-// Object ids: table 99971, codeunits 99971, 99972, 99973, 99974.
+// Object ids: table 99946, codeunits 99946, 99947, 99948, 99949.
 // BC versions: 27, 28, 29
 
-table 99971 "LT UXS Row"
+table 99946 "LT UXS Row"
 {
     DataClassification = SystemMetadata;
 
@@ -27,7 +27,7 @@ table 99971 "LT UXS Row"
     }
 }
 
-codeunit 99971 "LT UXS Writes"
+codeunit 99946 "LT UXS Writes"
 {
     procedure Add(RowCode: Code[20])
     var
@@ -52,7 +52,7 @@ codeunit 99971 "LT UXS Writes"
     end;
 }
 
-codeunit 99972 "LT UXS Session Write"
+codeunit 99947 "LT UXS Session Write"
 {
     TableNo = "LT UXS Row";
 
@@ -66,7 +66,7 @@ codeunit 99972 "LT UXS Session Write"
     end;
 }
 
-codeunit 99973 "LT UXS Session Commit"
+codeunit 99948 "LT UXS Session Commit"
 {
     TableNo = "LT UXS Row";
 
@@ -82,7 +82,7 @@ codeunit 99973 "LT UXS Session Commit"
     end;
 }
 
-codeunit 99974 "LT UXS Xmlns Session Tests"
+codeunit 99949 "LT UXS Xmlns Session Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
