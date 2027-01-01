@@ -4,7 +4,7 @@
 // Probe: al-runner issue 12635. A host field's OnValidate takes the rows away from a FactBox's Provider part and calls that
 //   part's CurrPage.Update. What the linked FactBox runs and shows.
 // Result (BC 27.5, 28.5 and 29.0, identical): an Update of the part that then finds no row makes the part read again (OnFindRecord `=>`, then
-//   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Taking a part's rows away without an Update reads nothing and the FactBox stays. A part with no row at the open that gets one inserted (shown by its OnFindRecord where it has one) makes the FactBox read it. A part left without a row that gets rows back without an Update: showing them (part with OnFindRecord) or removing the filter (part without) reads nothing and First() answers No until a following Update(false) shows the rows; inserting one or two rows (part without OnFindRecord) makes the FactBox read it and First() answers Yes. Of two rows inserted in key order with Rec on the second into an emptied part without OnFindRecord, without an Update, the part stands on the first. A row inserted into a part empty at the open whose OnFindRecord answers no is asked OnFindRecord(=), nothing follows and First() answers No. A part with OnFindRecord and both row triggers that keeps or gets back its one row on Update(false) runs OnAfterGetRecord and OnAfterGetCurrRecord; with its row back without an Update nothing runs and First() answers No; on Update(true) finding no row it runs as on Update(false).
+//   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Taking a part's rows away without an Update reads nothing and the FactBox stays. A part with no row at the open that gets one inserted (shown by its OnFindRecord where it has one) makes the FactBox read it. A part left without a row that gets rows back without an Update: showing them (part with OnFindRecord) or removing the filter (part without) reads nothing and First() answers No until a following Update(false) shows the rows; inserting one or two rows (part without OnFindRecord) makes the FactBox read it and First() answers Yes. Of two rows inserted in key order with Rec on the second into an emptied part without OnFindRecord, without an Update, the part stands on the first. A row inserted into a part empty at the open whose OnFindRecord answers no is asked OnFindRecord(=), nothing follows and First() answers No. A part with OnFindRecord and both row triggers that keeps or gets back its one row on Update(false) runs OnAfterGetRecord and OnAfterGetCurrRecord; with its row back without an Update nothing runs and First() answers No; on Update(true) finding no row it runs as on Update(false). A second Update(false) on a part that already shows no row asks OnFindRecord(=><) alone, and with row triggers runs OnAfterGetCurrRecord twice again.
 // After Update(false) (and Update(true) for one row), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
 // Where the host fills the part before its first read, the reads at the open are not asserted; al-runner issue 12634 measures them.
 // Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part with row triggers that keeps two rows or more, has only one of the two row triggers, or has no OnFindRecord; a part with row triggers that keeps or gets back its row on Update(true), on a Document host or over a stored table; a row inserted without an Update into an emptied part with OnFindRecord; a part without OnFindRecord getting rows back directly by the Update of the trigger that brings them back; rows returning after Update(true) on a Document host, on a stored part or on a part without OnFindRecord; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; a stored part with OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
@@ -2003,8 +2003,8 @@ codeunit 68171 "FPE Provider Empty Tests"
     end;
 
     [Test]
-    procedure RowTriggers_HideUpdTwice_NoRow_Second()
-    // CLAIM: observation.
+    procedure UpdateFalse_ProviderWithRowTriggersAlreadyWithoutRow_RunsAfterGetCurrRecordTwiceAgain()
+    // CLAIM: a second Update(false) of a Provider part with row triggers that already shows no row asks OnFindRecord(=><) and runs OnAfterGetCurrRecord twice again.
     var
         Page: TestPage "FPE Row Card";
         Shown: Boolean;
@@ -2028,12 +2028,17 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('set1', 'L.find(=><)=false:0;L.curr:0;L.curr:0;');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Find_HideUpdTwice_NoRow_Second()
-    // CLAIM: observation.
+    procedure UpdateFalse_ProviderAlreadyWithoutRow_AsksFindOnceMore()
+    // CLAIM: a second Update(false) of a Provider part that already shows no row asks OnFindRecord(=><) alone, and the FactBox stays hidden.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -2057,7 +2062,12 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
+        Observer.Expect('set1', 'L.find(=><)=false:0;');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
