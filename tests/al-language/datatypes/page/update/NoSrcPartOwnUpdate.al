@@ -15285,6 +15285,13 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     [TryFunction]
+    local procedure TryReadRowNoCodeS(var Host: TestPage "TP NSU Lnk CodeS"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
     local procedure TryMoveLineCodeS(var Host: TestPage "TP NSU Lnk CodeS"; Steps: Integer)
     var
         i: Integer;
@@ -18032,6 +18039,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryNextRowCodeS(Host);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18040,6 +18049,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 1 []');
         Observer.Expect('box', 'Child 1 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 1 []');
         Observer.Expect('box move', 'Child 1 []');
         Observer.Verify();
@@ -18080,6 +18090,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryNextRowCodeS(Host);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18088,6 +18100,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 1 []');
         Observer.Expect('box', 'Child 1 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 1 []');
         Observer.Expect('box move', 'Child 1 []');
         Observer.Verify();
@@ -18128,6 +18141,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryNextRowCodeS(Host);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18136,6 +18151,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 1 []');
         Observer.Expect('box', 'Child 1 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 1 []');
         Observer.Expect('box move', 'Child 1 []');
         Observer.Verify();
@@ -18178,6 +18194,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryNextRowCodeS(Host);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18186,6 +18204,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 25 []');
         Observer.Expect('box', 'Child 25 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 25 []');
         Observer.Expect('box move', 'Child 25 []');
         Observer.Verify();
@@ -18226,6 +18245,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryGoToKeyCodeS(Host, 2);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18234,6 +18255,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 1 []');
         Observer.Expect('box', 'Child 1 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 1 []');
         Observer.Expect('box move', 'Child 1 []');
         Observer.Verify();
@@ -18274,6 +18296,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryGoToKeyCodeS(Host, 2);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18282,6 +18306,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 1 []');
         Observer.Expect('box', 'Child 1 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 1 []');
         Observer.Expect('box move', 'Child 1 []');
         Observer.Verify();
@@ -18322,6 +18347,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryGoToKeyCodeS(Host, 2);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18330,6 +18357,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 1 []');
         Observer.Expect('box', 'Child 1 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 1 []');
         Observer.Expect('box move', 'Child 1 []');
         Observer.Verify();
@@ -18372,6 +18400,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryGoToKeyCodeS(Host, 2);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18380,6 +18410,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 25 []');
         Observer.Expect('box', 'Child 25 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 25 []');
         Observer.Expect('box move', 'Child 25 []');
         Observer.Verify();
@@ -18420,6 +18451,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryFilterFromCodeS(Host);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18428,6 +18461,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 1 []');
         Observer.Expect('box', 'Child 1 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 1 []');
         Observer.Expect('box move', 'Child 1 []');
         Observer.Verify();
@@ -18468,6 +18502,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryFilterFromCodeS(Host);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18476,6 +18512,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 1 []');
         Observer.Expect('box', 'Child 1 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 1 []');
         Observer.Expect('box move', 'Child 1 []');
         Observer.Verify();
@@ -18516,6 +18553,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryFilterFromCodeS(Host);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18524,6 +18563,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 1 []');
         Observer.Expect('box', 'Child 1 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 1 []');
         Observer.Expect('box move', 'Child 1 []');
         Observer.Verify();
@@ -18566,6 +18606,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryFilterFromCodeS(Host);
         SibSee(Observer, 'move', Ok, Log.Take());
+        Ok := TryReadRowNoCodeS(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesCodeS(Host, PartText);
         SibSee(Observer, 'lines move', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxCodeS(Host, PartText);
@@ -18574,6 +18616,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines', 'Child 25 []');
         Observer.Expect('box', 'Child 25 []');
         Observer.Expect('move', 'HostAGR;ExtAGCR;');
+        Observer.Expect('row', '2 []');
         Observer.Expect('lines move', 'Child 25 []');
         Observer.Expect('box move', 'Child 25 []');
         Observer.Verify();
