@@ -13,8 +13,8 @@
 //     and the rows of RX Rvw Kid in the database after the save, which the temporary items of SalesOrder on that table must leave alone.
 //   The body holds the static colors of the layout in their order: replaced means rgba(1,2,3,1) came back as rgb(1, 2, 3) and
 //   rgba(7, 8, 9, 1.0) as rgb(7, 8, 9); rgba(4,5,6,0.5) stays.
-// Results: predicted from RXRvwFormatTests.Codeunit.al (a table without TableType, the same properties; Bare has no such cell): the body is
-//   replaced in both forms and the dataset rows are as asserted. The CI run of this branch decides them.
+// Results: measured on 27.5, 28.5 and 29.0, the same on all three, and the same as in RXRvwFormatTests.Codeunit.al (a table without TableType, the same properties; Bare has no such cell): the body is
+//   replaced in both forms and the dataset rows are as asserted.
 // Not measured: a top item on such a table; DefaultRenderingLayout with these properties; a report extension; Pdf and Word output.
 // BC versions: 27 - 29
 

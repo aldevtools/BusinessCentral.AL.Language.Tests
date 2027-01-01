@@ -1,4 +1,4 @@
-// Login and company-open subscriber of cross-app fixture A for al-runner issue 9123 (tests: tests/al-language/install-upgrade/IcInstallCanCreateTaskTests.al).
+// Login and company-open subscriber of cross-app fixture A for al-runner issue 9123 (tests: tests/al-language/datatypes/taskscheduler/cancreatetask/IcInstallCanCreateTaskTests.al).
 // XApp A is installed before the AL Language Coverage Tests app. This SingleInstance codeunit notes, for each "Company Triggers".OnCompanyOpen and
 // OnCompanyOpenCompleted and "System Initialization".OnAfterLogin call it gets, what TaskScheduler.CanCreateTask() answers there, beside
 // Session.GetExecutionContext(), Session.GetCurrentModuleExecutionContext() and Session.CurrentExecutionMode(). The main app's install subscribers

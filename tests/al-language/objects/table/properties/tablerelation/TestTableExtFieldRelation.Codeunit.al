@@ -9,7 +9,7 @@
 // relation was declared.
 //
 // The corpus already asserts that BC enforces a TableRelation, but only on fields declared
-// on a plain table (fieldref/TestFieldRefRelation.al, access-control/TestUserTableSessionUser.al).
+// on a plain table (datatypes/fieldref/relation/TestFieldRefRelation.al, datatypes/database/usersecurityid/TestUserTableSessionUser.al).
 // Neither of those touches a tableextension, so "BC enforces a relation a tableextension added"
 // was not pinned anywhere.
 //

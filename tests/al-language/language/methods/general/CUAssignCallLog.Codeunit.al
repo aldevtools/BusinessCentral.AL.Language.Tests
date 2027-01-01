@@ -6,7 +6,7 @@
 // (this file compiles); every test records what the assignment form does next to the call form `X(v)`: the log line a procedure
 // writes, the value a `var` parameter gets, the error a TryFunction or a conversion raises, which implementation of an interface runs,
 // the order of receiver, right side and call. Already pinned and not repeated: a bare procedure with one value parameter, a member of a
-// codeunit variable, a procedure with a return value (ProcedureAssignmentOneParameter.al, record/ProbePropertyAssignmentForms.al
+// codeunit variable, a procedure with a return value (ProcedureAssignmentOneParameter.al, datatypes/record/data-type/ProbePropertyAssignmentForms.al
 // Y29_OwnProcedure_AssignForms). The shapes the compiler refuses are must-not-compile cases 2373 to 2399.
 // U16 and U17 (al-runner 7714, reporter's shape): `currXMLport.Filename := 'probe.txt'` in OnPreXmlPort of an export that is given an
 // OutStream, next to the call form and to an xmlport that does not touch Filename: what Filename() reads before and after, in OnPostXmlPort,

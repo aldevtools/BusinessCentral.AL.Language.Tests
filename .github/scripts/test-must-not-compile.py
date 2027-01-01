@@ -41,7 +41,11 @@ d = mnc.dependency('AL Language XApp B')
 expect(d == {'id': 'c87ced6d-11a6-4ad2-87c7-ac10083d0a2f', 'name': 'AL Language XApp B', 'publisher': 'Zulu Probe Publisher', 'version': '1.0.0.0'}, 'corpus dependency: %r' % d)
 expect(mnc.dependency('Base Application')['version'] == '27.0.0.0', 'Microsoft dependency version')
 for name, (gid, pub, ver) in mnc.CORPUS_DEPENDENCIES.items():
-    folder = {'AL Internals Test Fixture': 'al-language-internals-fixture'}.get(name, 'al-language-xapp-' + name[-1].lower())
+    folder = {'AL Internals Test Fixture': 'al-language-internals-fixture',
+              'AL Language XApp Xliff DeAt': 'al-language-xapp-xliff-deat',
+              'AL Language XApp Xliff DeDe': 'al-language-xapp-xliff-dede',
+              'AL Language XApp Xliff De': 'al-language-xapp-xliff-de',
+              'AL Language XApp Xliff Both': 'al-language-xapp-xliff-both'}.get(name, 'al-language-xapp-' + name[-1].lower())
     import json
     manifest = json.load(open(os.path.join(here, '..', '..', 'tests', folder, 'app.json')))
     expect((manifest['id'], manifest['name'], manifest['publisher'], manifest['version']) == (gid, name, pub, ver), 'CORPUS_DEPENDENCIES %s matches %s/app.json' % (name, folder))
