@@ -3,8 +3,14 @@
 // Scope: in-scope (Cloud-compatible)
 // BC versions: 27.5+
 //
-// Probe (al-runner issue 12839): what TestField.HideValue() reads when the property is an expression, per source of the
-// expression, page type, row and state.
+// al-runner issue 12839. BC 27.5, 28.5 and 29.0 read the same on a Card and a List:
+//   - a record field, `not` a record field and `Rec.Quantity = 0` are read for the row the TestPage stands on (a stored row,
+//     also after moves, GoToKey and writing the field; the new line; the blank record of an empty page);
+//   - a page variable set in OnAfterGetRecord or OnAfterGetCurrRecord reads the value the trigger left: writing the flag
+//     does not change it until the row is read again, and on the new line and an empty page it reads No.
+// Each HideValue()=Value() pair below: a hidden control reads an empty Value().
+// Not measured: pages opened by AL, parts, other page types, controls in a group, temporary source tables, page extensions,
+// other expression forms, calls other than the ones here (actions, filters, View()/Edit()).
 //
 // local object: the control property definitions are what the tests check
 
@@ -138,7 +144,7 @@ codeunit 69158 "HVC Computed HideValue Tests"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    procedure List_OpenView_Moves()
+    procedure List_Moves_HideValueFollowsCurrentRow()
     // CLAIM: what HideValue() and Value() read on each row of a list, before a move and after moves.
     var
         List: TestPage "HVC List";
@@ -161,11 +167,26 @@ codeunit 69158 "HVC Computed HideValue Tests"
         Observer.Observe('last-move', Format(List.Last()));
         ObserveList(List, 'last');
         List.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'A Yes= Yes= Yes= Yes= No=0 Yes=');
+        Observer.Expect('first-move', 'Yes');
+        Observer.Expect('first', 'A Yes= Yes= Yes= Yes= No=0 Yes=');
+        Observer.Expect('b-move', 'Yes');
+        Observer.Expect('b', 'B No=5 No=5 No=5 Yes= Yes= No=5');
+        Observer.Expect('c-move', 'Yes');
+        Observer.Expect('c', 'C Yes= Yes= Yes= Yes= No=7 No=7');
+        Observer.Expect('d-move', 'Yes');
+        Observer.Expect('d', 'D No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Expect('prev-move', 'Yes');
+        Observer.Expect('prev', 'C Yes= Yes= Yes= Yes= No=7 No=7');
+        Observer.Expect('again-move', 'Yes');
+        Observer.Expect('again', 'A Yes= Yes= Yes= Yes= No=0 Yes=');
+        Observer.Expect('last-move', 'Yes');
+        Observer.Expect('last', 'D No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OpenEdit_GoToKey()
+    procedure List_GoToKey_HideValueFollowsCurrentRow()
     // CLAIM: what HideValue() and Value() read on a list row reached by GoToKey.
     var
         List: TestPage "HVC List";
@@ -179,11 +200,17 @@ codeunit 69158 "HVC Computed HideValue Tests"
         Observer.Observe('d-move', Format(List.GoToKey('D')));
         ObserveList(List, 'd');
         List.Close();
-        Observer.Finish();
+        Observer.Expect('b-move', 'Yes');
+        Observer.Expect('b', 'B No=5 No=5 No=5 Yes= Yes= No=5');
+        Observer.Expect('a-move', 'Yes');
+        Observer.Expect('a', 'A Yes= Yes= Yes= Yes= No=0 Yes=');
+        Observer.Expect('d-move', 'Yes');
+        Observer.Expect('d', 'D No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OpenEdit_WriteFlag()
+    procedure List_WriteFlag_FieldExprLive_TriggerVarsStayUntilMove()
     // CLAIM: what HideValue() reads after the row's flag is written, before and after leaving the row.
     var
         List: TestPage "HVC List";
@@ -200,11 +227,19 @@ codeunit 69158 "HVC Computed HideValue Tests"
         ObserveList(List, 'back');
         ObserveStored('A');
         List.Close();
-        Observer.Finish();
+        Observer.Expect('before-move', 'Yes');
+        Observer.Expect('before', 'A Yes= Yes= Yes= Yes= No=0 Yes=');
+        Observer.Expect('written', 'A No=0 Yes= Yes= Yes= Yes= Yes=');
+        Observer.Expect('next-move', 'Yes');
+        Observer.Expect('next', 'B No=5 No=5 No=5 Yes= Yes= No=5');
+        Observer.Expect('back-move', 'Yes');
+        Observer.Expect('back', 'A No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Expect('stored', 'No');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OneRow()
+    procedure List_OneRow_HideValueFollowsRow()
     // CLAIM: what HideValue() reads on the only row of a list.
     var
         List: TestPage "HVC List";
@@ -213,11 +248,12 @@ codeunit 69158 "HVC Computed HideValue Tests"
         List.OpenView();
         ObserveList(List, 'open');
         List.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'A Yes= Yes= Yes= Yes= No=0 Yes=');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_Empty()
+    procedure List_Empty_HideValueOfBlankRecord()
     // CLAIM: what HideValue() reads on a list with no rows.
     var
         List: TestPage "HVC List";
@@ -226,18 +262,12 @@ codeunit 69158 "HVC Computed HideValue Tests"
         List.OpenView();
         ObserveList(List, 'open');
         List.Close();
-        Observer.Finish();
+        Observer.Expect('open', ' No= No= No= Yes= Yes= Yes=');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_Empty_More1()
-    // CLAIM: the rest of the observation of List_Empty.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure List_OpenNew()
+    procedure List_OpenNew_HideValueOfBlankRecord()
     // CLAIM: what HideValue() reads on the new line of a list opened with OpenNew.
     var
         List: TestPage "HVC List";
@@ -246,11 +276,12 @@ codeunit 69158 "HVC Computed HideValue Tests"
         List.OpenNew();
         ObserveList(List, 'new');
         List.Close();
-        Observer.Finish();
+        Observer.Expect('new', ' No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_NewAfterLast()
+    procedure List_New_HideValueOfBlankRecord()
     // CLAIM: what HideValue() reads after New() from the last row of a list.
     var
         List: TestPage "HVC List";
@@ -262,11 +293,14 @@ codeunit 69158 "HVC Computed HideValue Tests"
         List.New();
         ObserveList(List, 'new');
         List.Close();
-        Observer.Finish();
+        Observer.Expect('last-move', 'Yes');
+        Observer.Expect('last', 'D No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Expect('new', ' No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure BareList_Moves()
+    procedure BareList_UnshownField_HideValueFollowsRow()
     // CLAIM: what HideValue() reads for a record field no control shows.
     var
         Bare: TestPage "HVC Bare List";
@@ -283,11 +317,20 @@ codeunit 69158 "HVC Computed HideValue Tests"
         Observer.Observe('d-move', Format(Bare.Next()));
         ObserveBare(Bare, 'd');
         Bare.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'A Yes=');
+        Observer.Expect('first-move', 'Yes');
+        Observer.Expect('first', 'A Yes=');
+        Observer.Expect('b-move', 'Yes');
+        Observer.Expect('b', 'B No=5');
+        Observer.Expect('c-move', 'Yes');
+        Observer.Expect('c', 'C Yes=');
+        Observer.Expect('d-move', 'Yes');
+        Observer.Expect('d', 'D No=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Card_OpenView_Moves()
+    procedure Card_Moves_HideValueFollowsCurrentRow()
     // CLAIM: what HideValue() and Value() read on a card, on the opened row and after moves.
     var
         Card: TestPage "HVC Card";
@@ -308,11 +351,24 @@ codeunit 69158 "HVC Computed HideValue Tests"
         Observer.Observe('last-move', Format(Card.Last()));
         ObserveCard(Card, 'last');
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'A Yes= Yes= Yes= Yes= No=0 Yes=');
+        Observer.Expect('b-move', 'Yes');
+        Observer.Expect('b', 'B No=5 No=5 No=5 Yes= Yes= No=5');
+        Observer.Expect('c-move', 'Yes');
+        Observer.Expect('c', 'C Yes= Yes= Yes= Yes= No=7 No=7');
+        Observer.Expect('d-move', 'Yes');
+        Observer.Expect('d', 'D No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Expect('prev-move', 'Yes');
+        Observer.Expect('prev', 'C Yes= Yes= Yes= Yes= No=7 No=7');
+        Observer.Expect('first-move', 'Yes');
+        Observer.Expect('first', 'A Yes= Yes= Yes= Yes= No=0 Yes=');
+        Observer.Expect('last-move', 'Yes');
+        Observer.Expect('last', 'D No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Card_OpenEdit_WriteFlag()
+    procedure Card_WriteFlag_FieldExprLive_TriggerVarsStayUntilMove()
     // CLAIM: what HideValue() reads on a card after GoToKey, after the flag is written and after leaving the row.
     var
         Card: TestPage "HVC Card";
@@ -329,11 +385,19 @@ codeunit 69158 "HVC Computed HideValue Tests"
         ObserveCard(Card, 'back');
         ObserveStored('B');
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('b-move', 'Yes');
+        Observer.Expect('b', 'B No=5 No=5 No=5 Yes= Yes= No=5');
+        Observer.Expect('written', 'B Yes= No=5 No=5 Yes= No=5 No=5');
+        Observer.Expect('next-move', 'Yes');
+        Observer.Expect('next', 'C Yes= Yes= Yes= Yes= No=7 No=7');
+        Observer.Expect('back-move', 'Yes');
+        Observer.Expect('back', 'B Yes= Yes= Yes= Yes= No=5 No=5');
+        Observer.Expect('stored', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Card_OpenNew()
+    procedure Card_OpenNew_HideValueOfNewRecord()
     // CLAIM: what HideValue() reads on a card opened with OpenNew, before and after the flag is written.
     var
         Card: TestPage "HVC Card";
@@ -346,18 +410,14 @@ codeunit 69158 "HVC Computed HideValue Tests"
         Card.HeaderCtl.SetValue(true);
         ObserveCard(Card, 'written');
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('new', ' No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Expect('key', 'Z No=0 No=0 No=0 Yes= Yes= Yes=');
+        Observer.Expect('written', 'Z Yes= No=0 No=0 Yes= No=0 Yes=');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Card_OpenNew_More1()
-    // CLAIM: the rest of the observation of Card_OpenNew.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Card_Empty()
+    procedure Card_Empty_HideValueOfBlankRecord()
     // CLAIM: what HideValue() reads on a card over an empty table.
     var
         Card: TestPage "HVC Card";
@@ -366,14 +426,8 @@ codeunit 69158 "HVC Computed HideValue Tests"
         Card.OpenView();
         ObserveCard(Card, 'open');
         Card.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Card_Empty_More1()
-    // CLAIM: the rest of the observation of Card_Empty.
-    begin
-        Observer.More();
+        Observer.Expect('open', ' No= No= No= Yes= Yes= Yes=');
+        Observer.Verify();
     end;
 
     // Row, then per control (Field, Var, Curr, Open, Not, Cmp) HideValue()=Value().
