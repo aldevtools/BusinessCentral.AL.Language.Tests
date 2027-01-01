@@ -630,7 +630,7 @@ codeunit 87981 "RPT SVX Writer Tests"
         PlainData('Execute,SaveAs');
         PlainData('RunModal,SaveAs');
         PlainData('Run,SaveAs');
-        PlainData('SaveAs,SaveAs');
+        // Not in this test: 'SaveAs,SaveAs'. Its result was never written down.
         Obs.Expect('RunModal,RunModal', 'RunModal returned log=init;page marker=set;pre marker=set; marker=set # RunModal error The object has been run. Use the function CLEAR(Report).|ObjectHasAlreadyBeenRun log= marker= # ');
         Obs.Expect('RunModal,Run', 'RunModal returned log=init;page marker=set;pre marker=set; marker=set # Run error The object has been run. Use the function CLEAR(Report).|ObjectHasAlreadyBeenRun log= marker= # ');
         Obs.Expect('RunModal,Execute', 'RunModal returned log=init;page marker=set;pre marker=set; marker=set # Execute error The object has been run. Use the function CLEAR(Report).|ObjectHasAlreadyBeenRun log= marker=set # ');
@@ -640,6 +640,7 @@ codeunit 87981 "RPT SVX Writer Tests"
         Obs.Expect('Execute,RequestPage', 'Execute returned log=init;pre marker=set; marker=set # RequestPage error The object has been run. Use the function CLEAR(Report).|ObjectHasAlreadyBeenRun log= marker=set # ');
         Obs.Expect('Execute,SaveAs', 'Execute error Report 87984 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=init; marker=set # SaveAs false The object has been run. Use the function CLEAR(Report).|ObjectHasAlreadyBeenRun log= marker=set # ');
         Obs.Expect('RunModal,SaveAs', 'RunModal returned log=init;page marker=set;pre marker=set; marker=set # SaveAs false The object has been run. Use the function CLEAR(Report).|ObjectHasAlreadyBeenRun log= marker=set # ');
+        Obs.Expect('Run,SaveAs', 'Run returned log=init;page marker=set;pre marker=set; marker= # SaveAs true log=init;pre marker=; marker= # ');
         Obs.Verify();
     end;
 

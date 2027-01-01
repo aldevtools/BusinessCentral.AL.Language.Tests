@@ -318,6 +318,12 @@ codeunit 87989 "RPT SVS Log"
         Names: List of [Text];
         Values: List of [Text];
 
+    procedure Start()
+    begin
+        Clear(Names);
+        Clear(Values);
+    end;
+
     procedure Add(N: Text; V: Text)
     begin
         Names.Add(N);
@@ -352,6 +358,8 @@ codeunit 87990 "RPT SVS Stored Tests"
     var
         ObjectOptions: Record "Object Options";
     begin
+        // The _Rows tests do not read the log. Its SingleInstance codeunit keeps their entries when the next test runs in the same session.
+        Log.Start();
         ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
         ObjectOptions.SetRange("Object ID", Id);
         ObjectOptions.DeleteAll();

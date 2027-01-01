@@ -720,7 +720,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 1, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 1, 2, 1) + '; ';
         Observer.Observe('FindSet_OtherMakes', O);
-        Observer.Expect('FindSet_OtherMakes', 'Live: 2 4 ; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; Secon ');
+        Observer.Expect('FindSet_OtherMakes', 'Live: 2 4 ; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; SecondThenSetter Assign: 1 2 3 4 5 ; SecondThenSetter Copy: 1 2 3 4 5 ; SecondThenSetter CopyFilters: 1 2 3 4 5 ; SecondThenSetter SetTable: 1 2 3 4 5 ; SecondThenSetter SameFilter: 1 2 3 4 5 ; ');
         Observer.Verify();
     end;
 
@@ -879,7 +879,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 2, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 2, 2, 1) + '; ';
         Observer.Observe('FindSetTrue_OtherMakes', O);
-        Observer.Expect('FindSetTrue_OtherMakes', 'Live: 2 4 ; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; S ');
+        Observer.Expect('FindSetTrue_OtherMakes', 'Live: 2 4 ; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; SecondThenSetter Assign: 1 2 3 4 5 ; SecondThenSetter Copy: 1 2 3 4 5 ; SecondThenSetter CopyFilters: 1 2 3 4 5 ; SecondThenSetter SetTable: 1 2 3 4 5 ; SecondThenSetter SameFilter: 1 2 3 4 5 ; ');
         Observer.Verify();
     end;
 
@@ -1038,7 +1038,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 3, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 3, 2, 1) + '; ';
         Observer.Observe('FindMinus_OtherMakes', O);
-        Observer.Expect('FindMinus_OtherMakes', 'Live: 2 4 ; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; Sec ');
+        Observer.Expect('FindMinus_OtherMakes', 'Live: 2 4 ; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; SecondThenSetter Assign: 1 2 3 4 5 ; SecondThenSetter Copy: 1 2 3 4 5 ; SecondThenSetter CopyFilters: 1 2 3 4 5 ; SecondThenSetter SetTable: 1 2 3 4 5 ; SecondThenSetter SameFilter: 1 2 3 4 5 ; ');
         Observer.Verify();
     end;
 
@@ -1197,7 +1197,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 4, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 4, 2, 1) + '; ';
         Observer.Observe('FindPlus_OtherMakes', O);
-        Observer.Expect('FindPlus_OtherMakes', 'Live: 4 2 ; Setter Assign: 5 4 3 2 1 ; Setter Copy: 5 4 3 2 1 ; Setter CopyFilters: 5 4 3 2 1 ; Setter SameFilter: 5 4 3 2 1 ; Second Assign: 5 4 3 2 1 ; Second Copy: 5 4 3 2 1 ; Second CopyFilters: 5 4 3 2 1 ; Second SetTable: 5 4 3 2 1 ; Second SameFilter: 5 4 3 2 1 ; Seco ');
+        Observer.Expect('FindPlus_OtherMakes', 'Live: 4 2 ; Setter Assign: 5 4 3 2 1 ; Setter Copy: 5 4 3 2 1 ; Setter CopyFilters: 5 4 3 2 1 ; Setter SameFilter: 5 4 3 2 1 ; Second Assign: 5 4 3 2 1 ; Second Copy: 5 4 3 2 1 ; Second CopyFilters: 5 4 3 2 1 ; Second SetTable: 5 4 3 2 1 ; Second SameFilter: 5 4 3 2 1 ; SecondThenSetter Assign: 5 4 3 2 1 ; SecondThenSetter Copy: 5 4 3 2 1 ; SecondThenSetter CopyFilters: 5 4 3 2 1 ; SecondThenSetter SetTable: 5 4 3 2 1 ; SecondThenSetter SameFilter: 5 4 3 2 1 ; ');
         Observer.Verify();
     end;
 
@@ -1356,7 +1356,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 5, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 5, 2, 1) + '; ';
         Observer.Observe('NextTwo_OtherMakes', O);
-        Observer.Expect('NextTwo_OtherMakes', 'Live: 2 4 ; Setter Assign: 1 3 5 ; Setter Copy: 1 3 5 ; Setter CopyFilters: 1 3 5 ; Setter SameFilter: 1 3 5 ; Second Assign: 1 3 5 ; Second Copy: 1 3 5 ; Second CopyFilters: 1 3 5 ; Second SetTable: 1 3 5 ; Second SameFilter: 1 3 5 ; SecondThenSetter Assign: 1 3 5 ; SecondTh ');
+        Observer.Expect('NextTwo_OtherMakes', 'Live: 2 4 ; Setter Assign: 1 3 5 ; Setter Copy: 1 3 5 ; Setter CopyFilters: 1 3 5 ; Setter SameFilter: 1 3 5 ; Second Assign: 1 3 5 ; Second Copy: 1 3 5 ; Second CopyFilters: 1 3 5 ; Second SetTable: 1 3 5 ; Second SameFilter: 1 3 5 ; SecondThenSetter Assign: 1 3 5 ; SecondThenSetter Copy: 1 3 5 ; SecondThenSetter CopyFilters: 1 3 5 ; SecondThenSetter SetTable: 1 3 5 ; SecondThenSetter SameFilter: 1 3 5 ; ');
         Observer.Verify();
     end;
 
@@ -1515,7 +1515,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 6, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 6, 2, 1) + '; ';
         Observer.Observe('FindFirst_OtherMakes', O);
-        Observer.Expect('FindFirst_OtherMakes', 'Live: 2 4 ; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; Sec ');
+        Observer.Expect('FindFirst_OtherMakes', 'Live: 2 4 ; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; SecondThenSetter Assign: 1 2 3 4 5 ; SecondThenSetter Copy: 1 2 3 4 5 ; SecondThenSetter CopyFilters: 1 2 3 4 5 ; SecondThenSetter SetTable: 1 2 3 4 5 ; SecondThenSetter SameFilter: 1 2 3 4 5 ; ');
         Observer.Verify();
     end;
 
@@ -1674,7 +1674,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 7, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 7, 2, 1) + '; ';
         Observer.Observe('FindLast_OtherMakes', O);
-        Observer.Expect('FindLast_OtherMakes', 'Live: 4 2 ; Setter Assign: 5 4 3 2 1 ; Setter Copy: 5 4 3 2 1 ; Setter CopyFilters: 5 4 3 2 1 ; Setter SameFilter: 5 4 3 2 1 ; Second Assign: 5 4 3 2 1 ; Second Copy: 5 4 3 2 1 ; Second CopyFilters: 5 4 3 2 1 ; Second SetTable: 5 4 3 2 1 ; Second SameFilter: 5 4 3 2 1 ; Seco ');
+        Observer.Expect('FindLast_OtherMakes', 'Live: 4 2 ; Setter Assign: 5 4 3 2 1 ; Setter Copy: 5 4 3 2 1 ; Setter CopyFilters: 5 4 3 2 1 ; Setter SameFilter: 5 4 3 2 1 ; Second Assign: 5 4 3 2 1 ; Second Copy: 5 4 3 2 1 ; Second CopyFilters: 5 4 3 2 1 ; Second SetTable: 5 4 3 2 1 ; Second SameFilter: 5 4 3 2 1 ; SecondThenSetter Assign: 5 4 3 2 1 ; SecondThenSetter Copy: 5 4 3 2 1 ; SecondThenSetter CopyFilters: 5 4 3 2 1 ; SecondThenSetter SetTable: 5 4 3 2 1 ; SecondThenSetter SameFilter: 5 4 3 2 1 ; ');
         Observer.Verify();
     end;
 
@@ -1833,7 +1833,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 8, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 8, 2, 1) + '; ';
         Observer.Observe('CurrentKey_OtherMakes', O);
-        Observer.Expect('CurrentKey_OtherMakes', 'Live: 4 2 ; Setter Assign: 5 4 3 2 1 ; Setter Copy: 5 4 3 2 1 ; Setter CopyFilters: 5 4 3 2 1 ; Setter SameFilter: 5 4 3 2 1 ; Second Assign: 5 4 3 2 1 ; Second Copy: 5 4 3 2 1 ; Second CopyFilters: 5 4 3 2 1 ; Second SetTable: 5 4 3 2 1 ; Second SameFilter: 5 4 3 2 1 ; Se ');
+        Observer.Expect('CurrentKey_OtherMakes', 'Live: 4 2 ; Setter Assign: 5 4 3 2 1 ; Setter Copy: 5 4 3 2 1 ; Setter CopyFilters: 5 4 3 2 1 ; Setter SameFilter: 5 4 3 2 1 ; Second Assign: 5 4 3 2 1 ; Second Copy: 5 4 3 2 1 ; Second CopyFilters: 5 4 3 2 1 ; Second SetTable: 5 4 3 2 1 ; Second SameFilter: 5 4 3 2 1 ; SecondThenSetter Assign: 5 4 3 2 1 ; SecondThenSetter Copy: 5 4 3 2 1 ; SecondThenSetter CopyFilters: 5 4 3 2 1 ; SecondThenSetter SetTable: 5 4 3 2 1 ; SecondThenSetter SameFilter: 5 4 3 2 1 ; ');
         Observer.Verify();
     end;
 
@@ -1992,7 +1992,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 9, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 9, 2, 1) + '; ';
         Observer.Observe('Descending_OtherMakes', O);
-        Observer.Expect('Descending_OtherMakes', 'Live: 4 2 ; Setter Assign: 5 4 3 2 1 ; Setter Copy: 5 4 3 2 1 ; Setter CopyFilters: 5 4 3 2 1 ; Setter SameFilter: 5 4 3 2 1 ; Second Assign: 5 4 3 2 1 ; Second Copy: 5 4 3 2 1 ; Second CopyFilters: 5 4 3 2 1 ; Second SetTable: 5 4 3 2 1 ; Second SameFilter: 5 4 3 2 1 ; Se ');
+        Observer.Expect('Descending_OtherMakes', 'Live: 4 2 ; Setter Assign: 5 4 3 2 1 ; Setter Copy: 5 4 3 2 1 ; Setter CopyFilters: 5 4 3 2 1 ; Setter SameFilter: 5 4 3 2 1 ; Second Assign: 5 4 3 2 1 ; Second Copy: 5 4 3 2 1 ; Second CopyFilters: 5 4 3 2 1 ; Second SetTable: 5 4 3 2 1 ; Second SameFilter: 5 4 3 2 1 ; SecondThenSetter Assign: 5 4 3 2 1 ; SecondThenSetter Copy: 5 4 3 2 1 ; SecondThenSetter CopyFilters: 5 4 3 2 1 ; SecondThenSetter SetTable: 5 4 3 2 1 ; SecondThenSetter SameFilter: 5 4 3 2 1 ; ');
         Observer.Verify();
     end;
 
@@ -2151,7 +2151,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 10, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 10, 2, 1) + '; ';
         Observer.Observe('MarkedOnly_OtherMakes', O);
-        Observer.Expect('MarkedOnly_OtherMakes', 'Live: 2 ; Setter Assign: 1 2 3 ; Setter Copy: 1 2 3 ; Setter CopyFilters: 1 2 3 ; Setter SameFilter: 1 2 3 ; Second Assign: 1 2 3 ; Second Copy: 1 2 3 ; Second CopyFilters: 1 2 3 ; Second SetTable: 1 2 3 ; Second SameFilter: 1 2 3 ; SecondThenSetter Assign: 1 2 3 ; SecondT ');
+        Observer.Expect('MarkedOnly_OtherMakes', 'Live: 2 ; Setter Assign: 1 2 3 ; Setter Copy: 1 2 3 ; Setter CopyFilters: 1 2 3 ; Setter SameFilter: 1 2 3 ; Second Assign: 1 2 3 ; Second Copy: 1 2 3 ; Second CopyFilters: 1 2 3 ; Second SetTable: 1 2 3 ; Second SameFilter: 1 2 3 ; SecondThenSetter Assign: 1 2 3 ; SecondThenSetter Copy: 1 2 3 ; SecondThenSetter CopyFilters: 1 2 3 ; SecondThenSetter SetTable: 1 2 3 ; SecondThenSetter SameFilter: 1 2 3 ; ');
         Observer.Verify();
     end;
 
@@ -2310,7 +2310,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 11, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 11, 2, 1) + '; ';
         Observer.Observe('Get_OtherMakes', O);
-        Observer.Expect('Get_OtherMakes', 'Live: 1 2 4 ; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; SecondT ');
+        Observer.Expect('Get_OtherMakes', 'Live: 1 2 4 ; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; SecondThenSetter Assign: 1 2 3 4 5 ; SecondThenSetter Copy: 1 2 3 4 5 ; SecondThenSetter CopyFilters: 1 2 3 4 5 ; SecondThenSetter SetTable: 1 2 3 4 5 ; SecondThenSetter SameFilter: 1 2 3 4 5 ; ');
         Observer.Verify();
     end;
 
@@ -2469,7 +2469,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 12, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 12, 2, 1) + '; ';
         Observer.Observe('FindEqual_OtherMakes', O);
-        Observer.Expect('FindEqual_OtherMakes', 'Live: none; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; Sec ');
+        Observer.Expect('FindEqual_OtherMakes', 'Live: none; Setter Assign: 1 2 3 4 5 ; Setter Copy: 1 2 3 4 5 ; Setter CopyFilters: 1 2 3 4 5 ; Setter SameFilter: 1 2 3 4 5 ; Second Assign: 1 2 3 4 5 ; Second Copy: 1 2 3 4 5 ; Second CopyFilters: 1 2 3 4 5 ; Second SetTable: 1 2 3 4 5 ; Second SameFilter: 1 2 3 4 5 ; SecondThenSetter Assign: 1 2 3 4 5 ; SecondThenSetter Copy: 1 2 3 4 5 ; SecondThenSetter CopyFilters: 1 2 3 4 5 ; SecondThenSetter SetTable: 1 2 3 4 5 ; SecondThenSetter SameFilter: 1 2 3 4 5 ; ');
         Observer.Verify();
     end;
 
@@ -2628,7 +2628,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 13, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 13, 2, 1) + '; ';
         Observer.Observe('FindGreater_OtherMakes', O);
-        Observer.Expect('FindGreater_OtherMakes', 'Live: 4 ; Setter Assign: 3 4 5 ; Setter Copy: 3 4 5 ; Setter CopyFilters: 3 4 5 ; Setter SameFilter: 3 4 5 ; Second Assign: 3 4 5 ; Second Copy: 3 4 5 ; Second CopyFilters: 3 4 5 ; Second SetTable: 3 4 5 ; Second SameFilter: 3 4 5 ; SecondThenSetter Assign: 3 4 5 ; Second ');
+        Observer.Expect('FindGreater_OtherMakes', 'Live: 4 ; Setter Assign: 3 4 5 ; Setter Copy: 3 4 5 ; Setter CopyFilters: 3 4 5 ; Setter SameFilter: 3 4 5 ; Second Assign: 3 4 5 ; Second Copy: 3 4 5 ; Second CopyFilters: 3 4 5 ; Second SetTable: 3 4 5 ; Second SameFilter: 3 4 5 ; SecondThenSetter Assign: 3 4 5 ; SecondThenSetter Copy: 3 4 5 ; SecondThenSetter CopyFilters: 3 4 5 ; SecondThenSetter SetTable: 3 4 5 ; SecondThenSetter SameFilter: 3 4 5 ; ');
         Observer.Verify();
     end;
 
@@ -2787,7 +2787,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'SecondThenSetter SetTable: ' + Lib.Cell(1, 3, 4, 14, 2, 1) + '; ';
         O += 'SecondThenSetter SameFilter: ' + Lib.Cell(1, 3, 5, 14, 2, 1) + '; ';
         Observer.Observe('NextOnly_OtherMakes', O);
-        Observer.Expect('NextOnly_OtherMakes', 'Live: 4 ; Setter Assign: 3 4 5 ; Setter Copy: 3 4 5 ; Setter CopyFilters: 3 4 5 ; Setter SameFilter: 3 4 5 ; Second Assign: 3 4 5 ; Second Copy: 3 4 5 ; Second CopyFilters: 3 4 5 ; Second SetTable: 3 4 5 ; Second SameFilter: 3 4 5 ; SecondThenSetter Assign: 3 4 5 ; SecondThe ');
+        Observer.Expect('NextOnly_OtherMakes', 'Live: 4 ; Setter Assign: 3 4 5 ; Setter Copy: 3 4 5 ; Setter CopyFilters: 3 4 5 ; Setter SameFilter: 3 4 5 ; Second Assign: 3 4 5 ; Second Copy: 3 4 5 ; Second CopyFilters: 3 4 5 ; Second SetTable: 3 4 5 ; Second SameFilter: 3 4 5 ; SecondThenSetter Assign: 3 4 5 ; SecondThenSetter Copy: 3 4 5 ; SecondThenSetter CopyFilters: 3 4 5 ; SecondThenSetter SetTable: 3 4 5 ; SecondThenSetter SameFilter: 3 4 5 ; ');
         Observer.Verify();
     end;
 
@@ -2919,7 +2919,7 @@ codeunit 63311 "REC FG1 SL First Codeunit"
         O += 'Second: ' + Lib.ReadCell(2, 4, 3) + '; ';
         O += 'SecondThenSetter: ' + Lib.ReadCell(3, 4, 3) + '; ';
         Observer.Observe('Read_View', O);
-        Observer.Expect('Read_View', 'Live: VERSION(1) SORTING(Field1) / VERSION(1) SORTING(Field1) WHERE(Field3=1(1)); Setter: VERSION(1) SORTING(Field1) / VERSION(1) SORTING(Field1); Second: VERSION(1) SORTING(Field1) / VERSION(1) SORTING(Field1); SecondThenSetter: VERSION(1) SORTING(Field1) / VERSION(1) SORTING(Field1) ');
+        Observer.Expect('Read_View', 'Live: VERSION(1) SORTING(Field1) / VERSION(1) SORTING(Field1) WHERE(Field3=1(1)); Setter: VERSION(1) SORTING(Field1) / VERSION(1) SORTING(Field1); Second: VERSION(1) SORTING(Field1) / VERSION(1) SORTING(Field1); SecondThenSetter: VERSION(1) SORTING(Field1) / VERSION(1) SORTING(Field1); ');
         Observer.Verify();
     end;
 

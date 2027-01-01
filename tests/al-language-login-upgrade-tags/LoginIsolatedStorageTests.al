@@ -13,10 +13,10 @@
 // Measured on BC 28.5 (standalone apps, local observe), 2026-12-31. The corpus CI run is the evidence for 27.5 and 29.0.
 //   There the background session and the NonRestrictive codeunit had the ids 98168 (third test) and 98169, with no other codeunit between.
 // The test runner of the 27 series ignores RequiredTestIsolation, so every codeunit runs with Codeunit isolation. BC 27.5 answers
-//   (CI job 164441905910): a Function codeunit keeps the test's values for the next test; a Disabled codeunit's values are rolled back
+//   (corpus CI, 2027-01-01): a Function codeunit keeps the test's values for the next test; a Disabled codeunit's values are rolled back
 //   before the next codeunit (also for a page background task); StartSession refuses ("Sessions can only be started in tests that are
 //   run by a TestRunner that has TestIsolation set to Disabled."). Those tests run from the 28 series.
-// BC 27.5 also answers No to "this session logged in last" in the first test (CI job 164441905910). In a local run of the same objects on
+// BC 27.5 also answers No to "this session logged in last" in the first test (corpus CI, 2027-01-01). In a local run of the same objects on
 //   27.5, Api sessions logged in while the test session was running, so that observation runs from the 28 series.
 // Not in the corpus: keys stored by install code and then changed, deleted or left alone by the login. They need an install codeunit,
 //   which the corpus gate check-install-triggers.py does not allow without an owner decision. Measured locally on BC 28.5 with the same
