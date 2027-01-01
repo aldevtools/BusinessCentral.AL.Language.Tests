@@ -12,19 +12,21 @@
 //   - the start: Report.Run, RunModal, Execute, a report variable, SaveAs Xml (static, variable, variable with FormatRegion);
 //   - the source expression of a column, and the triggers of a report extension;
 //   - a report started from a trigger of another report;
-//   - a culture AL code sets itself (CultureInfo.CurrentCulture :=): in the test, in a called procedure, in a report trigger.
+//   - a culture AL code sets itself (CultureInfo.CurrentCulture :=): in the test, and in a procedure that OnPreReport calls.
 // Measured on BC on Linux 29.0; the three versions of the CI run the same cells.
 //   - The culture is the region of the property, else en-US, in every trigger of the report and of a report extension and in the
 //     source expressions of columns. OnInitReport keeps the culture of the caller.
 //   - After the report the caller's culture is back. The start of the report makes no difference; a SaveAs of a variable with
 //     FormatRegion uses that region.
-//   - A new culture, set by CurrReport.FormatRegion := or by AL code, ends with the procedure or trigger that set it.
+//   - A new culture, set by CurrReport.FormatRegion := or by AL code, ends with the procedure or trigger that set it. AL's Format
+//     brings a region that was set before back: DotNetReportCultureConversions.al.
 //   - CurrReport.Language := and GlobalLanguage do not change it; the UI culture follows GlobalLanguage.
 //   - A report without the property, started from a trigger, runs in the culture of that trigger, OnInitReport included.
-//   - The settings of a region are not all those of .NET's own culture: da-DK has dd-MM-yyyy and HH:mm, fr-FR has U+00A0 in numbers
-//     and U+202F in currency amounts.
-// Possible Linux suspect: the cells of ReportCulture_Regions and ReportCulture_RegionSettings depend on the culture data of the server.
-// Not covered: request pages, OnPreRendering, extensions of another app, SaveAs in other formats.
+// Measured on Linux only, because no BC on Windows was at hand: the texts and settings of the regions come from the culture data of
+// the server. So ReportCulture_Regions and ReportCulture_RegionSettings assert the name of each of the 15 cultures, and the texts
+// only for en-US and for de-DE and en-GB, the two regions whose short date and times codeunit 99043 asserts too. The texts of the other regions
+// stand there as comments. Possible Linux suspect: the texts of de-DE and en-GB, the long date most of all.
+// Not covered here: request pages and changed formats (DotNetReportCultureFormats.al), OnPreRendering, extensions of another app, SaveAs in other formats.
 // BC versions: 27, 28, 29
 
 dotnet
@@ -706,12 +708,20 @@ codeunit 99435 "DOT ReportCulture Tests"
         Obs.Observe('none', T.Take());
     end;
 
+    // The culture's name, and its texts as an observation of their own. The texts of most regions are recorded, not asserted: they come
+    // from the culture data of the server.
     local procedure ObserveRegion(Mode: Text; Region: Text; var Obs: Codeunit "Probe Observer")
+    var
+        Texts: Text;
     begin
         T.Start(Mode, Region);
         ClearLastError();
         asserterror Report.Run(Report::"DOT ReportCulture None", false);
-        Obs.Observe(Region, GetLastErrorText());
+        Texts := GetLastErrorText();
+        Obs.Observe(Region, CopyStr(Texts, 1, StrPos(Texts, ' ') - 1));
+        Obs.Observe(Region + ' texts', Texts);
+        if not (Region in ['de-DE', 'en-GB', 'en-US']) then
+            Obs.Ignore(Region + ' texts');
     end;
 
     [Test]
@@ -844,21 +854,36 @@ codeunit 99435 "DOT ReportCulture Tests"
         ObserveRegion('region', 'sv-SE', Obs);
         ObserveRegion('region', 'nb-NO', Obs);
         ObserveRegion('region', 'pt-BR', Obs);
-        Obs.Expect('de-DE', 'de-DE [-1.234.567,5] [15.01.2023 15:04:05] [15:04] [Sonntag, 15. Januar 2023]');
-        Obs.Expect('en-GB', 'en-GB [-1,234,567.5] [15/01/2023 15:04:05] [15:04] [15 January 2023]');
-        Obs.Expect('en-AU', 'en-AU [-1,234,567.5] [15/1/2023 3:04:05 pm] [3:04 pm] [Sunday 15 January 2023]');
-        Obs.Expect('en-US', 'en-US [-1,234,567.5] [1/15/2023 3:04:05 PM] [3:04 PM] [Sunday, January 15, 2023]');
-        Obs.Expect('fr-FR', 'fr-FR [-1<U+00A0>234<U+00A0>567,5] [15/01/2023 15:04:05] [15:04] [dimanche 15 janvier 2023]');
-        Obs.Expect('de-CH', 'de-CH [-1<U+2019>234<U+2019>567.5] [15.01.2023 15:04:05] [15:04] [Sonntag, 15. Januar 2023]');
-        Obs.Expect('de-AT', 'de-AT [-1<U+00A0>234<U+00A0>567,5] [15.01.2023 15:04:05] [15:04] [Sonntag, 15. J<U+00E4>nner 2023]');
-        Obs.Expect('ja-JP', 'ja-JP [-1,234,567.5] [2023/01/15 15:04:05] [15:04] [2023<U+5E74>1<U+6708>15<U+65E5><U+65E5><U+66DC><U+65E5>]');
-        Obs.Expect('es-ES', 'es-ES [-1.234.567,5] [15/01/2023 15:04:05] [15:04] [domingo, 15 de enero de 2023]');
-        Obs.Expect('da-DK', 'da-DK [-1.234.567,5] [15-01-2023 15:04:05] [15:04] [s<U+00F8>ndag den 15. januar 2023]');
-        Obs.Expect('nl-NL', 'nl-NL [-1.234.567,5] [15-1-2023 15:04:05] [15:04] [zondag 15 januari 2023]');
-        Obs.Expect('it-IT', 'it-IT [-1.234.567,5] [15/01/2023 15:04:05] [15:04] [domenica 15 gennaio 2023]');
-        Obs.Expect('sv-SE', 'sv-SE [-1<U+00A0>234<U+00A0>567,5] [2023-01-15 15:04:05] [15:04] [den 15 januari 2023]');
-        Obs.Expect('nb-NO', 'nb-NO [-1<U+00A0>234<U+00A0>567,5] [15.01.2023 15:04:05] [15:04] [s<U+00F8>ndag 15. januar 2023]');
-        Obs.Expect('pt-BR', 'pt-BR [-1.234.567,5] [15/01/2023 15:04:05] [15:04] [domingo, 15 de janeiro de 2023]');
+        Obs.Expect('de-DE', 'de-DE');
+        Obs.Expect('de-DE texts', 'de-DE [-1.234.567,5] [15.01.2023 15:04:05] [15:04] [Sonntag, 15. Januar 2023]');
+        Obs.Expect('en-GB', 'en-GB');
+        Obs.Expect('en-GB texts', 'en-GB [-1,234,567.5] [15/01/2023 15:04:05] [15:04] [15 January 2023]');
+        Obs.Expect('en-AU', 'en-AU');
+        // recorded: en-AU [-1,234,567.5] [15/1/2023 3:04:05 pm] [3:04 pm] [Sunday 15 January 2023]
+        Obs.Expect('en-US', 'en-US');
+        Obs.Expect('en-US texts', 'en-US [-1,234,567.5] [1/15/2023 3:04:05 PM] [3:04 PM] [Sunday, January 15, 2023]');
+        Obs.Expect('fr-FR', 'fr-FR');
+        // recorded: fr-FR [-1<U+00A0>234<U+00A0>567,5] [15/01/2023 15:04:05] [15:04] [dimanche 15 janvier 2023]
+        Obs.Expect('de-CH', 'de-CH');
+        // recorded: de-CH [-1<U+2019>234<U+2019>567.5] [15.01.2023 15:04:05] [15:04] [Sonntag, 15. Januar 2023]
+        Obs.Expect('de-AT', 'de-AT');
+        // recorded: de-AT [-1<U+00A0>234<U+00A0>567,5] [15.01.2023 15:04:05] [15:04] [Sonntag, 15. J<U+00E4>nner 2023]
+        Obs.Expect('ja-JP', 'ja-JP');
+        // recorded: ja-JP [-1,234,567.5] [2023/01/15 15:04:05] [15:04] [2023<U+5E74>1<U+6708>15<U+65E5><U+65E5><U+66DC><U+65E5>]
+        Obs.Expect('es-ES', 'es-ES');
+        // recorded: es-ES [-1.234.567,5] [15/01/2023 15:04:05] [15:04] [domingo, 15 de enero de 2023]
+        Obs.Expect('da-DK', 'da-DK');
+        // recorded: da-DK [-1.234.567,5] [15-01-2023 15:04:05] [15:04] [s<U+00F8>ndag den 15. januar 2023]
+        Obs.Expect('nl-NL', 'nl-NL');
+        // recorded: nl-NL [-1.234.567,5] [15-1-2023 15:04:05] [15:04] [zondag 15 januari 2023]
+        Obs.Expect('it-IT', 'it-IT');
+        // recorded: it-IT [-1.234.567,5] [15/01/2023 15:04:05] [15:04] [domenica 15 gennaio 2023]
+        Obs.Expect('sv-SE', 'sv-SE');
+        // recorded: sv-SE [-1<U+00A0>234<U+00A0>567,5] [2023-01-15 15:04:05] [15:04] [den 15 januari 2023]
+        Obs.Expect('nb-NO', 'nb-NO');
+        // recorded: nb-NO [-1<U+00A0>234<U+00A0>567,5] [15.01.2023 15:04:05] [15:04] [s<U+00F8>ndag 15. januar 2023]
+        Obs.Expect('pt-BR', 'pt-BR');
+        // recorded: pt-BR [-1.234.567,5] [15/01/2023 15:04:05] [15:04] [domingo, 15 de janeiro de 2023]
         Obs.Verify();
     end;
 
@@ -882,21 +907,36 @@ codeunit 99435 "DOT ReportCulture Tests"
         ObserveRegion('region settings', 'sv-SE', Obs);
         ObserveRegion('region settings', 'nb-NO', Obs);
         ObserveRegion('region settings', 'pt-BR', Obs);
-        Obs.Expect('de-DE', 'de-DE [dd.MM.yyyy] [dddd, d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [<U+20AC>]');
-        Obs.Expect('en-GB', 'en-GB [dd/MM/yyyy] [dd MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [.] [,] [,] [,] [-] [<U+00A3>]');
-        Obs.Expect('en-AU', 'en-AU [d/M/yyyy] [dddd d MMMM yyyy] [h:mm tt] [h:mm:ss tt] [d MMMM] [MMMM yyyy] [.] [,] [,] [,] [-] [$]');
-        Obs.Expect('en-US', 'en-US [M/d/yyyy] [dddd, MMMM d, yyyy] [h:mm tt] [h:mm:ss tt] [MMMM d] [MMMM yyyy] [.] [,] [,] [,] [-] [$]');
-        Obs.Expect('fr-FR', 'fr-FR [dd/MM/yyyy] [dddd d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [<U+00A0>] [<U+202F>] [<U+202F>] [-] [<U+20AC>]');
-        Obs.Expect('de-CH', 'de-CH [dd.MM.yyyy] [dddd, d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [.] [<U+2019>] [<U+2019>] [<U+2019>] [-] [CHF]');
-        Obs.Expect('de-AT', 'de-AT [dd.MM.yyyy] [dddd, d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [<U+00A0>] [.] [<U+00A0>] [-] [<U+20AC>]');
-        Obs.Expect('ja-JP', 'ja-JP [yyyy/MM/dd] [yyyy<U+5E74>M<U+6708>d<U+65E5>dddd] [H:mm] [H:mm:ss] [M<U+6708>d<U+65E5>] [yyyy<U+5E74>M<U+6708>] [.] [,] [,] [,] [-] [<U+FFE5>]');
-        Obs.Expect('es-ES', 'es-ES [dd/MM/yyyy] [dddd, d ''de'' MMMM ''de'' yyyy] [H:mm] [H:mm:ss] [d ''de'' MMMM] [MMMM ''de'' yyyy] [,] [.] [.] [.] [-] [<U+20AC>]');
-        Obs.Expect('da-DK', 'da-DK [dd-MM-yyyy] [dddd ''den'' d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [kr.]');
-        Obs.Expect('nl-NL', 'nl-NL [d-M-yyyy] [dddd d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [<U+20AC>]');
-        Obs.Expect('it-IT', 'it-IT [dd/MM/yyyy] [dddd d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [<U+20AC>]');
-        Obs.Expect('sv-SE', 'sv-SE [yyyy-MM-dd] [''den ''d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [<U+00A0>] [<U+00A0>] [<U+00A0>] [-] [kr]');
-        Obs.Expect('nb-NO', 'nb-NO [dd.MM.yyyy] [dddd d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [<U+00A0>] [<U+00A0>] [<U+00A0>] [-] [kr]');
-        Obs.Expect('pt-BR', 'pt-BR [dd/MM/yyyy] [dddd, d ''de'' MMMM ''de'' yyyy] [HH:mm] [HH:mm:ss] [d ''de'' MMMM] [MMMM ''de'' yyyy] [,] [.] [.] [.] [-] [R$]');
+        Obs.Expect('de-DE', 'de-DE');
+        Obs.Expect('de-DE texts', 'de-DE [dd.MM.yyyy] [dddd, d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [<U+20AC>]');
+        Obs.Expect('en-GB', 'en-GB');
+        Obs.Expect('en-GB texts', 'en-GB [dd/MM/yyyy] [dd MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [.] [,] [,] [,] [-] [<U+00A3>]');
+        Obs.Expect('en-AU', 'en-AU');
+        // recorded: en-AU [d/M/yyyy] [dddd d MMMM yyyy] [h:mm tt] [h:mm:ss tt] [d MMMM] [MMMM yyyy] [.] [,] [,] [,] [-] [$]
+        Obs.Expect('en-US', 'en-US');
+        Obs.Expect('en-US texts', 'en-US [M/d/yyyy] [dddd, MMMM d, yyyy] [h:mm tt] [h:mm:ss tt] [MMMM d] [MMMM yyyy] [.] [,] [,] [,] [-] [$]');
+        Obs.Expect('fr-FR', 'fr-FR');
+        // recorded: fr-FR [dd/MM/yyyy] [dddd d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [<U+00A0>] [<U+202F>] [<U+202F>] [-] [<U+20AC>]
+        Obs.Expect('de-CH', 'de-CH');
+        // recorded: de-CH [dd.MM.yyyy] [dddd, d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [.] [<U+2019>] [<U+2019>] [<U+2019>] [-] [CHF]
+        Obs.Expect('de-AT', 'de-AT');
+        // recorded: de-AT [dd.MM.yyyy] [dddd, d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [<U+00A0>] [.] [<U+00A0>] [-] [<U+20AC>]
+        Obs.Expect('ja-JP', 'ja-JP');
+        // recorded: ja-JP [yyyy/MM/dd] [yyyy<U+5E74>M<U+6708>d<U+65E5>dddd] [H:mm] [H:mm:ss] [M<U+6708>d<U+65E5>] [yyyy<U+5E74>M<U+6708>] [.] [,] [,] [,] [-] [<U+FFE5>]
+        Obs.Expect('es-ES', 'es-ES');
+        // recorded: es-ES [dd/MM/yyyy] [dddd, d 'de' MMMM 'de' yyyy] [H:mm] [H:mm:ss] [d 'de' MMMM] [MMMM 'de' yyyy] [,] [.] [.] [.] [-] [<U+20AC>]
+        Obs.Expect('da-DK', 'da-DK');
+        // recorded: da-DK [dd-MM-yyyy] [dddd 'den' d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [kr.]
+        Obs.Expect('nl-NL', 'nl-NL');
+        // recorded: nl-NL [d-M-yyyy] [dddd d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [<U+20AC>]
+        Obs.Expect('it-IT', 'it-IT');
+        // recorded: it-IT [dd/MM/yyyy] [dddd d MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [.] [.] [.] [-] [<U+20AC>]
+        Obs.Expect('sv-SE', 'sv-SE');
+        // recorded: sv-SE [yyyy-MM-dd] ['den 'd MMMM yyyy] [HH:mm] [HH:mm:ss] [d MMMM] [MMMM yyyy] [,] [<U+00A0>] [<U+00A0>] [<U+00A0>] [-] [kr]
+        Obs.Expect('nb-NO', 'nb-NO');
+        // recorded: nb-NO [dd.MM.yyyy] [dddd d. MMMM yyyy] [HH:mm] [HH:mm:ss] [d. MMMM] [MMMM yyyy] [,] [<U+00A0>] [<U+00A0>] [<U+00A0>] [-] [kr]
+        Obs.Expect('pt-BR', 'pt-BR');
+        // recorded: pt-BR [dd/MM/yyyy] [dddd, d 'de' MMMM 'de' yyyy] [HH:mm] [HH:mm:ss] [d 'de' MMMM] [MMMM 'de' yyyy] [,] [.] [.] [.] [-] [R$]
         Obs.Verify();
     end;
 
