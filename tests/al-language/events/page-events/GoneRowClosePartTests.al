@@ -53,6 +53,15 @@ codeunit 75033 "LT GRP Part Tests"
         Log.Take();
     end;
 
+    // A raise in the part's OnQueryClosePage with a MessageHandler leaves the page open on the server after its TestPage has
+    // closed. Such a page closes during a later test's first action and runs its triggers there. This opens, uses and closes
+    // another page with no raise armed, so the pages left over close here. The next Init drops its lines. The first test
+    // without a handler after each group of such tests calls it; a test added there calls it too.
+    local procedure CloseLeftOverPages()
+    begin
+        CardXB(299, 2);
+    end;
+
     [MessageHandler]
     procedure Msg(Message: Text[1024])
     begin
@@ -419,6 +428,7 @@ codeunit 75033 "LT GRP Part Tests"
     [Test]
     procedure Raise_DocE2pq()
     begin
+        CloseLeftOverPages();
         Check('rows=1 P.query None 21710;raised;err=MissingUIHandler|~uraised in pq;~g~g', DocP(217, 2, 'pq'));
     end;
 
@@ -533,6 +543,7 @@ codeunit 75033 "LT GRP Part Tests"
     [Test]
     procedure Ext_XQE2()
     begin
+        CloseLeftOverPages();
         Check('rows=1 P.query 23310;X.query 23310;T.query OK 23320 true;E.query 23320 true;P.close 23310;T.close 23320 true;E.close 23320 true;~o~g~g', CardXQ(233, 2));
     end;
 
