@@ -554,8 +554,10 @@ codeunit 93879"BKF Tests"
         Held('new=D; acr=D; ', 'BOOM acrsub', 'Dialog:TargetInvocation');
     end;
 
-    // The handler of these four is never called: the open itself raises.
+    // The handler of these four is declared and never called: the open itself raises. Without a handler BC answers
+    // "Unhandled UI" instead.
     [Test]
+    [HandlerFunctions('ErrH')]
     procedure TestFieldInNewRecordEndsThePage()
     begin
         Modal(3);
@@ -563,6 +565,7 @@ codeunit 93879"BKF Tests"
     end;
 
     [Test]
+    [HandlerFunctions('ErrH')]
     procedure TestFieldInAfterGetCurrRecordEndsThePage()
     begin
         Modal(6);
@@ -570,6 +573,7 @@ codeunit 93879"BKF Tests"
     end;
 
     [Test]
+    [HandlerFunctions('ErrH')]
     procedure FieldErrorIsRaisedByTheOpen()
     begin
         Modal(7);
@@ -577,6 +581,7 @@ codeunit 93879"BKF Tests"
     end;
 
     [Test]
+    [HandlerFunctions('ErrH')]
     procedure DivisionByZeroEndsThePage()
     begin
         Modal(8);
