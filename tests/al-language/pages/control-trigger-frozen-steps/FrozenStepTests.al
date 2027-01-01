@@ -16,9 +16,11 @@
 // after the method, go the page action, Y / N the answer of a move, '/' the next step followed by the row on the page,
 // after '|' the rows of the temporary table.
 //
-// Not measured: a database source table, OnModifyRecord or OnAfterGetCurrRecord on these pages, triggers of a page
-// extension, OnInsertRecord that returns false, SetAscending, more rows than one load, a sort key other than the
-// primary key, a list part, TestPage.Edit/View after the refusal.
+// FrozenStepMoreTests.al adds a database source table, page extension triggers, OnInsertRecord that returns false, 30
+// rows, a sort key other than the primary key, a list part and OpenEdit.
+//
+// Not measured in either file: OnModifyRecord or OnAfterGetCurrRecord on these pages, SetAscending,
+// TestPage.Edit/View after the refusal, a list part with rows or triggers, a database source table on a card.
 codeunit 93771 "LT FZS Tests"
 {
     Subtype = Test;
