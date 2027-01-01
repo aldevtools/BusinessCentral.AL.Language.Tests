@@ -48,7 +48,7 @@
 //   Not measured with these facts: a refill with the subscriber alone or the reads alone, both facts with the lines
 //   extension alone, the Allocated change with the lines extension alone or with reads, OpenEdit, the plain part, the host
 //   extension alone, a top-level list, First, Last and Next() onto the last row held.
-// Read cells (the last 21 tests; BC 27.5, 28.5 and 29.0 answer the same), on a refill (PeriodLen set) and an update-only step
+// Read cells (the 21 tests from Ctl_RunModal_Refill_ to SavedValues_; BC 27.5, 28.5 and 29.0 answer the same), on a refill (PeriodLen set) and an update-only step
 //   (Again set), on pages of their own:
 //   - In every cell the part has read again when SetValue returns, and Previous() twice and Next() over the rows held answer
 //     without a trigger or an event.
@@ -69,8 +69,12 @@
 //   - SaveValues: the second opening restores PeriodLen 2, the host's OnAfterGetRecord refills with it and the part reads
 //     from day 101; PeriodLen answers 2, typing 3 reads from day 103, and the moves answer days 100, 97, 100.
 //   Not measured with these facts: OpenEdit, the plain part, a top-level list, First, Last, Next() onto the last row held, a
-//   control add-in on the CardPart, Enum variable controls, a subscriber that moves the open's start row, SaveValues with the
-//   other facts, Visible of an action a page extension adds, Visible of an added column on its own.
+//   control add-in on the CardPart and Enum variable controls (observed below, not asserted yet), a subscriber that moves the
+//   open's start row, SaveValues with the other facts, Visible of an action a page extension adds, Visible of an added column
+//   on its own.
+// Enum and add-in cells (the tests after SavedValues_): observe form, nothing asserted yet. Each flips one of two facts of a
+//   read cell it names: Enum variable controls on the host, set with an Enum value, or a BusinessChart control add-in on the
+//   added CardPart. EnumAddin_ has both.
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
@@ -1454,7 +1458,7 @@ codeunit 77693 "PAG RFW Moves Tests"
     // step is L<n> (SetValue of PeriodLen), the update-only step A (SetValue of Again). QP and QA read Value and Editable of
     // PeriodLen and of Again, QS Visible of the added CardPart, QV Visible of the added columns and Spare, Z Visible of the
     // added actions, which declare no OnAction or RunObject (recorded as the error it raises). A cell that names a control differs from it by one fact. Four_,
-    // ReportedRun_ and ReportedStandard_ hold several facts at once; SavedValues_ at the end has a second opening.
+    // ReportedRun_ and ReportedStandard_ hold several facts at once; SavedValues_ has a second opening.
 
     local procedure InitializeReads(NewScript: Text)
     begin
@@ -1989,5 +1993,498 @@ codeunit 77693 "PAG RFW Moves Tests"
         Observer.Expect('12_N', 'Yes|100|1000|300|');
         Observer.Expect('13_closed', '|R100;XR100;XC;');
         Observer.Verify();
+    end;
+
+    // The cells below flip two facts of the read cells, on pages 78717 to 78720 (PartRefreshEnumAddin.al). On the Enum host,
+    // PeriodLen and Again are both Enum variables, set with an Enum value. On the add-in hosts, the added CardPart has a
+    // BusinessChart control add-in (its AddInReady would log AR). Each cell names the read cell it differs from.
+
+    local procedure CurrentEnum(var P: TestPage "XA RFR Host E"): Text
+    begin
+        exit(P.Lines."Day No.".Value() + '|' + P.Lines.Capacity.Value() + '|' + P.Lines.Allocated.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryEnum(var P: TestPage "XA RFR Host E"; Op: Text; var Value: Text)
+    var
+        Result: Boolean;
+    begin
+        case Op of
+            'QP':
+                Value := P.PeriodLen.Value() + '|' + Format(P.PeriodLen.Editable());
+            'QA':
+                Value := P.Again.Value() + '|' + Format(P.Again.Editable());
+            'P':
+                begin
+                    Result := P.Lines.Previous();
+                    Value := Format(Result) + '|' + CurrentEnum(P);
+                end;
+            'N':
+                begin
+                    Result := P.Lines.Next();
+                    Value := Format(Result) + '|' + CurrentEnum(P);
+                end;
+            'A':
+                begin
+                    P.Again.SetValue("XA RFR Flag"::Asked);
+                    Value := CurrentEnum(P);
+                end;
+            'L2':
+                begin
+                    P.PeriodLen.SetValue("XA RFR Len"::Two);
+                    Value := CurrentEnum(P);
+                end;
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerEnum(var P: TestPage "XA RFR Host E")
+    var
+        Op: Text;
+        Value: Text;
+    begin
+        Step('open', CurrentEnum(P));
+        foreach Op in Script.Split(',') do begin
+            if TryEnum(P, Op, Value) then
+                Step(Op, Value)
+            else
+                Observer.ObserveError(Op);
+        end;
+        P.OK().Invoke();
+    end;
+
+    local procedure CurrentAddin(var P: TestPage "XA RFR Host A"): Text
+    begin
+        exit(P.Lines."Day No.".Value() + '|' + P.Lines.Capacity.Value() + '|' + P.Lines.Allocated.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryAddin(var P: TestPage "XA RFR Host A"; Op: Text; var Value: Text)
+    var
+        Result: Boolean;
+    begin
+        case Op of
+            'QS':
+                Value := Format(P.Chart.Visible());
+            'P':
+                begin
+                    Result := P.Lines.Previous();
+                    Value := Format(Result) + '|' + CurrentAddin(P);
+                end;
+            'N':
+                begin
+                    Result := P.Lines.Next();
+                    Value := Format(Result) + '|' + CurrentAddin(P);
+                end;
+            'A':
+                begin
+                    P.Again.SetValue(true);
+                    Value := CurrentAddin(P);
+                end;
+            'L2':
+                begin
+                    P.PeriodLen.SetValue(CopyStr(Op, 2));
+                    Value := CurrentAddin(P);
+                end;
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerAddin(var P: TestPage "XA RFR Host A")
+    var
+        Op: Text;
+        Value: Text;
+    begin
+        Step('open', CurrentAddin(P));
+        foreach Op in Script.Split(',') do begin
+            if TryAddin(P, Op, Value) then
+                Step(Op, Value)
+            else
+                Observer.ObserveError(Op);
+        end;
+        P.OK().Invoke();
+    end;
+
+    local procedure CurrentBoth(var P: TestPage "XA RFR Host EA"): Text
+    begin
+        exit(P.Lines."Day No.".Value() + '|' + P.Lines.Capacity.Value() + '|' + P.Lines.Allocated.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryBoth(var P: TestPage "XA RFR Host EA"; Op: Text; var Value: Text)
+    var
+        Result: Boolean;
+    begin
+        case Op of
+            'QA':
+                Value := P.Again.Value() + '|' + Format(P.Again.Editable());
+            'QV':
+                Value := Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' + Format(P.Lines.Spare.Visible());
+            'QS':
+                Value := Format(P.Chart.Visible());
+            'Z':
+                Value := Format(P.PreviousSet.Visible()) + ',' + Format(P.NextSet.Visible());
+            'P':
+                begin
+                    Result := P.Lines.Previous();
+                    Value := Format(Result) + '|' + CurrentBoth(P);
+                end;
+            'N':
+                begin
+                    Result := P.Lines.Next();
+                    Value := Format(Result) + '|' + CurrentBoth(P);
+                end;
+            'A':
+                begin
+                    P.Again.SetValue("XA RFR Flag"::Asked);
+                    Value := CurrentBoth(P);
+                end;
+            'L2':
+                begin
+                    P.PeriodLen.SetValue("XA RFR Len"::Two);
+                    Value := CurrentBoth(P);
+                end;
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerBoth(var P: TestPage "XA RFR Host EA")
+    var
+        Op: Text;
+        Value: Text;
+    begin
+        Step('open', CurrentBoth(P));
+        foreach Op in Script.Split(',') do begin
+            if TryBoth(P, Op, Value) then
+                Step(Op, Value)
+            else
+                Observer.ObserveError(Op);
+        end;
+        P.OK().Invoke();
+    end;
+
+    // CLAIM: (observe round) PeriodLen is an Enum variable set with an Enum value, which refills. Control:
+    //  Ctl_RunModal_Refill_MovesRunNoTrigger.
+    [Test]
+    [HandlerFunctions('HandlerEnum')]
+    procedure EnumHost_RunModal_Refill_SetByEnumValue()
+    begin
+        InitializeReads('L2,P,P,N');
+        RunModalHost(Page::"XA RFR Host E");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EnumHost_RunModal_Refill_SetByEnumValue_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumHost_RunModal_Refill_SetByEnumValue_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumHost_RunModal_Refill_SetByEnumValue_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Again is an Enum variable set with an Enum value, which only updates. Control:
+    //  Ctl_RunModal_UpdateOnly_MovesRunNoTrigger.
+    [Test]
+    [HandlerFunctions('HandlerEnum')]
+    procedure EnumHost_RunModal_UpdateOnly_SetByEnumValue()
+    begin
+        InitializeReads('A,P,P,N');
+        RunModalHost(Page::"XA RFR Host E");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EnumHost_RunModal_UpdateOnly_SetByEnumValue_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumHost_RunModal_UpdateOnly_SetByEnumValue_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumHost_RunModal_UpdateOnly_SetByEnumValue_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Value and Editable of the Enum control that is then set are read. Control:
+    //  ReadSetControl_RunModal_Refill_ReadRunsNothing.
+    [Test]
+    [HandlerFunctions('HandlerEnum')]
+    procedure EnumSetRead_RunModal_Refill()
+    begin
+        InitializeReads('QP,L2,P,P,N');
+        RunModalHost(Page::"XA RFR Host E");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EnumSetRead_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumSetRead_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumSetRead_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Value and Editable of the Enum control that is then set are read. Control:
+    //  ReadSetControl_RunModal_UpdateOnly_ReadRunsNothing.
+    [Test]
+    [HandlerFunctions('HandlerEnum')]
+    procedure EnumSetRead_RunModal_UpdateOnly()
+    begin
+        InitializeReads('QA,A,P,P,N');
+        RunModalHost(Page::"XA RFR Host E");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EnumSetRead_RunModal_UpdateOnly_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumSetRead_RunModal_UpdateOnly_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumSetRead_RunModal_UpdateOnly_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Value and Editable of the other Enum control are read. Control:
+    //  ReadOther_RunModal_Refill_ReadRunsNothing.
+    [Test]
+    [HandlerFunctions('HandlerEnum')]
+    procedure EnumOtherRead_RunModal_Refill()
+    begin
+        InitializeReads('QA,L2,P,P,N');
+        RunModalHost(Page::"XA RFR Host E");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EnumOtherRead_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumOtherRead_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumOtherRead_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Value and Editable of the other Enum control are read. Control:
+    //  ReadOther_RunModal_UpdateOnly_ReadRunsNothing.
+    [Test]
+    [HandlerFunctions('HandlerEnum')]
+    procedure EnumOtherRead_RunModal_UpdateOnly()
+    begin
+        InitializeReads('QP,A,P,P,N');
+        RunModalHost(Page::"XA RFR Host E");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EnumOtherRead_RunModal_UpdateOnly_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumOtherRead_RunModal_UpdateOnly_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumOtherRead_RunModal_UpdateOnly_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Visible of the hidden added CardPart with a control add-in is read. Control:
+    //  PartHidden_RunModal_Refill_VisibleAnswersNo.
+    [Test]
+    [HandlerFunctions('HandlerAddin')]
+    procedure AddinHidden_RunModal_Refill_VisibleRead()
+    begin
+        InitializeReads('QS,L2,P,P,N');
+        RunModalHost(Page::"XA RFR Host A");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure AddinHidden_RunModal_Refill_VisibleRead_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure AddinHidden_RunModal_Refill_VisibleRead_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure AddinHidden_RunModal_Refill_VisibleRead_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Visible of the hidden added CardPart with a control add-in is read. Control:
+    //  PartHidden_RunModal_UpdateOnly_VisibleAnswersNo.
+    [Test]
+    [HandlerFunctions('HandlerAddin')]
+    procedure AddinHidden_RunModal_UpdateOnly_VisibleRead()
+    begin
+        InitializeReads('QS,A,P,P,N');
+        RunModalHost(Page::"XA RFR Host A");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure AddinHidden_RunModal_UpdateOnly_VisibleRead_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure AddinHidden_RunModal_UpdateOnly_VisibleRead_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure AddinHidden_RunModal_UpdateOnly_VisibleRead_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Visible of the shown added CardPart with a control add-in is read. Control:
+    //  PartShown_RunModal_Refill_VisibleAnswersYes.
+    [Test]
+    [HandlerFunctions('HandlerAddin')]
+    procedure AddinShown_RunModal_Refill_VisibleRead()
+    begin
+        InitializeReads('QS,L2,P,P,N');
+        Switches.Set(false, false, true, false);
+        RunModalHost(Page::"XA RFR Host A");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure AddinShown_RunModal_Refill_VisibleRead_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure AddinShown_RunModal_Refill_VisibleRead_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure AddinShown_RunModal_Refill_VisibleRead_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Visible of the shown added CardPart with a control add-in is read. Control:
+    //  PartShown_RunModal_UpdateOnly_VisibleAnswersYes.
+    [Test]
+    [HandlerFunctions('HandlerAddin')]
+    procedure AddinShown_RunModal_UpdateOnly_VisibleRead()
+    begin
+        InitializeReads('QS,A,P,P,N');
+        Switches.Set(false, false, true, false);
+        RunModalHost(Page::"XA RFR Host A");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure AddinShown_RunModal_UpdateOnly_VisibleRead_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure AddinShown_RunModal_UpdateOnly_VisibleRead_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure AddinShown_RunModal_UpdateOnly_VisibleRead_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) both facts on the script and switches of
+    //  ReportedRun_RunModal_Refill_MovesRunNoTrigger_NoOnActionOrRunObjectActionNotOnPage.
+    [Test]
+    [HandlerFunctions('HandlerBoth')]
+    procedure EnumAddin_RunModal_Refill_ReportedScript()
+    var
+        ManualSub: Codeunit "PAG RFR Manual Sub";
+    begin
+        InitializeReads('QA,QV,QS,L2,P,P,N,Z');
+        Switches.Set(true, false, true, true);
+        BindSubscription(ManualSub);
+        RunModalHost(Page::"XA RFR Host EA");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EnumAddin_RunModal_Refill_ReportedScript_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumAddin_RunModal_Refill_ReportedScript_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EnumAddin_RunModal_Refill_ReportedScript_More3()
+    begin
+        Observer.More();
     end;
 }
