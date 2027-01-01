@@ -364,6 +364,227 @@ codeunit 77318 "XDL Declaration Tests"
 
     // Builds a declaration, checks what WriteTo writes, and reads that back by Text and by InStream. An empty expected
     // text means the read succeeds.
+    // 1 CR, 2 CRLF, 3 LF, 4 tab, 5 CR CR, 6 LF CR.
+    local procedure Br(Kind: Integer): Text
+    var
+        Cr: Char;
+        Tab: Char;
+    begin
+        Cr := 13;
+        Tab := 9;
+        case Kind of
+            1:
+                exit(Format(Cr));
+            2:
+                exit(Format(Cr) + Lf());
+            3:
+                exit(Lf());
+            4:
+                exit(Format(Tab));
+            5:
+                exit(Format(Cr) + Format(Cr));
+            6:
+                exit(Lf() + Format(Cr));
+        end;
+    end;
+
+    local procedure NotToken(Attributes: Text; Line: Integer; Position: Integer)
+    begin
+        Refused(Attributes, '''standalone'' is an unexpected token. The expected token is ''?>''.', Line, Position);
+    end;
+
+    [Test]
+    procedure Break_BeforeName()
+    var
+        Kind: Integer;
+    begin
+        for Kind := 1 to 3 do
+            Refused('version="1.0"' + Br(Kind) + 'bogus="1"', 'Syntax for an XML declaration is invalid.', 2, 1);
+        Syntax('version="1.0"' + Br(4) + 'bogus="1"', 21);
+        for Kind := 5 to 6 do
+            Refused('version="1.0"' + Br(Kind) + 'bogus="1"', 'Syntax for an XML declaration is invalid.', 3, 1);
+    end;
+
+    [Test]
+    procedure Break_AroundEquals()
+    var
+        Kind: Integer;
+    begin
+        for Kind := 1 to 3 do
+            Refused('version="1.0" standalone' + Br(Kind) + '=' + Br(Kind) + '"maybe"',
+                'Syntax for an XML declaration is invalid.', 3, 1);
+        Syntax('version="1.0" standalone' + Br(4) + '=' + Br(4) + '"maybe"', 34);
+    end;
+
+    [Test]
+    procedure Break_NoAttributes()
+    var
+        Kind: Integer;
+    begin
+        for Kind := 1 to 3 do
+            RefusedText('<?xml' + Br(Kind) + Br(Kind) + '?><r />',
+                Frame('Syntax for an XML declaration is invalid.', 3, 1), 1, 1);
+        RefusedText('<?xml' + Br(4) + Br(4) + '?><r />', Frame('Syntax for an XML declaration is invalid.', 1, 8), 1, 1);
+    end;
+
+    [Test]
+    procedure Break_NoBlank()
+    var
+        Kind: Integer;
+    begin
+        for Kind := 1 to 3 do
+            NotToken('version="1.0"' + Br(Kind) + 'encoding="utf-8"standalone="yes"', 2, 17);
+        NotToken('version="1.0"' + Br(4) + 'encoding="utf-8"standalone="yes"', 1, 37);
+    end;
+
+    [Test]
+    procedure Break_TwoLines()
+    var
+        Kind: Integer;
+    begin
+        for Kind := 1 to 3 do
+            RefusedText('<?xml' + Br(Kind) + 'version="1.0"' + Br(Kind) + 'standalone="maybe"?><r />',
+                Frame('Syntax for an XML declaration is invalid.', 3, 12), 1, 1);
+        RefusedText('<?xml' + Br(4) + 'version="1.0"' + Br(4) + 'standalone="maybe"?><r />',
+            Frame('Syntax for an XML declaration is invalid.', 1, 32), 1, 1);
+    end;
+
+    [Test]
+    procedure Break_EmptyEncoding_Stream()
+    var
+        Kind: Integer;
+    begin
+        for Kind := 1 to 3 do
+            RefusedText('<?xml version="1.0"' + Br(Kind) + 'encoding=""?><r />',
+                Frame('System does not support '''' encoding.', 2, 11), 2, 2);
+        RefusedText('<?xml version="1.0"' + Br(4) + 'encoding=""?><r />',
+            Frame('System does not support '''' encoding.', 1, 31), 2, 2);
+    end;
+
+    [Test]
+    procedure Break_InEncoding()
+    var
+        Kind: Integer;
+    begin
+        for Kind := 1 to 4 do
+            Syntax('version="1.0" encoding="utf' + Br(Kind) + '8" standalone="maybe"', 31);
+        Syntax('version="1.0" encoding="utf-8' + Br(1) + '"', 31);
+        Syntax('version="1.0" encoding="utf-8' + Br(4) + '"', 31);
+    end;
+
+    [Test]
+    procedure Break_InStandalone()
+    begin
+        Syntax('version="1.0" standalone="y' + Br(1) + 'es"', 33);
+        Syntax('version="1.0" standalone="yes' + Br(3) + '"', 33);
+    end;
+
+    [Test]
+    procedure Break_InVersion()
+    begin
+        Syntax('version="1.0' + Br(1) + '"', 16);
+        Syntax('version="1.0' + Br(3) + '"', 16);
+    end;
+
+    [Test]
+    procedure Break_Version()
+    var
+        Kind: Integer;
+    begin
+        for Kind := 1 to 3 do
+            RefusedText('<?xml version=' + Br(Kind) + '"9.9"?><r />', Frame('Version number ''9.9'' is invalid.', 2, 2), 1, 1);
+        RefusedText('<?xml version=' + Br(4) + '"9.9"?><r />', Frame('Version number ''9.9'' is invalid.', 1, 17), 1, 1);
+    end;
+
+    [Test]
+    procedure Break_AfterDeclaration()
+    var
+        Doc: XmlDocument;
+        Form: Integer;
+    begin
+        for Form := 1 to 4 do
+            if not Read(Form, '<?xml version="1.0"' + Br(1) + '?>' + Br(1) + '<r />', Doc) then
+                Error('Form %1 refused: %2', Form, GetLastErrorText());
+    end;
+
+    [Test]
+    procedure NoBlank_ForeignEncoding_Text()
+    begin
+        RefusedText('<?xml version="1.0" encoding="utf-16"standalone="yes"?><r />',
+            Frame('''standalone'' is an unexpected token. The expected token is ''?>''.', 1, 38), 1, 2);
+        RefusedText('<?xml version="1.0" encoding="bogus"standalone="yes"?><r />',
+            Frame('''standalone'' is an unexpected token. The expected token is ''?>''.', 1, 37), 1, 2);
+    end;
+
+    local procedure Utf16(Attributes: Text; ByteOrderMark: Boolean; var InS: InStream; var TempBlob: Codeunit "Temp Blob")
+    var
+        Out: OutStream;
+        First: Byte;
+        Second: Byte;
+    begin
+        Clear(TempBlob);
+        TempBlob.CreateOutStream(Out, TextEncoding::UTF16);
+        if ByteOrderMark then begin
+            First := 255;
+            Second := 254;
+            Out.Write(First);
+            Out.Write(Second);
+        end;
+        Out.WriteText('<?xml ' + Attributes + '?><r />');
+        TempBlob.CreateInStream(InS, TextEncoding::UTF16);
+    end;
+
+    local procedure Utf16Refused(Attributes: Text; What: Text; Position: Integer)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Doc: XmlDocument;
+        InS: InStream;
+        Marked: Boolean;
+    begin
+        for Marked := false to true do begin
+            Old(Doc);
+            Utf16(Attributes, Marked, InS, TempBlob);
+            if XmlDocument.ReadFrom(InS, Doc) then
+                Error('Byte order mark %1: read the document', Marked);
+            CheckText(2, Doc, Frame(What, 1, Position));
+        end;
+    end;
+
+    [Test]
+    procedure Utf16_Stream_Reads()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Doc: XmlDocument;
+        InS: InStream;
+        Marked: Boolean;
+    begin
+        for Marked := false to true do begin
+            Utf16('version="1.0" standalone="yes"', Marked, InS, TempBlob);
+            if not XmlDocument.ReadFrom(InS, Doc) then
+                Error('Byte order mark %1: %2', Marked, GetLastErrorText());
+        end;
+    end;
+
+    [Test]
+    procedure Utf16_Stream_Faults()
+    begin
+        Utf16Refused('version="1.0" standalone="yes" encoding="utf-16"', 'Syntax for an XML declaration is invalid.', 38);
+        Utf16Refused('standalone="yes"', 'Syntax for an XML declaration is invalid.', 7);
+        Utf16Refused('version="1.0" version="1.0"', 'Syntax for an XML declaration is invalid.', 21);
+        Utf16Refused('version="1.0" bogus="1"', 'Syntax for an XML declaration is invalid.', 21);
+        Utf16Refused('', 'Syntax for an XML declaration is invalid.', 7);
+        Utf16Refused('version="1.0" standalone="maybe"', 'Syntax for an XML declaration is invalid.', 32);
+        Utf16Refused('version="1.0"standalone="yes"',
+            '''standalone'' is an unexpected token. The expected token is ''?>''.', 20);
+        Utf16Refused('version="9.9"', 'Version number ''9.9'' is invalid.', 16);
+    end;
+
+    [Test]
+    procedure Utf16_Stream_EmptyEncoding()
+    begin
+        Utf16Refused('version="1.0" encoding=""', 'System does not support '''' encoding.', 31);
+    end;
+
     local procedure WrittenAndReadBack(Encoding: Text; Standalone: Text; TextError: Text; StreamError: Text)
     var
         TempBlob: Codeunit "Temp Blob";
