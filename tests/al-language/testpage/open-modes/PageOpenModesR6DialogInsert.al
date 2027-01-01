@@ -24,7 +24,7 @@ codeunit 77084 "P6G Log"
     procedure Get(): Text begin exit(Saw); end;
     procedure Reset() begin Saw := ''; end;
 }
-page 77018 "P6G AInsRead"
+page 60440 "P6G AInsRead"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -35,7 +35,7 @@ page 77018 "P6G AInsRead"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Other."No." := 'A'; Other.Insert(); Other.Reset(); if Other.FindFirst() then; end;
     var Cnt: Codeunit "P6G Count"; 
 }
-page 77019 "P6G AInsTrue"
+page 60441 "P6G AInsTrue"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -46,7 +46,7 @@ page 77019 "P6G AInsTrue"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Other."No." := 'A'; Other.Insert(true); end;
     var Cnt: Codeunit "P6G Count"; 
 }
-page 77020 "P6G AInsErr"
+page 60442 "P6G AInsErr"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -255,7 +255,7 @@ var Sink: Codeunit "P6G Log";
 local procedure R_AInsErr(var P: TestPage "P6G AInsErr") begin S('n0', Cnt.Get()); if not Tpe_AInsErr(P) then E('pe'); if not Tcap_AInsErr(P) then E('cap'); if not Tno_AInsErr(P) then E('no'); if not Tname_AInsErr(P) then E('name'); if not TnameE_AInsErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6G Count"; }
-page 77021 "P6G Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoAInsRead) { ApplicationArea = All; RunObject = page "P6G AInsRead"; RunPageMode = Create; } action(GoAInsTrue) { ApplicationArea = All; RunObject = page "P6G AInsTrue"; RunPageMode = Create; } action(GoAInsErr) { ApplicationArea = All; RunObject = page "P6G AInsErr"; RunPageMode = Create; } } } var X: Integer; }
+page 60443 "P6G Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoAInsRead) { ApplicationArea = All; RunObject = page "P6G AInsRead"; RunPageMode = Create; } action(GoAInsTrue) { ApplicationArea = All; RunObject = page "P6G AInsTrue"; RunPageMode = Create; } action(GoAInsErr) { ApplicationArea = All; RunObject = page "P6G AInsErr"; RunPageMode = Create; } } } var X: Integer; }
 codeunit 77106 "P6G Tests"
 {
     Subtype = Test;

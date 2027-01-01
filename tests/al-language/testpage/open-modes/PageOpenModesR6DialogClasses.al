@@ -233,7 +233,7 @@ var Sink: Codeunit "P6A Log";
 local procedure R_AFerr(var P: TestPage "P6A AFerr") begin S('n0', Cnt.Get()); if not Tpe_AFerr(P) then E('pe'); if not Tcap_AFerr(P) then E('cap'); if not Tno_AFerr(P) then E('no'); if not Tname_AFerr(P) then E('name'); if not TnameE_AFerr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6A Count"; }
-codeunit 77016 "P6A CR CR_MH_AFerr" { trigger OnRun() var Pg: Page "P6A AFerr"; begin Pg.RunModal(); S('in', 'ok');  end;
+codeunit 60440 "P6A CR CR_MH_AFerr" { trigger OnRun() var Pg: Page "P6A AFerr"; begin Pg.RunModal(); S('in', 'ok');  end;
 var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AFerr(var P: TestPage "P6A AFerr") begin S('pe', P.Editable()); end;
@@ -244,7 +244,7 @@ var Sink: Codeunit "P6A Log";
 local procedure R_AFerr(var P: TestPage "P6A AFerr") begin S('n0', Cnt.Get()); if not Tpe_AFerr(P) then E('pe'); if not Tcap_AFerr(P) then E('cap'); if not Tno_AFerr(P) then E('no'); if not Tname_AFerr(P) then E('name'); if not TnameE_AFerr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6A Count"; }
-codeunit 77017 "P6A CR CR_AC_AFerr" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAFerr.Invoke(); S('in', 'ok');  end;
+codeunit 60441 "P6A CR CR_AC_AFerr" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAFerr.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AFerr(var P: TestPage "P6A AFerr") begin S('pe', P.Editable()); end;

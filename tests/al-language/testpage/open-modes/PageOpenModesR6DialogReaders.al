@@ -46,7 +46,7 @@ page 77061 "P6H ADiv"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); I := 0; I := 1 div I; end;
     var Cnt: Codeunit "P6H Count"; 
 }
-page 77026 "P6H AErr"
+page 60444 "P6H AErr"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -57,7 +57,7 @@ page 77026 "P6H AErr"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Error('boom'); end;
     var Cnt: Codeunit "P6H Count"; 
 }
-page 77027 "P6H AGet"
+page 60445 "P6H AGet"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -68,7 +68,7 @@ page 77027 "P6H AGet"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Other.Get('NOPE'); end;
     var Cnt: Codeunit "P6H Count"; 
 }
-page 77028 "P6H Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoATf) { ApplicationArea = All; RunObject = page "P6H ATf"; RunPageMode = Create; } action(GoADiv) { ApplicationArea = All; RunObject = page "P6H ADiv"; RunPageMode = Create; } action(GoAErr) { ApplicationArea = All; RunObject = page "P6H AErr"; RunPageMode = Create; } action(GoAGet) { ApplicationArea = All; RunObject = page "P6H AGet"; RunPageMode = Create; } } } var X: Integer; }
+page 60446 "P6H Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoATf) { ApplicationArea = All; RunObject = page "P6H ATf"; RunPageMode = Create; } action(GoADiv) { ApplicationArea = All; RunObject = page "P6H ADiv"; RunPageMode = Create; } action(GoAErr) { ApplicationArea = All; RunObject = page "P6H AErr"; RunPageMode = Create; } action(GoAGet) { ApplicationArea = All; RunObject = page "P6H AGet"; RunPageMode = Create; } } } var X: Integer; }
 codeunit 77109 "P6H Tests"
 {
     Subtype = Test;
