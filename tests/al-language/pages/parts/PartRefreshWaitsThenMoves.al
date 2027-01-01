@@ -50,6 +50,9 @@
 // Observe round (al-runner issue 12767): the Close_ tests at the end of the codeunit record what BC does and assert nothing yet.
 //   They cross the route (Page.RunModal(Id, Rec) and OK; OpenEdit and Close) with the calls before the close, on a part that
 //   opens on day 100 of 200 (Long), day 195 of 200 (NearEnd), day 5 of 200 (NearStart) and day 3 of 4 (Few).
+//   The ShortRefill_ tests refill to 1, 2, 19 or 20 rows with the part on day 100, 1 or 200 and walk to day 1 and past it. The
+//   Walk_ tests walk past the top row held (one, two and many reads of rows above; First, Last and Next() after one) and the
+//   HostTriggers_ and PartTrigger_ tests close a host or a part with close triggers (PartRefreshWaitsCloseObjects.al) after it.
 //   Not measured: a descending view, Cancel, a second host row filtered out, Page.Run, OpenView, the other hosts of this file,
 //   Next() more than once, and calls after an update on these views.
 // BC versions: 27-29
@@ -253,6 +256,13 @@ codeunit 77693 "PAG RFW Moves Tests"
         StepNo: Integer;
         Subscriber: Codeunit "PAG RFS Line Subscriber";
         Filtered: Boolean;
+        Trail: Text;
+        RunFrom: Integer;
+        RunTo: Integer;
+        RunStep: Integer;
+        RunCount: Integer;
+        RefillLength: Integer;
+        WalkTarget: Integer;
 
     local procedure Initialize(NewScript: Text)
     var
@@ -1576,6 +1586,18 @@ codeunit 77693 "PAG RFW Moves Tests"
                         Result := P.First();
                         CallStep(Op, Format(Result) + '|' + CurrentPlain(P));
                     end;
+                Op.StartsWith('R'):
+                    begin
+                        P.PeriodLen.SetValue(CopyStr(Op, 2));
+                        CallStep(Op, CurrentPlain(P));
+                    end;
+                Op = 'A':
+                    begin
+                        P.Again.SetValue(true);
+                        CallStep(Op, CurrentPlain(P));
+                    end;
+                Op.StartsWith('T'), Op.StartsWith('E'), Op = 'B':
+                    Walk(P, Op);
             end;
     end;
 
@@ -2283,5 +2305,782 @@ codeunit 77693 "PAG RFW Moves Tests"
     begin
         InitializeCalls('L', 200, 5, 1, false);
         CallsOpenEdit();
+    end;
+
+    // The walk cells: the trail holds each day a move ended on, in order. A run of moves with the same step that answered true
+    // and ran nothing is written "first..last/step "; any other move is written as its day, with '!' before it when it
+    // answered false and {log} after it when it ran a trigger.
+    local procedure TrailStart()
+    begin
+        Trail := '';
+        RunCount := 0;
+    end;
+
+    local procedure TrailFlush()
+    begin
+        if RunCount = 1 then
+            Trail += Format(RunFrom) + ' ';
+        if RunCount > 1 then
+            Trail += Format(RunFrom) + '..' + Format(RunTo) + '/' + Format(RunStep) + ' ';
+        RunCount := 0;
+    end;
+
+    local procedure TrailAdd(Moved: Boolean; Day: Integer)
+    var
+        Log: Text;
+    begin
+        Log := Compact(Walker.Take());
+        if Moved and (Log = '') then begin
+            if (RunCount > 1) and (Day - RunTo <> RunStep) then
+                TrailFlush();
+            if RunCount = 0 then
+                RunFrom := Day
+            else
+                RunStep := Day - RunTo;
+            RunTo := Day;
+            RunCount += 1;
+            exit;
+        end;
+        TrailFlush();
+        if not Moved then
+            Trail += '!';
+        Trail += Format(Day);
+        if Log <> '' then
+            Trail += '{' + Log + '}';
+        Trail += ' ';
+    end;
+
+    local procedure TrailText(): Text
+    begin
+        TrailFlush();
+        exit(Trail);
+    end;
+
+    // T<day>: Previous() until the row is <day> or lower. E<day>: Next() until the row is <day> or higher. B: Previous() until
+    // day 1 and once more. Each stops when a call answers false.
+    local procedure Walk(var P: TestPage "XA RFW Host"; Op: Text)
+    var
+        Target: Integer;
+        Count: Integer;
+        Moved: Boolean;
+    begin
+        TrailStart();
+        Moved := true;
+        if Op = 'B' then
+            Target := 1
+        else
+            Evaluate(Target, CopyStr(Op, 2));
+        if Op.StartsWith('E') then
+            while Moved and (Count < 500) and (P.Lines."Day No.".AsInteger() < Target) do begin
+                Moved := P.Lines.Next();
+                TrailAdd(Moved, P.Lines."Day No.".AsInteger());
+                Count += 1;
+            end
+        else
+            while Moved and (Count < 500) and (P.Lines."Day No.".AsInteger() > Target) do begin
+                Moved := P.Lines.Previous();
+                TrailAdd(Moved, P.Lines."Day No.".AsInteger());
+                Count += 1;
+            end;
+        if Op = 'B' then begin
+            Moved := P.Lines.Previous();
+            TrailAdd(Moved, P.Lines."Day No.".AsInteger());
+        end;
+        CallStep(Op, TrailText() + '|' + CurrentPlain(P));
+    end;
+
+    // The close-trigger cells: A asks the update from the host's control (RefillLength 0) or PeriodLen.SetValue(RefillLength)
+    // refills the part; then Previous() until the row is Target or lower (Target 0: no move; 1: also once more).
+    local procedure InitializeClose(NewRefillLength: Integer; NewTarget: Integer)
+    begin
+        InitializeCalls('', 200, 100, 1, true);
+        RefillLength := NewRefillLength;
+        WalkTarget := NewTarget;
+    end;
+
+    local procedure CurrentCloseHost(var P: TestPage "PAG RFW Close Host"): Text
+    begin
+        exit(P.Lines."Day No.".Value() + '|' + P.Lines.Capacity.Value() + '|' + P.Lines.Allocated.Value());
+    end;
+
+    local procedure DriveCloseHost(var P: TestPage "PAG RFW Close Host")
+    var
+        Count: Integer;
+        Moved: Boolean;
+    begin
+        CallStep('open', CurrentCloseHost(P));
+        if RefillLength = 0 then
+            P.Again.SetValue(true)
+        else
+            P.PeriodLen.SetValue(RefillLength);
+        CallStep('refill', CurrentCloseHost(P));
+        if WalkTarget = 0 then
+            exit;
+        TrailStart();
+        Moved := true;
+        while Moved and (Count < 500) and (P.Lines."Day No.".AsInteger() > WalkTarget) do begin
+            Moved := P.Lines.Previous();
+            TrailAdd(Moved, P.Lines."Day No.".AsInteger());
+            Count += 1;
+        end;
+        if WalkTarget = 1 then begin
+            Moved := P.Lines.Previous();
+            TrailAdd(Moved, P.Lines."Day No.".AsInteger());
+        end;
+        CallStep('walk', TrailText() + '|' + CurrentCloseHost(P));
+    end;
+
+    local procedure CurrentClosePart(var P: TestPage "PAG RFW Close Lines Host"): Text
+    begin
+        exit(P.Lines."Day No.".Value() + '|' + P.Lines.Capacity.Value() + '|' + P.Lines.Allocated.Value());
+    end;
+
+    local procedure DriveClosePart(var P: TestPage "PAG RFW Close Lines Host")
+    var
+        Count: Integer;
+        Moved: Boolean;
+    begin
+        CallStep('open', CurrentClosePart(P));
+        if RefillLength = 0 then
+            P.Again.SetValue(true)
+        else
+            P.PeriodLen.SetValue(RefillLength);
+        CallStep('refill', CurrentClosePart(P));
+        if WalkTarget = 0 then
+            exit;
+        TrailStart();
+        Moved := true;
+        while Moved and (Count < 500) and (P.Lines."Day No.".AsInteger() > WalkTarget) do begin
+            Moved := P.Lines.Previous();
+            TrailAdd(Moved, P.Lines."Day No.".AsInteger());
+            Count += 1;
+        end;
+        if WalkTarget = 1 then begin
+            Moved := P.Lines.Previous();
+            TrailAdd(Moved, P.Lines."Day No.".AsInteger());
+        end;
+        CallStep('walk', TrailText() + '|' + CurrentClosePart(P));
+    end;
+
+    local procedure CloseHostRunModal()
+    var
+        HostRow: Record "XA RFW Host Row";
+    begin
+        HostRow.Get('A');
+        HostRow.SetRange(Code, 'A');
+        Page.RunModal(Page::"PAG RFW Close Host", HostRow);
+        CallStep('closed', '');
+        Observer.Finish();
+    end;
+
+    local procedure CloseHostOpenEdit()
+    var
+        P: TestPage "PAG RFW Close Host";
+    begin
+        P.OpenEdit();
+        DriveCloseHost(P);
+        P.Close();
+        CallStep('closed', '');
+        Observer.Finish();
+    end;
+
+    local procedure ClosePartRunModal()
+    var
+        HostRow: Record "XA RFW Host Row";
+    begin
+        HostRow.Get('A');
+        HostRow.SetRange(Code, 'A');
+        Page.RunModal(Page::"PAG RFW Close Lines Host", HostRow);
+        CallStep('closed', '');
+        Observer.Finish();
+    end;
+
+    local procedure ClosePartOpenEdit()
+    var
+        P: TestPage "PAG RFW Close Lines Host";
+    begin
+        P.OpenEdit();
+        DriveClosePart(P);
+        P.Close();
+        CallStep('closed', '');
+        Observer.Finish();
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerCloseHost(var P: TestPage "PAG RFW Close Host")
+    begin
+        DriveCloseHost(P);
+        P.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerClosePart(var P: TestPage "PAG RFW Close Lines Host")
+    begin
+        DriveClosePart(P);
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_1Rows_FromDay100()
+    begin
+        InitializeCalls('R200,B,N', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_1Rows_FromDay100()
+    begin
+        InitializeCalls('R200,B,N', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_1Rows_FromFirstRow()
+    begin
+        InitializeCalls('R200,B,N', 200, 1, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_1Rows_FromFirstRow()
+    begin
+        InitializeCalls('R200,B,N', 200, 1, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_1Rows_FromDay200()
+    begin
+        InitializeCalls('R200,B,N', 200, 200, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_1Rows_FromDay200()
+    begin
+        InitializeCalls('R200,B,N', 200, 200, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_2Rows_FromDay100()
+    begin
+        InitializeCalls('R100,B,N', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_2Rows_FromDay100()
+    begin
+        InitializeCalls('R100,B,N', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_2Rows_FromFirstRow()
+    begin
+        InitializeCalls('R100,B,N', 200, 1, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_2Rows_FromFirstRow()
+    begin
+        InitializeCalls('R100,B,N', 200, 1, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_2Rows_FromDay200()
+    begin
+        InitializeCalls('R100,B,N', 200, 200, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_2Rows_FromDay200()
+    begin
+        InitializeCalls('R100,B,N', 200, 200, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_19Rows_FromDay100()
+    begin
+        InitializeCalls('R11,B,N', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_19Rows_FromDay100()
+    begin
+        InitializeCalls('R11,B,N', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_19Rows_FromFirstRow()
+    begin
+        InitializeCalls('R11,B,N', 200, 1, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_19Rows_FromFirstRow()
+    begin
+        InitializeCalls('R11,B,N', 200, 1, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_19Rows_FromDay200()
+    begin
+        InitializeCalls('R11,B,N', 200, 200, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_19Rows_FromDay200()
+    begin
+        InitializeCalls('R11,B,N', 200, 200, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_20Rows_FromDay100()
+    begin
+        InitializeCalls('R10,B,N', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_20Rows_FromDay100()
+    begin
+        InitializeCalls('R10,B,N', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_20Rows_FromFirstRow()
+    begin
+        InitializeCalls('R10,B,N', 200, 1, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_20Rows_FromFirstRow()
+    begin
+        InitializeCalls('R10,B,N', 200, 1, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_20Rows_FromDay200()
+    begin
+        InitializeCalls('R10,B,N', 200, 200, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_20Rows_FromDay200()
+    begin
+        InitializeCalls('R10,B,N', 200, 200, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_OneWindow()
+    begin
+        InitializeCalls('A,T229,P1', 400, 250, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_OneWindow()
+    begin
+        InitializeCalls('A,T229,P1', 400, 250, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_TwoWindows()
+    begin
+        InitializeCalls('A,T209,P1', 400, 250, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_TwoWindows()
+    begin
+        InitializeCalls('A,T209,P1', 400, 250, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_ManyWindows()
+    begin
+        InitializeCalls('A,T100,P1', 400, 250, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_RunModal_ManyWindows_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_ManyWindows()
+    begin
+        InitializeCalls('A,T100,P1', 400, 250, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_ManyWindows_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_ToFirstRow()
+    begin
+        InitializeCalls('A,B,N', 400, 250, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_RunModal_ToFirstRow_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_ToFirstRow()
+    begin
+        InitializeCalls('A,B,N', 400, 250, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_ToFirstRow_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_OneWindow_First()
+    begin
+        InitializeCalls('A,T229,F,P1,N', 400, 250, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_OneWindow_First()
+    begin
+        InitializeCalls('A,T229,F,P1,N', 400, 250, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_OneWindow_Last()
+    begin
+        InitializeCalls('A,T229,L,P1', 400, 250, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_OneWindow_Last()
+    begin
+        InitializeCalls('A,T229,L,P1', 400, 250, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_OneWindow_NextOntoLastHeld()
+    begin
+        InitializeCalls('A,T229,E269,P2', 400, 250, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_OneWindow_NextOntoLastHeld()
+    begin
+        InitializeCalls('A,T229,E269,P2', 400, 250, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_OneWindow_NextPastLastHeld()
+    begin
+        InitializeCalls('A,T229,E269,N,P2', 400, 250, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_OneWindow_NextPastLastHeld()
+    begin
+        InitializeCalls('A,T229,E269,N,P2', 400, 250, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_OneWindow_NextBelowLastHeld()
+    begin
+        InitializeCalls('A,T229,E268,P2', 400, 250, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_OneWindow_NextBelowLastHeld()
+    begin
+        InitializeCalls('A,T229,E268,P2', 400, 250, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_NoRowAboveHeld()
+    begin
+        InitializeCalls('A,B,N', 200, 21, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_NoRowAboveHeld()
+    begin
+        InitializeCalls('A,B,N', 200, 21, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_TwentyRowsAboveHeld()
+    begin
+        InitializeCalls('A,B,N', 200, 41, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_TwentyRowsAboveHeld()
+    begin
+        InitializeCalls('A,B,N', 200, 41, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_TwentyOneRowsAboveHeld()
+    begin
+        InitializeCalls('A,B,N', 200, 42, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_TwentyOneRowsAboveHeld()
+    begin
+        InitializeCalls('A,B,N', 200, 42, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_Refill2_ToFirstRow()
+    begin
+        InitializeCalls('R2,B,N', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_Refill2_ToFirstRow()
+    begin
+        InitializeCalls('R2,B,N', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_Refill2_OneWindow_First()
+    begin
+        InitializeCalls('R2,T59,F,P1,N', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_Refill2_OneWindow_First()
+    begin
+        InitializeCalls('R2,T59,F,P1,N', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_Refill2_OneWindow_Last()
+    begin
+        InitializeCalls('R2,T59,L,P1', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_Refill2_OneWindow_Last()
+    begin
+        InitializeCalls('R2,T59,L,P1', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_Refill2_OneWindow_NextPastLastHeld()
+    begin
+        InitializeCalls('R2,T59,E139,N,P2', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_Refill2_OneWindow_NextPastLastHeld()
+    begin
+        InitializeCalls('R2,T59,E139,N,P2', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCloseHost')]
+    procedure HostTriggers_RunModal_NoWalk()
+    begin
+        InitializeClose(0, 0);
+        CloseHostRunModal();
+    end;
+
+    [Test]
+    procedure HostTriggers_OpenEdit_NoWalk()
+    begin
+        InitializeClose(0, 0);
+        CloseHostOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCloseHost')]
+    procedure HostTriggers_RunModal_OneWindow()
+    begin
+        InitializeClose(0, 79);
+        CloseHostRunModal();
+    end;
+
+    [Test]
+    procedure HostTriggers_OpenEdit_OneWindow()
+    begin
+        InitializeClose(0, 79);
+        CloseHostOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCloseHost')]
+    procedure HostTriggers_RunModal_ToFirstRow()
+    begin
+        InitializeClose(0, 1);
+        CloseHostRunModal();
+    end;
+
+    [Test]
+    procedure HostTriggers_OpenEdit_ToFirstRow()
+    begin
+        InitializeClose(0, 1);
+        CloseHostOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCloseHost')]
+    procedure HostTriggers_RunModal_ShortRefill_ToFirstRow()
+    begin
+        InitializeClose(50, 1);
+        CloseHostRunModal();
+    end;
+
+    [Test]
+    procedure HostTriggers_OpenEdit_ShortRefill_ToFirstRow()
+    begin
+        InitializeClose(50, 1);
+        CloseHostOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerClosePart')]
+    procedure PartTrigger_RunModal_NoWalk()
+    begin
+        InitializeClose(0, 0);
+        ClosePartRunModal();
+    end;
+
+    [Test]
+    procedure PartTrigger_OpenEdit_NoWalk()
+    begin
+        InitializeClose(0, 0);
+        ClosePartOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerClosePart')]
+    procedure PartTrigger_RunModal_OneWindow()
+    begin
+        InitializeClose(0, 79);
+        ClosePartRunModal();
+    end;
+
+    [Test]
+    procedure PartTrigger_OpenEdit_OneWindow()
+    begin
+        InitializeClose(0, 79);
+        ClosePartOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerClosePart')]
+    procedure PartTrigger_RunModal_ToFirstRow()
+    begin
+        InitializeClose(0, 1);
+        ClosePartRunModal();
+    end;
+
+    [Test]
+    procedure PartTrigger_OpenEdit_ToFirstRow()
+    begin
+        InitializeClose(0, 1);
+        ClosePartOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerClosePart')]
+    procedure PartTrigger_RunModal_ShortRefill_ToFirstRow()
+    begin
+        InitializeClose(50, 1);
+        ClosePartRunModal();
+    end;
+
+    [Test]
+    procedure PartTrigger_OpenEdit_ShortRefill_ToFirstRow()
+    begin
+        InitializeClose(50, 1);
+        ClosePartOpenEdit();
     end;
 }
