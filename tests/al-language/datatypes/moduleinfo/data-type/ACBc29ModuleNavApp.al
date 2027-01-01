@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/navapp/navapp-listresources-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), resource files session/res/greeting.txt, session/res/sub/nested.txt, session/res/ac-sample.json
-// Probe: ModuleInfo.ContextSensitiveHelpUrl, EULA, Help, PrivacyStatement and the NavApp resource overloads that take an AppId: GetResource, GetResourceAsJson, GetResourceAsText, ListResources and ListAppsWithPublicResources (BC 29 and later; BC 27 and 28 reject them, see must-not-compile cases 0964 to 0966). Settles #627 items 5 to 13.
+// Fixtures used: Probe Observer (codeunit 69160), resource files session/res/greeting.txt, session/res/sub/nested.txt, session/res/ac-sample.json, the manifest links of the apps AL Language Twin Alpha, Gamma and Delta, SES Stated Links Reader (codeunit 86105 of Twin Alpha)
+// Probe: ModuleInfo.ContextSensitiveHelpUrl, EULA, Help, PrivacyStatement and the NavApp resource overloads that take an AppId: GetResource, GetResourceAsJson, GetResourceAsText, ListResources and ListAppsWithPublicResources (BC 29 and later; BC 27 and 28 reject them, see must-not-compile cases 0964 to 0966). Settles #627 items 5 to 13. AC_ModuleInfo_StatedLinks_*: the links an app states itself, for al-runner issue 11631; lengths and an http context help link: codeunit 77523 "SES ModuleInfo Link Forms".
 // BC versions: 29
 
 #if BC29PLUS
@@ -139,6 +139,136 @@ codeunit 77521 "LT AC ModuleInfo Help"
     begin
         Observer.Observe('privacy', Info.PrivacyStatement());
         Observer.Expect('privacy', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AC_ModuleInfo_StatedLinks_FromOutside()
+    // CLAIM: GetModuleInfo of an app that states all four links answers the three texts, and no context help.
+    var
+        Observer: Codeunit "Probe Observer";
+        Info: ModuleInfo;
+    begin
+        Observer.Observe('found', Format(NavApp.GetModuleInfo('7a3c0000-0000-0000-0000-000000000001', Info)));
+        Observer.Observe('context_help', Info.ContextSensitiveHelpUrl());
+        Observer.Observe('eula', Info.EULA());
+        Observer.Observe('help', Info.Help());
+        Observer.Observe('privacy', Info.PrivacyStatement());
+        Observer.Expect('found', 'Yes');
+        Observer.Expect('context_help', '');
+        Observer.Expect('eula', 'https://example.com/alpha/eula?a=1&b=2');
+        Observer.Expect('help', 'https://example.com/alpha/Help/');
+        Observer.Expect('privacy', 'https://example.com/alpha/privacy#p');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AC_ModuleInfo_StatedLinks_FromInside()
+    // CLAIM: the same app reads the same through GetCurrentModuleInfo.
+    var
+        Observer: Codeunit "Probe Observer";
+        Info: ModuleInfo;
+        Reader: Codeunit "SES Stated Links Reader";
+        ContextHelp: Text;
+        Eula: Text;
+        Help: Text;
+        Privacy: Text;
+    begin
+        Reader.CurrentLinks(ContextHelp, Eula, Help, Privacy);
+        Observer.Observe('context_help', ContextHelp);
+        Observer.Observe('eula', Eula);
+        Observer.Observe('help', Help);
+        Observer.Observe('privacy', Privacy);
+        Observer.Expect('context_help', '');
+        Observer.Expect('eula', 'https://example.com/alpha/eula?a=1&b=2');
+        Observer.Expect('help', 'https://example.com/alpha/Help/');
+        Observer.Expect('privacy', 'https://example.com/alpha/privacy#p');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AC_ModuleInfo_StatedLinks_HandedOut()
+    // CLAIM: the ModuleInfo that app fills keeps the texts in the caller.
+    var
+        Observer: Codeunit "Probe Observer";
+        Info: ModuleInfo;
+        Reader: Codeunit "SES Stated Links Reader";
+    begin
+        Reader.CurrentModule(Info);
+        Observer.Observe('name', Info.Name());
+        Observer.Observe('context_help', Info.ContextSensitiveHelpUrl());
+        Observer.Observe('eula', Info.EULA());
+        Observer.Observe('help', Info.Help());
+        Observer.Observe('privacy', Info.PrivacyStatement());
+        Observer.Expect('name', 'AL Language Twin Alpha');
+        Observer.Expect('context_help', '');
+        Observer.Expect('eula', 'https://example.com/alpha/eula?a=1&b=2');
+        Observer.Expect('help', 'https://example.com/alpha/Help/');
+        Observer.Expect('privacy', 'https://example.com/alpha/privacy#p');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AC_ModuleInfo_StatedLinks_Blanks()
+    // CLAIM: a blank inside a link, and one before and after it, are kept.
+    var
+        Observer: Codeunit "Probe Observer";
+        Info: ModuleInfo;
+    begin
+        Observer.Observe('found', Format(NavApp.GetModuleInfo('7a3c0000-0000-0000-0000-000000000003', Info)));
+        Observer.Observe('help', Info.Help());
+        Observer.Observe('privacy', Info.PrivacyStatement());
+        Observer.Expect('found', 'Yes');
+        Observer.Expect('help', 'https://example.com/gamma/a b');
+        Observer.Expect('privacy', ' https://example.com/gamma/padded ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AC_ModuleInfo_StatedLinks_Forms()
+    // CLAIM: an http link, an upper case scheme and host, and non-ASCII characters are kept.
+    var
+        Observer: Codeunit "Probe Observer";
+        Info: ModuleInfo;
+    begin
+        Observer.Observe('found', Format(NavApp.GetModuleInfo('7a3c0000-0000-0000-0000-000000000004', Info)));
+        Observer.Observe('eula', Info.EULA());
+        Observer.Observe('help', Info.Help());
+        Observer.Observe('privacy', Info.PrivacyStatement());
+        Observer.Expect('found', 'Yes');
+        Observer.Expect('eula', 'http://example.com/delta/eula');
+        Observer.Expect('help', 'HTTPS://Example.COM/Delta/Help');
+        Observer.Expect('privacy', 'https://example.com/délta/prïvæcy');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AC_ModuleInfo_StatedLinks_Application()
+    // CLAIM: the Application app states a context help link in its manifest; it is not answered.
+    // Read in NavxManifest.xml of Application 29.0.54011.55816: ContextSensitiveHelpUrl="https://go.microsoft.com/fwlink/?linkid=2104024".
+    var
+        Observer: Codeunit "Probe Observer";
+        Info: ModuleInfo;
+    begin
+        Observer.Observe('found', Format(NavApp.GetModuleInfo('c1335042-3002-4257-bf8a-75c898ccb1b8', Info)));
+        Observer.Observe('context_help', Info.ContextSensitiveHelpUrl());
+        Observer.Expect('found', 'Yes');
+        Observer.Expect('context_help', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AC_ModuleInfo_StatedLinks_BusinessFoundation()
+    // CLAIM: the same for Business Foundation.
+    // Read in NavxManifest.xml of Business Foundation 29.0.54011.55816: ContextSensitiveHelpUrl="https://learn.microsoft.com/dynamics365/business-central/".
+    var
+        Observer: Codeunit "Probe Observer";
+        Info: ModuleInfo;
+    begin
+        Observer.Observe('found', Format(NavApp.GetModuleInfo('f3552374-a1f2-4356-848e-196002525837', Info)));
+        Observer.Observe('context_help', Info.ContextSensitiveHelpUrl());
+        Observer.Expect('found', 'Yes');
+        Observer.Expect('context_help', '');
         Observer.Verify();
     end;
 }
