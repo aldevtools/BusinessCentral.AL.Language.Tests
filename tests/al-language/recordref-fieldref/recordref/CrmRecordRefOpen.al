@@ -9160,6 +9160,341 @@ codeunit 59338 "REC CrmOpen Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Record_SystemIdInsertKeptEmptyTwice_Conn()
+    // CLAIM: two inserts with InsertWithSystemId of a buffer without a SystemId: no error, reads 4Yes.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmOpen Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        asserterror begin
+            Row.EntityId := IdOf(5);
+            Row.Insert(false, true);
+            Row.EntityId := IdOf(6);
+            Row.Insert(false, true);
+            Held := Format(Row.Count()) + Format(IsNullGuid(Row.SystemId));
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=4Yes');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_SystemIdInsertKeptEmptyUsed_Conn()
+    // CLAIM: the result of an Insert with InsertWithSystemId of a buffer without a SystemId: no error, reads Yes3.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmOpen Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        asserterror begin
+            Row.EntityId := IdOf(5);
+            Held := Format(Row.Insert(false, true)) + Format(Row.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yes3');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_SystemIdInsertGivenTwice_Conn()
+    // CLAIM: two inserts of a buffer with the same SystemId: no error, reads 4Yes.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmOpen Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        asserterror begin
+            Row.EntityId := IdOf(5);
+            Row.SystemId := IdOf(9);
+            Row.Insert();
+            Row.EntityId := IdOf(6);
+            Row.Insert();
+            Held := Format(Row.Count()) + Format(Row.SystemId = IdOf(9));
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=4Yes');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_SystemIdInsertKeptTwice_Conn()
+    // CLAIM: two inserts with InsertWithSystemId of the same SystemId: no error, reads 4Yes.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmOpen Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        asserterror begin
+            Row.EntityId := IdOf(5);
+            Row.SystemId := IdOf(9);
+            Row.Insert(false, true);
+            Row.EntityId := IdOf(6);
+            Row.Insert(false, true);
+            Held := Format(Row.Count()) + Format(Row.SystemId = IdOf(9));
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=4Yes');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_SystemIdInsertKeptTwiceUsed_Conn()
+    // CLAIM: the result of a second Insert with InsertWithSystemId of the same SystemId: no error, reads Yes4.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmOpen Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        asserterror begin
+            Row.EntityId := IdOf(5);
+            Row.SystemId := IdOf(9);
+            Row.Insert(false, true);
+            Row.EntityId := IdOf(6);
+            Held := Format(Row.Insert(false, true)) + Format(Row.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yes4');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_LockTable_Conn()
+    // CLAIM: LockTable on a stored record not used before: no error, reads 2.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmOpen Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        asserterror begin
+            Row.LockTable();
+            Held := Format(Row.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_CountApprox_Conn()
+    // CLAIM: CountApprox on a stored record not used before: no error, reads 2.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmOpen Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        asserterror begin
+            Held := Format(Row.CountApprox());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_LockTable_BoundNoConn()
+    // CLAIM: LockTable on a stored record used while connected, the connection unregistered since: no error, reads 2.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmOpen Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        Row.Name := '';
+        Disconnect('LTCRO');
+        asserterror begin
+            Row.LockTable();
+            Held := Format(Row.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_CountApprox_BoundNoConn()
+    // CLAIM: CountApprox on a stored record used while connected, the connection unregistered since: no error, reads 2.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmOpen Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        Row.Name := '';
+        Disconnect('LTCRO');
+        asserterror begin
+            Held := Format(Row.CountApprox());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RefOpened_SystemIdInsertKeptEmptyTwice_Conn()
+    // CLAIM: two inserts with InsertWithSystemId of a buffer without a SystemId, on an opened RecordRef: no error, reads 4.
+    var
+        Observer: Codeunit "Probe Observer";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        Ref.Open(Database::"REC CrmOpen Row");
+        asserterror begin
+            SetId(Ref, 5);
+            Ref.Insert(false, true);
+            SetId(Ref, 6);
+            Ref.Insert(false, true);
+            Held := Format(Ref.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=4');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RefOpened_SystemIdInsertKeptEmptyUsed_Conn()
+    // CLAIM: the result of an Insert with InsertWithSystemId of a buffer without a SystemId, on an opened RecordRef: no error, reads Yes3.
+    var
+        Observer: Codeunit "Probe Observer";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        Ref.Open(Database::"REC CrmOpen Row");
+        asserterror begin
+            SetId(Ref, 5);
+            Held := Format(Ref.Insert(false, true)) + Format(Ref.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yes3');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RefOpened_GetBySystemIdNullDescending_Conn()
+    // CLAIM: GetBySystemId of the null Guid in descending order, on an opened RecordRef: no error, reads Yesone.
+    var
+        Observer: Codeunit "Probe Observer";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        Ref.Open(Database::"REC CrmOpen Row");
+        asserterror begin
+            Ref.Ascending(false);
+            Held := Format(Ref.GetBySystemId(IdOf(0))) + NameOf(Ref);
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yesone');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RefOpened_GetBySystemIdNullOtherOrder_Conn()
+    // CLAIM: GetBySystemId of the null Guid, sorted by Amount descending, on an opened RecordRef: no error, reads Yesone.
+    var
+        Observer: Codeunit "Probe Observer";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRO');
+        Seed();
+        Ref.Open(Database::"REC CrmOpen Row");
+        asserterror begin
+            Ref.SetView('SORTING(Field3) ORDER(Descending)');
+            Held := Format(Ref.GetBySystemId(IdOf(0))) + NameOf(Ref);
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yesone');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
     local procedure Initialize()
     var
         Side: Record "REC CrmOpen Side";
