@@ -857,5 +857,6 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 6326 | AL0104, AL0107, AL0111, AL0224, AL0110, AL0106, AL0162, AL0198 | an enum value, unquoted, after `::` (al-runner 8649) in every other trigger place and in a procedure of every other object kind, three words each. One object per word and place, 90 in all; measured with AL 16.2, 17.0 and 18.1. |
 | 6327 | AL0107, AL0104, AL0224, AL0198, AL0162 | a member after `.` and a name after `::`, unquoted, in the Visible of a page extension's `modify` of a systempart, a repeater, a cuegroup, a grid, a fixed, an actionref and a control the page does not have (al-runner 8650), three words each. One object per word and place, 42 in all; measured with AL 16.2, 17.0 and 18.1. |
 | 6328 to 6330 | AL0162 | A trigger name that no page has, in the request page of a reportextension (6328), a report (6329) and an XMLport (6330). |
+| 6331 | AL0185 | An EventSubscriber with ObjectType::Codeunit and a Report:: constant when no codeunit has the report's id, although a codeunit of that name publishes the event. |
 
 Legacy Statistics compatibility: cases 2971 (extension anchor, AL0271) and 2972 (TestPage member, AL0132) apply from BC29. The public replacements are SalesOrderStatistics and SalesStatistics.

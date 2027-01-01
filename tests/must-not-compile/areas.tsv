@@ -2980,3 +2980,4 @@ stem	area
 6328-reportext-requestpage-unknown-trigger	reports
 6329-report-requestpage-unknown-trigger	reports
 6330-xmlport-requestpage-unknown-trigger	xmlports
+6331-event-subscriber-report-constant-as-codeunit-id	events
