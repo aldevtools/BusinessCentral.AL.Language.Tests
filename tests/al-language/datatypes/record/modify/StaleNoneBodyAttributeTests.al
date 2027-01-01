@@ -1,0 +1,219 @@
+// A stale write of a committed row right after a TransactionModel None test (AL Runner issue 12735): a [TestPermissions]
+// on one of the two methods changes nothing, only the codeunit's property counts; of the locks only LockTable counts.
+// The method order is part of every cell.
+codeunit 62135 "LT SWNA Steps"
+{
+    var
+        Assert: Codeunit Assert;
+
+    // B reads the row, A changes and stores it, B writes. BC 28 and later take B's write, BC 27 raises.
+    procedure ExpectAcceptedFrom28()
+#if BC28PLUS
+    var
+        A: Record "LT SWNB Row";
+        B: Record "LT SWNB Row";
+        Row: Record "LT SWNB Row";
+#else
+    var
+        Cells: Codeunit "LT SWNB Cells";
+#endif
+    begin
+#if BC28PLUS
+        B.Get('1');
+        A.Get('1');
+        A.N += 1;
+        A.Modify();
+        B.N += 10;
+        B.Modify();
+        Row.Get('1');
+        Assert.AreEqual(B.N, Row.N, 'the stale Modify stores the value of B');
+#else
+        Cells.ExpectRaised(1);
+#endif
+    end;
+}
+
+codeunit 62136 "LT SWNA Disabled Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cells: Codeunit "LT SWNB Cells";
+        Steps: Codeunit "LT SWNA Steps";
+
+    [Test]
+    procedure M00_Seed()
+    begin
+        Cells.Seed();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure N01_NoneRestrictive()
+    var
+        Row: Record "LT SWNB Row";
+    begin
+        asserterror Row.Modify();
+        Cells.ExpectNoTransaction();
+    end;
+
+    [Test]
+    procedure S01_Accepted()
+    begin
+        Steps.ExpectAcceptedFrom28();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure N02_NonePlain()
+    var
+        Row: Record "LT SWNB Row";
+    begin
+        asserterror Row.Modify();
+        Cells.ExpectNoTransaction();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure S02_StaleRestrictive_Accepted()
+    begin
+        Steps.ExpectAcceptedFrom28();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    [TestPermissions(TestPermissions::NonRestrictive)]
+    procedure N03_NoneNonRestrictive()
+    var
+        Row: Record "LT SWNB Row";
+    begin
+        asserterror Row.Modify();
+        Cells.ExpectNoTransaction();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::NonRestrictive)]
+    procedure S03_BothNonRestrictive_Accepted()
+    begin
+        Steps.ExpectAcceptedFrom28();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure N04_LockTableOnly()
+    var
+        Row: Record "LT SWNB Row";
+    begin
+        asserterror Row.LockTable();
+        Cells.ExpectNoTransaction();
+    end;
+
+    [Test]
+    procedure S04_Accepted()
+    begin
+        Steps.ExpectAcceptedFrom28();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure N05_LockLevelSetRange()
+    var
+        Row: Record "LT SWNB Row";
+    begin
+        asserterror
+        begin
+            Row.ReadIsolation := IsolationLevel::UpdLock;
+            Row.SetRange(PK, 'R');
+        end;
+        Cells.ExpectNoTransaction();
+    end;
+
+    [Test]
+    procedure S05_Raised()
+    begin
+        Cells.ExpectRaised(1);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure N06_FindSetForUpdate()
+    var
+        Row: Record "LT SWNB Row";
+    begin
+        asserterror Row.FindSet(true);
+        Cells.ExpectNoTransaction();
+    end;
+
+    [Test]
+    procedure S06_Raised()
+    begin
+        Cells.ExpectRaised(1);
+    end;
+}
+
+codeunit 62137 "LT SWNA NonR Tests"
+{
+    Subtype = Test;
+    TestPermissions = NonRestrictive;
+
+    var
+        Cells: Codeunit "LT SWNB Cells";
+
+    [Test]
+    procedure M00_Seed()
+    begin
+        Cells.Seed();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    [TestPermissions(TestPermissions::Disabled)]
+    procedure N01_NoneDisabled()
+    var
+        Row: Record "LT SWNB Row";
+    begin
+        asserterror Row.Modify();
+        Cells.ExpectNoTransaction();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Disabled)]
+    procedure S01_BothDisabled_Raised()
+    begin
+        Cells.ExpectRaised(1);
+    end;
+}
+
+codeunit 62138 "LT SWNA Restr Tests"
+{
+    Subtype = Test;
+    TestPermissions = Restrictive;
+
+    var
+        Cells: Codeunit "LT SWNB Cells";
+
+    [Test]
+    procedure M00_Seed()
+    begin
+        Cells.Seed();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure N01_NonePlain()
+    var
+        Row: Record "LT SWNB Row";
+    begin
+        asserterror Row.Modify();
+        Cells.ExpectNoTransaction();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Disabled)]
+    procedure S01_StaleDisabled_Raised()
+    begin
+        Cells.ExpectRaised(1);
+    end;
+}
