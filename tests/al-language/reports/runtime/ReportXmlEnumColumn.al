@@ -1,13 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-saveas-method
 // Scope: in-scope
-// Fixtures used: Assert (60021); Temp Blob (System Application); own enum, enum extension, table, reports and codeunit 59770 - 59775.
+// Fixtures used: Assert (60021); Temp Blob (System Application); own enum, enum extension, table, table extension, reports,
+//   report extension and codeunit 59770 - 59775 and 59791 - 59793.
 // local object: the sources the report columns are written with are what the tests measure.
 // Probe (al-runner issue 12813): which text a column holding an enum value writes in the dataset of Report.SaveAs with ReportFormat::Xml.
 // Observed (BC 28.5): the caption only when the column is a field of its own data item (Cat, Row.Cat) or a Format(...) text.
 //   Every other source writes the member name: a global variable, an array element, a procedure result, a ternary, an Enum::Value
 //   literal, a field of a global or temporary record, a parenthesized field, a parent field written in a child data item.
 //   A value no member has writes its number. An Option column writes what Format writes only as a field of its own data item.
-// Not measured: a column of a report extension, formats other than Xml, translation files.
+//   A procedure of the item's table is a procedure result, with and without parentheses. A column of a report extension, also of
+//   a data item it adds, follows the same rule. A blank or empty member name is written as it is.
+// Not measured: formats other than Xml, translation files.
 // BC versions: 27, 28, 29
 
 enum 59770 "LT RXE Cat"
@@ -21,6 +24,8 @@ enum 59770 "LT RXE Cat"
     value(4; NoCap) { }
     value(5; "A<B & C") { Caption = 'special'; }
     value(6; " ") { Caption = 'space-name'; }
+    value(7; "") { Caption = 'none-name'; }
+    value(8; "  ") { }
 }
 
 enumextension 59771 "LT RXE Cat Ext" extends "LT RXE Cat"
@@ -47,6 +52,106 @@ table 59772 "LT RXE Row"
     {
         key(PK; Id) { Clustered = true; }
     }
+
+    procedure GetCat(): Enum "LT RXE Cat"
+    begin
+        exit(Cat);
+    end;
+}
+
+tableextension 59793 "LT RXE Row Ext" extends "LT RXE Row"
+{
+    fields
+    {
+        field(59793; ExtCat; Enum "LT RXE Cat") { }
+    }
+}
+
+report 59791 "LT RXE Owner"
+{
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "LT RXE Row")
+        {
+            DataItemTableView = where(Id = filter(2 | 4 | 8));
+            column(TPr; Row.GetCat) { }
+            column(TPrBare; GetCat) { }
+            column(TPrCall; Row.GetCat()) { }
+            column(Upper; ROW.CAT) { }
+            column(ExtF; Row.ExtCat) { }
+            column(ExtBare; ExtCat) { }
+            column(NoneName; GNone) { }
+            column(TwoSpaces; GTwo) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                GNone := Enum::"LT RXE Cat".FromInteger(7);
+                GTwo := Enum::"LT RXE Cat".FromInteger(8);
+                GEnum := Cat;
+            end;
+        }
+    }
+
+    var
+        GNone: Enum "LT RXE Cat";
+        GTwo: Enum "LT RXE Cat";
+
+    protected var
+        GEnum: Enum "LT RXE Cat";
+}
+
+reportextension 59792 "LT RXE Owner Ext" extends "LT RXE Owner"
+{
+    dataset
+    {
+        add(Row)
+        {
+            column(XOwn; Cat) { }
+            column(XOwnQ; Row.Cat) { }
+            column(XExtF; Row.ExtCat) { }
+            column(XVar; XEnum) { }
+            column(XBase; GEnum) { }
+            column(XTPr; Row.GetCat) { }
+            column(XPr; GetX()) { }
+            column(XFmt; Format(Cat)) { }
+            column(XLit; "LT RXE Cat"::One) { }
+            column(XOpt; Kind) { }
+            column(XOptV; XOption) { }
+        }
+        addlast(Row)
+        {
+            dataitem(XChild; "LT RXE Row")
+            {
+                DataItemTableView = sorting(Id);
+                DataItemLink = Id = field(Id);
+                column(COwn; Cat) { }
+                column(COwnQ; XChild.Cat) { }
+                column(CPar; Row.Cat) { }
+                column(CVar; XEnum) { }
+                column(CTPr; XChild.GetCat) { }
+            }
+        }
+
+        modify(Row)
+        {
+            trigger OnAfterAfterGetRecord()
+            begin
+                XEnum := Cat;
+                XOption := Kind;
+            end;
+        }
+    }
+
+    local procedure GetX(): Enum "LT RXE Cat"
+    begin
+        exit(XEnum);
+    end;
+
+    var
+        XEnum: Enum "LT RXE Cat";
+        XOption: Option Alpha,Beta,"Two Words",Delta;
 }
 
 report 59773 "LT RXE Cells"
@@ -179,6 +284,7 @@ codeunit 59775 "LT RXE Column Tests"
     begin
         Row.Id := Id;
         Row.Cat := Cat;
+        Row.ExtCat := Cat;
         Row.Kind := Kind;
         Row.Insert();
     end;
@@ -358,6 +464,75 @@ codeunit 59775 "LT RXE Column Tests"
         Assert.AreEqual('One,ExtVal,99', Values(Xml, 'PrFld'), 'procedure returning the field');
         Assert.AreEqual('enum-one,Ext cap,99', Values(Xml, 'REn'), 'own field');
         Assert.AreEqual('enum-one,Ext cap,99', Values(Xml, 'FEn'), 'Format of a variable');
+    end;
+
+    [Test]
+    procedure OwnTableProcedureWritesTheMemberName()
+    var
+        Xml: Text;
+    begin
+        Seed();
+        Xml := Save(Report::"LT RXE Owner");
+        Assert.AreEqual('One,Empty,ExtVal', Values(Xml, 'TPr'), 'written with its item');
+        Assert.AreEqual('One,Empty,ExtVal', Values(Xml, 'TPrBare'), 'bare');
+        Assert.AreEqual('One,Empty,ExtVal', Values(Xml, 'TPrCall'), 'with parentheses');
+    end;
+
+    [Test]
+    procedure OwnFieldInOtherCasingAndFromATableExtensionWritesTheCaption()
+    var
+        Xml: Text;
+    begin
+        Seed();
+        Xml := Save(Report::"LT RXE Owner");
+        Assert.AreEqual('enum-one,,Ext cap', Values(Xml, 'Upper'), 'other casing');
+        Assert.AreEqual('enum-one,,Ext cap', Values(Xml, 'ExtF'), 'table extension field with its item');
+        Assert.AreEqual('enum-one,,Ext cap', Values(Xml, 'ExtBare'), 'bare table extension field');
+    end;
+
+    [Test]
+    procedure EmptyAndBlankMemberNamesAreWrittenAsTheyAre()
+    var
+        Xml: Text;
+    begin
+        Seed();
+        Xml := Save(Report::"LT RXE Owner");
+        Assert.AreEqual(',,', Values(Xml, 'NoneName'), 'empty name');
+        Assert.AreEqual('  ,  ,  ', Values(Xml, 'TwoSpaces'), 'two spaces');
+    end;
+
+    [Test]
+    procedure ReportExtensionColumnsFollowTheSameRule()
+    var
+        Xml: Text;
+    begin
+        Seed();
+        Xml := Save(Report::"LT RXE Owner");
+        Assert.AreEqual('enum-one,,Ext cap', Values(Xml, 'XOwn'), 'own field');
+        Assert.AreEqual('enum-one,,Ext cap', Values(Xml, 'XOwnQ'), 'own field with its item');
+        Assert.AreEqual('enum-one,,Ext cap', Values(Xml, 'XExtF'), 'table extension field');
+        Assert.AreEqual('One,Empty,ExtVal', Values(Xml, 'XVar'), 'extension variable');
+        Assert.AreEqual('One,Empty,ExtVal', Values(Xml, 'XBase'), 'report variable');
+        Assert.AreEqual('One,Empty,ExtVal', Values(Xml, 'XTPr'), 'table procedure');
+        Assert.AreEqual('One,Empty,ExtVal', Values(Xml, 'XPr'), 'extension procedure');
+        Assert.AreEqual('enum-one,3,Ext cap', Values(Xml, 'XFmt'), 'Format');
+        Assert.AreEqual('One,One,One', Values(Xml, 'XLit'), 'literal');
+        Assert.AreEqual('enum-beta,Delta,Delta', Values(Xml, 'XOpt'), 'option field');
+        Assert.AreEqual('Beta,Delta,Delta', Values(Xml, 'XOptV'), 'option variable');
+    end;
+
+    [Test]
+    procedure DataItemOfAReportExtensionFollowsTheSameRule()
+    var
+        Xml: Text;
+    begin
+        Seed();
+        Xml := Save(Report::"LT RXE Owner");
+        Assert.AreEqual('enum-one,,Ext cap', Values(Xml, 'COwn'), 'own field');
+        Assert.AreEqual('enum-one,,Ext cap', Values(Xml, 'COwnQ'), 'own field with its item');
+        Assert.AreEqual('One,Empty,ExtVal', Values(Xml, 'CPar'), 'parent field');
+        Assert.AreEqual('One,Empty,ExtVal', Values(Xml, 'CVar'), 'extension variable');
+        Assert.AreEqual('One,Empty,ExtVal', Values(Xml, 'CTPr'), 'table procedure');
     end;
 
     [Test]
