@@ -108,13 +108,13 @@ codeunit 74662 "LT P143 FieldRef"
         Observer.Observe('eval_w_ok', Format(Ok));
         Observer.Observe('eval_w_equals_workdate', Format(D = WorkDate()));
         Observer.Expect('eval_0117_27_ok', 'Yes');
-        Observer.Expect('eval_0117_27_count_on', '1');
+        Observer.Expect('eval_0117_27_count_on', Format(1 + Helper.InRows(20270117D, 20270117D)));
         Observer.Expect('eval_closing_ok', 'Yes');
         Observer.Expect('eval_closing_count_on', '1');
         Observer.Expect('eval_max_ok', 'Yes');
         Observer.Expect('eval_max_count_on', '1');
         Observer.Expect('eval_1_1_2027_ok', 'Yes');
-        Observer.Expect('eval_1_1_2027_count_on', '1');
+        Observer.Expect('eval_1_1_2027_count_on', Format(1 + Helper.InRows(20270101D, 20270101D)));
         Observer.Expect('eval_empty_ok', 'Yes');
         Observer.Expect('eval_empty_count_on', '1');
         Observer.Expect('eval_cd_ok', 'Yes');
