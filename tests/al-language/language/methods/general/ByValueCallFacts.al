@@ -25,7 +25,7 @@
 //   such a procedure (AL0296).
 // Not measured: a table extension's procedure called from elsewhere, other system tables, a second key on a page's Rec.
 
-table 89523 "BVK Entry"
+table 87934 "BVFC Entry"
 {
     DataClassification = SystemMetadata;
 
@@ -43,7 +43,7 @@ table 89523 "BVK Entry"
     }
 
     // Shape 1: a filter. Shape 2: a declared secondary key, no filter. Both stand on entry 1.
-    procedure Prepare(var E: Record "BVK Entry"; Shape: Integer)
+    procedure Prepare(var E: Record "BVFC Entry"; Shape: Integer)
     begin
         if Shape = 1 then
             E.SetRange("Item Code", 'A')
@@ -52,21 +52,21 @@ table 89523 "BVK Entry"
         E.Get(1);
     end;
 
-    procedure Facts(var E: Record "BVK Entry"): Text
+    procedure Facts(var E: Record "BVFC Entry"): Text
     begin
         exit('id=' + Format(E."Entry No.") + ' f={' + E.GetFilters() + '} n=' + Format(E.Count()) + ' key=' + E.CurrentKey()
             + ' asc=' + Format(E.Ascending()) + ' grp=' + Format(E.FilterGroup()));
     end;
 
     [NonDebuggable]
-    local procedure CalleeNonDebuggable(E: Record "BVK Entry"): Text
+    local procedure CalleeNonDebuggable(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     procedure ToCalleeNonDebuggable(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(CalleeNonDebuggable(E));
@@ -75,44 +75,44 @@ table 89523 "BVK Entry"
     [NonDebuggable]
     procedure CallerNonDebuggable(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(Plain(E));
     end;
 
-    [InherentPermissions(PermissionObjectType::TableData, Database::"BVK Entry", 'r')]
-    local procedure CalleeInherentPermissions(E: Record "BVK Entry"): Text
+    [InherentPermissions(PermissionObjectType::TableData, Database::"BVFC Entry", 'r')]
+    local procedure CalleeInherentPermissions(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     procedure ToCalleeInherentPermissions(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(CalleeInherentPermissions(E));
     end;
 
-    [InherentPermissions(PermissionObjectType::TableData, Database::"BVK Entry", 'r')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"BVFC Entry", 'r')]
     procedure CallerInherentPermissions(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(Plain(E));
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
-    local procedure CalleeCommitBehavior(E: Record "BVK Entry"): Text
+    local procedure CalleeCommitBehavior(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     procedure ToCalleeCommitBehavior(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(CalleeCommitBehavior(E));
@@ -121,77 +121,77 @@ table 89523 "BVK Entry"
     [CommitBehavior(CommitBehavior::Ignore)]
     procedure CallerCommitBehavior(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(Plain(E));
     end;
 
-    local procedure Plain(E: Record "BVK Entry"): Text
+    local procedure Plain(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
-    local procedure First(E: Record "BVK Entry"; Tag: Text; Amount: Decimal): Text
+    local procedure First(E: Record "BVFC Entry"; Tag: Text; Amount: Decimal): Text
     begin
         exit(Tag + ' ' + Format(Amount) + ' ' + Facts(E));
     end;
 
     procedure ToFirst(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(First(E, 'tag', 2));
     end;
 
     [NonDebuggable]
-    procedure RowNonDebuggable(E: Record "BVK Entry"): Text
+    procedure RowNonDebuggable(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
-    [InherentPermissions(PermissionObjectType::TableData, Database::"BVK Entry", 'r')]
-    procedure RowInherentPermissions(E: Record "BVK Entry"): Text
+    [InherentPermissions(PermissionObjectType::TableData, Database::"BVFC Entry", 'r')]
+    procedure RowInherentPermissions(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
-    procedure RowCommitBehavior(E: Record "BVK Entry"): Text
+    procedure RowCommitBehavior(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     [Obsolete('The attribute is under test.', '1.0')]
-    procedure RowObsolete(E: Record "BVK Entry"): Text
+    procedure RowObsolete(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     [TryFunction]
-    procedure RowTryFunction(E: Record "BVK Entry"; var Result: Text)
+    procedure RowTryFunction(E: Record "BVFC Entry"; var Result: Text)
     begin
         Result := Facts(E);
     end;
 
-    procedure RowPlain(E: Record "BVK Entry"): Text
+    procedure RowPlain(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 }
 
-tableextension 89524 "BVK Entry Ext" extends "BVK Entry"
+tableextension 87935 "BVFC Entry Ext" extends "BVFC Entry"
 {
     [NonDebuggable]
-    local procedure CalleeNonDebuggableX(E: Record "BVK Entry"): Text
+    local procedure CalleeNonDebuggableX(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     procedure ToCalleeNonDebuggableX(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(CalleeNonDebuggableX(E));
@@ -200,44 +200,44 @@ tableextension 89524 "BVK Entry Ext" extends "BVK Entry"
     [NonDebuggable]
     procedure CallerNonDebuggableX(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(PlainX(E));
     end;
 
-    [InherentPermissions(PermissionObjectType::TableData, Database::"BVK Entry", 'r')]
-    local procedure CalleeInherentPermissionsX(E: Record "BVK Entry"): Text
+    [InherentPermissions(PermissionObjectType::TableData, Database::"BVFC Entry", 'r')]
+    local procedure CalleeInherentPermissionsX(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     procedure ToCalleeInherentPermissionsX(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(CalleeInherentPermissionsX(E));
     end;
 
-    [InherentPermissions(PermissionObjectType::TableData, Database::"BVK Entry", 'r')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"BVFC Entry", 'r')]
     procedure CallerInherentPermissionsX(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(PlainX(E));
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
-    local procedure CalleeCommitBehaviorX(E: Record "BVK Entry"): Text
+    local procedure CalleeCommitBehaviorX(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     procedure ToCalleeCommitBehaviorX(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(CalleeCommitBehaviorX(E));
@@ -246,32 +246,32 @@ tableextension 89524 "BVK Entry Ext" extends "BVK Entry"
     [CommitBehavior(CommitBehavior::Ignore)]
     procedure CallerCommitBehaviorX(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(PlainX(E));
     end;
 
-    local procedure PlainX(E: Record "BVK Entry"): Text
+    local procedure PlainX(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
     end;
 
-    local procedure FirstX(E: Record "BVK Entry"; Tag: Text; Amount: Decimal): Text
+    local procedure FirstX(E: Record "BVFC Entry"; Tag: Text; Amount: Decimal): Text
     begin
         exit(Tag + ' ' + Format(Amount) + ' ' + Facts(E));
     end;
 
     procedure ToFirstX(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Prepare(E, Shape);
         exit(FirstX(E, 'tag', 2));
     end;
 }
 
-table 89525 "BVK Buffer"
+table 87936 "BVFC Buffer"
 {
     DataClassification = SystemMetadata;
 
@@ -286,34 +286,34 @@ table 89525 "BVK Buffer"
     }
 
     [NonDebuggable]
-    procedure OfNonDebuggable(E: Record "BVK Entry"): Text
+    procedure OfNonDebuggable(E: Record "BVFC Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 
-    [InherentPermissions(PermissionObjectType::TableData, Database::"BVK Entry", 'r')]
-    procedure OfInherentPermissions(E: Record "BVK Entry"): Text
+    [InherentPermissions(PermissionObjectType::TableData, Database::"BVFC Entry", 'r')]
+    procedure OfInherentPermissions(E: Record "BVFC Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
-    procedure OfCommitBehavior(E: Record "BVK Entry"): Text
+    procedure OfCommitBehavior(E: Record "BVFC Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 
-    procedure OfPlain(E: Record "BVK Entry"): Text
+    procedure OfPlain(E: Record "BVFC Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 
-    procedure OfFirstOfTwo(E: Record "BVK Entry"; Qty: Integer): Text
+    procedure OfFirstOfTwo(E: Record "BVFC Entry"; Qty: Integer): Text
     begin
         exit(Format(Qty) + ' ' + E.Facts(E));
     end;
 
-    procedure OfFirstOfThree(E: Record "BVK Entry"; var Result: Text; Tag: Code[10])
+    procedure OfFirstOfThree(E: Record "BVFC Entry"; var Result: Text; Tag: Code[10])
     begin
         Result := Tag + ' ' + E.Facts(E);
     end;
@@ -332,7 +332,7 @@ table 89525 "BVK Buffer"
 
 }
 
-table 89526 "BVK Third"
+table 87937 "BVFC Third"
 {
     DataClassification = SystemMetadata;
 
@@ -343,9 +343,9 @@ table 89526 "BVK Third"
         {
             trigger OnValidate()
             var
-                E: Record "BVK Entry";
-                Buffer: Record "BVK Buffer";
-                Log: Codeunit "BVK Log";
+                E: Record "BVFC Entry";
+                Buffer: Record "BVFC Buffer";
+                Log: Codeunit "BVFC Log";
             begin
                 E.Prepare(E, Log.GetShape());
                 Log.Add(Buffer.OfPlain(E));
@@ -360,9 +360,9 @@ table 89526 "BVK Third"
 
     trigger OnModify()
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
-        Log: Codeunit "BVK Log";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+        Log: Codeunit "BVFC Log";
     begin
         E.Prepare(E, Log.GetShape());
         Log.Add(Buffer.OfPlain(E));
@@ -370,9 +370,9 @@ table 89526 "BVK Third"
 
     trigger OnDelete()
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
-        Log: Codeunit "BVK Log";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+        Log: Codeunit "BVFC Log";
     begin
         E.Prepare(E, Log.GetShape());
         Log.Add(Buffer.OfPlain(E));
@@ -380,9 +380,9 @@ table 89526 "BVK Third"
 
     trigger OnRename()
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
-        Log: Codeunit "BVK Log";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+        Log: Codeunit "BVFC Log";
     begin
         E.Prepare(E, Log.GetShape());
         Log.Add(Buffer.OfPlain(E));
@@ -391,18 +391,18 @@ table 89526 "BVK Third"
     [NonDebuggable]
     procedure FromNonDebuggable(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         E.Prepare(E, Shape);
         exit(Buffer.OfPlain(E));
     end;
 
-    [InherentPermissions(PermissionObjectType::TableData, Database::"BVK Entry", 'r')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"BVFC Entry", 'r')]
     procedure FromInherentPermissions(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         E.Prepare(E, Shape);
         exit(Buffer.OfPlain(E));
@@ -411,8 +411,8 @@ table 89526 "BVK Third"
     [CommitBehavior(CommitBehavior::Ignore)]
     procedure FromCommitBehavior(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         E.Prepare(E, Shape);
         exit(Buffer.OfPlain(E));
@@ -421,31 +421,31 @@ table 89526 "BVK Third"
     [TryFunction]
     procedure FromTryFunction(Shape: Integer; var Result: Text)
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         E.Prepare(E, Shape);
         Result := Buffer.OfPlain(E);
     end;
 }
 
-codeunit 89527 "BVK Caller"
+codeunit 87938 "BVFC Caller"
 {
     [NonDebuggable]
     procedure FromNonDebuggable(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         E.Prepare(E, Shape);
         exit(Buffer.OfPlain(E));
     end;
 
-    [InherentPermissions(PermissionObjectType::TableData, Database::"BVK Entry", 'r')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"BVFC Entry", 'r')]
     procedure FromInherentPermissions(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         E.Prepare(E, Shape);
         exit(Buffer.OfPlain(E));
@@ -454,8 +454,8 @@ codeunit 89527 "BVK Caller"
     [CommitBehavior(CommitBehavior::Ignore)]
     procedure FromCommitBehavior(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         E.Prepare(E, Shape);
         exit(Buffer.OfPlain(E));
@@ -464,8 +464,8 @@ codeunit 89527 "BVK Caller"
     [Obsolete('The attribute is under test.', '1.0')]
     procedure FromObsolete(Shape: Integer): Text
     var
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         E.Prepare(E, Shape);
         exit(Buffer.OfPlain(E));
@@ -473,7 +473,7 @@ codeunit 89527 "BVK Caller"
 }
 
 // What the triggers read, and the shape and mode they take.
-codeunit 89528 "BVK Log"
+codeunit 87939 "BVFC Log"
 {
     SingleInstance = true;
 
@@ -514,10 +514,10 @@ codeunit 89528 "BVK Log"
     end;
 }
 
-page 89529 "BVK List"
+page 87940 "BVFC List"
 {
     PageType = List;
-    SourceTable = "BVK Entry";
+    SourceTable = "BVFC Entry";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -533,7 +533,7 @@ page 89529 "BVK List"
     }
 
     var
-        Log: Codeunit "BVK Log";
+        Log: Codeunit "BVFC Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -554,41 +554,41 @@ page 89529 "BVK List"
     end;
 
     [NonDebuggable]
-    local procedure OwnNonDebuggable(E: Record "BVK Entry"): Text
+    local procedure OwnNonDebuggable(E: Record "BVFC Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 
-    [InherentPermissions(PermissionObjectType::TableData, Database::"BVK Entry", 'r')]
-    local procedure OwnInherentPermissions(E: Record "BVK Entry"): Text
+    [InherentPermissions(PermissionObjectType::TableData, Database::"BVFC Entry", 'r')]
+    local procedure OwnInherentPermissions(E: Record "BVFC Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
-    local procedure OwnCommitBehavior(E: Record "BVK Entry"): Text
+    local procedure OwnCommitBehavior(E: Record "BVFC Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 
     [Obsolete('The attribute is under test.', '1.0')]
-    local procedure OwnObsolete(E: Record "BVK Entry"): Text
+    local procedure OwnObsolete(E: Record "BVFC Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 
     [TryFunction]
-    local procedure OwnTryFunction(E: Record "BVK Entry")
+    local procedure OwnTryFunction(E: Record "BVFC Entry")
     begin
         Log.Add(E.Facts(E));
     end;
 
 }
 
-page 89530 "BVK Worksheet"
+page 87941 "BVFC Worksheet"
 {
     PageType = Worksheet;
-    SourceTable = "BVK Entry";
+    SourceTable = "BVFC Entry";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -604,7 +604,7 @@ page 89530 "BVK Worksheet"
     }
 
     var
-        Log: Codeunit "BVK Log";
+        Log: Codeunit "BVFC Log";
 
     trigger OnOpenPage()
     begin
@@ -648,7 +648,7 @@ page 89530 "BVK Worksheet"
         Log.Add(Rec.RowPlain(Rec));
     end;
 
-    [InherentPermissions(PermissionObjectType::TableData, Database::"BVK Entry", 'r')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"BVFC Entry", 'r')]
     local procedure ViaInherentPermissions()
     begin
         Log.Add(Rec.RowPlain(Rec));
@@ -674,7 +674,7 @@ page 89530 "BVK Worksheet"
 
 }
 
-page 89531 "BVK Company Part"
+page 87942 "BVFC Company Part"
 {
     PageType = CardPart;
     SourceTable = Company;
@@ -692,9 +692,9 @@ page 89531 "BVK Company Part"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "BVK Log";
+        Log: Codeunit "BVFC Log";
     begin
-        if Log.GetMode() = 'BVK Company Part' then
+        if Log.GetMode() = 'BVFC Company Part' then
             Log.Add(OwnLocal(Rec) + ' caller g4 set=' + Format(Group4(Rec) <> ''));
     end;
 
@@ -714,7 +714,7 @@ page 89531 "BVK Company Part"
     end;
 }
 
-page 89532 "BVK Integer Part"
+page 87943 "BVFC Integer Part"
 {
     PageType = CardPart;
     SourceTable = Integer;
@@ -732,9 +732,9 @@ page 89532 "BVK Integer Part"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "BVK Log";
+        Log: Codeunit "BVFC Log";
     begin
-        if Log.GetMode() = 'BVK Integer Part' then
+        if Log.GetMode() = 'BVFC Integer Part' then
             Log.Add(OwnLocal(Rec) + ' caller g4 set=' + Format(Group4(Rec) <> ''));
     end;
 
@@ -754,10 +754,10 @@ page 89532 "BVK Integer Part"
     end;
 }
 
-page 89533 "BVK Lines Part"
+page 87944 "BVFC Lines Part"
 {
     PageType = ListPart;
-    SourceTable = "BVK Buffer";
+    SourceTable = "BVFC Buffer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -773,18 +773,18 @@ page 89533 "BVK Lines Part"
         }
     }
 
-    procedure OfItem(E: Record "BVK Entry")
+    procedure OfItem(E: Record "BVFC Entry")
     var
-        Log: Codeunit "BVK Log";
+        Log: Codeunit "BVFC Log";
     begin
         Log.Add(E.Facts(E));
     end;
 }
 
-page 89534 "BVK Card"
+page 87945 "BVFC Card"
 {
     PageType = Card;
-    SourceTable = "BVK Entry";
+    SourceTable = "BVFC Entry";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -793,13 +793,13 @@ page 89534 "BVK Card"
         area(Content)
         {
             field("Entry No."; Rec."Entry No.") { ApplicationArea = All; }
-            part(Lines; "BVK Lines Part") { ApplicationArea = All; }
-            part(CompanyPart; "BVK Company Part")
+            part(Lines; "BVFC Lines Part") { ApplicationArea = All; }
+            part(CompanyPart; "BVFC Company Part")
             {
                 ApplicationArea = All;
                 SubPageLink = Name = field("Company Name");
             }
-            part(IntegerPart; "BVK Integer Part")
+            part(IntegerPart; "BVFC Integer Part")
             {
                 ApplicationArea = All;
                 SubPageLink = Number = field("Entry No.");
@@ -817,8 +817,8 @@ page 89534 "BVK Card"
 
                 trigger OnAction()
                 var
-                    E: Record "BVK Entry";
-                    Log: Codeunit "BVK Log";
+                    E: Record "BVFC Entry";
+                    Log: Codeunit "BVFC Log";
                 begin
                     Isolated(E);
                     Log.Add(Own(E));
@@ -830,7 +830,7 @@ page 89534 "BVK Card"
 
                 trigger OnAction()
                 var
-                    E: Record "BVK Entry";
+                    E: Record "BVFC Entry";
                 begin
                     Isolated(E);
                     CurrPage.Lines.Page.OfItem(E);
@@ -839,20 +839,20 @@ page 89534 "BVK Card"
         }
     }
 
-    local procedure Isolated(var E: Record "BVK Entry")
+    local procedure Isolated(var E: Record "BVFC Entry")
     begin
         E.ReadIsolation := IsolationLevel::UpdLock;
         E.SetRange("Item Code", 'A');
         E.FindFirst();
     end;
 
-    local procedure Own(E: Record "BVK Entry"): Text
+    local procedure Own(E: Record "BVFC Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 }
 
-page 89535 "BVK Company Card"
+page 87946 "BVFC Company Card"
 {
     PageType = Card;
     SourceTable = Company;
@@ -879,7 +879,7 @@ page 89535 "BVK Company Card"
                 trigger OnAction()
                 var
                     R: Record Company;
-                    Log: Codeunit "BVK Log";
+                    Log: Codeunit "BVFC Log";
                 begin
                     R.SetRange(Name, CompanyName());
                     R.FindFirst();
@@ -895,7 +895,7 @@ page 89535 "BVK Company Card"
     end;
 }
 
-page 89536 "BVK Integer Card"
+page 87947 "BVFC Integer Card"
 {
     PageType = Card;
     SourceTable = Integer;
@@ -922,7 +922,7 @@ page 89536 "BVK Integer Card"
                 trigger OnAction()
                 var
                     R: Record Integer;
-                    Log: Codeunit "BVK Log";
+                    Log: Codeunit "BVFC Log";
                 begin
                     R.SetRange(Number, 3, 5);
                     R.FindFirst();
@@ -938,18 +938,18 @@ page 89536 "BVK Integer Card"
     end;
 }
 
-codeunit 89537 "BVK By Value Call Facts"
+codeunit 87948 "BVFC By Value Call Facts"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "BVK Log";
+        Log: Codeunit "BVFC Log";
 
     local procedure Initialize()
     var
-        E: Record "BVK Entry";
-        Third: Record "BVK Third";
+        E: Record "BVFC Entry";
+        Third: Record "BVFC Third";
         i: Integer;
     begin
         E.DeleteAll();
@@ -967,8 +967,8 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_CalleeNonDebuggable()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         Initialize();
         E.Prepare(E, 1);
@@ -985,8 +985,8 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_CalleeInherentPermissions()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         Initialize();
         E.Prepare(E, 1);
@@ -1003,8 +1003,8 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_CalleeCommitBehavior()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         Initialize();
         E.Prepare(E, 1);
@@ -1021,7 +1021,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_CodeunitCallerNonDebuggable()
     var
         Observer: Codeunit "Probe Observer";
-        Caller: Codeunit "BVK Caller";
+        Caller: Codeunit "BVFC Caller";
     begin
         Initialize();
         Observer.Observe('filter', Caller.FromNonDebuggable(1));
@@ -1035,7 +1035,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_CodeunitCallerInherentPermissions()
     var
         Observer: Codeunit "Probe Observer";
-        Caller: Codeunit "BVK Caller";
+        Caller: Codeunit "BVFC Caller";
     begin
         Initialize();
         Observer.Observe('filter', Caller.FromInherentPermissions(1));
@@ -1049,7 +1049,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_CodeunitCallerCommitBehavior()
     var
         Observer: Codeunit "Probe Observer";
-        Caller: Codeunit "BVK Caller";
+        Caller: Codeunit "BVFC Caller";
     begin
         Initialize();
         Observer.Observe('filter', Caller.FromCommitBehavior(1));
@@ -1063,7 +1063,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_CodeunitCallerObsolete()
     var
         Observer: Codeunit "Probe Observer";
-        Caller: Codeunit "BVK Caller";
+        Caller: Codeunit "BVFC Caller";
     begin
         Initialize();
         Observer.Observe('filter', Caller.FromObsolete(1));
@@ -1077,7 +1077,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_ThirdTableCallerNonDebuggable()
     var
         Observer: Codeunit "Probe Observer";
-        Third: Record "BVK Third";
+        Third: Record "BVFC Third";
     begin
         Initialize();
         Observer.Observe('filter', Third.FromNonDebuggable(1));
@@ -1091,7 +1091,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_ThirdTableCallerInherentPermissions()
     var
         Observer: Codeunit "Probe Observer";
-        Third: Record "BVK Third";
+        Third: Record "BVFC Third";
     begin
         Initialize();
         Observer.Observe('filter', Third.FromInherentPermissions(1));
@@ -1105,7 +1105,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_ThirdTableCallerCommitBehavior()
     var
         Observer: Codeunit "Probe Observer";
-        Third: Record "BVK Third";
+        Third: Record "BVFC Third";
     begin
         Initialize();
         Observer.Observe('filter', Third.FromCommitBehavior(1));
@@ -1119,7 +1119,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_ThirdTableCallerTryFunction()
     var
         Observer: Codeunit "Probe Observer";
-        Third: Record "BVK Third";
+        Third: Record "BVFC Third";
         Result: Text;
     begin
         Initialize();
@@ -1136,7 +1136,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_ThirdTableOnValidate()
     var
         Observer: Codeunit "Probe Observer";
-        Third: Record "BVK Third";
+        Third: Record "BVFC Third";
     begin
         Initialize();
         Third."Line No." := 1;
@@ -1158,7 +1158,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_ThirdTableOnModify()
     var
         Observer: Codeunit "Probe Observer";
-        Third: Record "BVK Third";
+        Third: Record "BVFC Third";
     begin
         Initialize();
         Third."Line No." := 1;
@@ -1180,7 +1180,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_ThirdTableOnDelete()
     var
         Observer: Codeunit "Probe Observer";
-        Third: Record "BVK Third";
+        Third: Record "BVFC Third";
     begin
         Initialize();
         Third."Line No." := 1;
@@ -1202,7 +1202,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_ThirdTableOnRename()
     var
         Observer: Codeunit "Probe Observer";
-        Third: Record "BVK Third";
+        Third: Record "BVFC Third";
     begin
         Initialize();
         Third."Line No." := 1;
@@ -1224,8 +1224,8 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_FirstOfTwoParameters()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         Initialize();
         E.Prepare(E, 1);
@@ -1242,8 +1242,8 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_FirstOfThreeParameters()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
         Result: Text;
     begin
         Initialize();
@@ -1263,8 +1263,8 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_MarkedOnlyWithoutMark()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         Initialize();
         E.Get(1);
@@ -1284,8 +1284,8 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_OtherTable_TestMethodWithHandler()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Buffer: Record "BVK Buffer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
     begin
         Initialize();
         E.Prepare(E, 1);
@@ -1304,7 +1304,7 @@ codeunit 89537 "BVK By Value Call Facts"
     var
         Observer: Codeunit "Probe Observer";
         C: Record Company;
-        Buffer: Record "BVK Buffer";
+        Buffer: Record "BVFC Buffer";
     begin
         Initialize();
         C.SetRange(Name, CompanyName());
@@ -1319,10 +1319,10 @@ codeunit 89537 "BVK By Value Call Facts"
     var
         Observer: Codeunit "Probe Observer";
         F: Record Field;
-        Buffer: Record "BVK Buffer";
+        Buffer: Record "BVFC Buffer";
     begin
         Initialize();
-        F.SetRange(TableNo, Database::"BVK Entry");
+        F.SetRange(TableNo, Database::"BVFC Entry");
         F.FindFirst();
         Observer.Observe('filter', Buffer.OfField(F));
         Observer.Expect('filter', 'no=1 f={} key=TableNo,No. asc=Yes grp=0');
@@ -1333,7 +1333,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Table_CalleeNonDebuggable()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.ToCalleeNonDebuggable(1));
@@ -1347,7 +1347,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Table_CallerNonDebuggable()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.CallerNonDebuggable(1));
@@ -1361,7 +1361,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Table_CalleeInherentPermissions()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.ToCalleeInherentPermissions(1));
@@ -1375,7 +1375,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Table_CallerInherentPermissions()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.CallerInherentPermissions(1));
@@ -1389,7 +1389,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Table_CalleeCommitBehavior()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.ToCalleeCommitBehavior(1));
@@ -1403,7 +1403,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Table_CallerCommitBehavior()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.CallerCommitBehavior(1));
@@ -1417,7 +1417,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Table_FirstOfThreeParameters()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.ToFirst(1));
@@ -1431,7 +1431,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_TableExt_CalleeNonDebuggable()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.ToCalleeNonDebuggableX(1));
@@ -1445,7 +1445,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_TableExt_CallerNonDebuggable()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.CallerNonDebuggableX(1));
@@ -1459,7 +1459,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_TableExt_CalleeInherentPermissions()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.ToCalleeInherentPermissionsX(1));
@@ -1473,7 +1473,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_TableExt_CallerInherentPermissions()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.CallerInherentPermissionsX(1));
@@ -1487,7 +1487,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_TableExt_CalleeCommitBehavior()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.ToCalleeCommitBehaviorX(1));
@@ -1501,7 +1501,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_TableExt_CallerCommitBehavior()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.CallerCommitBehaviorX(1));
@@ -1515,7 +1515,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_TableExt_FirstOfThreeParameters()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
+        E: Record "BVFC Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.ToFirstX(1));
@@ -1529,15 +1529,15 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_List_OwnProcedureNonDebuggable()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        List: TestPage "BVK List";
+        E: Record "BVFC Entry";
+        List: TestPage "BVFC List";
     begin
         Initialize();
         E.SetCurrentKey("Item Code");
         E.SetRange("Entry No.", 1, 2);
         Log.Arm(1, 'NonDebuggable');
         List.Trap();
-        Page.Run(Page::"BVK List", E);
+        Page.Run(Page::"BVFC List", E);
         Observer.Observe('filter', Log.Take());
         List.Close();
         Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
@@ -1548,15 +1548,15 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_List_OwnProcedureInherentPermissions()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        List: TestPage "BVK List";
+        E: Record "BVFC Entry";
+        List: TestPage "BVFC List";
     begin
         Initialize();
         E.SetCurrentKey("Item Code");
         E.SetRange("Entry No.", 1, 2);
         Log.Arm(1, 'InherentPermissions');
         List.Trap();
-        Page.Run(Page::"BVK List", E);
+        Page.Run(Page::"BVFC List", E);
         Observer.Observe('filter', Log.Take());
         List.Close();
         Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
@@ -1567,15 +1567,15 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_List_OwnProcedureCommitBehavior()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        List: TestPage "BVK List";
+        E: Record "BVFC Entry";
+        List: TestPage "BVFC List";
     begin
         Initialize();
         E.SetCurrentKey("Item Code");
         E.SetRange("Entry No.", 1, 2);
         Log.Arm(1, 'CommitBehavior');
         List.Trap();
-        Page.Run(Page::"BVK List", E);
+        Page.Run(Page::"BVFC List", E);
         Observer.Observe('filter', Log.Take());
         List.Close();
         Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
@@ -1586,15 +1586,15 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_List_OwnProcedureObsolete()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        List: TestPage "BVK List";
+        E: Record "BVFC Entry";
+        List: TestPage "BVFC List";
     begin
         Initialize();
         E.SetCurrentKey("Item Code");
         E.SetRange("Entry No.", 1, 2);
         Log.Arm(1, 'Obsolete');
         List.Trap();
-        Page.Run(Page::"BVK List", E);
+        Page.Run(Page::"BVFC List", E);
         Observer.Observe('filter', Log.Take());
         List.Close();
         Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
@@ -1605,15 +1605,15 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_List_OwnProcedureTryFunction()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        List: TestPage "BVK List";
+        E: Record "BVFC Entry";
+        List: TestPage "BVFC List";
     begin
         Initialize();
         E.SetCurrentKey("Item Code");
         E.SetRange("Entry No.", 1, 2);
         Log.Arm(1, 'TryFunction');
         List.Trap();
-        Page.Run(Page::"BVK List", E);
+        Page.Run(Page::"BVFC List", E);
         Observer.Observe('filter', Log.Take());
         List.Close();
         Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
@@ -1624,7 +1624,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Worksheet_RowProcedureNonDebuggable()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVK Worksheet";
+        Worksheet: TestPage "BVFC Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'NonDebuggable');
@@ -1639,7 +1639,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Worksheet_RowProcedureInherentPermissions()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVK Worksheet";
+        Worksheet: TestPage "BVFC Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'InherentPermissions');
@@ -1654,7 +1654,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Worksheet_RowProcedureCommitBehavior()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVK Worksheet";
+        Worksheet: TestPage "BVFC Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'CommitBehavior');
@@ -1669,7 +1669,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Worksheet_RowProcedureObsolete()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVK Worksheet";
+        Worksheet: TestPage "BVFC Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'Obsolete');
@@ -1684,7 +1684,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Worksheet_RowProcedureTryFunction()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVK Worksheet";
+        Worksheet: TestPage "BVFC Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'TryFunction');
@@ -1699,7 +1699,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Worksheet_ViaProcedureNonDebuggable()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVK Worksheet";
+        Worksheet: TestPage "BVFC Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'ViaNonDebuggable');
@@ -1714,7 +1714,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Worksheet_ViaProcedureInherentPermissions()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVK Worksheet";
+        Worksheet: TestPage "BVFC Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'ViaInherentPermissions');
@@ -1729,7 +1729,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Worksheet_ViaProcedureCommitBehavior()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVK Worksheet";
+        Worksheet: TestPage "BVFC Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'ViaCommitBehavior');
@@ -1744,7 +1744,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Worksheet_ViaProcedureObsolete()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVK Worksheet";
+        Worksheet: TestPage "BVFC Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'ViaObsolete');
@@ -1759,7 +1759,7 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Worksheet_ViaProcedureTryFunction()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVK Worksheet";
+        Worksheet: TestPage "BVFC Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'ViaTryFunction');
@@ -1774,14 +1774,14 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_CardPart_Company()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Card: TestPage "BVK Card";
+        E: Record "BVFC Entry";
+        Card: TestPage "BVFC Card";
     begin
         Initialize();
         E.Get(1);
-        Log.Arm(1, 'BVK Company Part');
+        Log.Arm(1, 'BVFC Company Part');
         Card.Trap();
-        Page.Run(Page::"BVK Card", E);
+        Page.Run(Page::"BVFC Card", E);
         Observer.Observe('link filter', Log.Take());
         Card.Close();
         Observer.Expect('link filter', 'f={} g4={} key=Name asc=Yes grp=0 caller g4 set=Yes');
@@ -1792,14 +1792,14 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_CardPart_Integer()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Card: TestPage "BVK Card";
+        E: Record "BVFC Entry";
+        Card: TestPage "BVFC Card";
     begin
         Initialize();
         E.Get(1);
-        Log.Arm(1, 'BVK Integer Part');
+        Log.Arm(1, 'BVFC Integer Part');
         Card.Trap();
-        Page.Run(Page::"BVK Card", E);
+        Page.Run(Page::"BVFC Card", E);
         Observer.Observe('link filter', Log.Take());
         Card.Close();
         Observer.Expect('link filter', 'f={} g4={} key=Number asc=Yes grp=0 caller g4 set=Yes');
@@ -1810,13 +1810,13 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Card_ReadIsolation_LocalToOwn()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Card: TestPage "BVK Card";
+        E: Record "BVFC Entry";
+        Card: TestPage "BVFC Card";
     begin
         Initialize();
         E.Get(1);
         Card.Trap();
-        Page.Run(Page::"BVK Card", E);
+        Page.Run(Page::"BVFC Card", E);
         Card.LocalToOwn.Invoke();
         Observer.Observe('filter', Log.Take());
         Card.Close();
@@ -1828,13 +1828,13 @@ codeunit 89537 "BVK By Value Call Facts"
     procedure ByValueFacts_Card_ReadIsolation_LocalToPart()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVK Entry";
-        Card: TestPage "BVK Card";
+        E: Record "BVFC Entry";
+        Card: TestPage "BVFC Card";
     begin
         Initialize();
         E.Get(1);
         Card.Trap();
-        Page.Run(Page::"BVK Card", E);
+        Page.Run(Page::"BVFC Card", E);
         Card.LocalToPart.Invoke();
         Observer.Observe('filter', Log.Take());
         Card.Close();
@@ -1847,12 +1847,12 @@ codeunit 89537 "BVK By Value Call Facts"
     var
         Observer: Codeunit "Probe Observer";
         R: Record Company;
-        Card: TestPage "BVK Company Card";
+        Card: TestPage "BVFC Company Card";
     begin
         Initialize();
         R.Get(CompanyName());
         Card.Trap();
-        Page.Run(Page::"BVK Company Card", R);
+        Page.Run(Page::"BVFC Company Card", R);
         Card.LocalToOwn.Invoke();
         Observer.Observe('filter', Log.Take());
         Card.Close();
@@ -1865,12 +1865,12 @@ codeunit 89537 "BVK By Value Call Facts"
     var
         Observer: Codeunit "Probe Observer";
         R: Record Integer;
-        Card: TestPage "BVK Integer Card";
+        Card: TestPage "BVFC Integer Card";
     begin
         Initialize();
         R.Get(4);
         Card.Trap();
-        Page.Run(Page::"BVK Integer Card", R);
+        Page.Run(Page::"BVFC Integer Card", R);
         Card.LocalToOwn.Invoke();
         Observer.Observe('filter', Log.Take());
         Card.Close();

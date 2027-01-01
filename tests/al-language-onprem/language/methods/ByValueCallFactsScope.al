@@ -12,7 +12,7 @@
 // Facts (observed on a local BC 28.5): in every cell the callee's record has the view of a fresh record (no filter, the primary
 //   key, ascending, filter group 0, every row) and the field values of the caller's record.
 
-table 98360 "BVJ Entry"
+table 98360 "BVFS Entry"
 {
     DataClassification = SystemMetadata;
 
@@ -30,7 +30,7 @@ table 98360 "BVJ Entry"
     }
 
     // Shape 1: a filter. Shape 2: a declared secondary key, no filter. Both stand on entry 1.
-    procedure Prepare(var E: Record "BVJ Entry"; Shape: Integer)
+    procedure Prepare(var E: Record "BVFS Entry"; Shape: Integer)
     begin
         if Shape = 1 then
             E.SetRange("Item Code", 'A')
@@ -39,21 +39,21 @@ table 98360 "BVJ Entry"
         E.Get(1);
     end;
 
-    procedure Facts(var E: Record "BVJ Entry"): Text
+    procedure Facts(var E: Record "BVFS Entry"): Text
     begin
         exit('id=' + Format(E."Entry No.") + ' f={' + E.GetFilters() + '} n=' + Format(E.Count()) + ' key=' + E.CurrentKey()
             + ' asc=' + Format(E.Ascending()) + ' grp=' + Format(E.FilterGroup()));
     end;
 
     [Scope('OnPrem')]
-    local procedure CalleeScope(E: Record "BVJ Entry"): Text
+    local procedure CalleeScope(E: Record "BVFS Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     procedure ToCalleeScope(Shape: Integer): Text
     var
-        E: Record "BVJ Entry";
+        E: Record "BVFS Entry";
     begin
         Prepare(E, Shape);
         exit(CalleeScope(E));
@@ -62,40 +62,40 @@ table 98360 "BVJ Entry"
     [Scope('OnPrem')]
     procedure CallerScope(Shape: Integer): Text
     var
-        E: Record "BVJ Entry";
+        E: Record "BVFS Entry";
     begin
         Prepare(E, Shape);
         exit(Plain(E));
     end;
 
-    local procedure Plain(E: Record "BVJ Entry"): Text
+    local procedure Plain(E: Record "BVFS Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     [Scope('OnPrem')]
-    procedure RowScope(E: Record "BVJ Entry"): Text
+    procedure RowScope(E: Record "BVFS Entry"): Text
     begin
         exit(Facts(E));
     end;
 
-    procedure RowPlain(E: Record "BVJ Entry"): Text
+    procedure RowPlain(E: Record "BVFS Entry"): Text
     begin
         exit(Facts(E));
     end;
 }
 
-tableextension 98361 "BVJ Entry Ext" extends "BVJ Entry"
+tableextension 98361 "BVFS Entry Ext" extends "BVFS Entry"
 {
     [Scope('OnPrem')]
-    local procedure CalleeScopeX(E: Record "BVJ Entry"): Text
+    local procedure CalleeScopeX(E: Record "BVFS Entry"): Text
     begin
         exit(Facts(E));
     end;
 
     procedure ToCalleeScopeX(Shape: Integer): Text
     var
-        E: Record "BVJ Entry";
+        E: Record "BVFS Entry";
     begin
         Prepare(E, Shape);
         exit(CalleeScopeX(E));
@@ -104,19 +104,19 @@ tableextension 98361 "BVJ Entry Ext" extends "BVJ Entry"
     [Scope('OnPrem')]
     procedure CallerScopeX(Shape: Integer): Text
     var
-        E: Record "BVJ Entry";
+        E: Record "BVFS Entry";
     begin
         Prepare(E, Shape);
         exit(PlainX(E));
     end;
 
-    local procedure PlainX(E: Record "BVJ Entry"): Text
+    local procedure PlainX(E: Record "BVFS Entry"): Text
     begin
         exit(Facts(E));
     end;
 }
 
-table 98362 "BVJ Buffer"
+table 98362 "BVFS Buffer"
 {
     DataClassification = SystemMetadata;
 
@@ -131,18 +131,18 @@ table 98362 "BVJ Buffer"
     }
 
     [Scope('OnPrem')]
-    procedure OfScope(E: Record "BVJ Entry"): Text
+    procedure OfScope(E: Record "BVFS Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 
-    procedure OfPlain(E: Record "BVJ Entry"): Text
+    procedure OfPlain(E: Record "BVFS Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 }
 
-table 98363 "BVJ Third"
+table 98363 "BVFS Third"
 {
     DataClassification = SystemMetadata;
 
@@ -159,21 +159,21 @@ table 98363 "BVJ Third"
     [Scope('OnPrem')]
     procedure FromScope(Shape: Integer): Text
     var
-        E: Record "BVJ Entry";
-        Buffer: Record "BVJ Buffer";
+        E: Record "BVFS Entry";
+        Buffer: Record "BVFS Buffer";
     begin
         E.Prepare(E, Shape);
         exit(Buffer.OfPlain(E));
     end;
 }
 
-codeunit 98364 "BVJ Caller"
+codeunit 98364 "BVFS Caller"
 {
     [Scope('OnPrem')]
     procedure FromScope(Shape: Integer): Text
     var
-        E: Record "BVJ Entry";
-        Buffer: Record "BVJ Buffer";
+        E: Record "BVFS Entry";
+        Buffer: Record "BVFS Buffer";
     begin
         E.Prepare(E, Shape);
         exit(Buffer.OfPlain(E));
@@ -181,7 +181,7 @@ codeunit 98364 "BVJ Caller"
 }
 
 // What the triggers read, and the shape and mode they take.
-codeunit 98365 "BVJ Log"
+codeunit 98365 "BVFS Log"
 {
     SingleInstance = true;
 
@@ -222,10 +222,10 @@ codeunit 98365 "BVJ Log"
     end;
 }
 
-page 98366 "BVJ List"
+page 98366 "BVFS List"
 {
     PageType = List;
-    SourceTable = "BVJ Entry";
+    SourceTable = "BVFS Entry";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -241,7 +241,7 @@ page 98366 "BVJ List"
     }
 
     var
-        Log: Codeunit "BVJ Log";
+        Log: Codeunit "BVFS Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -254,16 +254,16 @@ page 98366 "BVJ List"
     end;
 
     [Scope('OnPrem')]
-    local procedure OwnScope(E: Record "BVJ Entry"): Text
+    local procedure OwnScope(E: Record "BVFS Entry"): Text
     begin
         exit(E.Facts(E));
     end;
 }
 
-page 98367 "BVJ Worksheet"
+page 98367 "BVFS Worksheet"
 {
     PageType = Worksheet;
-    SourceTable = "BVJ Entry";
+    SourceTable = "BVFS Entry";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -279,7 +279,7 @@ page 98367 "BVJ Worksheet"
     }
 
     var
-        Log: Codeunit "BVJ Log";
+        Log: Codeunit "BVFS Log";
 
     trigger OnOpenPage()
     begin
@@ -305,18 +305,18 @@ page 98367 "BVJ Worksheet"
     end;
 }
 
-codeunit 98374 "BVJ By Value Call Facts"
+codeunit 98374 "BVFS By Value Call Facts"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "BVJ Log";
+        Log: Codeunit "BVFS Log";
 
     local procedure Initialize()
     var
-        E: Record "BVJ Entry";
-        Third: Record "BVJ Third";
+        E: Record "BVFS Entry";
+        Third: Record "BVFS Third";
         i: Integer;
     begin
         E.DeleteAll();
@@ -334,8 +334,8 @@ codeunit 98374 "BVJ By Value Call Facts"
     procedure ByValueScope_OtherTable_CalleeScope()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVJ Entry";
-        Buffer: Record "BVJ Buffer";
+        E: Record "BVFS Entry";
+        Buffer: Record "BVFS Buffer";
     begin
         Initialize();
         E.Prepare(E, 1);
@@ -352,7 +352,7 @@ codeunit 98374 "BVJ By Value Call Facts"
     procedure ByValueScope_OtherTable_CodeunitCallerScope()
     var
         Observer: Codeunit "Probe Observer";
-        Caller: Codeunit "BVJ Caller";
+        Caller: Codeunit "BVFS Caller";
     begin
         Initialize();
         Observer.Observe('filter', Caller.FromScope(1));
@@ -366,7 +366,7 @@ codeunit 98374 "BVJ By Value Call Facts"
     procedure ByValueScope_OtherTable_ThirdTableCallerScope()
     var
         Observer: Codeunit "Probe Observer";
-        Third: Record "BVJ Third";
+        Third: Record "BVFS Third";
     begin
         Initialize();
         Observer.Observe('filter', Third.FromScope(1));
@@ -380,7 +380,7 @@ codeunit 98374 "BVJ By Value Call Facts"
     procedure ByValueScope_Table_CalleeScope()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVJ Entry";
+        E: Record "BVFS Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.ToCalleeScope(1));
@@ -394,7 +394,7 @@ codeunit 98374 "BVJ By Value Call Facts"
     procedure ByValueScope_Table_CallerScope()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVJ Entry";
+        E: Record "BVFS Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.CallerScope(1));
@@ -408,7 +408,7 @@ codeunit 98374 "BVJ By Value Call Facts"
     procedure ByValueScope_TableExt_CalleeScope()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVJ Entry";
+        E: Record "BVFS Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.ToCalleeScopeX(1));
@@ -422,7 +422,7 @@ codeunit 98374 "BVJ By Value Call Facts"
     procedure ByValueScope_TableExt_CallerScope()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVJ Entry";
+        E: Record "BVFS Entry";
     begin
         Initialize();
         Observer.Observe('filter', E.CallerScopeX(1));
@@ -436,15 +436,15 @@ codeunit 98374 "BVJ By Value Call Facts"
     procedure ByValueScope_List_OwnProcedureScope()
     var
         Observer: Codeunit "Probe Observer";
-        E: Record "BVJ Entry";
-        List: TestPage "BVJ List";
+        E: Record "BVFS Entry";
+        List: TestPage "BVFS List";
     begin
         Initialize();
         E.SetCurrentKey("Item Code");
         E.SetRange("Entry No.", 1, 2);
         Log.Arm(1, 'Scope');
         List.Trap();
-        Page.Run(Page::"BVJ List", E);
+        Page.Run(Page::"BVFS List", E);
         Observer.Observe('filter', Log.Take());
         List.Close();
         Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
@@ -455,7 +455,7 @@ codeunit 98374 "BVJ By Value Call Facts"
     procedure ByValueScope_Worksheet_RowProcedureScope()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVJ Worksheet";
+        Worksheet: TestPage "BVFS Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'Scope');
@@ -470,7 +470,7 @@ codeunit 98374 "BVJ By Value Call Facts"
     procedure ByValueScope_Worksheet_ViaProcedureScope()
     var
         Observer: Codeunit "Probe Observer";
-        Worksheet: TestPage "BVJ Worksheet";
+        Worksheet: TestPage "BVFS Worksheet";
     begin
         Initialize();
         Log.Arm(1, 'ViaScope');
