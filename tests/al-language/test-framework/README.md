@@ -5,7 +5,7 @@ Test runner behavior, test isolation, test permissions of the runner and code co
 ## Topics
 
 - (area folder itself): 3 AL files that are about the area as a whole or were not given a topic yet.
-- `code-coverage/`: code coverage (3 AL files).
+- `../testing/general/`, `../datatypes/system/codecoveragelog/`: code coverage (3 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
@@ -15,7 +15,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Other apps
 
-- Same area in other apps (only what cannot compile in the Cloud app): `tests/al-language-onprem/test-framework/`, `tests/al-language-testlibraries/test-framework/`, `tests/al-language-testlibraries/`.
+- Same area in other apps (only what cannot compile in the Cloud app): `../../al-language-onprem/datatypes/system/codecoveragelog/`, `tests/al-language-testlibraries/test-framework/`, `tests/al-language-testlibraries/`.
 
 ## Adding a test
 
