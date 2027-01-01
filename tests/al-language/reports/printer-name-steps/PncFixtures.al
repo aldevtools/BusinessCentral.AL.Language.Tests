@@ -137,3 +137,26 @@ codeunit 52316 "PNC Forward Binder"
         if BindSubscription(Listener) then;
     end;
 }
+
+codeunit 52318 "PNC Company Listener"
+{
+    EventSubscriberInstance = Manual;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Reporting Triggers", 'GetFilename', '', false, false)]
+    local procedure OnFileName(ReportRecordRef: RecordRef)
+    var
+        Log: Codeunit "PNC Log";
+        Company: Text;
+        Buffer: Text;
+    begin
+        Company := 'own';
+        if ReportRecordRef.CurrentCompany() <> CompanyName() then
+            Company := 'other';
+        Buffer := Format(ReportRecordRef.Field(1).Value);
+        if ReportRecordRef.FindFirst() then
+            Log.Add(StrSubstNo('Co=%1|1=%2|first=%3|Count=%4', Company, Buffer,
+                Format(ReportRecordRef.Field(1).Value), ReportRecordRef.Count()))
+        else
+            Log.Add(StrSubstNo('Co=%1|1=%2|none', Company, Buffer));
+    end;
+}

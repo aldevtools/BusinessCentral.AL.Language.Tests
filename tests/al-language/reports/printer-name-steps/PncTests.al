@@ -2,7 +2,7 @@
 // Log: C=Caption|F=FileName|N=ReportRecordRef.Number; for an open reference also GetFilters, fields 1 and 2, RecordId,
 // GetView(false), IsTemporary and MarkedOnly.
 // Not measured: a caption with a backslash, SaveAs, Word layouts, a shown request page, translation files,
-// ProcessingOnly reports, ChangeCompany, languages other than 1033, 1031 and 1036.
+// ProcessingOnly reports, a temporary record after ChangeCompany, languages other than 1033, 1031 and 1036.
 
 codeunit 52317 "Test PNC Cells"
 {
@@ -15,6 +15,7 @@ codeunit 52317 "Test PNC Cells"
         Listener: Codeunit "PNC Listener";
         FileOnly: Codeunit "PNC FileOnly Listener";
         Binder: Codeunit "PNC Forward Binder";
+        CompanyListener: Codeunit "PNC Company Listener";
 
     local procedure Setup(Rows: Integer)
     var
@@ -50,6 +51,163 @@ codeunit 52317 "Test PNC Cells"
         if UnbindSubscription(FileOnly) then;
         if UnbindSubscription(Binder) then;
         Binder.Release();
+        if UnbindSubscription(CompanyListener) then;
+    end;
+
+    local procedure OtherCompany(): Text[30]
+    begin
+        exit('LT PNC OTHER');
+    end;
+
+    // One row in the session's company (No. 1), the rows 2 and 3 in another one; no Commit, so the company goes with the test.
+    local procedure SetupCompanies()
+    var
+        Company: Record Company;
+        Row: Record "PNC Row";
+        There: Record "PNC Row";
+    begin
+        if not Company.Get(OtherCompany()) then begin
+            Company.Init();
+            Company.Name := OtherCompany();
+            Company.Insert();
+        end;
+        Row.DeleteAll();
+        Row."No." := 1;
+        Row.Insert();
+        There.ChangeCompany(OtherCompany());
+        There.DeleteAll();
+        There."No." := 2;
+        There.Insert();
+        There."No." := 3;
+        There.Insert();
+        GlobalLanguage(1033);
+        Sw.Set('');
+        UnbindAll();
+        Log.Clear();
+        BindSubscription(CompanyListener);
+    end;
+
+    [Test]
+    procedure E_OpenOwnName()
+    var
+        Ref: RecordRef;
+    begin
+        SetupCompanies();
+        Ref.Open(Database::"PNC Row", false, CompanyName());
+        Report.Execute(62744, '', Ref);
+        Done('Co=own|1=0|first=1|Count=1;');
+    end;
+
+    [Test]
+    procedure E_OpenOther()
+    var
+        Ref: RecordRef;
+    begin
+        SetupCompanies();
+        Ref.Open(Database::"PNC Row", false, OtherCompany());
+        Report.Execute(62744, '', Ref);
+        Done('Co=other|1=0|first=2|Count=2;');
+    end;
+
+    [Test]
+    procedure E_DupOther()
+    var
+        Ref: RecordRef;
+        Ref2: RecordRef;
+    begin
+        SetupCompanies();
+        Ref.Open(Database::"PNC Row", false, OtherCompany());
+        Ref2 := Ref.Duplicate();
+        Report.Execute(62744, '', Ref2);
+        Done('Co=other|1=0|first=2|Count=2;');
+    end;
+
+    [Test]
+    procedure E_VarOther()
+    var
+        Ref: RecordRef;
+        V: Variant;
+    begin
+        SetupCompanies();
+        Ref.Open(Database::"PNC Row", false, OtherCompany());
+        V := Ref;
+        Report.Execute(62744, '', V);
+        Done('Co=other|1=0|first=2|Count=2;');
+    end;
+
+    [Test]
+    procedure E_GetTableChg()
+    var
+        Row: Record "PNC Row";
+        Ref: RecordRef;
+    begin
+        SetupCompanies();
+        Row.ChangeCompany(OtherCompany());
+        Row.FindFirst();
+        Ref.GetTable(Row);
+        Report.Execute(62744, '', Ref);
+        Done('Co=other|1=2|first=2|Count=2;');
+    end;
+
+    [Test]
+    procedure E_GetTableChgOwn()
+    var
+        Row: Record "PNC Row";
+        Ref: RecordRef;
+    begin
+        SetupCompanies();
+        Row.ChangeCompany(CompanyName());
+        Row.FindFirst();
+        Ref.GetTable(Row);
+        Report.Execute(62744, '', Ref);
+        Done('Co=own|1=1|first=1|Count=1;');
+    end;
+
+    [Test]
+    procedure R_ChgRun()
+    var
+        Row: Record "PNC Row";
+    begin
+        SetupCompanies();
+        Row.ChangeCompany(OtherCompany());
+        Report.Run(62744, false, false, Row);
+        Done('Co=other|1=0|first=2|Count=2;');
+    end;
+
+    [Test]
+    procedure R_ChgModal()
+    var
+        Row: Record "PNC Row";
+    begin
+        SetupCompanies();
+        Row.ChangeCompany(OtherCompany());
+        Report.RunModal(62744, false, false, Row);
+        Done('Co=other|1=0|first=2|Count=2;');
+    end;
+
+    [Test]
+    procedure E_ChgRec()
+    var
+        Row: Record "PNC Row";
+    begin
+        SetupCompanies();
+        Row.ChangeCompany(OtherCompany());
+        Report.Execute(62744, '', Row);
+        Done('Co=other|1=0|first=2|Count=2;');
+    end;
+
+    [Test]
+    procedure R_SetTableOther()
+    var
+        Row: Record "PNC Row";
+        Ref: RecordRef;
+    begin
+        SetupCompanies();
+        Ref.Open(Database::"PNC Row", false, OtherCompany());
+        Ref.FindFirst();
+        Ref.SetTable(Row);
+        Report.Run(62744, false, false, Row);
+        Done('Co=own|1=2|first=1|Count=1;');
     end;
 
     local procedure Done(Expected: Text)
