@@ -83,12 +83,27 @@ codeunit 99899 "LT ISR Tests"
         Blob: Record "LT ISR Blob";
         OutS: OutStream;
         In2: InStream;
+        Cd: Code[250];
     begin
         case K of
             'T':
                 N := InS.ReadText(Back);
             'L':
                 N := InS.ReadText(Back, 1);
+            '2':
+                N := InS.ReadText(Back, 2);
+            '9':
+                N := InS.ReadText(Back, 100);
+            'K':
+                begin
+                    N := InS.Read(Cd);
+                    Back := Cd;
+                end;
+            'J':
+                begin
+                    N := InS.Read(Cd, 100);
+                    Back := Cd;
+                end;
             'R':
                 N := InS.Read(Back);
             'N':
@@ -745,6 +760,129 @@ codeunit 99899 "LT ISR Tests"
         Observer.Expect('WW', '101 233 ');
         Observer.Expect('866', '101 0 233 0 ');
         Observer.Expect('8W6', '101 0 233 0 ');
+        Observer.Verify();
+    end;
+
+    // One Blob, one variable. A letter D, 8, 6, M or W creates the stream again, P is ResetPosition, Q is Position := 3,
+    // every other letter reads.
+    local procedure Walk(Hex: Text; Steps: Text)
+    var
+        Blob: Record "LT ISR Blob";
+        InS: InStream;
+        Step: Text;
+        R: Text;
+        i: Integer;
+    begin
+        Put(Blob, Hex);
+        for i := 1 to StrLen(Steps) do begin
+            Step := CopyStr(Steps, i, 1);
+            case Step of
+                'D', '8', '6', 'M', 'W':
+                    Make(Blob, InS, Step);
+                'P':
+                    InS.ResetPosition();
+                'Q':
+                    InS.Position := 3;
+                else
+                    R += One(InS, Step) + '|';
+            end;
+        end;
+        Observer.Observe(Hex + ' ' + Steps, R);
+    end;
+
+    [Test]
+    procedure ReadTextLengths()
+    begin
+        Walk('61626364', '8T62TT');
+        Walk('61626364', '6T82TT');
+        Walk('65CC8178', '826T');
+        Walk('65CC8178', '8T69');
+        Walk('41', '6T8T2');
+        Walk('41', '6T8T9');
+        Walk('6100', '8T62T');
+        Observer.Expect('61626364 8T62TT', '4:97 98 99 100 |4:97 98 |4:99 100 |0:|');
+        Observer.Expect('61626364 6T82TT', '4:25185 25699 |6:25185 25699 |0:|0:|');
+        Observer.Expect('65CC8178 826T', '3:101 769 |6:101 769 120 |');
+        Observer.Expect('65CC8178 8T69', '4:101 769 120 |6:101 769 120 |');
+        Observer.Expect('41 6T8T2', '0:|0:|0:|');
+        Observer.Expect('41 6T8T9', '0:|0:|0:|');
+        Observer.Expect('6100 8T62T', '1:97 |2:97 |0:|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PositionAfterARaisingRead()
+    begin
+        Walk('65D67878', '8T6GTE');
+        Walk('65D67878', '8T6GE');
+        Walk('65D67878', '8T6RTE');
+        Walk('65D67878', '8T6NTE');
+        Walk('6162E96364656667', '8T6GTE');
+        Observer.Expect('65D67878 8T6GTE', 'INVALID|INVALID|2:120 |INVALID|');
+        Observer.Expect('65D67878 8T6GE', 'INVALID|INVALID|120:|');
+        Observer.Expect('65D67878 8T6RTE', 'INVALID|INVALID|2:120 |INVALID|');
+        Observer.Expect('65D67878 8T6NTE', 'INVALID|INVALID|2:120 |INVALID|');
+        Observer.Expect('6162E96364656667 8T6GTE', 'INVALID|INVALID|8:100 101 102 103 |INVALID|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReadIntoCode()
+    begin
+        Walk('65CC8178', '8K6T');
+        Walk('65CC8178', '6K8T');
+        Walk('65CC8178', '8J6T');
+        Walk('65CC8178', '8T6K');
+        Walk('65CC8178', '8T6J');
+        Walk('65CC8178', '6T8K');
+        Walk('2061622020', '8T6K');
+        Walk('200061002000', '6T8K');
+        Observer.Expect('65CC8178 8K6T', '5:69 769 88 |6:101 769 120 |');
+        Observer.Expect('65CC8178 6K8T', '6:52325 30849 |6:52325 30849 |');
+        Observer.Expect('65CC8178 8J6T', '5:69 769 88 |6:101 769 120 |');
+        Observer.Expect('65CC8178 8T6K', '4:101 769 120 |8:69 769 88 |');
+        Observer.Expect('65CC8178 8T6J', '4:101 769 120 |8:69 769 88 |');
+        Observer.Expect('65CC8178 6T8K', '4:52325 30849 |7:52325 30849 |');
+        Observer.Expect('2061622020 8T6K', '5:32 97 98 32 32 |6:65 66 |');
+        Observer.Expect('200061002000 6T8K', '6:32 97 32 |2:65 |');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EarlierStreamMoved()
+    begin
+        Walk('65CC8178', '8TP6T');
+        Walk('65CC8178', '8TQ6T');
+        Walk('65CC8178', '6TP8T');
+        Walk('65CC8178', '8P6T');
+        Observer.Expect('65CC8178 8TP6T', '4:101 769 120 |6:101 769 120 |');
+        Observer.Expect('65CC8178 8TQ6T', '4:101 769 120 |6:101 769 120 |');
+        Observer.Expect('65CC8178 6TP8T', '4:52325 30849 |6:52325 30849 |');
+        Observer.Expect('65CC8178 8P6T', '4:52325 30849 |');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReadFromTheMiddleOfACharacter()
+    begin
+        Walk('65CC8178', '8T6ET');
+        Walk('65CC8178', '8T6EET');
+        Walk('65CC8178', '8T6EEET');
+        Walk('65CC8178', '6T8ET');
+        Walk('65CC8178', '6T8EET');
+        Walk('65CC8178', '8EET6T');
+        Walk('65CC8178', '6ET8T');
+        Walk('3DD800DE6100', '6T8EET');
+        Walk('3DD800DE6100', '6T8ET');
+        Observer.Expect('65CC8178 8T6ET', '4:101 769 120 |101:|4:769 120 |');
+        Observer.Expect('65CC8178 8T6EET', '4:101 769 120 |101:|204:|INVALID|');
+        Observer.Expect('65CC8178 8T6EEET', '4:101 769 120 |101:|204:|129:|2:120 |');
+        Observer.Expect('65CC8178 6T8ET', '4:52325 30849 |101:|3:33228 |');
+        Observer.Expect('65CC8178 6T8EET', '4:52325 30849 |101:|204:|3:30849 |');
+        Observer.Expect('65CC8178 8EET6T', '101:|204:|INVALID|6:101 769 120 |');
+        Observer.Expect('65CC8178 6ET8T', '101:|2:33228 |6:52325 30849 |');
+        Observer.Expect('3DD800DE6100 6T8EET', '6:55357 56832 97 |61:|216:|INVALID|');
+        Observer.Expect('3DD800DE6100 6T8ET', '6:55357 56832 97 |61:|5:216 25054 |');
         Observer.Verify();
     end;
 }
