@@ -6,7 +6,7 @@
 // BC result (measured on BC 28.5): Init() answers the row as the session reads it, uncommitted and committed; a change rolled
 //   back by asserterror leaves the old row.
 // Not measured: BC 27.5 and 29.0.
-codeunit 99857 "LT SSI Unit Tests"
+codeunit 99957"LT SSI Unit Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

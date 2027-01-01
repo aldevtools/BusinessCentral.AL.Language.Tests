@@ -5,7 +5,7 @@
 // The subscribers do nothing unless a test of that codeunit wrote the setup row, never in the test's own session, and no
 // longer than one minute after it was written.
 // local object: the test must commit and run in another session
-table 99860 "LT SOE Setup"
+table 99960"LT SOE Setup"
 {
     DataClassification = SystemMetadata;
 
@@ -24,7 +24,7 @@ table 99860 "LT SOE Setup"
     }
 }
 
-table 99861 "LT SOE Row"
+table 99961"LT SOE Row"
 {
     DataClassification = SystemMetadata;
 
@@ -38,7 +38,7 @@ table 99861 "LT SOE Row"
     }
 }
 
-codeunit 99860 "LT SOE State"
+codeunit 99960"LT SOE State"
 {
     procedure Step(Ev: Code[10])
     var
@@ -91,7 +91,7 @@ codeunit 99860 "LT SOE State"
     end;
 }
 
-codeunit 99861 "LT SOE Subs"
+codeunit 99961"LT SOE Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterInitialization', '', false, false)]
     local procedure OnInit()
@@ -110,7 +110,7 @@ codeunit 99861 "LT SOE Subs"
     end;
 }
 
-codeunit 99862 "LT SOE Ran"
+codeunit 99962"LT SOE Ran"
 {
     trigger OnRun()
     var
@@ -121,7 +121,7 @@ codeunit 99862 "LT SOE Ran"
     end;
 }
 
-codeunit 99863 "LT SOE Ran Rec"
+codeunit 99963"LT SOE Ran Rec"
 {
     TableNo = "LT SOE Row";
 
@@ -134,7 +134,7 @@ codeunit 99863 "LT SOE Ran Rec"
     end;
 }
 
-codeunit 99864 "LT SOE Starts"
+codeunit 99964"LT SOE Starts"
 {
     trigger OnRun()
     var

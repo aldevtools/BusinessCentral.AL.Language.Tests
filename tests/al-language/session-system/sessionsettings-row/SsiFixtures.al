@@ -3,7 +3,7 @@
 // Fixtures used: none
 // Part of the probe in SessionSettingsRowTests.al. Used by no other test.
 // local object: the test must commit and run in another session
-table 99850 "LT SSI Step"
+table 99950 "LT SSI Step"
 {
     DataClassification = SystemMetadata;
 
@@ -18,7 +18,7 @@ table 99850 "LT SSI Step"
     }
 }
 
-codeunit 99850 "LT SSI Tool"
+codeunit 99950 "LT SSI Tool"
 {
     // What SessionSettings.Init answers now.
     procedure Now(): Text
@@ -101,7 +101,7 @@ codeunit 99850 "LT SSI Tool"
     end;
 }
 
-codeunit 99851 "LT SSI Change Fail"
+codeunit 99951"LT SSI Change Fail"
 {
     trigger OnRun()
     var
@@ -112,7 +112,7 @@ codeunit 99851 "LT SSI Change Fail"
     end;
 }
 
-codeunit 99852 "LT SSI Change Read Fail"
+codeunit 99952"LT SSI Change Read Fail"
 {
     trigger OnRun()
     var
@@ -125,7 +125,7 @@ codeunit 99852 "LT SSI Change Read Fail"
     end;
 }
 
-codeunit 99853 "LT SSI Change Ok"
+codeunit 99953"LT SSI Change Ok"
 {
     trigger OnRun()
     var
@@ -137,7 +137,7 @@ codeunit 99853 "LT SSI Change Ok"
     end;
 }
 
-codeunit 99854 "LT SSI Keep"
+codeunit 99954"LT SSI Keep"
 {
     SingleInstance = true;
 
@@ -156,7 +156,7 @@ codeunit 99854 "LT SSI Keep"
 }
 
 // The codeunit of the started session: what it does is in the row MODE.
-codeunit 99855 "LT SSI Ran"
+codeunit 99955"LT SSI Ran"
 {
     trigger OnRun()
     var

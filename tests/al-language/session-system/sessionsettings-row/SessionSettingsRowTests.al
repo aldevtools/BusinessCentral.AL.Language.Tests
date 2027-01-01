@@ -10,13 +10,13 @@
 //      values (language 0, locale 0, zone empty).
 //   2. A change rolled back by asserterror or by a failed Codeunit.Run leaves the old row, read in between or not.
 //   3. Without a row Init() answers GlobalLanguage, locale 1033 and UTC. With a row, GlobalLanguage does not change the answer
-//      (also pinned by SessionSettings_Init_FollowsGlobalLanguage in codeunit 60000 block W5SessionSettings.al).
+//      (also pinned by "W5 SessSettings Tests", SessionSettings_Init_FollowsGlobalLanguage).
 //   4. A started session answers the same way for its own changes. It reads a starter's rolled back or uncommitted change as the
 //      old row. A starter's committed change is pinned by "LT SHV Tests" (StartedSession_PERS_RUN).
 // Not measured: BC 27.5 and 29.0.
 // BC 28 and later only: StartSession needs TestIsolation = Disabled, which BC 27 has no runner for.
 #if BC28PLUS
-codeunit 99856 "LT SSI Tests"
+codeunit 99956"LT SSI Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
