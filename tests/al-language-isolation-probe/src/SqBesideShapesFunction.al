@@ -39,7 +39,7 @@
 // Measured by an earlier CI run of this probe on BC 27.5, 28.5 and 29.0, the same on all three: no test in between, failed, a trapped error or
 //   a run, and no trapped error of any kind undoes a draw; a trapped error undoes the rows since the last Commit(), and the end of a test all
 //   rows. The code of E1 and E2 is Dialog, of E3 DB:RecordExists, of E4 (a failed Evaluate into an Integer) Evaluate, and of E5 AL, as
-//   tests/al-language/metadata/platform-tables/PlTNumberSequence.al:310 pins for Current of a sequence that does not exist.
+//   tests/al-language/datatypes/numbersequence/data-type/PlTNumberSequence.al:310 pins for Current of a sequence that does not exist.
 // M2 C, M2 F and M5 C each have a RunTests call of their own: a TestPage opened in a web-service session raises
 //   System.NotSupportedException (the same on 27.5, 28.5 and 29.0), so the B test of each is named ..._FailsOnPurpose. The cells measure a test
 //   that fails at OpenView: the page does not open. What follows a page that did open is not measured here. The draws around the failing test

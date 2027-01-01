@@ -1,4 +1,4 @@
-// The source table of tests/al-language/metadata/platform-tables/FieldRelationFieldNoModifyTwoApps.al: cross-app fixtures B, C and D and the main test app
+// The source table of tests/al-language/objects/table/properties/tablerelation/FieldRelationFieldNoModifyTwoApps.al: cross-app fixtures B, C and D and the main test app
 // set the TableRelation of its fields with modify() (al-runner issue 10396). No code uses it.
 
 table 93969 "MD RelTwo XA Host"

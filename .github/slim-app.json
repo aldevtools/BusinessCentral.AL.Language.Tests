@@ -7,7 +7,7 @@
     "tests/al-language/_fixtures/": "shared fixtures: nearly every folder uses them, and CONTRIBUTING.md standing rule 3 treats a change to one as a full run"
   },
   "reviewed_reads": {
-    "tests/al-language-onprem-dotnet/dotnet/graph-mock/Y93GraphNoDirectory.al": {
+    "tests/al-language-onprem-dotnet/dotnet/general/Y93GraphNoDirectory.al": {
       "sha256": "67aa4907db028b8b968ec1e659ebd51f37db0e01e59a0ab0f8d6bf317ca9b59e",
       "why": "All Profile is only the var of GetCurrentProfileNoError, which returns Business Manager of the Base Application; every profile of al-language is always kept."
     },
