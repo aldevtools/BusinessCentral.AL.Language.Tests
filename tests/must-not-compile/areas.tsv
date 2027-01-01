@@ -2980,3 +2980,9 @@ stem	area
 6328-reportext-requestpage-unknown-trigger	reports
 6329-report-requestpage-unknown-trigger	reports
 6330-xmlport-requestpage-unknown-trigger	xmlports
+6410-global-var-list-and-attribute-all-words	language
+6411-procedure-var-list-and-attribute-all-words	language
+6412-trigger-var-list-and-attribute-all-words	language
+6413-global-var-list-and-attribute-every-owner	language
+6414-procedure-var-list-and-attribute-every-owner	language
+6415-trigger-var-list-and-attribute-every-owner	language
