@@ -1916,4 +1916,966 @@ codeunit 70721 "LT P68 Range MinMax"
         Observer.Expect('4..2|3', 'both 3');
         Observer.Verify();
     end;
+
+    // The order of a list, patterns in it and reversed ranges (BC 28.5, W1, Docker on Linux). Facts:
+    // - BC adds the parts one after the other. `<4` and `>3` stay two ranges, and a later part that starts at 4 closes the gap (<4|>3|4 passes every
+    //   value), while one that is already inside `>3` does not (>3|4|<4). Integer, BigInteger, Duration, Option and Enum.
+    // - For those types `<4` and `<=3` are one end: the first one stays (<=3|<4 has the bound 3, <4|<=3 the bound 4).
+    // - A part is dropped when it ends at or below the end of the range before it, also a reversed range that starts above it (3..1|2).
+    // - A wildcard or `@` pattern anywhere in the list, negated or not, leaves it without a bound. The text shows the list as set: not sorted, no brackets.
+    // Not measured here: a nested list, `&` beside a list, a list on a Boolean, Guid or SQLDataType field.
+
+    // '"<list>" no lower' and '"<list>" no upper' stand for the whole text of the error, with its code.
+    local procedure Short(Bounds: Text) Result: Text
+    var
+        Name: Text;
+        Side: Text;
+    begin
+        Result := Bounds;
+        foreach Name in 'Integer,BigInteger,Duration,Decimal,Code,Text,Option,Status'.Split(',') do
+            foreach Side in 'lower,upper'.Split(',') do
+                Result := Result.Replace(StrSubstNo('" on the %1 Field field in the ALT Universal table has no %2 bound.|DB:Ok', Name, Side), '" no ' + Side);
+        Result := Result.Replace('error:The filter "', '"');
+    end;
+
+    [Test]
+    procedure GetRange_IntegerGapThenThirdPart_OrderCounts()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('<4|>3|1', Short(IntegerList('<4|>3|1')));
+        Observer.Observe('<4|>3|3', Short(IntegerList('<4|>3|3')));
+        Observer.Observe('<4|>3|4', Short(IntegerList('<4|>3|4')));
+        Observer.Observe('<4|>3|7', Short(IntegerList('<4|>3|7')));
+        Observer.Observe('<4|>3|20', Short(IntegerList('<4|>3|20')));
+        Observer.Observe('<4|>3|1..3', Short(IntegerList('<4|>3|1..3')));
+        Observer.Observe('<4|>3|4..6', Short(IntegerList('<4|>3|4..6')));
+        Observer.Observe('<4|>3|2..5', Short(IntegerList('<4|>3|2..5')));
+        Observer.Observe('<4|>3|4..3', Short(IntegerList('<4|>3|4..3')));
+        Observer.Observe('<4|>3|3..1', Short(IntegerList('<4|>3|3..1')));
+        Observer.Observe('<4|>3|<=3', Short(IntegerList('<4|>3|<=3')));
+        Observer.Observe('<4|>3|>=4', Short(IntegerList('<4|>3|>=4')));
+        Observer.Observe('<4|>3|<3', Short(IntegerList('<4|>3|<3')));
+        Observer.Observe('<4|>3|>4', Short(IntegerList('<4|>3|>4')));
+        Observer.Observe('<>3|<>4|1', Short(IntegerList('<>3|<>4|1')));
+        Observer.Observe('<>3|<>4|3', Short(IntegerList('<>3|<>4|3')));
+        Observer.Observe('<>3|<>4|4', Short(IntegerList('<>3|<>4|4')));
+        Observer.Observe('<>3|<>4|7', Short(IntegerList('<>3|<>4|7')));
+        Observer.Observe('<>3|<>4|20', Short(IntegerList('<>3|<>4|20')));
+        Observer.Observe('<>3|<>4|1..3', Short(IntegerList('<>3|<>4|1..3')));
+        Observer.Observe('<>3|<>4|4..6', Short(IntegerList('<>3|<>4|4..6')));
+        Observer.Observe('<>3|<>4|2..5', Short(IntegerList('<>3|<>4|2..5')));
+        Observer.Observe('<>3|<>4|4..3', Short(IntegerList('<>3|<>4|4..3')));
+        Observer.Observe('<>3|<>4|3..1', Short(IntegerList('<>3|<>4|3..1')));
+        Observer.Observe('<>3|<>4|<=3', Short(IntegerList('<>3|<>4|<=3')));
+        Observer.Observe('<>3|<>4|>=4', Short(IntegerList('<>3|<>4|>=4')));
+        Observer.Observe('<>3|<>4|<3', Short(IntegerList('<>3|<>4|<3')));
+        Observer.Observe('<>3|<>4|>4', Short(IntegerList('<>3|<>4|>4')));
+        Observer.Expect('<4|>3|1', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|7', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|20', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|1..3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|4..6', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|2..5', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|4..3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|3..1', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|<=3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|>=4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|<3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|>4', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|1', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|3', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<>3|<>4|7', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|20', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|1..3', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|4..6', '"==" no lower / "==" no upper');
+        Observer.Expect('<>3|<>4|2..5', '"==" no lower / "==" no upper');
+        Observer.Expect('<>3|<>4|4..3', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|3..1', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|<=3', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|>=4', '"==" no lower / "==" no upper');
+        Observer.Expect('<>3|<>4|<3', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|>4', 'both more than one range: <4|>3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerGapReversedThenThirdPart_OrderCounts()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('>3|<4|1', Short(IntegerList('>3|<4|1')));
+        Observer.Observe('>3|<4|3', Short(IntegerList('>3|<4|3')));
+        Observer.Observe('>3|<4|4', Short(IntegerList('>3|<4|4')));
+        Observer.Observe('>3|<4|7', Short(IntegerList('>3|<4|7')));
+        Observer.Observe('>3|<4|20', Short(IntegerList('>3|<4|20')));
+        Observer.Observe('>3|<4|1..3', Short(IntegerList('>3|<4|1..3')));
+        Observer.Observe('>3|<4|4..6', Short(IntegerList('>3|<4|4..6')));
+        Observer.Observe('>3|<4|2..5', Short(IntegerList('>3|<4|2..5')));
+        Observer.Observe('>3|<4|4..3', Short(IntegerList('>3|<4|4..3')));
+        Observer.Observe('>3|<4|3..1', Short(IntegerList('>3|<4|3..1')));
+        Observer.Observe('>3|<4|<=3', Short(IntegerList('>3|<4|<=3')));
+        Observer.Observe('>3|<4|>=4', Short(IntegerList('>3|<4|>=4')));
+        Observer.Observe('>3|<4|<3', Short(IntegerList('>3|<4|<3')));
+        Observer.Observe('>3|<4|>4', Short(IntegerList('>3|<4|>4')));
+        Observer.Observe('<>4|<>3|1', Short(IntegerList('<>4|<>3|1')));
+        Observer.Observe('<>4|<>3|3', Short(IntegerList('<>4|<>3|3')));
+        Observer.Observe('<>4|<>3|4', Short(IntegerList('<>4|<>3|4')));
+        Observer.Observe('<>4|<>3|7', Short(IntegerList('<>4|<>3|7')));
+        Observer.Observe('<>4|<>3|20', Short(IntegerList('<>4|<>3|20')));
+        Observer.Observe('<>4|<>3|1..3', Short(IntegerList('<>4|<>3|1..3')));
+        Observer.Observe('<>4|<>3|4..6', Short(IntegerList('<>4|<>3|4..6')));
+        Observer.Observe('<>4|<>3|2..5', Short(IntegerList('<>4|<>3|2..5')));
+        Observer.Observe('<>4|<>3|4..3', Short(IntegerList('<>4|<>3|4..3')));
+        Observer.Observe('<>4|<>3|3..1', Short(IntegerList('<>4|<>3|3..1')));
+        Observer.Observe('<>4|<>3|<=3', Short(IntegerList('<>4|<>3|<=3')));
+        Observer.Observe('<>4|<>3|>=4', Short(IntegerList('<>4|<>3|>=4')));
+        Observer.Observe('<>4|<>3|<3', Short(IntegerList('<>4|<>3|<3')));
+        Observer.Observe('<>4|<>3|>4', Short(IntegerList('<>4|<>3|>4')));
+        Observer.Expect('>3|<4|1', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<4|3', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|<4|7', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<4|20', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<4|1..3', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<4|4..6', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|<4|2..5', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|<4|4..3', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<4|3..1', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<4|<=3', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<4|>=4', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|<4|<3', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<4|>4', 'both more than one range: <4|>3');
+        Observer.Expect('<>4|<>3|1', 'both more than one range: <4|>3');
+        Observer.Expect('<>4|<>3|3', 'both more than one range: <4|>3');
+        Observer.Expect('<>4|<>3|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<>4|<>3|7', 'both more than one range: <4|>3');
+        Observer.Expect('<>4|<>3|20', 'both more than one range: <4|>3');
+        Observer.Expect('<>4|<>3|1..3', 'both more than one range: <4|>3');
+        Observer.Expect('<>4|<>3|4..6', '"==" no lower / "==" no upper');
+        Observer.Expect('<>4|<>3|2..5', '"==" no lower / "==" no upper');
+        Observer.Expect('<>4|<>3|4..3', 'both more than one range: <4|>3');
+        Observer.Expect('<>4|<>3|3..1', 'both more than one range: <4|>3');
+        Observer.Expect('<>4|<>3|<=3', 'both more than one range: <4|>3');
+        Observer.Expect('<>4|<>3|>=4', '"==" no lower / "==" no upper');
+        Observer.Expect('<>4|<>3|<3', 'both more than one range: <4|>3');
+        Observer.Expect('<>4|<>3|>4', 'both more than one range: <4|>3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerThirdPartInTheMiddle_OrderCounts()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('<4|1|>3', Short(IntegerList('<4|1|>3')));
+        Observer.Observe('<4|3|>3', Short(IntegerList('<4|3|>3')));
+        Observer.Observe('<4|4|>3', Short(IntegerList('<4|4|>3')));
+        Observer.Observe('<4|7|>3', Short(IntegerList('<4|7|>3')));
+        Observer.Observe('<4|20|>3', Short(IntegerList('<4|20|>3')));
+        Observer.Observe('<4|1..3|>3', Short(IntegerList('<4|1..3|>3')));
+        Observer.Observe('<4|4..6|>3', Short(IntegerList('<4|4..6|>3')));
+        Observer.Observe('<4|2..5|>3', Short(IntegerList('<4|2..5|>3')));
+        Observer.Observe('<4|4..3|>3', Short(IntegerList('<4|4..3|>3')));
+        Observer.Observe('<4|3..1|>3', Short(IntegerList('<4|3..1|>3')));
+        Observer.Observe('<4|<=3|>3', Short(IntegerList('<4|<=3|>3')));
+        Observer.Observe('<4|>=4|>3', Short(IntegerList('<4|>=4|>3')));
+        Observer.Observe('<4|<3|>3', Short(IntegerList('<4|<3|>3')));
+        Observer.Observe('<4|>4|>3', Short(IntegerList('<4|>4|>3')));
+        Observer.Observe('>3|1|<4', Short(IntegerList('>3|1|<4')));
+        Observer.Observe('>3|3|<4', Short(IntegerList('>3|3|<4')));
+        Observer.Observe('>3|4|<4', Short(IntegerList('>3|4|<4')));
+        Observer.Observe('>3|7|<4', Short(IntegerList('>3|7|<4')));
+        Observer.Observe('>3|20|<4', Short(IntegerList('>3|20|<4')));
+        Observer.Observe('>3|1..3|<4', Short(IntegerList('>3|1..3|<4')));
+        Observer.Observe('>3|4..6|<4', Short(IntegerList('>3|4..6|<4')));
+        Observer.Observe('>3|2..5|<4', Short(IntegerList('>3|2..5|<4')));
+        Observer.Observe('>3|4..3|<4', Short(IntegerList('>3|4..3|<4')));
+        Observer.Observe('>3|3..1|<4', Short(IntegerList('>3|3..1|<4')));
+        Observer.Observe('>3|<=3|<4', Short(IntegerList('>3|<=3|<4')));
+        Observer.Observe('>3|>=4|<4', Short(IntegerList('>3|>=4|<4')));
+        Observer.Observe('>3|<3|<4', Short(IntegerList('>3|<3|<4')));
+        Observer.Observe('>3|>4|<4', Short(IntegerList('>3|>4|<4')));
+        Observer.Expect('<4|1|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|3|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|4|>3', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|7|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|20|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|1..3|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|4..6|>3', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|2..5|>3', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|4..3|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|3..1|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|<=3|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>=4|>3', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|<3|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('>3|1|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|4|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|7|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|20|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|1..3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|4..6|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|2..5|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|4..3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|3..1|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<=3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|>=4|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|>4|<4', 'both more than one range: <4|>3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerThirdPartFirst_OrderCounts()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('1|<4|>3', Short(IntegerList('1|<4|>3')));
+        Observer.Observe('3|<4|>3', Short(IntegerList('3|<4|>3')));
+        Observer.Observe('4|<4|>3', Short(IntegerList('4|<4|>3')));
+        Observer.Observe('7|<4|>3', Short(IntegerList('7|<4|>3')));
+        Observer.Observe('20|<4|>3', Short(IntegerList('20|<4|>3')));
+        Observer.Observe('1..3|<4|>3', Short(IntegerList('1..3|<4|>3')));
+        Observer.Observe('4..6|<4|>3', Short(IntegerList('4..6|<4|>3')));
+        Observer.Observe('2..5|<4|>3', Short(IntegerList('2..5|<4|>3')));
+        Observer.Observe('4..3|<4|>3', Short(IntegerList('4..3|<4|>3')));
+        Observer.Observe('3..1|<4|>3', Short(IntegerList('3..1|<4|>3')));
+        Observer.Observe('<=3|<4|>3', Short(IntegerList('<=3|<4|>3')));
+        Observer.Observe('>=4|<4|>3', Short(IntegerList('>=4|<4|>3')));
+        Observer.Observe('<3|<4|>3', Short(IntegerList('<3|<4|>3')));
+        Observer.Observe('>4|<4|>3', Short(IntegerList('>4|<4|>3')));
+        Observer.Observe('1|>3|<4', Short(IntegerList('1|>3|<4')));
+        Observer.Observe('3|>3|<4', Short(IntegerList('3|>3|<4')));
+        Observer.Observe('4|>3|<4', Short(IntegerList('4|>3|<4')));
+        Observer.Observe('7|>3|<4', Short(IntegerList('7|>3|<4')));
+        Observer.Observe('20|>3|<4', Short(IntegerList('20|>3|<4')));
+        Observer.Observe('1..3|>3|<4', Short(IntegerList('1..3|>3|<4')));
+        Observer.Observe('4..6|>3|<4', Short(IntegerList('4..6|>3|<4')));
+        Observer.Observe('2..5|>3|<4', Short(IntegerList('2..5|>3|<4')));
+        Observer.Observe('4..3|>3|<4', Short(IntegerList('4..3|>3|<4')));
+        Observer.Observe('3..1|>3|<4', Short(IntegerList('3..1|>3|<4')));
+        Observer.Observe('<=3|>3|<4', Short(IntegerList('<=3|>3|<4')));
+        Observer.Observe('>=4|>3|<4', Short(IntegerList('>=4|>3|<4')));
+        Observer.Observe('<3|>3|<4', Short(IntegerList('<3|>3|<4')));
+        Observer.Observe('>4|>3|<4', Short(IntegerList('>4|>3|<4')));
+        Observer.Expect('1|<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('3|<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('4|<4|>3', '"==" no lower / "==" no upper');
+        Observer.Expect('7|<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('20|<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('1..3|<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('4..6|<4|>3', '"==" no lower / "==" no upper');
+        Observer.Expect('2..5|<4|>3', '"==" no lower / "==" no upper');
+        Observer.Expect('4..3|<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('3..1|<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<=3|<4|>3', '"==" no lower / "==" no upper');
+        Observer.Expect('>=4|<4|>3', '"==" no lower / "==" no upper');
+        Observer.Expect('<3|<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('>4|<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('1|>3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('3|>3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('4|>3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('7|>3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('20|>3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('1..3|>3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('4..6|>3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('2..5|>3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('4..3|>3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('3..1|>3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('<=3|>3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('>=4|>3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('<3|>3|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>4|>3|<4', 'both more than one range: <4|>3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerGapAndManyParts_OrderCounts()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('<4|>3|20|30', Short(IntegerList('<4|>3|20|30')));
+        Observer.Observe('20|30|<4|>3', Short(IntegerList('20|30|<4|>3')));
+        Observer.Observe('<4|>3|20|4', Short(IntegerList('<4|>3|20|4')));
+        Observer.Observe('<4|>3|4|20', Short(IntegerList('<4|>3|4|20')));
+        Observer.Observe('>3|4|20|<4', Short(IntegerList('>3|4|20|<4')));
+        Observer.Observe('>3|20|<4|4', Short(IntegerList('>3|20|<4|4')));
+        Observer.Observe('1|<4|>3|20|30', Short(IntegerList('1|<4|>3|20|30')));
+        Observer.Observe('<4|>3|1|2|3|5|6|7', Short(IntegerList('<4|>3|1|2|3|5|6|7')));
+        Observer.Observe('<4|>3|1|2|3|4|5|6', Short(IntegerList('<4|>3|1|2|3|4|5|6')));
+        Observer.Observe('7|6|5|4|<4|>3', Short(IntegerList('7|6|5|4|<4|>3')));
+        Observer.Observe('7|6|5|>3|4|<4', Short(IntegerList('7|6|5|>3|4|<4')));
+        Observer.Observe('<>3|<>4|9|8|7|6|5|4', Short(IntegerList('<>3|<>4|9|8|7|6|5|4')));
+        Observer.Observe('<>3|<>4|1|2|7|8|9|20|30', Short(IntegerList('<>3|<>4|1|2|7|8|9|20|30')));
+        Observer.Observe('6|8|<>4|<>3|1|20|4..6|2', Short(IntegerList('6|8|<>4|<>3|1|20|4..6|2')));
+        Observer.Expect('<4|>3|20|30', 'both more than one range: <4|>3');
+        Observer.Expect('20|30|<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|20|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|4|20', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|4|20|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|20|<4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('1|<4|>3|20|30', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|1|2|3|5|6|7', 'both more than one range: <4|>3');
+        Observer.Expect('<4|>3|1|2|3|4|5|6', '"==" no lower / "==" no upper');
+        Observer.Expect('7|6|5|4|<4|>3', '"==" no lower / "==" no upper');
+        Observer.Expect('7|6|5|>3|4|<4', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>4|9|8|7|6|5|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<>3|<>4|1|2|7|8|9|20|30', 'both more than one range: <4|>3');
+        Observer.Expect('6|8|<>4|<>3|1|20|4..6|2', '"==" no lower / "==" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerSameEnd_FirstOneStays()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('<=3|<4', Short(IntegerList('<=3|<4')));
+        Observer.Observe('<4|<=3', Short(IntegerList('<4|<=3')));
+        Observer.Observe('<=3|1|<4', Short(IntegerList('<=3|1|<4')));
+        Observer.Observe('<4|1|<=3', Short(IntegerList('<4|1|<=3')));
+        Observer.Observe('3|<3|<4', Short(IntegerList('3|<3|<4')));
+        Observer.Observe('<3|3|<4', Short(IntegerList('<3|3|<4')));
+        Observer.Observe('<4|<3|3', Short(IntegerList('<4|<3|3')));
+        Observer.Observe('<=3|<>4', Short(IntegerList('<=3|<>4')));
+        Observer.Observe('<>4|<=3', Short(IntegerList('<>4|<=3')));
+        Observer.Observe('<=3|<4|>4', Short(IntegerList('<=3|<4|>4')));
+        Observer.Observe('>3|>=4', Short(IntegerList('>3|>=4')));
+        Observer.Observe('>=4|>3', Short(IntegerList('>=4|>3')));
+        Observer.Expect('<=3|<4', '"<=3" no lower / 3');
+        Observer.Expect('<4|<=3', '"<4" no lower / 4');
+        Observer.Expect('<=3|1|<4', '"<=3" no lower / 3');
+        Observer.Expect('<4|1|<=3', '"<4" no lower / 4');
+        Observer.Expect('3|<3|<4', '"<=3" no lower / 3');
+        Observer.Expect('<3|3|<4', '"<=3" no lower / 3');
+        Observer.Expect('<4|<3|3', '"<4" no lower / 4');
+        Observer.Expect('<=3|<>4', 'both more than one range: <=3|>4');
+        Observer.Expect('<>4|<=3', 'both more than one range: <>4');
+        Observer.Expect('<=3|<4|>4', 'both more than one range: <=3|>4');
+        Observer.Expect('>3|>=4', '3 / ">3" no upper');
+        Observer.Expect('>=4|>3', '3 / ">3" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_BigIntegerGapAndThirdPart_OrderCounts()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("BigInteger Field", '<%2|>%1|%2', 3, 4, 7);
+        Observer.Observe('<4|>3|4', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '<>%1|<>%2|%2', 3, 4, 7);
+        Observer.Observe('<>3|<>4|4', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '>%1|%2|<%2', 3, 4, 7);
+        Observer.Observe('>3|4|<4', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '>%1|<%2|%2', 3, 4, 7);
+        Observer.Observe('>3|<4|4', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '<%2|>%1|%1', 3, 4, 7);
+        Observer.Observe('<4|>3|3', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '>%1|%1|<%2', 3, 4, 7);
+        Observer.Observe('>3|3|<4', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '<%2|>%1|%3', 3, 4, 7);
+        Observer.Observe('<4|>3|7', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '%3|<%2|>%1|%2', 3, 4, 7);
+        Observer.Observe('7|<4|>3|4', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '<=%1|<%2', 3, 4, 7);
+        Observer.Observe('<=3|<4', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '<%2|<=%1', 3, 4, 7);
+        Observer.Observe('<4|<=3', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '%2..%1|%3', 3, 4, 7);
+        Observer.Observe('4..3|7', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '%2..%1|%1', 3, 4, 7);
+        Observer.Observe('4..3|3', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Observer.Expect('<4|>3|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<>3|<>4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|4|<4', 'both more than one range: <4|>3');
+        Observer.Expect('>3|<4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|3', 'both more than one range: <4|>3');
+        Observer.Expect('>3|3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|7', 'both more than one range: <4|>3');
+        Observer.Expect('7|<4|>3|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<=3|<4', '"<=3" no lower / 3');
+        Observer.Expect('<4|<=3', '"<4" no lower / 4');
+        Observer.Expect('4..3|7', 'both more than one range: 4..3|7');
+        Observer.Expect('4..3|3', 'both 3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_DurationGapAndThirdPart_OrderCounts()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Duration Field", '<%2|>%1|%2', 3, 4, 7);
+        Observer.Observe('<4|>3|4', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '<>%1|<>%2|%2', 3, 4, 7);
+        Observer.Observe('<>3|<>4|4', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '>%1|%2|<%2', 3, 4, 7);
+        Observer.Observe('>3|4|<4', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '>%1|<%2|%2', 3, 4, 7);
+        Observer.Observe('>3|<4|4', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '<%2|>%1|%1', 3, 4, 7);
+        Observer.Observe('<4|>3|3', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '>%1|%1|<%2', 3, 4, 7);
+        Observer.Observe('>3|3|<4', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '<%2|>%1|%3', 3, 4, 7);
+        Observer.Observe('<4|>3|7', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '%3|<%2|>%1|%2', 3, 4, 7);
+        Observer.Observe('7|<4|>3|4', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '<=%1|<%2', 3, 4, 7);
+        Observer.Observe('<=3|<4', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '<%2|<=%1', 3, 4, 7);
+        Observer.Observe('<4|<=3', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '%2..%1|%3', 3, 4, 7);
+        Observer.Observe('4..3|7', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '%2..%1|%1', 3, 4, 7);
+        Observer.Observe('4..3|3', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Observer.Expect('<4|>3|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<>3|<>4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|4|<4', 'both more than one range: <4 milliseconds|>3 milliseconds');
+        Observer.Expect('>3|<4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|3', 'both more than one range: <4 milliseconds|>3 milliseconds');
+        Observer.Expect('>3|3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|7', 'both more than one range: <4 milliseconds|>3 milliseconds');
+        Observer.Expect('7|<4|>3|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<=3|<4', '"<=3 milliseconds" no lower / P0DT0H0M0.003S');
+        Observer.Expect('<4|<=3', '"<4 milliseconds" no lower / P0DT0H0M0.004S');
+        Observer.Expect('4..3|7', 'both more than one range: 4 milliseconds..3 milliseconds|7 milliseconds');
+        Observer.Expect('4..3|3', 'both P0DT0H0M0.003S');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_OptionGapAndThirdPart_OrderCounts()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Option Field", '<%2|>%1|%2', 3, 4, 7);
+        Observer.Observe('<4|>3|4', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '<>%1|<>%2|%2', 3, 4, 7);
+        Observer.Observe('<>3|<>4|4', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '>%1|%2|<%2', 3, 4, 7);
+        Observer.Observe('>3|4|<4', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '>%1|<%2|%2', 3, 4, 7);
+        Observer.Observe('>3|<4|4', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '<%2|>%1|%1', 3, 4, 7);
+        Observer.Observe('<4|>3|3', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '>%1|%1|<%2', 3, 4, 7);
+        Observer.Observe('>3|3|<4', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '<%2|>%1|%3', 3, 4, 7);
+        Observer.Observe('<4|>3|7', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '%3|<%2|>%1|%2', 3, 4, 7);
+        Observer.Observe('7|<4|>3|4', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '<=%1|<%2', 3, 4, 7);
+        Observer.Observe('<=3|<4', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '<%2|<=%1', 3, 4, 7);
+        Observer.Observe('<4|<=3', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '%2..%1|%3', 3, 4, 7);
+        Observer.Observe('4..3|7', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '%2..%1|%1', 3, 4, 7);
+        Observer.Observe('4..3|3', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Observer.Expect('<4|>3|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<>3|<>4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|4|<4', 'both more than one range: <4|>Closed');
+        Observer.Expect('>3|<4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|3', 'both more than one range: <4|>Closed');
+        Observer.Expect('>3|3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|7', 'both more than one range: <4|>Closed');
+        Observer.Expect('7|<4|>3|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<=3|<4', '"<=Closed" no lower / 3');
+        Observer.Expect('<4|<=3', '"<4" no lower / 4');
+        Observer.Expect('4..3|7', 'both more than one range: 4..Closed|7');
+        Observer.Expect('4..3|3', 'both 3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_StatusGapAndThirdPart_OrderCounts()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Status Field", '<%2|>%1|%2', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('<4|>3|4', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '<>%1|<>%2|%2', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('<>3|<>4|4', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '>%1|%2|<%2', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('>3|4|<4', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '>%1|<%2|%2', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('>3|<4|4', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '<%2|>%1|%1', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('<4|>3|3', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '>%1|%1|<%2', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('>3|3|<4', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '<%2|>%1|%3', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('<4|>3|1', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '%3|<%2|>%1|%2', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('1|<4|>3|4', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '<=%1|<%2', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('<=3|<4', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '<%2|<=%1', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('<4|<=3', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '%2..%1|%3', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('4..3|1', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '%2..%1|%1', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft);
+        Observer.Observe('4..3|3', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Observer.Expect('<4|>3|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<>3|<>4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('>3|4|<4', 'both more than one range: <Archived|>Closed');
+        Observer.Expect('>3|<4|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|3', 'both more than one range: <Archived|>Closed');
+        Observer.Expect('>3|3|<4', '"==" no lower / "==" no upper');
+        Observer.Expect('<4|>3|1', 'both more than one range: <Archived|>Closed');
+        Observer.Expect('1|<4|>3|4', '"==" no lower / "==" no upper');
+        Observer.Expect('<=3|<4', '"<=Closed" no lower / 3');
+        Observer.Expect('<4|<=3', '"<Archived" no lower / 4');
+        Observer.Expect('4..3|1', 'both more than one range: Draft|Archived..Closed');
+        Observer.Expect('4..3|3', 'both 3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerReversedRange_EveryPosition()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('5..3|1', Short(IntegerList('5..3|1')));
+        Observer.Observe('1|5..3', Short(IntegerList('1|5..3')));
+        Observer.Observe('5..3|3', Short(IntegerList('5..3|3')));
+        Observer.Observe('3|5..3', Short(IntegerList('3|5..3')));
+        Observer.Observe('5..3|4', Short(IntegerList('5..3|4')));
+        Observer.Observe('4|5..3', Short(IntegerList('4|5..3')));
+        Observer.Observe('5..3|5', Short(IntegerList('5..3|5')));
+        Observer.Observe('5|5..3', Short(IntegerList('5|5..3')));
+        Observer.Observe('5..3|7', Short(IntegerList('5..3|7')));
+        Observer.Observe('7|5..3', Short(IntegerList('7|5..3')));
+        Observer.Observe('5..3|1..2', Short(IntegerList('5..3|1..2')));
+        Observer.Observe('1..2|5..3', Short(IntegerList('1..2|5..3')));
+        Observer.Observe('5..3|1..3', Short(IntegerList('5..3|1..3')));
+        Observer.Observe('1..3|5..3', Short(IntegerList('1..3|5..3')));
+        Observer.Observe('5..3|3..4', Short(IntegerList('5..3|3..4')));
+        Observer.Observe('3..4|5..3', Short(IntegerList('3..4|5..3')));
+        Observer.Observe('5..3|4..6', Short(IntegerList('5..3|4..6')));
+        Observer.Observe('4..6|5..3', Short(IntegerList('4..6|5..3')));
+        Observer.Observe('5..3|5..7', Short(IntegerList('5..3|5..7')));
+        Observer.Observe('5..7|5..3', Short(IntegerList('5..7|5..3')));
+        Observer.Observe('5..3|6..7', Short(IntegerList('5..3|6..7')));
+        Observer.Observe('6..7|5..3', Short(IntegerList('6..7|5..3')));
+        Observer.Observe('5..3|2..6', Short(IntegerList('5..3|2..6')));
+        Observer.Observe('2..6|5..3', Short(IntegerList('2..6|5..3')));
+        Observer.Observe('5..3|..2', Short(IntegerList('5..3|..2')));
+        Observer.Observe('..2|5..3', Short(IntegerList('..2|5..3')));
+        Observer.Observe('5..3|..4', Short(IntegerList('5..3|..4')));
+        Observer.Observe('..4|5..3', Short(IntegerList('..4|5..3')));
+        Observer.Observe('5..3|4..', Short(IntegerList('5..3|4..')));
+        Observer.Observe('4..|5..3', Short(IntegerList('4..|5..3')));
+        Observer.Observe('5..3|6..', Short(IntegerList('5..3|6..')));
+        Observer.Observe('6..|5..3', Short(IntegerList('6..|5..3')));
+        Observer.Observe('5..3|4..2', Short(IntegerList('5..3|4..2')));
+        Observer.Observe('4..2|5..3', Short(IntegerList('4..2|5..3')));
+        Observer.Observe('5..3|5..3', Short(IntegerList('5..3|5..3')));
+        Observer.Observe('5..3|7..6', Short(IntegerList('5..3|7..6')));
+        Observer.Observe('7..6|5..3', Short(IntegerList('7..6|5..3')));
+        Observer.Observe('3..1|2', Short(IntegerList('3..1|2')));
+        Observer.Observe('2|3..1', Short(IntegerList('2|3..1')));
+        Observer.Observe('5..3|1..2|4', Short(IntegerList('5..3|1..2|4')));
+        Observer.Observe('4|5..3|7', Short(IntegerList('4|5..3|7')));
+        Observer.Observe('9|5..3|1|4..2', Short(IntegerList('9|5..3|1|4..2')));
+        Observer.Expect('5..3|1', 'both more than one range: 1|5..3');
+        Observer.Expect('1|5..3', 'both more than one range: 1|5..3');
+        Observer.Expect('5..3|3', 'both 3');
+        Observer.Expect('3|5..3', 'both 3');
+        Observer.Expect('5..3|4', 'both 4');
+        Observer.Expect('4|5..3', 'both 4');
+        Observer.Expect('5..3|5', 'both more than one range: 5..3|5');
+        Observer.Expect('5|5..3', 'both 5');
+        Observer.Expect('5..3|7', 'both more than one range: 5..3|7');
+        Observer.Expect('7|5..3', 'both more than one range: 5..3|7');
+        Observer.Expect('5..3|1..2', 'both more than one range: 1..2|5..3');
+        Observer.Expect('1..2|5..3', 'both more than one range: 1..2|5..3');
+        Observer.Expect('5..3|1..3', '1 / 3');
+        Observer.Expect('1..3|5..3', '1 / 3');
+        Observer.Expect('5..3|3..4', '3 / 4');
+        Observer.Expect('3..4|5..3', '3 / 4');
+        Observer.Expect('5..3|4..6', '4 / 6');
+        Observer.Expect('4..6|5..3', '4 / 6');
+        Observer.Expect('5..3|5..7', 'both more than one range: 5..3|5..7');
+        Observer.Expect('5..7|5..3', '5 / 7');
+        Observer.Expect('5..3|6..7', 'both more than one range: 5..3|6..7');
+        Observer.Expect('6..7|5..3', 'both more than one range: 5..3|6..7');
+        Observer.Expect('5..3|2..6', '2 / 6');
+        Observer.Expect('2..6|5..3', '2 / 6');
+        Observer.Expect('5..3|..2', 'both more than one range: <=2|5..3');
+        Observer.Expect('..2|5..3', 'both more than one range: <=2|5..3');
+        Observer.Expect('5..3|..4', '"<=4" no lower / 4');
+        Observer.Expect('..4|5..3', '"<=4" no lower / 4');
+        Observer.Expect('5..3|4..', '4 / ">=4" no upper');
+        Observer.Expect('4..|5..3', '4 / ">=4" no upper');
+        Observer.Expect('5..3|6..', 'both more than one range: 5..3|>=6');
+        Observer.Expect('6..|5..3', 'both more than one range: 5..3|>=6');
+        Observer.Expect('5..3|4..2', 'both more than one range: 4..2|5..3');
+        Observer.Expect('4..2|5..3', 'both more than one range: 4..2|5..3');
+        Observer.Expect('5..3|5..3', '5 / 3');
+        Observer.Expect('5..3|7..6', 'both more than one range: 5..3|7..6');
+        Observer.Expect('7..6|5..3', 'both more than one range: 5..3|7..6');
+        Observer.Expect('3..1|2', 'both 2');
+        Observer.Expect('2|3..1', 'both 2');
+        Observer.Expect('5..3|1..2|4', 'both more than one range: 1..2|4');
+        Observer.Expect('4|5..3|7', 'both more than one range: 4|7');
+        Observer.Expect('9|5..3|1|4..2', 'both more than one range: 1|4..2|(5..3|9)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_DecimalReversedRange_EveryPosition()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('5..3|1', Short(DecimalList('5..3|1')));
+        Observer.Observe('1|5..3', Short(DecimalList('1|5..3')));
+        Observer.Observe('5..3|3', Short(DecimalList('5..3|3')));
+        Observer.Observe('3|5..3', Short(DecimalList('3|5..3')));
+        Observer.Observe('5..3|4', Short(DecimalList('5..3|4')));
+        Observer.Observe('4|5..3', Short(DecimalList('4|5..3')));
+        Observer.Observe('5..3|5', Short(DecimalList('5..3|5')));
+        Observer.Observe('5|5..3', Short(DecimalList('5|5..3')));
+        Observer.Observe('5..3|7', Short(DecimalList('5..3|7')));
+        Observer.Observe('7|5..3', Short(DecimalList('7|5..3')));
+        Observer.Observe('5..3|1..2', Short(DecimalList('5..3|1..2')));
+        Observer.Observe('1..2|5..3', Short(DecimalList('1..2|5..3')));
+        Observer.Observe('5..3|1..3', Short(DecimalList('5..3|1..3')));
+        Observer.Observe('1..3|5..3', Short(DecimalList('1..3|5..3')));
+        Observer.Observe('5..3|3..4', Short(DecimalList('5..3|3..4')));
+        Observer.Observe('3..4|5..3', Short(DecimalList('3..4|5..3')));
+        Observer.Observe('5..3|4..6', Short(DecimalList('5..3|4..6')));
+        Observer.Observe('4..6|5..3', Short(DecimalList('4..6|5..3')));
+        Observer.Observe('5..3|5..7', Short(DecimalList('5..3|5..7')));
+        Observer.Observe('5..7|5..3', Short(DecimalList('5..7|5..3')));
+        Observer.Observe('5..3|6..7', Short(DecimalList('5..3|6..7')));
+        Observer.Observe('6..7|5..3', Short(DecimalList('6..7|5..3')));
+        Observer.Observe('5..3|2..6', Short(DecimalList('5..3|2..6')));
+        Observer.Observe('2..6|5..3', Short(DecimalList('2..6|5..3')));
+        Observer.Observe('5..3|..2', Short(DecimalList('5..3|..2')));
+        Observer.Observe('..2|5..3', Short(DecimalList('..2|5..3')));
+        Observer.Observe('5..3|..4', Short(DecimalList('5..3|..4')));
+        Observer.Observe('..4|5..3', Short(DecimalList('..4|5..3')));
+        Observer.Observe('5..3|4..', Short(DecimalList('5..3|4..')));
+        Observer.Observe('4..|5..3', Short(DecimalList('4..|5..3')));
+        Observer.Observe('5..3|6..', Short(DecimalList('5..3|6..')));
+        Observer.Observe('6..|5..3', Short(DecimalList('6..|5..3')));
+        Observer.Observe('5..3|4..2', Short(DecimalList('5..3|4..2')));
+        Observer.Observe('4..2|5..3', Short(DecimalList('4..2|5..3')));
+        Observer.Observe('5..3|5..3', Short(DecimalList('5..3|5..3')));
+        Observer.Observe('5..3|7..6', Short(DecimalList('5..3|7..6')));
+        Observer.Observe('7..6|5..3', Short(DecimalList('7..6|5..3')));
+        Observer.Observe('3..1|2', Short(DecimalList('3..1|2')));
+        Observer.Observe('2|3..1', Short(DecimalList('2|3..1')));
+        Observer.Observe('5..3|1..2|4', Short(DecimalList('5..3|1..2|4')));
+        Observer.Observe('4|5..3|7', Short(DecimalList('4|5..3|7')));
+        Observer.Observe('9|5..3|1|4..2', Short(DecimalList('9|5..3|1|4..2')));
+        Observer.Expect('5..3|1', 'both more than one range: 1|5..3');
+        Observer.Expect('1|5..3', 'both more than one range: 1|5..3');
+        Observer.Expect('5..3|3', 'both 3');
+        Observer.Expect('3|5..3', 'both 3');
+        Observer.Expect('5..3|4', 'both 4');
+        Observer.Expect('4|5..3', 'both 4');
+        Observer.Expect('5..3|5', 'both more than one range: 5..3|5');
+        Observer.Expect('5|5..3', 'both 5');
+        Observer.Expect('5..3|7', 'both more than one range: 5..3|7');
+        Observer.Expect('7|5..3', 'both more than one range: 5..3|7');
+        Observer.Expect('5..3|1..2', 'both more than one range: 1..2|5..3');
+        Observer.Expect('1..2|5..3', 'both more than one range: 1..2|5..3');
+        Observer.Expect('5..3|1..3', '1 / 3');
+        Observer.Expect('1..3|5..3', '1 / 3');
+        Observer.Expect('5..3|3..4', '3 / 4');
+        Observer.Expect('3..4|5..3', '3 / 4');
+        Observer.Expect('5..3|4..6', '4 / 6');
+        Observer.Expect('4..6|5..3', '4 / 6');
+        Observer.Expect('5..3|5..7', 'both more than one range: 5..3|5..7');
+        Observer.Expect('5..7|5..3', '5 / 7');
+        Observer.Expect('5..3|6..7', 'both more than one range: 5..3|6..7');
+        Observer.Expect('6..7|5..3', 'both more than one range: 5..3|6..7');
+        Observer.Expect('5..3|2..6', '2 / 6');
+        Observer.Expect('2..6|5..3', '2 / 6');
+        Observer.Expect('5..3|..2', 'both more than one range: <=2|5..3');
+        Observer.Expect('..2|5..3', 'both more than one range: <=2|5..3');
+        Observer.Expect('5..3|..4', '"<=4" no lower / 4');
+        Observer.Expect('..4|5..3', '"<=4" no lower / 4');
+        Observer.Expect('5..3|4..', '4 / ">=4" no upper');
+        Observer.Expect('4..|5..3', '4 / ">=4" no upper');
+        Observer.Expect('5..3|6..', 'both more than one range: 5..3|>=6');
+        Observer.Expect('6..|5..3', 'both more than one range: 5..3|>=6');
+        Observer.Expect('5..3|4..2', 'both more than one range: 4..2|5..3');
+        Observer.Expect('4..2|5..3', 'both more than one range: 4..2|5..3');
+        Observer.Expect('5..3|5..3', '5 / 3');
+        Observer.Expect('5..3|7..6', 'both more than one range: 5..3|7..6');
+        Observer.Expect('7..6|5..3', 'both more than one range: 5..3|7..6');
+        Observer.Expect('3..1|2', 'both 2');
+        Observer.Expect('2|3..1', 'both 2');
+        Observer.Expect('5..3|1..2|4', 'both more than one range: 1..2|4');
+        Observer.Expect('4|5..3|7', 'both more than one range: 4|7');
+        Observer.Expect('9|5..3|1|4..2', 'both more than one range: 1|4..2|(5..3|9)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_CodeReversedRange_EveryPosition()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('A5..A3|A1', Short(CodeList('A5..A3|A1')));
+        Observer.Observe('A1|A5..A3', Short(CodeList('A1|A5..A3')));
+        Observer.Observe('A5..A3|A3', Short(CodeList('A5..A3|A3')));
+        Observer.Observe('A3|A5..A3', Short(CodeList('A3|A5..A3')));
+        Observer.Observe('A5..A3|A4', Short(CodeList('A5..A3|A4')));
+        Observer.Observe('A4|A5..A3', Short(CodeList('A4|A5..A3')));
+        Observer.Observe('A5..A3|A5', Short(CodeList('A5..A3|A5')));
+        Observer.Observe('A5|A5..A3', Short(CodeList('A5|A5..A3')));
+        Observer.Observe('A5..A3|A7', Short(CodeList('A5..A3|A7')));
+        Observer.Observe('A7|A5..A3', Short(CodeList('A7|A5..A3')));
+        Observer.Observe('A5..A3|A1..A2', Short(CodeList('A5..A3|A1..A2')));
+        Observer.Observe('A1..A2|A5..A3', Short(CodeList('A1..A2|A5..A3')));
+        Observer.Observe('A5..A3|A1..A3', Short(CodeList('A5..A3|A1..A3')));
+        Observer.Observe('A1..A3|A5..A3', Short(CodeList('A1..A3|A5..A3')));
+        Observer.Observe('A5..A3|A3..A4', Short(CodeList('A5..A3|A3..A4')));
+        Observer.Observe('A3..A4|A5..A3', Short(CodeList('A3..A4|A5..A3')));
+        Observer.Observe('A5..A3|A4..A6', Short(CodeList('A5..A3|A4..A6')));
+        Observer.Observe('A4..A6|A5..A3', Short(CodeList('A4..A6|A5..A3')));
+        Observer.Observe('A5..A3|A5..A7', Short(CodeList('A5..A3|A5..A7')));
+        Observer.Observe('A5..A7|A5..A3', Short(CodeList('A5..A7|A5..A3')));
+        Observer.Observe('A5..A3|A6..A7', Short(CodeList('A5..A3|A6..A7')));
+        Observer.Observe('A6..A7|A5..A3', Short(CodeList('A6..A7|A5..A3')));
+        Observer.Observe('A5..A3|A2..A6', Short(CodeList('A5..A3|A2..A6')));
+        Observer.Observe('A2..A6|A5..A3', Short(CodeList('A2..A6|A5..A3')));
+        Observer.Observe('A5..A3|..A2', Short(CodeList('A5..A3|..A2')));
+        Observer.Observe('..A2|A5..A3', Short(CodeList('..A2|A5..A3')));
+        Observer.Observe('A5..A3|..A4', Short(CodeList('A5..A3|..A4')));
+        Observer.Observe('..A4|A5..A3', Short(CodeList('..A4|A5..A3')));
+        Observer.Observe('A5..A3|A4..', Short(CodeList('A5..A3|A4..')));
+        Observer.Observe('A4..|A5..A3', Short(CodeList('A4..|A5..A3')));
+        Observer.Observe('A5..A3|A6..', Short(CodeList('A5..A3|A6..')));
+        Observer.Observe('A6..|A5..A3', Short(CodeList('A6..|A5..A3')));
+        Observer.Observe('A5..A3|A4..A2', Short(CodeList('A5..A3|A4..A2')));
+        Observer.Observe('A4..A2|A5..A3', Short(CodeList('A4..A2|A5..A3')));
+        Observer.Observe('A5..A3|A5..A3', Short(CodeList('A5..A3|A5..A3')));
+        Observer.Observe('A5..A3|A7..A6', Short(CodeList('A5..A3|A7..A6')));
+        Observer.Observe('A7..A6|A5..A3', Short(CodeList('A7..A6|A5..A3')));
+        Observer.Observe('A3..A1|A2', Short(CodeList('A3..A1|A2')));
+        Observer.Observe('A2|A3..A1', Short(CodeList('A2|A3..A1')));
+        Observer.Observe('A5..A3|A1..A2|A4', Short(CodeList('A5..A3|A1..A2|A4')));
+        Observer.Observe('A4|A5..A3|A7', Short(CodeList('A4|A5..A3|A7')));
+        Observer.Observe('A9|A5..A3|A1|A4..A2', Short(CodeList('A9|A5..A3|A1|A4..A2')));
+        Observer.Expect('A5..A3|A1', 'both more than one range: A1|A5..A3');
+        Observer.Expect('A1|A5..A3', 'both more than one range: A1|A5..A3');
+        Observer.Expect('A5..A3|A3', 'both A3');
+        Observer.Expect('A3|A5..A3', 'both A3');
+        Observer.Expect('A5..A3|A4', 'both A4');
+        Observer.Expect('A4|A5..A3', 'both A4');
+        Observer.Expect('A5..A3|A5', 'both more than one range: A5..A3|A5');
+        Observer.Expect('A5|A5..A3', 'both A5');
+        Observer.Expect('A5..A3|A7', 'both more than one range: A5..A3|A7');
+        Observer.Expect('A7|A5..A3', 'both more than one range: A5..A3|A7');
+        Observer.Expect('A5..A3|A1..A2', 'both more than one range: A1..A2|A5..A3');
+        Observer.Expect('A1..A2|A5..A3', 'both more than one range: A1..A2|A5..A3');
+        Observer.Expect('A5..A3|A1..A3', 'A1 / A3');
+        Observer.Expect('A1..A3|A5..A3', 'A1 / A3');
+        Observer.Expect('A5..A3|A3..A4', 'A3 / A4');
+        Observer.Expect('A3..A4|A5..A3', 'A3 / A4');
+        Observer.Expect('A5..A3|A4..A6', 'A4 / A6');
+        Observer.Expect('A4..A6|A5..A3', 'A4 / A6');
+        Observer.Expect('A5..A3|A5..A7', 'both more than one range: A5..A3|A5..A7');
+        Observer.Expect('A5..A7|A5..A3', 'A5 / A7');
+        Observer.Expect('A5..A3|A6..A7', 'both more than one range: A5..A3|A6..A7');
+        Observer.Expect('A6..A7|A5..A3', 'both more than one range: A5..A3|A6..A7');
+        Observer.Expect('A5..A3|A2..A6', 'A2 / A6');
+        Observer.Expect('A2..A6|A5..A3', 'A2 / A6');
+        Observer.Expect('A5..A3|..A2', 'both more than one range: <=A2|A5..A3');
+        Observer.Expect('..A2|A5..A3', 'both more than one range: <=A2|A5..A3');
+        Observer.Expect('A5..A3|..A4', '"<=A4" no lower / A4');
+        Observer.Expect('..A4|A5..A3', '"<=A4" no lower / A4');
+        Observer.Expect('A5..A3|A4..', 'A4 / ">=A4" no upper');
+        Observer.Expect('A4..|A5..A3', 'A4 / ">=A4" no upper');
+        Observer.Expect('A5..A3|A6..', 'both more than one range: A5..A3|>=A6');
+        Observer.Expect('A6..|A5..A3', 'both more than one range: A5..A3|>=A6');
+        Observer.Expect('A5..A3|A4..A2', 'both more than one range: A4..A2|A5..A3');
+        Observer.Expect('A4..A2|A5..A3', 'both more than one range: A4..A2|A5..A3');
+        Observer.Expect('A5..A3|A5..A3', 'A5 / A3');
+        Observer.Expect('A5..A3|A7..A6', 'both more than one range: A5..A3|A7..A6');
+        Observer.Expect('A7..A6|A5..A3', 'both more than one range: A5..A3|A7..A6');
+        Observer.Expect('A3..A1|A2', 'both A2');
+        Observer.Expect('A2|A3..A1', 'both A2');
+        Observer.Expect('A5..A3|A1..A2|A4', 'both more than one range: A1..A2|A4');
+        Observer.Expect('A4|A5..A3|A7', 'both more than one range: A4|A7');
+        Observer.Expect('A9|A5..A3|A1|A4..A2', 'both more than one range: A1|A4..A2|(A5..A3|A9)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_CodePatternsInAList_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('A*|B*', Short(CodeList('A*|B*')));
+        Observer.Observe('B3|A*', Short(CodeList('B3|A*')));
+        Observer.Observe('<>A*|B3', Short(CodeList('<>A*|B3')));
+        Observer.Observe('B3|<>A*', Short(CodeList('B3|<>A*')));
+        Observer.Observe('<>A*|<>B*', Short(CodeList('<>A*|<>B*')));
+        Observer.Observe('<>@a3|B3', Short(CodeList('<>@a3|B3')));
+        Observer.Observe('@b3|@a3', Short(CodeList('@b3|@a3')));
+        Observer.Observe('*A|?3', Short(CodeList('*A|?3')));
+        Observer.Observe('B3|A*|A3', Short(CodeList('B3|A*|A3')));
+        Observer.Observe('B*|A*|A3', Short(CodeList('B*|A*|A3')));
+        Observer.Observe('B3|A3|A1|A*', Short(CodeList('B3|A3|A1|A*')));
+        Observer.Observe('A*|B*|A3|B3', Short(CodeList('A*|B*|A3|B3')));
+        Observer.Observe('A1|A2|A3|A4|B*', Short(CodeList('A1|A2|A3|A4|B*')));
+        Observer.Observe('B*|A4|A3|A2|A1', Short(CodeList('B*|A4|A3|A2|A1')));
+        Observer.Observe('<>A*|A?|@a3|B3|B3', Short(CodeList('<>A*|A?|@a3|B3|B3')));
+        Observer.Observe('A1|A3|A5|A7|A8|A9|B1|B3|B*', Short(CodeList('A1|A3|A5|A7|A8|A9|B1|B3|B*')));
+        Observer.Expect('A*|B*', '"A*|B*" no lower / "A*|B*" no upper');
+        Observer.Expect('B3|A*', '"B3|A*" no lower / "B3|A*" no upper');
+        Observer.Expect('<>A*|B3', '"<>A*|B3" no lower / "<>A*|B3" no upper');
+        Observer.Expect('B3|<>A*', '"B3|<>A*" no lower / "B3|<>A*" no upper');
+        Observer.Expect('<>A*|<>B*', '"<>A*|<>B*" no lower / "<>A*|<>B*" no upper');
+        Observer.Expect('<>@a3|B3', '"<>@A3|B3" no lower / "<>@A3|B3" no upper');
+        Observer.Expect('@b3|@a3', '"@B3|@A3" no lower / "@B3|@A3" no upper');
+        Observer.Expect('*A|?3', '"*A|?3" no lower / "*A|?3" no upper');
+        Observer.Expect('B3|A*|A3', '"B3|A*|A3" no lower / "B3|A*|A3" no upper');
+        Observer.Expect('B*|A*|A3', '"B*|A*|A3" no lower / "B*|A*|A3" no upper');
+        Observer.Expect('B3|A3|A1|A*', '"B3|A3|A1|A*" no lower / "B3|A3|A1|A*" no upper');
+        Observer.Expect('A*|B*|A3|B3', '"A*|B*|A3|B3" no lower / "A*|B*|A3|B3" no upper');
+        Observer.Expect('A1|A2|A3|A4|B*', '"A1|A2|A3|A4|B*" no lower / "A1|A2|A3|A4|B*" no upper');
+        Observer.Expect('B*|A4|A3|A2|A1', '"B*|A4|A3|A2|A1" no lower / "B*|A4|A3|A2|A1" no upper');
+        Observer.Expect('<>A*|A?|@a3|B3|B3', '"<>A*|A?|@A3|B3|B3" no lower / "<>A*|A?|@A3|B3|B3" no upper');
+        Observer.Expect('A1|A3|A5|A7|A8|A9|B1|B3|B*', '"A1|A3|A5|A7|A8|A9|B1|B3|B*" no lower / "A1|A3|A5|A7|A8|A9|B1|B3|B*" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_CodePatternBesideRanges_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('A1..A3|B*', Short(CodeList('A1..A3|B*')));
+        Observer.Observe('B*|A1..A3', Short(CodeList('B*|A1..A3')));
+        Observer.Observe('A3..A1|B*', Short(CodeList('A3..A1|B*')));
+        Observer.Observe('A3..A3|B*', Short(CodeList('A3..A3|B*')));
+        Observer.Observe('..A3|B*', Short(CodeList('..A3|B*')));
+        Observer.Observe('B*|A3..', Short(CodeList('B*|A3..')));
+        Observer.Observe('<A3|B*', Short(CodeList('<A3|B*')));
+        Observer.Observe('<=A3|B*', Short(CodeList('<=A3|B*')));
+        Observer.Observe('B*|>A3', Short(CodeList('B*|>A3')));
+        Observer.Observe('B*|>=A3', Short(CodeList('B*|>=A3')));
+        Observer.Observe('<>A3|B*', Short(CodeList('<>A3|B*')));
+        Observer.Observe('A5..A7|<A3|<>B*|A4', Short(CodeList('A5..A7|<A3|<>B*|A4')));
+        Observer.Expect('A1..A3|B*', '"A1..A3|B*" no lower / "A1..A3|B*" no upper');
+        Observer.Expect('B*|A1..A3', '"B*|A1..A3" no lower / "B*|A1..A3" no upper');
+        Observer.Expect('A3..A1|B*', '"A3..A1|B*" no lower / "A3..A1|B*" no upper');
+        Observer.Expect('A3..A3|B*', '"A3..A3|B*" no lower / "A3..A3|B*" no upper');
+        Observer.Expect('..A3|B*', '"..A3|B*" no lower / "..A3|B*" no upper');
+        Observer.Expect('B*|A3..', '"B*|A3.." no lower / "B*|A3.." no upper');
+        Observer.Expect('<A3|B*', '"<A3|B*" no lower / "<A3|B*" no upper');
+        Observer.Expect('<=A3|B*', '"<=A3|B*" no lower / "<=A3|B*" no upper');
+        Observer.Expect('B*|>A3', '"B*|>A3" no lower / "B*|>A3" no upper');
+        Observer.Expect('B*|>=A3', '"B*|>=A3" no lower / "B*|>=A3" no upper');
+        Observer.Expect('<>A3|B*', '"<>A3|B*" no lower / "<>A3|B*" no upper');
+        Observer.Expect('A5..A7|<A3|<>B*|A4', '"A5..A7|<A3|<>B*|A4" no lower / "A5..A7|<A3|<>B*|A4" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TextPatternsInAList_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('A*|B*', Short(TextList('A*|B*')));
+        Observer.Observe('B3|A*', Short(TextList('B3|A*')));
+        Observer.Observe('<>A*|B3', Short(TextList('<>A*|B3')));
+        Observer.Observe('B3|<>A*', Short(TextList('B3|<>A*')));
+        Observer.Observe('<>A*|<>B*', Short(TextList('<>A*|<>B*')));
+        Observer.Observe('<>@a3|B3', Short(TextList('<>@a3|B3')));
+        Observer.Observe('@b3|@a3', Short(TextList('@b3|@a3')));
+        Observer.Observe('*A|?3', Short(TextList('*A|?3')));
+        Observer.Observe('B3|A*|A3', Short(TextList('B3|A*|A3')));
+        Observer.Observe('B*|A*|A3', Short(TextList('B*|A*|A3')));
+        Observer.Observe('B3|A3|A1|A*', Short(TextList('B3|A3|A1|A*')));
+        Observer.Observe('A*|B*|A3|B3', Short(TextList('A*|B*|A3|B3')));
+        Observer.Observe('A1|A2|A3|A4|B*', Short(TextList('A1|A2|A3|A4|B*')));
+        Observer.Observe('B*|A4|A3|A2|A1', Short(TextList('B*|A4|A3|A2|A1')));
+        Observer.Observe('<>A*|A?|@a3|B3|B3', Short(TextList('<>A*|A?|@a3|B3|B3')));
+        Observer.Observe('A1|A3|A5|A7|A8|A9|B1|B3|B*', Short(TextList('A1|A3|A5|A7|A8|A9|B1|B3|B*')));
+        Observer.Expect('A*|B*', '"A*|B*" no lower / "A*|B*" no upper');
+        Observer.Expect('B3|A*', '"B3|A*" no lower / "B3|A*" no upper');
+        Observer.Expect('<>A*|B3', '"<>A*|B3" no lower / "<>A*|B3" no upper');
+        Observer.Expect('B3|<>A*', '"B3|<>A*" no lower / "B3|<>A*" no upper');
+        Observer.Expect('<>A*|<>B*', '"<>A*|<>B*" no lower / "<>A*|<>B*" no upper');
+        Observer.Expect('<>@a3|B3', '"<>@a3|B3" no lower / "<>@a3|B3" no upper');
+        Observer.Expect('@b3|@a3', '"@b3|@a3" no lower / "@b3|@a3" no upper');
+        Observer.Expect('*A|?3', '"*A|?3" no lower / "*A|?3" no upper');
+        Observer.Expect('B3|A*|A3', '"B3|A*|A3" no lower / "B3|A*|A3" no upper');
+        Observer.Expect('B*|A*|A3', '"B*|A*|A3" no lower / "B*|A*|A3" no upper');
+        Observer.Expect('B3|A3|A1|A*', '"B3|A3|A1|A*" no lower / "B3|A3|A1|A*" no upper');
+        Observer.Expect('A*|B*|A3|B3', '"A*|B*|A3|B3" no lower / "A*|B*|A3|B3" no upper');
+        Observer.Expect('A1|A2|A3|A4|B*', '"A1|A2|A3|A4|B*" no lower / "A1|A2|A3|A4|B*" no upper');
+        Observer.Expect('B*|A4|A3|A2|A1', '"B*|A4|A3|A2|A1" no lower / "B*|A4|A3|A2|A1" no upper');
+        Observer.Expect('<>A*|A?|@a3|B3|B3', '"<>A*|A?|@a3|B3|B3" no lower / "<>A*|A?|@a3|B3|B3" no upper');
+        Observer.Expect('A1|A3|A5|A7|A8|A9|B1|B3|B*', '"A1|A3|A5|A7|A8|A9|B1|B3|B*" no lower / "A1|A3|A5|A7|A8|A9|B1|B3|B*" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TextPatternBesideRanges_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('A1..A3|B*', Short(TextList('A1..A3|B*')));
+        Observer.Observe('B*|A1..A3', Short(TextList('B*|A1..A3')));
+        Observer.Observe('A3..A1|B*', Short(TextList('A3..A1|B*')));
+        Observer.Observe('A3..A3|B*', Short(TextList('A3..A3|B*')));
+        Observer.Observe('..A3|B*', Short(TextList('..A3|B*')));
+        Observer.Observe('B*|A3..', Short(TextList('B*|A3..')));
+        Observer.Observe('<A3|B*', Short(TextList('<A3|B*')));
+        Observer.Observe('<=A3|B*', Short(TextList('<=A3|B*')));
+        Observer.Observe('B*|>A3', Short(TextList('B*|>A3')));
+        Observer.Observe('B*|>=A3', Short(TextList('B*|>=A3')));
+        Observer.Observe('<>A3|B*', Short(TextList('<>A3|B*')));
+        Observer.Observe('A5..A7|<A3|<>B*|A4', Short(TextList('A5..A7|<A3|<>B*|A4')));
+        Observer.Expect('A1..A3|B*', '"A1..A3|B*" no lower / "A1..A3|B*" no upper');
+        Observer.Expect('B*|A1..A3', '"B*|A1..A3" no lower / "B*|A1..A3" no upper');
+        Observer.Expect('A3..A1|B*', '"A3..A1|B*" no lower / "A3..A1|B*" no upper');
+        Observer.Expect('A3..A3|B*', '"A3..A3|B*" no lower / "A3..A3|B*" no upper');
+        Observer.Expect('..A3|B*', '"..A3|B*" no lower / "..A3|B*" no upper');
+        Observer.Expect('B*|A3..', '"B*|A3.." no lower / "B*|A3.." no upper');
+        Observer.Expect('<A3|B*', '"<A3|B*" no lower / "<A3|B*" no upper');
+        Observer.Expect('<=A3|B*', '"<=A3|B*" no lower / "<=A3|B*" no upper');
+        Observer.Expect('B*|>A3', '"B*|>A3" no lower / "B*|>A3" no upper');
+        Observer.Expect('B*|>=A3', '"B*|>=A3" no lower / "B*|>=A3" no upper');
+        Observer.Expect('<>A3|B*', '"<>A3|B*" no lower / "<>A3|B*" no upper');
+        Observer.Expect('A5..A7|<A3|<>B*|A4', '"A5..A7|<A3|<>B*|A4" no lower / "A5..A7|<A3|<>B*|A4" no upper');
+        Observer.Verify();
+    end;
 }
