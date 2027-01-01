@@ -188,7 +188,7 @@ page 88750 "CFA Lookup"
     }
 }
 
-page 88751 "CFA Card"
+page 88770 "CFA Card"
 {
     PageType = Card;
     SourceTable = "CFA User";

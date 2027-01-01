@@ -71,7 +71,7 @@ codeunit 88754 "CFC Setter"
     end;
 }
 
-page 88752 "CFC Card"
+page 88771 "CFC Card"
 {
     PageType = Card;
     SourceTable = "CFC Par";
