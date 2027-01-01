@@ -13,7 +13,7 @@
 //   Y = after Value, Memo or Sell typed, then alone, or followed by a part call, a second part value or the header action HA.
 //   Z = Memo or Sell typed without a Value read first (Z_F) or on the page opened by Page.Run with a record (Z_R), then HA.
 //   Q = Memo typed on the Document content part page, then HA.
-// Measured on 28.5. The cells named O, U, T, S, P, H and X_N, X_X, X_T, X_P ran without the header action HA of the F and L pages.
+// Measured on 28.5. The cells named O, U, T, S, P, H and X_N, X_X, X_T, X_P ran without the header action HA of the D, F and L pages.
 // Not measured: CardPart, temporary table, RunModal, New followed by typing on a part line.
 
 table 94429 "RPM PT Host"
@@ -196,6 +196,13 @@ page 94499 "RPM PT D"
                 field(Memo; Rec.Memo) { ApplicationArea = All; }
             }
             part(Lines; "RPM PT Lines") { ApplicationArea = All; SubPageLink = CK = field("Sell-to No."); }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(HA) { ApplicationArea = All; trigger OnAction() begin Log.Doc('hact', Rec); end; }
         }
     }
 
