@@ -1,10 +1,13 @@
 // Facts: SetRecord of a record of another table on a Page variable that has not run copies the values by position: a table
 // with more fields, with other field types, with Text against Code, with an Enum against an Option, and what stays readable.
 // A step string is run letter by letter: V SetTableView(Grp = 1); B SetRecord(own row); 2 4 5 6 SetRecord(record of the More,
-// Mixed, Text or Enumed table); D N C O R page procedures that read Rec; g G GetRecord.
+// Mixed, Text or Enumed table); D N C O R page procedures that read Rec; g G GetRecord; t a p page procedures that read one
+// field the source table has none for: the FlowField Cnt, the Decimal Amt, the Blob Pic.
+// A source table with fewer fields: a normal field beyond it reads its default. The FlowField beyond it reads 0 on BC 28.5;
+// on BC 29.0 it raises, and so does every read of the whole record (D, G).
 // Not asserted, because BC raises a .NET exception: a table with only one field, a FlowField at another position, a read of a
 // field whose position holds another type, and SystemId after a table with more fields.
-// Values were measured on BC 28.5; the other versions are checked by the corpus CI matrix.
+// Measured on BC 28.5 and 29.0; 27.5 is checked by the corpus CI matrix.
 table 61959 "LT PVQ Row"
 {
     fields
@@ -87,6 +90,9 @@ page 62284 "LT PVQ Card"
     procedure N(): Text begin exit(Rec."No." + ' '); end;
     procedure C(): Text begin exit(Format(Rec.Grp) + ' '); end;
     procedure O(): Text begin exit(Format(Rec.Opt) + ' '); end;
+    procedure Ct(): Text begin exit(Format(Rec.Cnt) + ' '); end;
+    procedure Am(): Text begin exit(Format(Rec.Amt) + ' '); end;
+    procedure Pc(): Text begin exit(Format(Rec.Pic.HasValue()) + ' '); end;
     procedure R(): Text
     var
         Ref: RecordRef;
@@ -152,13 +158,12 @@ codeunit 62110 "LT PVQ Tests"
         Commit();
     end;
 
-    local procedure Check(Steps: Text; Expected: Text)
+    [TryFunction]
+    local procedure Play(Steps: Text; var O: Text)
     var
         P: Page "LT PVQ Card";
         I: Integer;
-        O: Text;
     begin
-        Init();
         for I := 1 to StrLen(Steps) do
             case Steps[I] of
                 'V': P.SetTableView(F);
@@ -172,10 +177,33 @@ codeunit 62110 "LT PVQ Tests"
                 'C': O += P.C();
                 'O': O += P.O();
                 'R': O += P.R();
+                't': O += P.Ct();
+                'a': O += P.Am();
+                'p': O += P.Pc();
                 'G': begin P.GetRecord(G); O += StrSubstNo('g=%1/%2/%3/%4/%5/%6[%7] ', G."No.", G.Name, G.Grp, G.Opt, G.Cnt, G.Amt, G.GetFilters()); end;
                 'g': begin P.GetRecord(G); O += 'g=' + G."No." + ' '; end;
             end;
+    end;
+
+    local procedure Check(Steps: Text; Expected: Text)
+    var
+        O: Text;
+    begin
+        Init();
+        ClearLastError();
+        if not Play(Steps, O) then
+            O += '!' + GetLastErrorText();
         Assert.AreEqual(Expected, O.Trim(), 'steps ' + Steps);
+    end;
+
+    // What a read of the FlowField Cnt, alone or with the whole record, gives when the source table has no field for it.
+    local procedure FlowFieldRead(UpTo28: Text): Text
+    begin
+#if BC29PLUS
+        exit('!Index was outside the bounds of the array.');
+#else
+        exit(UpTo28);
+#endif
     end;
 
     [Test] procedure NeverSetRec_HasInitValues() begin Check('D', '/iv/4/a/0/0[]'); end;
@@ -194,5 +222,30 @@ codeunit 62110 "LT PVQ Tests"
     [Test] procedure TextTypes_IntegerReadable() begin Check('V5C', '8'); end;
     [Test] procedure EnumField_CodeReadable() begin Check('V6N', 'E1'); end;
     [Test] procedure EnumField_OptionReadsEnumValue() begin Check('V6O', 'q'); end;
-    [Test] procedure OwnRecordThenEnumTable_RecAndGetRecord() begin Check('VB6DG', 'E1/enum/9/q/0/0[Grp: 1] g=E1/enum/9/q/0/0[]'); end;
+    [Test] procedure OwnRecordThenEnumTable_RecAndGetRecord() begin Check('VB6DG', FlowFieldRead('E1/enum/9/q/0/0[Grp: 1] g=E1/enum/9/q/0/0[]')); end;
+
+    [Test]
+    procedure FewerFields_NormalFieldBeyondThem_ReadsDefault()
+    begin
+        Check('6a', '0');
+        Check('6p', 'No');
+        Check('4a', '0');
+        Check('4o', 'a');
+    end;
+
+    [Test]
+    procedure FewerFields_FlowFieldBeyondThem_ByVersion()
+    begin
+        Check('6t', FlowFieldRead('0'));
+        Check('4t', FlowFieldRead('0'));
+    end;
+
+    [Test]
+    procedure FewerFields_WholeRecordRead_ByVersion()
+    begin
+        Check('6D', FlowFieldRead('E1/enum/9/q/0/0[]'));
+        Check('6G', FlowFieldRead('g=E1/enum/9/q/0/0[]'));
+        Check('VB6G', FlowFieldRead('g=E1/enum/9/q/0/0[]'));
+        Check('VB6D', FlowFieldRead('E1/enum/9/q/0/0[Grp: 1]'));
+    end;
 }

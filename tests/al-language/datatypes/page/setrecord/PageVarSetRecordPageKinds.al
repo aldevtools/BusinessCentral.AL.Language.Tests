@@ -4,7 +4,9 @@
 // row A); A B C P T O SetRecord (row A, row B, B with its FlowField and Blob calculated, B loaded in part, a temporary record, a
 // record of another table); N a page procedure that writes Name; D a page procedure that reads Rec, L one that reads the Blob;
 // G GetRecord. A value is No/Name/Grp/Cnt[filters]; g= is the record GetRecord filled.
-// Values were measured on BC 28.5; the other versions are checked by the corpus CI matrix.
+// Measured on BC 28.5 and 29.0; 27.5 is checked by the corpus CI matrix. On BC 29.0 the record of another table has no field
+// at the position of the FlowField Cnt: after SetRecord(other), D and GetRecord raise instead of reading Cnt = 0 (the single
+// fields are in PageVarSetRecordPositions.al).
 table 61954 "LT PVK Row"
 {
     fields
@@ -823,15 +825,26 @@ codeunit 62108 "LT PVK Tests"
 
     local procedure OtherTableRecord(Kind: Text; OwnFilter: Text)
     begin
-        Check(Kind, 'OD', 'O/other/0/0[' + OwnFilter + ']');
-        Check(Kind, 'OG', 'g=O/other/0/0[]');
-        Check(Kind, 'VOD', 'O/other/0/0[Grp: 1]');
-        Check(Kind, 'VOG', 'g=O/other/0/0[]');
-        Check(Kind, 'VBOD', 'O/other/0/0[Grp: 1]');
-        Check(Kind, 'VBOG', 'g=O/other/0/0[]');
+        Check(Kind, 'OD', OtherRead('O/other/0/0[' + OwnFilter + ']'));
+        Check(Kind, 'OG', OtherRead('g=O/other/0/0[]'));
+        Check(Kind, 'VOD', OtherRead('O/other/0/0[Grp: 1]'));
+        Check(Kind, 'VOG', OtherRead('g=O/other/0/0[]'));
+        Check(Kind, 'VBOD', OtherRead('O/other/0/0[Grp: 1]'));
+        Check(Kind, 'VBOG', OtherRead('g=O/other/0/0[]'));
         Check(Kind, 'VBOBD', 'B/second/2/0[Grp: 1]');
         Check(Kind, 'VBOBG', 'g=B/second/2/0[]');
-        Check(Kind, 'VBNOD', 'O/other/0/0[Grp: 1]');
+        Check(Kind, 'VBNOD', OtherRead('O/other/0/0[Grp: 1]'));
+    end;
+
+    // What a read of the whole record gives while Rec holds the record of the other table.
+    local procedure OtherRead(UpTo28: Text): Text
+    begin
+#if BC29PLUS
+        // BC 29 raises on the FlowField that the other table has no field for.
+        exit('!Index was outside the bounds of the array.');
+#else
+        exit(UpTo28);
+#endif
     end;
 
     [Test] procedure Card_SetRecordWithoutFilteredView_TakesRecord() begin TakesRecordWithoutFilteredView('Card', ''); end;
