@@ -664,4 +664,253 @@ codeunit 60864 "PLS Load Size"
         WalkBoth();
         Finish('|open:r198..202 m198 =198|goto:m200 =200|fail: =200 ret=Yes|move:m198 r199..205 r199..159 m199 =199|next:moves=4 =0|prev:moves=24 =159');
     end;
+
+    // The cells below check the one load after the host move or the action, not the walks.
+    // Kind: 'H' the host moves to another header, 'X' an action changes the link, 'S' an action changes nothing.
+    // Down = rows from the landed line downward, that line included. Above = rows above it.
+    local procedure Load(Kind: Text[1]; Above1: Integer; Below1: Integer; Held: Integer; Above2: Integer; Below2: Integer; Expected: Text)
+    begin
+        Start(Above1, Below1, Above2, Below2);
+        Hold(Held);
+        Out := '';
+        case Kind of
+            'H':
+                Host.GoToKey('D2');
+            'X':
+                Host.Chg.Invoke();
+            'S':
+                Host.Ok.Invoke();
+        end;
+        Shown('load');
+        Finish('|load:' + Expected);
+    end;
+
+    // Both headers have the same number of lines.
+    local procedure Same(Kind: Text[1]; Down: Integer; Above: Integer; Expected: Text)
+    begin
+        Load(Kind, Above, Down - 1, 200, Above, Down - 1, Expected);
+    end;
+
+    // H_D<Down>_A<Above>: a second page upward only when Down + 20 is less than 25.
+    [Test]
+    procedure H_D1_A20() begin Same('H', 1, 20, 'r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D1_A40() begin Same('H', 1, 40, 'r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure H_D1_A41() begin Same('H', 1, 41, 'r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure H_D2_A50() begin Same('H', 2, 50, 'r201..203 r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure H_D3_A50() begin Same('H', 3, 50, 'r201..205 r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure H_D4_A21() begin Same('H', 4, 21, 'r201..207 r201..161 r201 r161..159 m201 =201'); end;
+
+    [Test]
+    procedure H_D4_A50() begin Same('H', 4, 50, 'r201..207 r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure H_D5_A20() begin Same('H', 5, 20, 'r201..209 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D5_A21() begin Same('H', 5, 21, 'r201..209 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D5_A40() begin Same('H', 5, 40, 'r201..209 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D5_A50() begin Same('H', 5, 50, 'r201..209 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D6_A50() begin Same('H', 6, 50, 'r201..211 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D9_A21() begin Same('H', 9, 21, 'r201..217 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D9_A50() begin Same('H', 9, 50, 'r201..217 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D10_A21() begin Same('H', 10, 21, 'r201..219 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D10_A41() begin Same('H', 10, 41, 'r201..219 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D11_A21() begin Same('H', 11, 21, 'r201..221 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D11_A41() begin Same('H', 11, 41, 'r201..221 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D19_A21() begin Same('H', 19, 21, 'r201..237 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D19_A41() begin Same('H', 19, 41, 'r201..237 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_D20_A50() begin Same('H', 20, 50, 'r201..239 r201..161 m201 =201'); end;
+
+    // The first header has another number of lines: 1, 101, or the held line is past the last line of the second header.
+    [Test]
+    procedure H_Old1_D5_A50() begin Load('H', 0, 0, 200, 50, 4, 'r201..209 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_Old1_D10_A50() begin Load('H', 0, 0, 200, 50, 9, 'r201..219 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure H_Old101_D1_A0() begin Load('H', 50, 50, 200, 0, 0, 'm201 =201'); end;
+
+    [Test]
+    procedure H_Old101_D2_A1() begin Load('H', 50, 50, 200, 1, 1, 'r201..203 r201..199 m201 =201'); end;
+
+    [Test]
+    procedure H_Past_D1_A50() begin Load('H', 50, 20, 230, 50, 2, 'r205..165 r205 r165..125 m205 =205'); end;
+
+    [Test]
+    procedure H_Past_D1_A2() begin Load('H', 50, 20, 230, 2, 0, 'r201..197 m201 =201'); end;
+
+    // X: the same view lengths after an action that changes the link.
+    [Test]
+    procedure X_D1_A20() begin Same('X', 1, 20, 'r201..161 m201 =201'); end;
+
+    [Test]
+    procedure X_D1_A21() begin Same('X', 1, 21, 'r201..161 r201 r161..159 m201 =201'); end;
+
+    [Test]
+    procedure X_D1_A40() begin Same('X', 1, 40, 'r201..161 r201 r161..121 r201 r121 r201 c201 =201'); end;
+
+    [Test]
+    procedure X_D1_A41() begin Same('X', 1, 41, 'r201..161 r201 r161..121 r201 r121..119 m201 =201'); end;
+
+    [Test]
+    procedure X_D4_A50() begin Same('X', 4, 50, 'r201..207 r201..161 r201 r161..121 r201 r121..101 m201 =201'); end;
+
+    [Test]
+    procedure X_D5_A20() begin Same('X', 5, 20, 'r201..209 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure X_D5_A21() begin Same('X', 5, 21, 'r201..209 r201..161 r201 r161..159 m201 =201'); end;
+
+    [Test]
+    procedure X_D5_A40() begin Same('X', 5, 40, 'r201..209 r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure X_D5_A41() begin Same('X', 5, 41, 'r201..209 r201..161 r201 r161..119 m201 =201'); end;
+
+    [Test]
+    procedure X_D9_A50() begin Same('X', 9, 50, 'r201..217 r201..161 r201 r161..101 m201 =201'); end;
+
+    [Test]
+    procedure X_D10_A41() begin Same('X', 10, 41, 'r201..219 r201..161 r201 r161..119 m201 =201'); end;
+
+    [Test]
+    procedure X_D10_A50() begin Same('X', 10, 50, 'r201..219 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure X_D11_A41() begin Same('X', 11, 41, 'r201..221 r201..161 r201 r161..119 m201 =201'); end;
+
+    [Test]
+    procedure X_D19_A41() begin Same('X', 19, 41, 'r201..237 r201..161 m201 =201'); end;
+
+    // X_L<lines>_<place of the landed line>: views of every length keep the line.
+    [Test]
+    procedure X_L1() begin Same('X', 1, 0, 'm201 =201'); end;
+
+    [Test]
+    procedure X_L2_First() begin Same('X', 2, 0, 'r201..203 m201 =201'); end;
+
+    [Test]
+    procedure X_L2_Last() begin Same('X', 1, 1, 'r201..199 m201 =201'); end;
+
+    [Test]
+    procedure X_L3_Middle() begin Same('X', 2, 1, 'r201..203 r201..199 m201 =201'); end;
+
+    [Test]
+    procedure X_L3_Last() begin Same('X', 1, 2, 'r201..197 m201 =201'); end;
+
+    [Test]
+    procedure X_L20_First() begin Same('X', 20, 0, 'r201..239 m201 =201'); end;
+
+    [Test]
+    procedure X_L20_Middle() begin Same('X', 11, 9, 'r201..221 r201..183 m201 =201'); end;
+
+    [Test]
+    procedure X_L20_Last() begin Same('X', 1, 19, 'r201..163 m201 =201'); end;
+
+    [Test]
+    procedure X_L21_First() begin Same('X', 21, 0, 'r201..239 m201 =201'); end;
+
+    [Test]
+    procedure X_L21_Middle() begin Same('X', 11, 10, 'r201..221 r201..181 m201 =201'); end;
+
+    [Test]
+    procedure X_L41_Middle() begin Same('X', 21, 20, 'r201..239 r201..161 m201 =201'); end;
+
+    // W_<lines above>_<lines below the held line before the action>_D<Down>_A<Above>: what the part loaded before the action
+    // decides how far it reads upward.
+    [Test]
+    procedure W_0_9_D5_A50() begin Load('X', 0, 9, 200, 50, 4, 'r201..209 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure W_0_19_D5_A50() begin Load('X', 0, 19, 200, 50, 4, 'r201..209 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure W_9_0_D1_A50() begin Load('X', 9, 0, 200, 50, 0, 'r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure W_9_0_D5_A50() begin Load('X', 9, 0, 200, 50, 4, 'r201..209 r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure W_9_0_D30_A50() begin Load('X', 9, 0, 200, 50, 29, 'r201..239 r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure W_10_9_D5_A50() begin Load('X', 10, 9, 200, 50, 4, 'r201..209 r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure W_16_0_D1_A50() begin Load('X', 16, 0, 200, 50, 0, 'r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure W_18_0_D1_A50() begin Load('X', 18, 0, 200, 50, 0, 'r201..161 r201 r161..121 r201 r121..101 m201 =201'); end;
+
+    [Test]
+    procedure W_19_0_D5_A50() begin Load('X', 19, 0, 200, 50, 4, 'r201..209 r201..161 r201 r161..121 m201 =201'); end;
+
+    [Test]
+    procedure W_20_0_D5_A50() begin Load('X', 20, 0, 200, 50, 4, 'r201..209 r201..161 r201 r161..101 m201 =201'); end;
+
+    [Test]
+    procedure W_20_4_D5_A50() begin Load('X', 20, 4, 200, 50, 4, 'r201..209 r201..161 r201 r161..101 m201 =201'); end;
+
+    [Test]
+    procedure W_10_10_D5_A50() begin Load('X', 10, 10, 200, 50, 4, 'r201..209 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure W_50_50_D5_A50() begin Load('X', 50, 50, 200, 50, 4, 'r201..209 r201..161 m201 =201'); end;
+
+    [Test]
+    procedure W_50_50_D1_A50() begin Load('X', 50, 50, 200, 50, 0, 'r201..161 m201 =201'); end;
+
+    [Test]
+    procedure W_40_0_D1_A50() begin Load('X', 40, 0, 200, 50, 0, 'r201..161 r201 r161..121 r201 r121..101 m201 =201'); end;
+
+    [Test]
+    procedure W_50_4_D30_A50() begin Load('X', 50, 4, 200, 50, 29, 'r201..239 r201..161 r201 r161..101 m201 =201'); end;
+
+    // S: an action that changes nothing.
+    [Test]
+    procedure S_D1_A40() begin Same('S', 1, 40, 'r200..160 r200 r160..120 r200 r120 r200 c200 =200'); end;
+
+    [Test]
+    procedure S_D5_A21() begin Same('S', 5, 21, 'r200..208 r200..160 r200 r160..158 m200 =200'); end;
+
+    [Test]
+    procedure S_D10_A41() begin Same('S', 10, 41, 'r200..218 r200..160 r200 r160..118 m200 =200'); end;
+
+    [Test]
+    procedure S_D18_A41() begin Same('S', 18, 41, 'r200..234 r200..160 r200 r160..118 m200 =200'); end;
 }
