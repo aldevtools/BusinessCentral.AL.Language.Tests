@@ -508,6 +508,12 @@ with tempfile.TemporaryDirectory() as d:
     put(APP + '/x/Helper.al', codeunit(50102, 'Helper'))
     sm = sa.side_plan(str(root), CONFIG, 'tests/side-meta')
     check('side: full when a side file names the metadata of the whole app', sm['mode'] == 'full' and any('allobj' in r.lower() for r in sm['reasons']), sm)
+    put(APP + '/x/Number.al', codeunit(50177, 'Number Twin'))
+    put('tests/side-number/T.al', codeunit(70006, 'Side Number', "Expect('50177');"))
+    sx = sa.side_plan(str(root), CONFIG, 'tests/side-number')
+    check('side: a number seeds the object with that id', sx['mode'] == 'slim' and sx['seeds'] == [APP + '/x/Number.al'], sx)
+    sx = sa.side_plan(str(root), dict(CONFIG, reviewed_numbers={'tests/side-number/T.al': {'numbers': ['50177'], 'why': 'w'}}), 'tests/side-number')
+    check('side: a reviewed number seeds nothing', sx['mode'] == 'slim' and sx['seeds'] == [], sx)
     sl = sa.side_plan(str(root), CONFIG, 'tests/side-listing')
     check('side: full when a side file opens a platform system table', sl['mode'] == 'full' and any('platform system table' in r for r in sl['reasons']), sl)
     so = sa.side_plan(str(root), CONFIG, 'tests/side-other')
@@ -551,10 +557,15 @@ if app_dir.is_dir():
         text = (ROOT / path).read_text(encoding='utf-8-sig')
         check('config: %s is unchanged since its reads were reviewed (check it again, then update sha256)' % path,
               sa.reads_same_rows(path, text, cfg))
-    for side in ('tests/al-language-onprem-dotnet', 'tests/al-language-testlibraries'):
-        got = sa.side_plan(str(ROOT), cfg, side)
-        check('real tree: %s publishes a slim al-language' % side, got['mode'] == 'slim', got['reasons'][:3])
+    for path, entry in cfg.get('reviewed_numbers', {}).items():
+        text = (ROOT / path).read_text(encoding='utf-8-sig')
+        check('config: %s still holds its reviewed numbers' % path, entry['why'] and all(n in text for n in entry['numbers']), entry)
     real = sa.Tree(sa.read_app(str(ROOT), cfg['app']))
+    for side in ('tests/al-language-onprem', 'tests/al-language-onprem-dotnet', 'tests/al-language-testlibraries'):
+        for whole_files in (False, True):  # a pull request, a full run
+            got = sa.side_plan(str(ROOT), cfg, side, real, whole_files)
+            check('real tree: %s publishes a slim al-language (%s)' % (side, 'full run' if whole_files else 'pull request'),
+                  got['mode'] == 'slim', got['reasons'][:3])
     check('real tree: every file is read', len(real.files) > 1000, len(real.files))
     check('real tree: global-effect files are found', 50 < len(real.always) < 600, len(real.always))
     reasons = set(r.split(':')[0].split(' (')[0] for r in real.always.values())
