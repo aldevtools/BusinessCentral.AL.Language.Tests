@@ -71,7 +71,7 @@ table 94354 "LT MDD Blob"
     }
 }
 
-page 94358 "LT MDD Card"
+page 94361 "LT MDD Card"
 {
     PageType = Card;
     SourceTable = "LT MDD Row";
