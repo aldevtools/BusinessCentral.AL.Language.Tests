@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+<file datatype="xml" source-language="en-US" target-language="it-IT" original="AL Language Twin Ext"><body><group id="body">
+<trans-unit id="TableExtension 2713144835 - Field 148966734 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE XC</source><target>DSPE XC P</target></trans-unit>
+<trans-unit id="EnumExtension 50986068 - EnumValue 148966734 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE XE</source><target>DSPE XE P</target></trans-unit>
+<trans-unit id="TableExtension 2713144835 - Field 835241195 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE XC</source><target>DPE XC P</target></trans-unit>
+<trans-unit id="EnumExtension 50986068 - EnumValue 835241195 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE XE</source><target>DPE XE P</target></trans-unit>
+<trans-unit id="TableExtension 2713144835 - Field 3002385311 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>PE XC</source><target>PE XC P</target></trans-unit>
+<trans-unit id="EnumExtension 50986068 - EnumValue 3002385311 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>PE XE</source><target>PE XE P</target></trans-unit>
+<trans-unit id="PageExtension 1266740453 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE XPage</source><target>DPE XPage P</target></trans-unit>
+</group></body></file>
+</xliff>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+<file datatype="xml" source-language="en-US" target-language="nl-BE" original="AL Language Twin Ext"><body><group id="body">
+<trans-unit id="TableExtension 2713144835 - Field 148966734 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE XC</source><target>DSPE XC S</target></trans-unit>
+<trans-unit id="EnumExtension 50986068 - EnumValue 148966734 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE XE</source><target>DSPE XE S</target></trans-unit>
+</group></body></file>
+</xliff>

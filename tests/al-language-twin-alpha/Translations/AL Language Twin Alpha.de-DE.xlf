@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+<file datatype="xml" source-language="en-US" target-language="de-DE" original="AL Language Twin Alpha"><body><group id="body">
+<trans-unit id="Table 1250383101 - Field 139100102 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>First C</source><target>First C T</target></trans-unit>
+<trans-unit id="Enum 9235846 - EnumValue 139100102 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>First E</source><target>First E T</target></trans-unit>
+<trans-unit id="Codeunit 1276568816 - NamedType 915545260" size-unit="char" translate="yes" xml:space="preserve"><source>First L</source><target>First L T</target></trans-unit>
+<trans-unit id="Table 1 - Field 2 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>Press <g id="1">a</g> now</source><target>x</target></trans-unit>
+<trans-unit id="Table 2947675451 - Field 815452422 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE C</source><target>DSPE C D</target></trans-unit>
+<trans-unit id="Table 2947675451 - Field 3966593127 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE O,b</source><target>DSPE O D,b</target></trans-unit>
+<trans-unit id="Enum 4101045588 - EnumValue 815452422 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE E</source><target>DSPE E D</target></trans-unit>
+<trans-unit id="Codeunit 3618086274 - NamedType 4218391660" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE L</source><target>DSPE L D</target></trans-unit>
+<trans-unit id="Page 1304371233 - Control 818489960 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE Control</source><target>DSPE Control D</target></trans-unit>
+<trans-unit id="Table 2947675451 - Field 3787369283 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE C</source><target>DPE C D</target></trans-unit>
+<trans-unit id="Table 2947675451 - Field 4159405778 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve"><source>DPE O,b</source><target>DPE O D,b</target></trans-unit>
+<trans-unit id="Enum 4101045588 - EnumValue 3787369283 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE E</source><target>DPE E D</target></trans-unit>
+<trans-unit id="Codeunit 3618086274 - NamedType 4130804293" size-unit="char" translate="yes" xml:space="preserve"><source>DPE L</source><target>DPE L D</target></trans-unit>
+<trans-unit id="Page 1304371233 - Control 280519801 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE Control</source><target>DPE Control D</target></trans-unit>
+<trans-unit id="Table 2947675451 - Field 1899891083 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DE C</source><target>DE C D</target></trans-unit>
+<trans-unit id="Table 2947675451 - Field 1701308146 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve"><source>DE O,b</source><target>DE O D,b</target></trans-unit>
+<trans-unit id="Enum 4101045588 - EnumValue 1899891083 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DE E</source><target>DE E D</target></trans-unit>
+<trans-unit id="Codeunit 3618086274 - NamedType 1602235725" size-unit="char" translate="yes" xml:space="preserve"><source>DE L</source><target>DE L D</target></trans-unit>
+<trans-unit id="Page 1304371233 - Control 3395773073 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DE Control</source><target>DE Control D</target></trans-unit>
+<trans-unit id="Table 2947675451 - Field 2026771432 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>D C</source><target>D C D</target></trans-unit>
+<trans-unit id="Table 2947675451 - Field 4103770813 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve"><source>D O,b</source><target>D O D,b</target></trans-unit>
+<trans-unit id="Enum 4101045588 - EnumValue 2026771432 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>D E</source><target>D E D</target></trans-unit>
+<trans-unit id="Codeunit 3618086274 - NamedType 1143648514" size-unit="char" translate="yes" xml:space="preserve"><source>D L</source><target>D L D</target></trans-unit>
+<trans-unit id="Page 1304371233 - Control 847759238 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>D Control</source><target>D Control D</target></trans-unit>
+<trans-unit id="Table 1434880203 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE Table</source><target>DSPE Table D</target></trans-unit>
+<trans-unit id="Page 1434880203 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE Page</source><target>DSPE Page D</target></trans-unit>
+<trans-unit id="Page 3355453914 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DSPE Part</source><target>DSPE Part D</target></trans-unit>
+<trans-unit id="Table 2984068566 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE Table</source><target>DPE Table D</target></trans-unit>
+<trans-unit id="Page 2984068566 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE Page</source><target>DPE Page D</target></trans-unit>
+<trans-unit id="Page 1604913207 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DPE Part</source><target>DPE Part D</target></trans-unit>
+<trans-unit id="Table 541802774 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DE Table</source><target>DE Table D</target></trans-unit>
+<trans-unit id="Page 541802774 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DE Page</source><target>DE Page D</target></trans-unit>
+<trans-unit id="Page 856917151 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>DE Part</source><target>DE Part D</target></trans-unit>
+<trans-unit id="Table 1081438009 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>D Table</source><target>D Table D</target></trans-unit>
+<trans-unit id="Page 1081438009 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>D Page</source><target>D Page D</target></trans-unit>
+<trans-unit id="Page 2391837668 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>D Part</source><target>D Part D</target></trans-unit>
+</group></body></file>
+</xliff>
