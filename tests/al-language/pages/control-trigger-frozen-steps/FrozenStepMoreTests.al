@@ -15,6 +15,7 @@
 //           Filter.SetFilter '1..4' / '', GO a page action, DN the control trigger that changes nothing. In that order.
 // Trace: as in FrozenStepTests.al; dn the control trigger that changes nothing, xir / xgr the triggers of a page
 // extension, ir also with BelowxRec and xRec, after '|' the rows of the source table.
+// D_cA_S_N leaves its page open. The log drops the gr lines of a page that an earlier test left open ("LT FZT Log".Own).
 codeunit 94152 "LT FZT Tests"
 {
     Subtype = Test;

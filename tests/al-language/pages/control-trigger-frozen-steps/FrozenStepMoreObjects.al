@@ -52,9 +52,22 @@ codeunit 94151 "LT FZT Log"
         ActN: Text;
         Rows: Integer;
         Db: Boolean;
+        RunNo: Integer;
+
+    // A line of OnAfterGetRecord of a page over database rows. A page that an earlier test could not close stays open and
+    // reads its row again when the table changes; its lines are not part of the current test. A page takes the number of the
+    // test at its first line.
+    procedure Own(var PageRun: Integer; Line: Text)
+    begin
+        if PageRun = 0 then
+            PageRun := RunNo;
+        if PageRun = RunNo then
+            Add(Line);
+    end;
 
     procedure Start(NewMode: Text; NewAct: Text; NewRows: Integer)
     begin
+        RunNo += 1;
         T := '';
         Md := NewMode;
         ActN := NewAct;
@@ -505,8 +518,9 @@ page 94161 "LT FZT ListDb"
 
     var
         L: Codeunit "LT FZT Log";
+        PageRun: Integer;
 
-    trigger OnAfterGetRecord() begin L.Add('gr' + Format(Rec."No.")); end;
+    trigger OnAfterGetRecord() begin L.Own(PageRun, 'gr' + Format(Rec."No.")); end;
     trigger OnQueryClosePage(CloseAction: Action): Boolean begin L.Add('qc' + Format(Rec."No.")); exit(true); end;
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
