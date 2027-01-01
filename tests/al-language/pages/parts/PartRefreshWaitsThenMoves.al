@@ -49,10 +49,10 @@
 //   extension alone, the Allocated change with the lines extension alone or with reads, OpenEdit, the plain part, the host
 //   extension alone, a top-level list, First, Last and Next() onto the last row held.
 // Read cells (the last 21 tests, observe round, no values asserted yet): on the refill and update-only steps, one fact each
-//   against a control with the same steps - Value and Editable read on the control then set; a read-only variable control
-//   read; Visible read on a shown added CardPart; the lines' event taken by a manual subscriber, bound before the page runs
-//   (M<day>) or not; two refills; the added actions read after the walk; the extensions' triggers at work (CO, CH(G), CH(A)
-//   from the CardPart); the host's SaveValues with a second opening. Then three cells with several facts.
+//   against a control - Value and Editable read on the control then set; a read-only variable control read; Visible read on a
+//   shown added CardPart; the lines' event taken by a manual subscriber, bound before the page runs (M<day>) or not; two
+//   refills; the added actions read before and after the walk; the extensions' triggers at work (CO, CH(G), CH(A) from the
+//   CardPart); the host's SaveValues with a second opening that types another length. Three further cells hold several facts.
 //   Not measured with these facts: OpenEdit, the plain part, a top-level list, First, Last, Next() onto the last row held, a
 //   control add-in on the CardPart, Enum variable controls, a subscriber that moves the open's start row.
 // BC versions: 27-29
@@ -1437,7 +1437,8 @@ codeunit 77693 "PAG RFW Moves Tests"
     // The read cells below run on pages 78713 to 78715, copies of the host and lines above (PartRefreshReads.al): the refill
     // step is L<n> (SetValue of PeriodLen), the update-only step A (SetValue of Again). QP and QA read Value and Editable of
     // PeriodLen and of Again, QS Visible of the added CardPart, QV Visible of the added columns and Spare, Z Visible of the
-    // added actions. A cell differs from the control named in its CLAIM by one fact; the last three hold several.
+    // added actions. A cell that names a control differs from it by one fact. Four_, ReportedRun_ and ReportedStandard_ hold
+    // several facts at once; SavedValues_ at the end has a second opening.
 
     local procedure InitializeReads(NewScript: Text)
     begin
@@ -1476,8 +1477,16 @@ codeunit 77693 "PAG RFW Moves Tests"
                     Result := P.Lines.Next();
                     Value := Format(Result) + '|' + CurrentReads(P);
                 end;
-            else
-                Value := CurrentReads(P);
+            'A':
+                begin
+                    P.Again.SetValue(true);
+                    Value := CurrentReads(P);
+                end;
+            'L2', 'L3':
+                begin
+                    P.PeriodLen.SetValue(CopyStr(Op, 2));
+                    Value := CurrentReads(P);
+                end;
         end;
     end;
 
@@ -1489,10 +1498,6 @@ codeunit 77693 "PAG RFW Moves Tests"
     begin
         Step('open', CurrentReads(P));
         foreach Op in Script.Split(',') do begin
-            if Op = 'A' then
-                P.Again.SetValue(true);
-            if Op.StartsWith('L') then
-                P.PeriodLen.SetValue(CopyStr(Op, 2));
             if TryReads(P, Op, Value) then
                 Step(Op, Value)
             else
@@ -1514,14 +1519,6 @@ codeunit 77693 "PAG RFW Moves Tests"
         case Op of
             'QP':
                 Value := P.PeriodLen.Value() + '|' + Format(P.PeriodLen.Editable());
-            'QA':
-                Value := P.Again.Value() + '|' + Format(P.Again.Editable());
-            'QS':
-                Value := Format(P.Chart.Visible());
-            'QV':
-                Value := Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' + Format(P.Lines.Spare.Visible());
-            'Z':
-                Value := Format(P.PreviousSet.Visible()) + ',' + Format(P.NextSet.Visible());
             'P':
                 begin
                     Result := P.Lines.Previous();
@@ -1532,8 +1529,11 @@ codeunit 77693 "PAG RFW Moves Tests"
                     Result := P.Lines.Next();
                     Value := Format(Result) + '|' + CurrentSaved(P);
                 end;
-            else
-                Value := CurrentSaved(P);
+            'L2', 'L3':
+                begin
+                    P.PeriodLen.SetValue(CopyStr(Op, 2));
+                    Value := CurrentSaved(P);
+                end;
         end;
     end;
 
@@ -1545,10 +1545,6 @@ codeunit 77693 "PAG RFW Moves Tests"
     begin
         Step('open', CurrentSaved(P));
         foreach Op in Script.Split(',') do begin
-            if Op = 'A' then
-                P.Again.SetValue(true);
-            if Op.StartsWith('L') then
-                P.PeriodLen.SetValue(CopyStr(Op, 2));
             if TrySaved(P, Op, Value) then
                 Step(Op, Value)
             else
@@ -1557,7 +1553,10 @@ codeunit 77693 "PAG RFW Moves Tests"
         P.OK().Invoke();
     end;
 
-    // CLAIM: (observe round) control of the refill cells: nothing read, no subscriber bound (differs from Both_RunModal_Refill_ThenPrevious by the unbound manual event).
+    // CLAIM: (observe round) baseline of the refill cells: nothing read, no subscriber bound. It is not a one-fact copy of
+    //  Both_RunModal_Refill_ThenPrevious, whose pages differ: this host adds a hidden CardPart (there a hidden ListPart) and
+    //  makes PeriodLen editable by an expression, these lines have a Spare column, which the extension hides instead of
+    //  Capacity, and an integration event that no bound subscriber takes, and the switches, not a constant, set the flags.
     [Test]
     [HandlerFunctions('HandlerReads')]
     procedure Ctl_RunModal_Refill()
@@ -1987,12 +1986,13 @@ codeunit 77693 "PAG RFW Moves Tests"
         Observer.More();
     end;
 
-    // CLAIM: (observe round) Visible of the added actions read after the walk. Control: Ctl_RunModal_Refill.
+    // CLAIM: (observe round) Visible of the added actions read before the first Previous() and again after the walk.
+    //  Control: Ctl_RunModal_Refill.
     [Test]
     [HandlerFunctions('HandlerReads')]
     procedure ActionsRead_RunModal_Refill()
     begin
-        InitializeReads('L2,P,P,N,Z');
+        InitializeReads('L2,Z,P,P,N,Z');
         RunModalHost(Page::"XA RFR Host");
         Observer.Finish();
     end;
@@ -2015,12 +2015,13 @@ codeunit 77693 "PAG RFW Moves Tests"
         Observer.More();
     end;
 
-    // CLAIM: (observe round) the extensions' triggers work: added columns shown, the added CardPart shown and called. Control: Ctl_RunModal_Refill.
+    // CLAIM: (observe round) the extensions' triggers work: added columns shown, Spare hidden, and the CardPart
+    //  called. Control: PartShown_RunModal_Refill.
     [Test]
     [HandlerFunctions('HandlerReads')]
     procedure RunState_RunModal_Refill()
     begin
-        InitializeReads('L2,P,P,N');
+        InitializeReads('QS,L2,P,P,N');
         Switches.Set(false, false, true, true);
         RunModalHost(Page::"XA RFR Host");
         Observer.Finish();
@@ -2136,14 +2137,15 @@ codeunit 77693 "PAG RFW Moves Tests"
         Observer.More();
     end;
 
-    // CLAIM: (observe round) the host has SaveValues and is opened twice; the first opening's control is Ctl_RunModal_Refill,
-    //  the second runs with the values the first one saved.
+    // CLAIM: (observe round) the host has SaveValues and is opened twice. The first opening types length 2 (control:
+    //  Ctl_RunModal_Refill); the second reads PeriodLen and then types 3, so a restored 2 and the typed 3 differ.
     [Test]
     [HandlerFunctions('HandlerSaved')]
     procedure SavedValues_RunModal_Refill_Reopened()
     begin
         InitializeReads('L2,P,P,N');
         RunModalHost(Page::"XA RFR Host S");
+        Script := 'QP,L3,P,P,N';
         RunModalHost(Page::"XA RFR Host S");
         Observer.Finish();
     end;
