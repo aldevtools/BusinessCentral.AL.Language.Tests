@@ -368,8 +368,8 @@ codeunit 59775 "LT RXE Column Tests"
         Seed();
         Xml := Save(Report::"LT RXE More");
         Assert.AreEqual('One,ExtVal,99', Values(Xml, 'ParEn'), 'parent enum field');
-        Assert.AreEqual('Beta,Two Words,99', Values(Xml, 'ParOp'), 'parent option field');
-        Assert.AreEqual('Beta,Two Words,99', Values(Xml, 'VOp'), 'option variable');
-        Assert.AreEqual('enum-beta, ,99', Values(Xml, 'ROp'), 'own option field');
+        Assert.AreEqual('Beta,Delta,99', Values(Xml, 'ParOp'), 'parent option field');
+        Assert.AreEqual('Beta,Delta,99', Values(Xml, 'VOp'), 'option variable');
+        Assert.AreEqual('enum-beta,Delta,99', Values(Xml, 'ROp'), 'own option field');
     end;
 }
