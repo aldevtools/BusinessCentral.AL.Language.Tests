@@ -15,8 +15,10 @@
 //   - The second run starts from a fresh record: it does not see what OnNewRecord wrote in the first one. After it, Rec keeps what OnNewRecord wrote.
 //   - xRec: in OnNewRecord the row the part stood on last (blank when none) in the first of two runs, blank in the other forms; in OnAfterGetCurrRecord the
 //     line itself.
-//   - A host move reads a part again only when it changes a link value. A part linked by const or filter, or by a field with the same value on both host
-//     rows, keeps what it shows, also when a row was added or changed in between. A host filter that leaves no row ends that.
+//   - A host move that keeps the link values (a link by const or filter, a field with the same value on both host rows, the host staying on its row)
+//     reads nothing of the part, on each version (*_PartReadsNothing). When a row of the part's table was added or changed since the part was read, BC 27
+//     and 28 still read nothing and the part shows the old values; from BC 29 on the first such move reads the part again, and the moves after it read
+//     nothing (*_RowInserted_* and *_RowModified_*). A host filter that leaves no row makes the way back read the part on each version.
 //   - GoToKey reads the part at each host row it passes.
 //   - An error in a trigger fails the open in the one-run form. In the two-run form the open goes on.
 // Skipped: a ListPart with a line for a new row (its three runs are pinned elsewhere), a host on a new row or without a row, a Provider link, List hosts.
@@ -3172,7 +3174,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure List_OpenView_HostStaysOnRow_PartReadsNothing()
+    procedure List_OpenView_RowInserted_HostStaysOnRow_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -3199,10 +3201,18 @@ codeunit 93919 "PG ELR Tests"
         Log.Take();
         Observer.Observe('value after move', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('first', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0;AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('first', '');
+#endif
         Observer.Expect('go to key', '');
         Observer.Expect('go to record', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Expect('value after move', 'late');
         Observer.Verify();
     end;
@@ -3278,7 +3288,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure List_OpenEdit_HostStaysOnRow_PartReadsNothing()
+    procedure List_OpenEdit_RowInserted_HostStaysOnRow_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -3305,10 +3315,18 @@ codeunit 93919 "PG ELR Tests"
         Log.Take();
         Observer.Observe('value after move', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('first', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0;AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('first', '');
+#endif
         Observer.Expect('go to key', '');
         Observer.Expect('go to record', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Expect('value after move', 'late');
         Observer.Verify();
     end;
@@ -3384,7 +3402,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_HostStaysOnRow_PartReadsNothing()
+    procedure Card_OpenView_RowInserted_HostStaysOnRow_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -3411,10 +3429,18 @@ codeunit 93919 "PG ELR Tests"
         Log.Take();
         Observer.Observe('value after move', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('first', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('first', '');
+#endif
         Observer.Expect('go to key', '');
         Observer.Expect('go to record', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Expect('value after move', 'late');
         Observer.Verify();
     end;
@@ -3490,7 +3516,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure Card_OpenEdit_HostStaysOnRow_PartReadsNothing()
+    procedure Card_OpenEdit_RowInserted_HostStaysOnRow_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -3517,10 +3543,18 @@ codeunit 93919 "PG ELR Tests"
         Log.Take();
         Observer.Observe('value after move', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('first', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('first', '');
+#endif
         Observer.Expect('go to key', '');
         Observer.Expect('go to record', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Expect('value after move', 'late');
         Observer.Verify();
     end;
@@ -3596,7 +3630,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure DocList_OpenView_HostStaysOnRow_PartReadsNothing()
+    procedure DocList_OpenView_RowInserted_HostStaysOnRow_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -3623,10 +3657,18 @@ codeunit 93919 "PG ELR Tests"
         Log.Take();
         Observer.Observe('value after move', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('first', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0;AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('first', '');
+#endif
         Observer.Expect('go to key', '');
         Observer.Expect('go to record', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Expect('value after move', 'late');
         Observer.Verify();
     end;
@@ -3702,7 +3744,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure DocList_OpenEdit_HostStaysOnRow_PartReadsNothing()
+    procedure DocList_OpenEdit_RowInserted_HostStaysOnRow_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -3729,10 +3771,18 @@ codeunit 93919 "PG ELR Tests"
         Log.Take();
         Observer.Observe('value after move', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('first', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0;AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('first', '');
+#endif
         Observer.Expect('go to key', '');
         Observer.Expect('go to record', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Expect('value after move', 'late');
         Observer.Verify();
     end;
@@ -3808,7 +3858,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure ConstList_OpenView_HostMoves_PartReadsNothing()
+    procedure ConstList_OpenView_RowInserted_HostMoves_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -3840,7 +3890,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('filter H1|H2', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0;AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
@@ -3848,7 +3902,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('go to H1', '');
         Observer.Expect('go to record H3', '');
         Observer.Expect('filter H1|H2', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
@@ -3877,7 +3935,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure ConstList_OpenEdit_HostMoves_PartReadsNothing()
+    procedure ConstList_OpenEdit_RowInserted_HostMoves_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -3909,7 +3967,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('filter H1|H2', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0;AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
@@ -3917,7 +3979,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('go to H1', '');
         Observer.Expect('go to record H3', '');
         Observer.Expect('filter H1|H2', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
@@ -3946,7 +4012,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure ConstCard_OpenView_HostMoves_PartReadsNothing()
+    procedure ConstCard_OpenView_RowInserted_HostMoves_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -3978,7 +4044,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('filter H1|H2', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
@@ -3986,7 +4056,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('go to H1', '');
         Observer.Expect('go to record H3', '');
         Observer.Expect('filter H1|H2', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
@@ -4015,7 +4089,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure ConstCard_OpenEdit_HostMoves_PartReadsNothing()
+    procedure ConstCard_OpenEdit_RowInserted_HostMoves_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -4047,7 +4121,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('filter H1|H2', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
@@ -4055,7 +4133,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('go to H1', '');
         Observer.Expect('go to record H3', '');
         Observer.Expect('filter H1|H2', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
@@ -4084,7 +4166,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure DocConst_OpenView_HostMoves_PartReadsNothing()
+    procedure DocConst_OpenView_RowInserted_HostMoves_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -4116,7 +4198,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('filter H1|H2', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
@@ -4124,7 +4210,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('go to H1', '');
         Observer.Expect('go to record H3', '');
         Observer.Expect('filter H1|H2', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
@@ -4153,7 +4243,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure DocConst_OpenEdit_HostMoves_PartReadsNothing()
+    procedure DocConst_OpenEdit_RowInserted_HostMoves_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -4185,7 +4275,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('filter H1|H2', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=H1/0/late;AGCR=H1/0/late,x=H1/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
@@ -4193,7 +4287,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('go to H1', '');
         Observer.Expect('go to record H3', '');
         Observer.Expect('filter H1|H2', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
@@ -4222,7 +4320,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure FilterList_OpenView_HostMoves_PartReadsNothing()
+    procedure FilterList_OpenView_RowInserted_HostMoves_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -4254,7 +4352,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('filter H1|H2', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'NEW=/0/,x=/0;AGCR=/0/,x=/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=H1/0/late;AGR=H1/0/late;AGCR=H1/0/late,x=/0;AGR=H1/0/late;AGCR=H1/0/late,x=/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
@@ -4262,7 +4364,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('go to H1', '');
         Observer.Expect('go to record H3', '');
         Observer.Expect('filter H1|H2', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
@@ -4291,7 +4397,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure FilterList_OpenEdit_HostMoves_PartReadsNothing()
+    procedure FilterList_OpenEdit_RowInserted_HostMoves_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -4323,7 +4429,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('filter H1|H2', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'NEW=/0/,x=/0;AGCR=/0/,x=/0;NEW=/0/,x=/0;AGCR=/0/,x=/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=H1/0/late;AGR=H1/0/late;AGCR=H1/0/late,x=/0;AGR=H1/0/late;AGCR=H1/0/late,x=/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
@@ -4331,7 +4441,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('go to H1', '');
         Observer.Expect('go to record H3', '');
         Observer.Expect('filter H1|H2', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
@@ -4360,7 +4474,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure ConstRow_OpenView_HostMoves_PartReadsNothing()
+    procedure ConstRow_OpenView_RowModified_HostMoves_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -4392,7 +4506,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('filter H1|H2', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=H3/1/late;AGCR=H3/1/late,x=H3/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
@@ -4400,7 +4518,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('go to H1', '');
         Observer.Expect('go to record H3', '');
         Observer.Expect('filter H1|H2', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', 'c');
+#endif
         Observer.Verify();
     end;
 
@@ -4429,7 +4551,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure ConstRow_OpenEdit_HostMoves_PartReadsNothing()
+    procedure ConstRow_OpenEdit_RowModified_HostMoves_PartReadsItFromBC29()
     var
         HostRow: Record "PG ELR Host";
         Row: Record "PG ELR Row";
@@ -4461,7 +4583,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('filter H1|H2', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=H3/1/late;AGCR=H3/1/late,x=H3/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
@@ -4469,7 +4595,11 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('go to H1', '');
         Observer.Expect('go to record H3', '');
         Observer.Expect('filter H1|H2', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', 'c');
+#endif
         Observer.Verify();
     end;
 
@@ -4498,7 +4628,7 @@ codeunit 93919 "PG ELR Tests"
     end;
 
     [Test]
-    procedure SameList_OpenView_NoRow_HostMovesKeepLinkValue_PartReadsNothing()
+    procedure SameList_OpenView_RowInserted_HostMovesKeepLinkValue_PartReadsItFromBC29()
     var
         Row: Record "PG ELR Row";
         Observer: Codeunit "Probe Observer";
@@ -4522,17 +4652,25 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('last H3', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0;AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
         Observer.Expect('last H3', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
     [Test]
-    procedure SameList_OpenView_Row_HostMovesKeepLinkValue_PartReadsNothing()
+    procedure SameList_OpenView_RowModified_HostMovesKeepLinkValue_PartReadsItFromBC29()
     var
         Row: Record "PG ELR Row";
         Observer: Codeunit "Probe Observer";
@@ -4558,17 +4696,25 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('last H3', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'AGR=NONE/0/late;AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=NONE/0/later;AGCR=NONE/0/later,x=NONE/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
         Observer.Expect('last H3', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'later');
+#else
         Observer.Expect('value', 'late');
+#endif
         Observer.Verify();
     end;
 
     [Test]
-    procedure SameList_OpenEdit_NoRow_HostMovesKeepLinkValue_PartReadsNothing()
+    procedure SameList_OpenEdit_RowInserted_HostMovesKeepLinkValue_PartReadsItFromBC29()
     var
         Row: Record "PG ELR Row";
         Observer: Codeunit "Probe Observer";
@@ -4592,17 +4738,25 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('last H3', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'val;NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0;NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0;AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
         Observer.Expect('last H3', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
     [Test]
-    procedure SameList_OpenEdit_Row_HostMovesKeepLinkValue_PartReadsNothing()
+    procedure SameList_OpenEdit_RowModified_HostMovesKeepLinkValue_PartReadsItFromBC29()
     var
         Row: Record "PG ELR Row";
         Observer: Codeunit "Probe Observer";
@@ -4628,17 +4782,25 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('last H3', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'AGR=NONE/0/late;AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=NONE/0/later;AGCR=NONE/0/later,x=NONE/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
         Observer.Expect('last H3', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'later');
+#else
         Observer.Expect('value', 'late');
+#endif
         Observer.Verify();
     end;
 
     [Test]
-    procedure SameCard_OpenView_NoRow_HostMovesKeepLinkValue_PartReadsNothing()
+    procedure SameCard_OpenView_RowInserted_HostMovesKeepLinkValue_PartReadsItFromBC29()
     var
         Row: Record "PG ELR Row";
         Observer: Codeunit "Probe Observer";
@@ -4662,17 +4824,25 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('last H3', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
         Observer.Expect('last H3', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
     [Test]
-    procedure SameCard_OpenView_Row_HostMovesKeepLinkValue_PartReadsNothing()
+    procedure SameCard_OpenView_RowModified_HostMovesKeepLinkValue_PartReadsItFromBC29()
     var
         Row: Record "PG ELR Row";
         Observer: Codeunit "Probe Observer";
@@ -4698,17 +4868,25 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('last H3', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=NONE/0/later;AGCR=NONE/0/later,x=NONE/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
         Observer.Expect('last H3', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'later');
+#else
         Observer.Expect('value', 'late');
+#endif
         Observer.Verify();
     end;
 
     [Test]
-    procedure SameCard_OpenEdit_NoRow_HostMovesKeepLinkValue_PartReadsNothing()
+    procedure SameCard_OpenEdit_RowInserted_HostMovesKeepLinkValue_PartReadsItFromBC29()
     var
         Row: Record "PG ELR Row";
         Observer: Codeunit "Probe Observer";
@@ -4732,17 +4910,25 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('last H3', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'val;NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0;NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
         Observer.Expect('last H3', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'late');
+#else
         Observer.Expect('value', '');
+#endif
         Observer.Verify();
     end;
 
     [Test]
-    procedure SameCard_OpenEdit_Row_HostMovesKeepLinkValue_PartReadsNothing()
+    procedure SameCard_OpenEdit_RowModified_HostMovesKeepLinkValue_PartReadsItFromBC29()
     var
         Row: Record "PG ELR Row";
         Observer: Codeunit "Probe Observer";
@@ -4768,12 +4954,20 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('last H3', Log.Take());
         Observer.Observe('value', Host.P.TxtCtl.Value());
         Observer.Expect('open', 'AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('next H2', 'AGR=NONE/0/later;AGCR=NONE/0/later,x=NONE/0');
+#else
         Observer.Expect('next H2', '');
+#endif
         Observer.Expect('next H3', '');
         Observer.Expect('previous H2', '');
         Observer.Expect('first H1', '');
         Observer.Expect('last H3', '');
+#if BC29PLUS // From BC 29 on, a host move reads the part again after a write to its table
+        Observer.Expect('value', 'later');
+#else
         Observer.Expect('value', 'late');
+#endif
         Observer.Verify();
     end;
 
@@ -5091,6 +5285,864 @@ codeunit 93919 "PG ELR Tests"
         Observer.Observe('host', Host.NoCtl.Value());
         Observer.Expect('log', 'NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0');
         Observer.Expect('host', 'H1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure List_OpenView_HostStaysOnRow_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.First();
+        Observer.Observe('first', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to key', Log.Take());
+        HostRow.Get('H1');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record', Log.Take());
+        Host.First();
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Host.Next();
+        Host.Previous();
+        Log.Take();
+        Observer.Observe('value after move', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('first', '');
+        Observer.Expect('go to key', '');
+        Observer.Expect('go to record', '');
+        Observer.Expect('value', '');
+        Observer.Expect('value after move', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure List_OpenEdit_HostStaysOnRow_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.First();
+        Observer.Observe('first', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to key', Log.Take());
+        HostRow.Get('H1');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record', Log.Take());
+        Host.First();
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Host.Next();
+        Host.Previous();
+        Log.Take();
+        Observer.Observe('value after move', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('first', '');
+        Observer.Expect('go to key', '');
+        Observer.Expect('go to record', '');
+        Observer.Expect('value', '');
+        Observer.Expect('value after move', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_OpenView_HostStaysOnRow_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Card";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.First();
+        Observer.Observe('first', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to key', Log.Take());
+        HostRow.Get('H1');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record', Log.Take());
+        Host.First();
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Host.Next();
+        Host.Previous();
+        Log.Take();
+        Observer.Observe('value after move', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('first', '');
+        Observer.Expect('go to key', '');
+        Observer.Expect('go to record', '');
+        Observer.Expect('value', '');
+        Observer.Expect('value after move', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_OpenEdit_HostStaysOnRow_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Card";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.First();
+        Observer.Observe('first', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to key', Log.Take());
+        HostRow.Get('H1');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record', Log.Take());
+        Host.First();
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Host.Next();
+        Host.Previous();
+        Log.Take();
+        Observer.Observe('value after move', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('first', '');
+        Observer.Expect('go to key', '');
+        Observer.Expect('go to record', '');
+        Observer.Expect('value', '');
+        Observer.Expect('value after move', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DocList_OpenView_HostStaysOnRow_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Doc List";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.First();
+        Observer.Observe('first', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to key', Log.Take());
+        HostRow.Get('H1');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record', Log.Take());
+        Host.First();
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Host.Next();
+        Host.Previous();
+        Log.Take();
+        Observer.Observe('value after move', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('first', '');
+        Observer.Expect('go to key', '');
+        Observer.Expect('go to record', '');
+        Observer.Expect('value', '');
+        Observer.Expect('value after move', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DocList_OpenEdit_HostStaysOnRow_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Doc List";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.First();
+        Observer.Observe('first', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to key', Log.Take());
+        HostRow.Get('H1');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record', Log.Take());
+        Host.First();
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Host.Next();
+        Host.Previous();
+        Log.Take();
+        Observer.Observe('value after move', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('first', '');
+        Observer.Expect('go to key', '');
+        Observer.Expect('go to record', '');
+        Observer.Expect('value', '');
+        Observer.Expect('value after move', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ConstList_OpenView_HostMoves_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Const List";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to H1', Log.Take());
+        HostRow.Get('H3');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record H3', Log.Take());
+        Host.Filter.SetFilter("No.", 'H1|H2');
+        Observer.Observe('filter H1|H2', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('go to H1', '');
+        Observer.Expect('go to record H3', '');
+        Observer.Expect('filter H1|H2', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ConstList_OpenEdit_HostMoves_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Const List";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to H1', Log.Take());
+        HostRow.Get('H3');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record H3', Log.Take());
+        Host.Filter.SetFilter("No.", 'H1|H2');
+        Observer.Observe('filter H1|H2', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('go to H1', '');
+        Observer.Expect('go to record H3', '');
+        Observer.Expect('filter H1|H2', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ConstCard_OpenView_HostMoves_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Const Card";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to H1', Log.Take());
+        HostRow.Get('H3');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record H3', Log.Take());
+        Host.Filter.SetFilter("No.", 'H1|H2');
+        Observer.Observe('filter H1|H2', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('go to H1', '');
+        Observer.Expect('go to record H3', '');
+        Observer.Expect('filter H1|H2', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ConstCard_OpenEdit_HostMoves_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Const Card";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to H1', Log.Take());
+        HostRow.Get('H3');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record H3', Log.Take());
+        Host.Filter.SetFilter("No.", 'H1|H2');
+        Observer.Observe('filter H1|H2', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('go to H1', '');
+        Observer.Expect('go to record H3', '');
+        Observer.Expect('filter H1|H2', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DocConst_OpenView_HostMoves_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Doc Const";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to H1', Log.Take());
+        HostRow.Get('H3');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record H3', Log.Take());
+        Host.Filter.SetFilter("No.", 'H1|H2');
+        Observer.Observe('filter H1|H2', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('go to H1', '');
+        Observer.Expect('go to record H3', '');
+        Observer.Expect('filter H1|H2', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DocConst_OpenEdit_HostMoves_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Doc Const";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to H1', Log.Take());
+        HostRow.Get('H3');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record H3', Log.Take());
+        Host.Filter.SetFilter("No.", 'H1|H2');
+        Observer.Observe('filter H1|H2', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('go to H1', '');
+        Observer.Expect('go to record H3', '');
+        Observer.Expect('filter H1|H2', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterList_OpenView_HostMoves_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Filter List";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to H1', Log.Take());
+        HostRow.Get('H3');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record H3', Log.Take());
+        Host.Filter.SetFilter("No.", 'H1|H2');
+        Observer.Observe('filter H1|H2', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'NEW=/0/,x=/0;AGCR=/0/,x=/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('go to H1', '');
+        Observer.Expect('go to record H3', '');
+        Observer.Expect('filter H1|H2', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FilterList_OpenEdit_HostMoves_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Filter List";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to H1', Log.Take());
+        HostRow.Get('H3');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record H3', Log.Take());
+        Host.Filter.SetFilter("No.", 'H1|H2');
+        Observer.Observe('filter H1|H2', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'NEW=/0/,x=/0;AGCR=/0/,x=/0;NEW=/0/,x=/0;AGCR=/0/,x=/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('go to H1', '');
+        Observer.Expect('go to record H3', '');
+        Observer.Expect('filter H1|H2', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ConstRow_OpenView_HostMoves_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Const Row";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to H1', Log.Take());
+        HostRow.Get('H3');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record H3', Log.Take());
+        Host.Filter.SetFilter("No.", 'H1|H2');
+        Observer.Observe('filter H1|H2', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('go to H1', '');
+        Observer.Expect('go to record H3', '');
+        Observer.Expect('filter H1|H2', '');
+        Observer.Expect('value', 'c');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ConstRow_OpenEdit_HostMoves_PartReadsNothing()
+    var
+        HostRow: Record "PG ELR Host";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Const Row";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Host.GoToKey('H1');
+        Observer.Observe('go to H1', Log.Take());
+        HostRow.Get('H3');
+        Host.GoToRecord(HostRow);
+        Observer.Observe('go to record H3', Log.Take());
+        Host.Filter.SetFilter("No.", 'H1|H2');
+        Observer.Observe('filter H1|H2', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('go to H1', '');
+        Observer.Expect('go to record H3', '');
+        Observer.Expect('filter H1|H2', '');
+        Observer.Expect('value', 'c');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SameList_OpenView_NoRow_HostMovesKeepLinkValue_PartReadsNothing()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Same List";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SameList_OpenView_Row_HostMovesKeepLinkValue_PartReadsNothing()
+    var
+        Row: Record "PG ELR Row";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Same List";
+    begin
+        Initialize('');
+        Row."Host No." := 'NONE';
+        Row.Txt := 'late';
+        Row.Insert();
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'AGR=NONE/0/late;AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('value', 'late');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SameList_OpenEdit_NoRow_HostMovesKeepLinkValue_PartReadsNothing()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Same List";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'val;NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0;NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SameList_OpenEdit_Row_HostMovesKeepLinkValue_PartReadsNothing()
+    var
+        Row: Record "PG ELR Row";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Same List";
+    begin
+        Initialize('');
+        Row."Host No." := 'NONE';
+        Row.Txt := 'late';
+        Row.Insert();
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'AGR=NONE/0/late;AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('value', 'late');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SameCard_OpenView_NoRow_HostMovesKeepLinkValue_PartReadsNothing()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Same Card";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SameCard_OpenView_Row_HostMovesKeepLinkValue_PartReadsNothing()
+    var
+        Row: Record "PG ELR Row";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Same Card";
+    begin
+        Initialize('');
+        Row."Host No." := 'NONE';
+        Row.Txt := 'late';
+        Row.Insert();
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('value', 'late');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SameCard_OpenEdit_NoRow_HostMovesKeepLinkValue_PartReadsNothing()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Same Card";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'val;NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0;NEW=NONE/0/,x=/0;AGCR=NONE/0/,x=NONE/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SameCard_OpenEdit_Row_HostMovesKeepLinkValue_PartReadsNothing()
+    var
+        Row: Record "PG ELR Row";
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Same Card";
+    begin
+        Initialize('');
+        Row."Host No." := 'NONE';
+        Row.Txt := 'late';
+        Row.Insert();
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Observe('value', Host.P.TxtCtl.Value());
+        Observer.Expect('open', 'AGR=NONE/0/late;AGCR=NONE/0/late,x=NONE/0');
+        Observer.Expect('next H2', '');
+        Observer.Expect('next H3', '');
+        Observer.Expect('previous H2', '');
+        Observer.Expect('first H1', '');
+        Observer.Expect('last H3', '');
+        Observer.Expect('value', 'late');
         Observer.Verify();
     end;
 }
