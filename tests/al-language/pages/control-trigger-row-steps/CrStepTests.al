@@ -73,6 +73,44 @@ codeunit 95001 "LT CRN Tests"
                     begin asserterror begin P.Status.SetValue('typed'); L.Err(); Error('~'); end; L.After_(false); end;
                 'ACT':
                     begin asserterror begin P.X.Invoke(); L.Err(); Error('~'); end; L.After_(false); end;
+                'PREV':
+                    L.Add(Format(P.Previous()));
+                'DM':
+                    begin asserterror begin P.DM.Drilldown(); L.Err(); Error('~'); end; L.After_(false); end;
+                'DN':
+                    begin asserterror begin P.DN.Drilldown(); L.Err(); Error('~'); end; L.After_(false); end;
+                'DU':
+                    begin asserterror begin P.DU.Drilldown(); L.Err(); Error('~'); end; L.After_(false); end;
+                'AM':
+                    begin asserterror begin P.AM.AssistEdit(); L.Err(); Error('~'); end; L.After_(false); end;
+                'AN':
+                    begin asserterror begin P.AN.AssistEdit(); L.Err(); Error('~'); end; L.After_(false); end;
+                'AU':
+                    begin asserterror begin P.AU.AssistEdit(); L.Err(); Error('~'); end; L.After_(false); end;
+                'KM':
+                    begin asserterror begin P.KM.Lookup(); L.Err(); Error('~'); end; L.After_(false); end;
+                'KN':
+                    begin asserterror begin P.KN.Lookup(); L.Err(); Error('~'); end; L.After_(false); end;
+                'KU':
+                    begin asserterror begin P.KU.Lookup(); L.Err(); Error('~'); end; L.After_(false); end;
+                'ASC':
+                    begin asserterror begin P.Filter.Ascending(false); L.Err(); Error('~'); end; L.After_(false); end;
+                'FFU2':
+                    begin asserterror begin P.FindFirstField(P.No, 2); L.Err(); Error('~'); end; L.After_(false); end;
+                'FFUX':
+                    begin asserterror begin P.FindFirstField(P.Status, 'none'); L.Err(); Error('~'); end; L.After_(false); end;
+                'FFUC':
+                    begin asserterror begin P.FindFirstField(P.Status, 'changed'); L.Err(); Error('~'); end; L.After_(false); end;
+                'GRU1':
+                    begin asserterror begin Row."No." := 1; P.GoToRecord(Row); L.Err(); Error('~'); end; L.After_(false); end;
+                'GRU2':
+                    begin asserterror begin Row."No." := 2; P.GoToRecord(Row); L.Err(); Error('~'); end; L.After_(false); end;
+                'GRU9':
+                    begin asserterror begin Row."No." := 9; P.GoToRecord(Row); L.Err(); Error('~'); end; L.After_(false); end;
+                'GKU2':
+                    begin asserterror begin P.GoToKey(2); L.Err(); Error('~'); end; L.After_(false); end;
+                'GKU9':
+                    begin asserterror begin P.GoToKey(9); L.Err(); Error('~'); end; L.After_(false); end;
             end;
             L.Err();
             if L.IsOpen() and not Quiet then
@@ -136,6 +174,44 @@ codeunit 95001 "LT CRN Tests"
                     L.Add(Format(P.Last()));
                 'OL':
                     begin L.OpenOnLast(); P.OpenView(); L.SetOpen(true); end;
+                'PREV':
+                    L.Add(Format(P.Previous()));
+                'DM':
+                    begin asserterror begin P.DM.Drilldown(); L.Err(); Error('~'); end; L.After_(false); end;
+                'DN':
+                    begin asserterror begin P.DN.Drilldown(); L.Err(); Error('~'); end; L.After_(false); end;
+                'DU':
+                    begin asserterror begin P.DU.Drilldown(); L.Err(); Error('~'); end; L.After_(false); end;
+                'AM':
+                    begin asserterror begin P.AM.AssistEdit(); L.Err(); Error('~'); end; L.After_(false); end;
+                'AN':
+                    begin asserterror begin P.AN.AssistEdit(); L.Err(); Error('~'); end; L.After_(false); end;
+                'AU':
+                    begin asserterror begin P.AU.AssistEdit(); L.Err(); Error('~'); end; L.After_(false); end;
+                'KM':
+                    begin asserterror begin P.KM.Lookup(); L.Err(); Error('~'); end; L.After_(false); end;
+                'KN':
+                    begin asserterror begin P.KN.Lookup(); L.Err(); Error('~'); end; L.After_(false); end;
+                'KU':
+                    begin asserterror begin P.KU.Lookup(); L.Err(); Error('~'); end; L.After_(false); end;
+                'ASC':
+                    begin asserterror begin P.Filter.Ascending(false); L.Err(); Error('~'); end; L.After_(false); end;
+                'FFU2':
+                    begin asserterror begin P.FindFirstField(P.No, 2); L.Err(); Error('~'); end; L.After_(false); end;
+                'FFUX':
+                    begin asserterror begin P.FindFirstField(P.Status, 'none'); L.Err(); Error('~'); end; L.After_(false); end;
+                'FFUC':
+                    begin asserterror begin P.FindFirstField(P.Status, 'changed'); L.Err(); Error('~'); end; L.After_(false); end;
+                'GRU1':
+                    begin asserterror begin Row."No." := 1; P.GoToRecord(Row); L.Err(); Error('~'); end; L.After_(false); end;
+                'GRU2':
+                    begin asserterror begin Row."No." := 2; P.GoToRecord(Row); L.Err(); Error('~'); end; L.After_(false); end;
+                'GRU9':
+                    begin asserterror begin Row."No." := 9; P.GoToRecord(Row); L.Err(); Error('~'); end; L.After_(false); end;
+                'GKU2':
+                    begin asserterror begin P.GoToKey(2); L.Err(); Error('~'); end; L.After_(false); end;
+                'GKU9':
+                    begin asserterror begin P.GoToKey(9); L.Err(); Error('~'); end; L.After_(false); end;
             end;
             L.Err();
             if L.IsOpen() and not Quiet then
@@ -557,6 +633,12 @@ codeunit 95001 "LT CRN Tests"
                     begin asserterror begin P.Filter.SetCurrentKey("No."); L.Err(); Error('~'); end; L.After_(false); end;
                 'CANCEL':
                     begin asserterror begin P.Cancel().Invoke(); L.Err(); Error('~'); end; L.After_(true); end;
+                'PNEXT':
+                    begin asserterror begin L.Add(Format(P.Lines.Next())); L.Add('part ' + P.Lines.No.Value() + ':' + P.Lines.Status.Value()); L.Err(); Error('~'); end; L.After_(false); end;
+                'PLAST':
+                    begin asserterror begin L.Add(Format(P.Lines.Last())); L.Add('part ' + P.Lines.No.Value() + ':' + P.Lines.Status.Value()); L.Err(); Error('~'); end; L.After_(false); end;
+                'PSV':
+                    begin asserterror begin P.Lines.Status.SetValue('typed'); L.Add('part ' + P.Lines.No.Value() + ':' + P.Lines.Status.Value()); L.Err(); Error('~'); end; L.After_(false); end;
             end;
             L.Err();
             if L.IsOpen() and not Quiet then
@@ -3765,4 +3847,183 @@ codeunit 95001 "LT CRN Tests"
         HCRN('O,NEXT,DD,NEXT,FN3U,CLOSE');
         V('CRN_FN3U_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FN3U|2:changed|CLOSE|');
     end;
+
+    [Test]
+    procedure CR_OpenEdit_ViewAfterRefusedNext()
+    var
+        P: TestPage "LT CRN CR";
+        Assert: Codeunit Assert;
+    begin
+        // View on a temporary card opened for edit, after a refused Next: no visible effect.
+        L.Start();
+        P.OpenEdit();
+        P.DD.Drilldown();
+        Assert.IsFalse(P.Next(), 'the first Next is refused');
+        P.View().Invoke();
+        Assert.AreEqual('1', P.No.Value(), 'row after View');
+        Assert.AreEqual('changed', P.Status.Value(), 'value after View');
+        Assert.IsFalse(P.Next(), 'Next after View');
+        Assert.AreEqual('1', P.No.Value(), 'row after the second Next');
+        P.Close();
+    end;
+
+    [Test]
+    procedure BR_OpenEdit_ViewAfterRefusedNext()
+    var
+        P: TestPage "LT CRN BR";
+        Row: Record "LT CRN Row";
+        Assert: Codeunit Assert;
+    begin
+        // The same on a card over a database table.
+        L.Start();
+        L.FillDb();
+        P.OpenEdit();
+        P.DD.Drilldown();
+        Assert.IsFalse(P.Next(), 'the first Next is refused');
+        P.View().Invoke();
+        Assert.AreEqual('1', P.No.Value(), 'row after View');
+        Assert.AreEqual('changed', P.Status.Value(), 'value after View');
+        Assert.IsFalse(P.Next(), 'Next after View');
+        Assert.AreEqual('1', P.No.Value(), 'row after the second Next');
+        P.Close();
+        Row.DeleteAll();
+        Commit();
+    end;
+
+    // More steps after a refused move, on the list and the card over temporary rows and on the card with a ListPart.
+    // DM/AM/KM drill-down, AssistEdit and Lookup that store a new value, DN/AN/KN that change nothing, DU/AU/KU that
+    // assign without storing, ASC Filter.Ascending(false), FFU2/FFUX/FFUC FindFirstField and GRU1/GRU2/GRU9 GoToRecord
+    // and GKU2/GKU9 GoToKey with the result unused, PNEXT/PLAST/PSV a move or a SetValue on the part. A Ctl test runs
+    // the same step without a refused move before it.
+    local procedure Held(): Text
+    begin
+        exit('O|1:new1|DD|t|TM1=changed|1:changed|NEXT|No|E SaveAbort: Page cannot be saved.|1:changed|');
+    end;
+
+    local procedure HeldPart(): Text
+    begin
+        exit('O|PR1|PR2|PR3|PR1|PR1|PC1|1:new1|DD|t|TM1=changed|1:changed|NEXT|No|E SaveAbort: Page cannot be saved.|1:changed|');
+    end;
+
+    [Test] procedure LR_DM_Ctl() begin HLR('O,DM,NEXT,CLOSE'); V('LR_DM_Ctl', 'O|1:new1|DM|t|TM1=again|1:again|NEXT|No|E SaveAbort: Page cannot be saved.|1:again|CLOSE|'); end;
+    [Test] procedure LR_DM_Next() begin HLR('O,DD,NEXT,DM,NEXT'); V('LR_DM_Next', Held() + 'DM|t|TM1=again|1:again|NEXT|No|1:again|'); end;
+    [Test] procedure LR_DM_Close() begin HLR('O,DD,NEXT,DM,CLOSE'); V('LR_DM_Close', Held() + 'DM|t|TM1=again|1:again|CLOSE|'); end;
+    [Test] procedure LR_DN_Ctl() begin HLR('O,DN,NEXT,CLOSE'); V('LR_DN_Ctl', 'O|1:new1|DN|t|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_DN_Next() begin HLR('O,DD,NEXT,DN,NEXT'); V('LR_DN_Next', Held() + 'DN|t|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_DN_Close() begin HLR('O,DD,NEXT,DN,CLOSE'); V('LR_DN_Close', Held() + 'DN|t|1:changed|CLOSE|'); end;
+    [Test] procedure LR_DU_Ctl() begin HLR('O,DU,NEXT,CLOSE'); V('LR_DU_Ctl', 'O|1:new1|DU|t|1:unsaved|NEXT|No|E SaveAbort: Page cannot be saved.|1:unsaved|CLOSE|'); end;
+    [Test] procedure LR_DU_Next() begin HLR('O,DD,NEXT,DU,NEXT'); V('LR_DU_Next', Held() + 'DU|t|1:unsaved|NEXT|No|1:unsaved|'); end;
+    [Test] procedure LR_DU_Close() begin HLR('O,DD,NEXT,DU,CLOSE'); V('LR_DU_Close', Held() + 'DU|t|1:unsaved|CLOSE|'); end;
+    [Test] procedure LR_AM_Ctl() begin HLR('O,AM,NEXT,CLOSE'); V('LR_AM_Ctl', 'O|1:new1|AM|t|TM1=again|1:again|NEXT|No|E SaveAbort: Page cannot be saved.|1:again|CLOSE|'); end;
+    [Test] procedure LR_AM_Next() begin HLR('O,DD,NEXT,AM,NEXT'); V('LR_AM_Next', Held() + 'AM|t|TM1=again|1:again|NEXT|No|1:again|'); end;
+    [Test] procedure LR_AM_Close() begin HLR('O,DD,NEXT,AM,CLOSE'); V('LR_AM_Close', Held() + 'AM|t|TM1=again|1:again|CLOSE|'); end;
+    [Test] procedure LR_AN_Ctl() begin HLR('O,AN,NEXT,CLOSE'); V('LR_AN_Ctl', 'O|1:new1|AN|t|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_AN_Next() begin HLR('O,DD,NEXT,AN,NEXT'); V('LR_AN_Next', Held() + 'AN|t|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_AN_Close() begin HLR('O,DD,NEXT,AN,CLOSE'); V('LR_AN_Close', Held() + 'AN|t|1:changed|CLOSE|'); end;
+    [Test] procedure LR_AU_Ctl() begin HLR('O,AU,NEXT,CLOSE'); V('LR_AU_Ctl', 'O|1:new1|AU|t|1:unsaved|NEXT|No|E SaveAbort: Page cannot be saved.|1:unsaved|CLOSE|'); end;
+    [Test] procedure LR_AU_Next() begin HLR('O,DD,NEXT,AU,NEXT'); V('LR_AU_Next', Held() + 'AU|t|1:unsaved|NEXT|No|1:unsaved|'); end;
+    [Test] procedure LR_AU_Close() begin HLR('O,DD,NEXT,AU,CLOSE'); V('LR_AU_Close', Held() + 'AU|t|1:unsaved|CLOSE|'); end;
+    [Test] procedure LR_KM_Ctl() begin HLR('O,KM,NEXT,CLOSE'); V('LR_KM_Ctl', 'O|1:new1|KM|t|TM1=again|1:again|NEXT|No|E SaveAbort: Page cannot be saved.|1:again|CLOSE|'); end;
+    [Test] procedure LR_KM_Next() begin HLR('O,DD,NEXT,KM,NEXT'); V('LR_KM_Next', Held() + 'KM|t|TM1=again|1:again|NEXT|No|1:again|'); end;
+    [Test] procedure LR_KM_Close() begin HLR('O,DD,NEXT,KM,CLOSE'); V('LR_KM_Close', Held() + 'KM|t|TM1=again|1:again|CLOSE|'); end;
+    [Test] procedure LR_KN_Ctl() begin HLR('O,KN,NEXT,CLOSE'); V('LR_KN_Ctl', 'O|1:new1|KN|t|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_KN_Next() begin HLR('O,DD,NEXT,KN,NEXT'); V('LR_KN_Next', Held() + 'KN|t|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_KN_Close() begin HLR('O,DD,NEXT,KN,CLOSE'); V('LR_KN_Close', Held() + 'KN|t|1:changed|CLOSE|'); end;
+    [Test] procedure LR_KU_Ctl() begin HLR('O,KU,NEXT,CLOSE'); V('LR_KU_Ctl', 'O|1:new1|KU|t|1:unsaved|NEXT|No|E SaveAbort: Page cannot be saved.|1:unsaved|CLOSE|'); end;
+    [Test] procedure LR_KU_Next() begin HLR('O,DD,NEXT,KU,NEXT'); V('LR_KU_Next', Held() + 'KU|t|1:unsaved|NEXT|No|1:unsaved|'); end;
+    [Test] procedure LR_KU_Close() begin HLR('O,DD,NEXT,KU,CLOSE'); V('LR_KU_Close', Held() + 'KU|t|1:unsaved|CLOSE|'); end;
+    [Test] procedure LR_ASC_Ctl() begin HLR('O,ASC,NEXT,CLOSE'); V('LR_ASC_Ctl', 'O|1:new1|ASC|3:new3|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_ASC_Next() begin HLR('O,DD,NEXT,ASC,NEXT'); V('LR_ASC_Next', Held() + 'ASC|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_ASC_Close() begin HLR('O,DD,NEXT,ASC,CLOSE'); V('LR_ASC_Close', Held() + 'ASC|1:changed|CLOSE|'); end;
+    [Test] procedure LR_ASC_Prev() begin HLR('O,DD,NEXT,ASC,PREV'); V('LR_ASC_Prev', Held() + 'ASC|1:changed|PREV|No|1:changed|'); end;
+    [Test] procedure LR_FFU2_Ctl() begin HLR('O,FFU2,NEXT,CLOSE'); V('LR_FFU2_Ctl', 'O|1:new1|FFU2|2:new2|NEXT|Yes|3:new3|CLOSE|qc3:OK|closed3|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_FFU2_Next() begin HLR('O,DD,NEXT,FFU2,NEXT'); V('LR_FFU2_Next', Held() + 'FFU2|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_FFU2_Close() begin HLR('O,DD,NEXT,FFU2,CLOSE'); V('LR_FFU2_Close', Held() + 'FFU2|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+    [Test] procedure LR_FFUX_Ctl() begin HLR('O,FFUX,NEXT,CLOSE'); V('LR_FFUX_Ctl', 'O|1:new1|FFUX|RAISE The row does not exist on the TestPage.|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_FFUX_Next() begin HLR('O,DD,NEXT,FFUX,NEXT'); V('LR_FFUX_Next', Held() + 'FFUX|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_FFUX_Close() begin HLR('O,DD,NEXT,FFUX,CLOSE'); V('LR_FFUX_Close', Held() + 'FFUX|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+    [Test] procedure LR_FFUC_Ctl() begin HLR('O,FFUC,NEXT,CLOSE'); V('LR_FFUC_Ctl', 'O|1:new1|FFUC|RAISE The row does not exist on the TestPage.|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_FFUC_Next() begin HLR('O,DD,NEXT,FFUC,NEXT'); V('LR_FFUC_Next', Held() + 'FFUC|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_FFUC_Close() begin HLR('O,DD,NEXT,FFUC,CLOSE'); V('LR_FFUC_Close', Held() + 'FFUC|1:changed|CLOSE|'); end;
+    [Test] procedure LR_GRU1_Ctl() begin HLR('O,GRU1,NEXT,CLOSE'); V('LR_GRU1_Ctl', 'O|1:new1|GRU1|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_GRU1_Next() begin HLR('O,DD,NEXT,GRU1,NEXT'); V('LR_GRU1_Next', Held() + 'GRU1|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_GRU1_Close() begin HLR('O,DD,NEXT,GRU1,CLOSE'); V('LR_GRU1_Close', Held() + 'GRU1|1:changed|CLOSE|'); end;
+    [Test] procedure LR_GRU2_Ctl() begin HLR('O,GRU2,NEXT,CLOSE'); V('LR_GRU2_Ctl', 'O|1:new1|GRU2|2:new2|NEXT|Yes|3:new3|CLOSE|qc3:OK|closed3|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_GRU2_Next() begin HLR('O,DD,NEXT,GRU2,NEXT'); V('LR_GRU2_Next', Held() + 'GRU2|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_GRU2_Close() begin HLR('O,DD,NEXT,GRU2,CLOSE'); V('LR_GRU2_Close', Held() + 'GRU2|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+    [Test] procedure LR_GRU9_Ctl() begin HLR('O,GRU9,NEXT,CLOSE'); V('LR_GRU9_Ctl', 'O|1:new1|GRU9|RAISE The row does not exist on the TestPage.|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_GRU9_Next() begin HLR('O,DD,NEXT,GRU9,NEXT'); V('LR_GRU9_Next', Held() + 'GRU9|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_GRU9_Close() begin HLR('O,DD,NEXT,GRU9,CLOSE'); V('LR_GRU9_Close', Held() + 'GRU9|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+    [Test] procedure LR_GKU2_Ctl() begin HLR('O,GKU2,NEXT,CLOSE'); V('LR_GKU2_Ctl', 'O|1:new1|GKU2|2:new2|NEXT|Yes|3:new3|CLOSE|qc3:OK|closed3|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_GKU2_Next() begin HLR('O,DD,NEXT,GKU2,NEXT'); V('LR_GKU2_Next', Held() + 'GKU2|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_GKU2_Close() begin HLR('O,DD,NEXT,GKU2,CLOSE'); V('LR_GKU2_Close', Held() + 'GKU2|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+    [Test] procedure LR_GKU9_Ctl() begin HLR('O,GKU9,NEXT,CLOSE'); V('LR_GKU9_Ctl', 'O|1:new1|GKU9|RAISE The row does not exist on the TestPage.|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure LR_GKU9_Next() begin HLR('O,DD,NEXT,GKU9,NEXT'); V('LR_GKU9_Next', Held() + 'GKU9|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure LR_GKU9_Close() begin HLR('O,DD,NEXT,GKU9,CLOSE'); V('LR_GKU9_Close', Held() + 'GKU9|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+
+    [Test] procedure CR_DM_Ctl() begin HCR('O,DM,NEXT,CLOSE'); V('CR_DM_Ctl', 'O|1:new1|DM|t|TM1=again|1:again|NEXT|No|E SaveAbort: Page cannot be saved.|1:again|CLOSE|'); end;
+    [Test] procedure CR_DM_Next() begin HCR('O,DD,NEXT,DM,NEXT'); V('CR_DM_Next', Held() + 'DM|t|TM1=again|1:again|NEXT|No|1:again|'); end;
+    [Test] procedure CR_DM_Close() begin HCR('O,DD,NEXT,DM,CLOSE'); V('CR_DM_Close', Held() + 'DM|t|TM1=again|1:again|CLOSE|'); end;
+    [Test] procedure CR_DN_Ctl() begin HCR('O,DN,NEXT,CLOSE'); V('CR_DN_Ctl', 'O|1:new1|DN|t|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_DN_Next() begin HCR('O,DD,NEXT,DN,NEXT'); V('CR_DN_Next', Held() + 'DN|t|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_DN_Close() begin HCR('O,DD,NEXT,DN,CLOSE'); V('CR_DN_Close', Held() + 'DN|t|1:changed|CLOSE|'); end;
+    [Test] procedure CR_DU_Ctl() begin HCR('O,DU,NEXT,CLOSE'); V('CR_DU_Ctl', 'O|1:new1|DU|t|1:unsaved|NEXT|No|E SaveAbort: Page cannot be saved.|1:unsaved|CLOSE|'); end;
+    [Test] procedure CR_DU_Next() begin HCR('O,DD,NEXT,DU,NEXT'); V('CR_DU_Next', Held() + 'DU|t|1:unsaved|NEXT|No|1:unsaved|'); end;
+    [Test] procedure CR_DU_Close() begin HCR('O,DD,NEXT,DU,CLOSE'); V('CR_DU_Close', Held() + 'DU|t|1:unsaved|CLOSE|'); end;
+    [Test] procedure CR_AM_Ctl() begin HCR('O,AM,NEXT,CLOSE'); V('CR_AM_Ctl', 'O|1:new1|AM|t|TM1=again|1:again|NEXT|No|E SaveAbort: Page cannot be saved.|1:again|CLOSE|'); end;
+    [Test] procedure CR_AM_Next() begin HCR('O,DD,NEXT,AM,NEXT'); V('CR_AM_Next', Held() + 'AM|t|TM1=again|1:again|NEXT|No|1:again|'); end;
+    [Test] procedure CR_AM_Close() begin HCR('O,DD,NEXT,AM,CLOSE'); V('CR_AM_Close', Held() + 'AM|t|TM1=again|1:again|CLOSE|'); end;
+    [Test] procedure CR_AN_Ctl() begin HCR('O,AN,NEXT,CLOSE'); V('CR_AN_Ctl', 'O|1:new1|AN|t|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_AN_Next() begin HCR('O,DD,NEXT,AN,NEXT'); V('CR_AN_Next', Held() + 'AN|t|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_AN_Close() begin HCR('O,DD,NEXT,AN,CLOSE'); V('CR_AN_Close', Held() + 'AN|t|1:changed|CLOSE|'); end;
+    [Test] procedure CR_AU_Ctl() begin HCR('O,AU,NEXT,CLOSE'); V('CR_AU_Ctl', 'O|1:new1|AU|t|1:unsaved|NEXT|No|E SaveAbort: Page cannot be saved.|1:unsaved|CLOSE|'); end;
+    [Test] procedure CR_AU_Next() begin HCR('O,DD,NEXT,AU,NEXT'); V('CR_AU_Next', Held() + 'AU|t|1:unsaved|NEXT|No|1:unsaved|'); end;
+    [Test] procedure CR_AU_Close() begin HCR('O,DD,NEXT,AU,CLOSE'); V('CR_AU_Close', Held() + 'AU|t|1:unsaved|CLOSE|'); end;
+    [Test] procedure CR_KM_Ctl() begin HCR('O,KM,NEXT,CLOSE'); V('CR_KM_Ctl', 'O|1:new1|KM|t|TM1=again|1:again|NEXT|No|E SaveAbort: Page cannot be saved.|1:again|CLOSE|'); end;
+    [Test] procedure CR_KM_Next() begin HCR('O,DD,NEXT,KM,NEXT'); V('CR_KM_Next', Held() + 'KM|t|TM1=again|1:again|NEXT|No|1:again|'); end;
+    [Test] procedure CR_KM_Close() begin HCR('O,DD,NEXT,KM,CLOSE'); V('CR_KM_Close', Held() + 'KM|t|TM1=again|1:again|CLOSE|'); end;
+    [Test] procedure CR_KN_Ctl() begin HCR('O,KN,NEXT,CLOSE'); V('CR_KN_Ctl', 'O|1:new1|KN|t|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_KN_Next() begin HCR('O,DD,NEXT,KN,NEXT'); V('CR_KN_Next', Held() + 'KN|t|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_KN_Close() begin HCR('O,DD,NEXT,KN,CLOSE'); V('CR_KN_Close', Held() + 'KN|t|1:changed|CLOSE|'); end;
+    [Test] procedure CR_KU_Ctl() begin HCR('O,KU,NEXT,CLOSE'); V('CR_KU_Ctl', 'O|1:new1|KU|t|1:unsaved|NEXT|No|E SaveAbort: Page cannot be saved.|1:unsaved|CLOSE|'); end;
+    [Test] procedure CR_KU_Next() begin HCR('O,DD,NEXT,KU,NEXT'); V('CR_KU_Next', Held() + 'KU|t|1:unsaved|NEXT|No|1:unsaved|'); end;
+    [Test] procedure CR_KU_Close() begin HCR('O,DD,NEXT,KU,CLOSE'); V('CR_KU_Close', Held() + 'KU|t|1:unsaved|CLOSE|'); end;
+    [Test] procedure CR_ASC_Ctl() begin HCR('O,ASC,NEXT,CLOSE'); V('CR_ASC_Ctl', 'O|1:new1|ASC|3:new3|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_ASC_Next() begin HCR('O,DD,NEXT,ASC,NEXT'); V('CR_ASC_Next', Held() + 'ASC|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_ASC_Close() begin HCR('O,DD,NEXT,ASC,CLOSE'); V('CR_ASC_Close', Held() + 'ASC|1:changed|CLOSE|'); end;
+    [Test] procedure CR_ASC_Prev() begin HCR('O,DD,NEXT,ASC,PREV'); V('CR_ASC_Prev', Held() + 'ASC|1:changed|PREV|No|1:changed|'); end;
+    [Test] procedure CR_FFU2_Ctl() begin HCR('O,FFU2,NEXT,CLOSE'); V('CR_FFU2_Ctl', 'O|1:new1|FFU2|2:new2|NEXT|Yes|3:new3|CLOSE|qc3:OK|closed3|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_FFU2_Next() begin HCR('O,DD,NEXT,FFU2,NEXT'); V('CR_FFU2_Next', Held() + 'FFU2|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_FFU2_Close() begin HCR('O,DD,NEXT,FFU2,CLOSE'); V('CR_FFU2_Close', Held() + 'FFU2|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+    [Test] procedure CR_FFUX_Ctl() begin HCR('O,FFUX,NEXT,CLOSE'); V('CR_FFUX_Ctl', 'O|1:new1|FFUX|RAISE The row does not exist on the TestPage.|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_FFUX_Next() begin HCR('O,DD,NEXT,FFUX,NEXT'); V('CR_FFUX_Next', Held() + 'FFUX|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_FFUX_Close() begin HCR('O,DD,NEXT,FFUX,CLOSE'); V('CR_FFUX_Close', Held() + 'FFUX|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+    [Test] procedure CR_FFUC_Ctl() begin HCR('O,FFUC,NEXT,CLOSE'); V('CR_FFUC_Ctl', 'O|1:new1|FFUC|RAISE The row does not exist on the TestPage.|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_FFUC_Next() begin HCR('O,DD,NEXT,FFUC,NEXT'); V('CR_FFUC_Next', Held() + 'FFUC|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_FFUC_Close() begin HCR('O,DD,NEXT,FFUC,CLOSE'); V('CR_FFUC_Close', Held() + 'FFUC|1:changed|CLOSE|'); end;
+    [Test] procedure CR_GRU1_Ctl() begin HCR('O,GRU1,NEXT,CLOSE'); V('CR_GRU1_Ctl', 'O|1:new1|GRU1|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_GRU1_Next() begin HCR('O,DD,NEXT,GRU1,NEXT'); V('CR_GRU1_Next', Held() + 'GRU1|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_GRU1_Close() begin HCR('O,DD,NEXT,GRU1,CLOSE'); V('CR_GRU1_Close', Held() + 'GRU1|1:changed|CLOSE|'); end;
+    [Test] procedure CR_GRU2_Ctl() begin HCR('O,GRU2,NEXT,CLOSE'); V('CR_GRU2_Ctl', 'O|1:new1|GRU2|2:new2|NEXT|Yes|3:new3|CLOSE|qc3:OK|closed3|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_GRU2_Next() begin HCR('O,DD,NEXT,GRU2,NEXT'); V('CR_GRU2_Next', Held() + 'GRU2|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_GRU2_Close() begin HCR('O,DD,NEXT,GRU2,CLOSE'); V('CR_GRU2_Close', Held() + 'GRU2|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+    [Test] procedure CR_GRU9_Ctl() begin HCR('O,GRU9,NEXT,CLOSE'); V('CR_GRU9_Ctl', 'O|1:new1|GRU9|RAISE The row does not exist on the TestPage.|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_GRU9_Next() begin HCR('O,DD,NEXT,GRU9,NEXT'); V('CR_GRU9_Next', Held() + 'GRU9|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_GRU9_Close() begin HCR('O,DD,NEXT,GRU9,CLOSE'); V('CR_GRU9_Close', Held() + 'GRU9|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+    [Test] procedure CR_GKU2_Ctl() begin HCR('O,GKU2,NEXT,CLOSE'); V('CR_GKU2_Ctl', 'O|1:new1|GKU2|2:new2|NEXT|Yes|3:new3|CLOSE|qc3:OK|closed3|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_GKU2_Next() begin HCR('O,DD,NEXT,GKU2,NEXT'); V('CR_GKU2_Next', Held() + 'GKU2|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_GKU2_Close() begin HCR('O,DD,NEXT,GKU2,CLOSE'); V('CR_GKU2_Close', Held() + 'GKU2|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+    [Test] procedure CR_GKU9_Ctl() begin HCR('O,GKU9,NEXT,CLOSE'); V('CR_GKU9_Ctl', 'O|1:new1|GKU9|RAISE The row does not exist on the TestPage.|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure CR_GKU9_Next() begin HCR('O,DD,NEXT,GKU9,NEXT'); V('CR_GKU9_Next', Held() + 'GKU9|RAISE The row does not exist on the TestPage.|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure CR_GKU9_Close() begin HCR('O,DD,NEXT,GKU9,CLOSE'); V('CR_GKU9_Close', Held() + 'GKU9|RAISE The row does not exist on the TestPage.|1:changed|CLOSE|'); end;
+
+    [Test] procedure PR_PNEXT_Ctl() begin HPR('O,PNEXT,NEXT,CLOSE'); V('PR_PNEXT_Ctl', 'O|PR1|PR2|PR3|PR1|PR1|PC1|1:new1|PNEXT|PR2|PR2|PC2|Yes|part 2:new2|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure PR_PNEXT_Next() begin HPR('O,DD,NEXT,PNEXT,NEXT'); V('PR_PNEXT_Next', HeldPart() + 'PNEXT|PR2|PR2|PC2|Yes|part 2:new2|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure PR_PNEXT_Close() begin HPR('O,DD,NEXT,PNEXT,CLOSE'); V('PR_PNEXT_Close', HeldPart() + 'PNEXT|PR2|PR2|PC2|Yes|part 2:new2|1:changed|CLOSE|'); end;
+    [Test] procedure PR_PLAST_Ctl() begin HPR('O,PLAST,NEXT,CLOSE'); V('PR_PLAST_Ctl', 'O|PR1|PR2|PR3|PR1|PR1|PC1|1:new1|PLAST|PR3|PR3|PC3|Yes|part 3:new3|1:new1|NEXT|Yes|2:new2|CLOSE|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure PR_PLAST_Next() begin HPR('O,DD,NEXT,PLAST,NEXT'); V('PR_PLAST_Next', HeldPart() + 'PLAST|PR3|PR3|PC3|Yes|part 3:new3|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure PR_PLAST_Close() begin HPR('O,DD,NEXT,PLAST,CLOSE'); V('PR_PLAST_Close', HeldPart() + 'PLAST|PR3|PR3|PC3|Yes|part 3:new3|1:changed|CLOSE|'); end;
+    [Test] procedure PR_PSV_Ctl() begin HPR('O,PSV,NEXT,CLOSE'); V('PR_PSV_Ctl', 'O|PR1|PR2|PR3|PR1|PR1|PC1|1:new1|PSV|part 1:typed|1:new1|NEXT|Yes|2:new2|CLOSE|TM1=typed|qc2:OK|closed2|rows 1=new1 2=new2 3=new3 |'); end;
+    [Test] procedure PR_PSV_Next() begin HPR('O,DD,NEXT,PSV,NEXT'); V('PR_PSV_Next', HeldPart() + 'PSV|part 1:typed|1:changed|NEXT|No|1:changed|'); end;
+    [Test] procedure PR_PSV_Close() begin HPR('O,DD,NEXT,PSV,CLOSE'); V('PR_PSV_Close', HeldPart() + 'PSV|part 1:typed|1:changed|CLOSE|TM1=typed|'); end;
 }

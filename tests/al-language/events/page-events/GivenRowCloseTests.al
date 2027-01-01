@@ -366,6 +366,134 @@ codeunit 97007 "GVR_Given Row Close"
         CheckMore('NoBlankTrap', 'g3', 'a', 'o 1;Ec 4:7c4;g 0:0c4;');
     end;
 
+    // Cards with a part. Rows 1 to 5; the caller's record goes in as Page.RunModal(Id, Row), value used. The card
+    // closes on row 4 when the given row itself is deleted, and on the given row when the test went to row 1 first.
+    [Test]
+    [HandlerFunctions('H_Part')]
+    procedure CardWithListPart()
+    begin
+        CheckPart('List', 3, 'none', 'a', 'o 3;Ec 4:7c4;a LookupCancel;g 4:7c4;');
+        CheckPart('List', 3, 'none', 'r', 'o 3;Ec 3:7c4;a LookupCancel;g 3:7c4;');
+        CheckPart('List', 3, 'g1', 'a', 'o 3;Ec 3:7c4;a LookupCancel;g 3:7c4;');
+        CheckPart('List', 3, 'g1', 'r', 'o 3;Ec 3:7c4;a LookupCancel;g 3:7c4;');
+        CheckPart('List', 5, 'none', 'a', 'o 5;Ec 4:7c4;a LookupCancel;g 4:7c4;');
+        CheckPart('List', 5, 'g1', 'a', 'o 5;Ec 5:7c4;a LookupCancel;g 5:7c4;');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_QuietPart')]
+    procedure CardWithListPartWithoutSubscribers()
+    begin
+        CheckPart('QuietList', 3, 'none', 'a', 'o 3;a LookupCancel;g 4:7c4;');
+        CheckPart('QuietList', 3, 'none', 'r', 'o 3;a LookupCancel;g 3:7c4;');
+        CheckPart('QuietList', 3, 'g1', 'a', 'o 3;a LookupCancel;g 3:7c4;');
+        CheckPart('QuietList', 3, 'g1', 'r', 'o 3;a LookupCancel;g 3:7c4;');
+        CheckPart('QuietList', 5, 'none', 'a', 'o 5;a LookupCancel;g 4:7c4;');
+        CheckPart('QuietList', 5, 'g1', 'a', 'o 5;a LookupCancel;g 5:7c4;');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_CPart')]
+    procedure CardWithCardPartLastRow()
+    begin
+        CheckPart('Card', 5, 'none', 'a', 'o 5;Ec 4:7c4;a LookupCancel;g 4:7c4;');
+        CheckPart('Card', 5, 'g1', 'a', 'o 5;Ec 5:7c4;a LookupCancel;g 5:7c4;');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_QuietCardPart')]
+    procedure CardWithCardPartWithoutSubscribers()
+    begin
+        CheckPart('QuietCard', 3, 'none', 'a', 'o 3;a LookupCancel;g 4:7c4;');
+        CheckPart('QuietCard', 3, 'none', 'r', 'o 3;a LookupCancel;g 3:7c4;');
+        CheckPart('QuietCard', 3, 'g1', 'a', 'o 3;a LookupCancel;g 3:7c4;');
+        CheckPart('QuietCard', 3, 'g1', 'r', 'o 3;a LookupCancel;g 3:7c4;');
+        CheckPart('QuietCard', 5, 'none', 'a', 'o 5;a LookupCancel;g 4:7c4;');
+        CheckPart('QuietCard', 5, 'g1', 'a', 'o 5;a LookupCancel;g 5:7c4;');
+    end;
+
+    // A Page variable with SetRecord over a temporary source: the card keeps the deleted row, or the given one.
+    [Test]
+    [HandlerFunctions('H_TempPart')]
+    procedure TemporaryCardWithListPart()
+    begin
+        CheckPart('TempList', 3, 'none', 'a', 'o 3;a OK;g 3:7c5;');
+        CheckPart('TempList', 3, 'none', 'r', 'o 3;a OK;g 3:7c5;');
+        CheckPart('TempList', 3, 'g1', 'a', 'o 3;a OK;g 3:7c5;');
+        CheckPart('TempList', 3, 'g1', 'r', 'o 3;a OK;g 3:7c5;');
+        CheckPart('TempList', 5, 'none', 'a', 'o 5;a OK;g 5:7c5;');
+        CheckPart('TempList', 5, 'g1', 'a', 'o 5;a OK;g 5:7c5;');
+    end;
+
+    local procedure CheckPart(How: Text; Given: Integer; NewPre: Text; NewAct: Text; Expected: Text)
+    var
+        Row: Record "GVR_Row";
+        Got: Record "GVR_Row";
+        TempCard: Page "GVR_Temp Part";
+    begin
+        Pre := NewPre;
+        Act := NewAct;
+        T.Start(5);
+        Row.Get(Given);
+        case How of
+            'List':
+                T.Add('a ' + Format(Page.RunModal(Page::"GVR_With Part", Row)));
+            'QuietList':
+                T.Add('a ' + Format(Page.RunModal(Page::"GVR_Quiet Part", Row)));
+            'Card':
+                T.Add('a ' + Format(Page.RunModal(Page::"GVR_With Card Part", Row)));
+            'QuietCard':
+                T.Add('a ' + Format(Page.RunModal(Page::"GVR_Quiet Card Part", Row)));
+            'TempList':
+                begin
+                    TempCard.SetRecord(Row);
+                    T.Add('a ' + Format(TempCard.RunModal()));
+                    TempCard.GetRecord(Got);
+                end;
+        end;
+        if How = 'TempList' then
+            T.Add('g ' + T.State(Got))
+        else
+            T.Add('g ' + T.State(Row));
+        Assert.AreEqual(Expected, T.Take(), How + ' ' + Format(Given) + ' ' + NewPre + ' ' + NewAct);
+    end;
+
+    [ModalPageHandler]
+    procedure H_QuietPart(var P: TestPage "GVR_Quiet Part")
+    begin
+        T.Add('o ' + P.IdCtl.Value);
+        if Pre = 'g1' then
+            P.GoToKey(1);
+        if Act = 'a' then
+            P.DelA.Invoke()
+        else
+            P.DelR.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure H_QuietCardPart(var P: TestPage "GVR_Quiet Card Part")
+    begin
+        T.Add('o ' + P.IdCtl.Value);
+        if Pre = 'g1' then
+            P.GoToKey(1);
+        if Act = 'a' then
+            P.DelA.Invoke()
+        else
+            P.DelR.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure H_TempPart(var P: TestPage "GVR_Temp Part")
+    begin
+        T.Add('o ' + P.IdCtl.Value);
+        if Pre = 'g1' then
+            P.GoToKey(1);
+        if Act = 'a' then
+            P.DelA.Invoke()
+        else
+            P.DelR.Invoke();
+    end;
+
     local procedure CheckMore(How: Text; NewPre: Text; NewAct: Text; Expected: Text)
     var
         Row: Record "GVR_Row";
