@@ -266,4 +266,36 @@ codeunit 73002 "XDTP Parts"
         Dt := Node.AsXmlDocumentType();
         Check(Want('root', 'pub', 'sys', '-', 'root PUBLIC "pub" "sys"'));
     end;
+
+    // A type of three arguments with an empty system identifier, made empty by the setter or by Create.
+    local procedure CheckEmptySystemId()
+    var
+        SystemId: Text;
+        Written: Text;
+    begin
+        Dt.WriteTo(Written);
+        if Written <> '<!DOCTYPE root PUBLIC "pub" "">' then
+            Error('WriteTo gave [%1]', Written);
+        if Format(Dt) <> '<!DOCTYPE root PUBLIC "pub" "">' then
+            Error('Format gave [%1]', Format(Dt));
+        SystemId := 'KEEP';
+        Dt.GetSystemId(SystemId);
+        if SystemId <> '' then
+            Error('GetSystemId gave [%1]', SystemId);
+    end;
+
+    [Test]
+    procedure Create3_SetSystemIdEmptyIsWrittenEmpty()
+    begin
+        Dt := XmlDocumentType.Create('root', 'pub', 'sys');
+        Dt.SetSystemId('');
+        CheckEmptySystemId();
+    end;
+
+    [Test]
+    procedure Create3_EmptySystemIdArgumentIsWrittenEmpty()
+    begin
+        Dt := XmlDocumentType.Create('root', 'pub', '');
+        CheckEmptySystemId();
+    end;
 }
