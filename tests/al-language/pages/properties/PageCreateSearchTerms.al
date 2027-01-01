@@ -71,6 +71,7 @@ page 88301 "RPM ST Plain"
 {
     PageType = Document;
     SourceTable = "RPM ST Doc";
+    SourceTableView = where(Kind = filter(Order));
     ApplicationArea = All;
 
     layout
@@ -97,6 +98,7 @@ page 88302 "RPM ST Terms"
 {
     PageType = Document;
     SourceTable = "RPM ST Doc";
+    SourceTableView = where(Kind = filter(Order));
     ApplicationArea = All;
     AdditionalSearchTerms = 'Sales Commitment, Sale Order, Client Order';
 
@@ -124,6 +126,7 @@ page 88303 "RPM ST TermsML"
 {
     PageType = Document;
     SourceTable = "RPM ST Doc";
+    SourceTableView = where(Kind = filter(Order));
     ApplicationArea = All;
     AdditionalSearchTermsML = ENU = 'Sales Commitment, Sale Order', DEU = 'Auftrag';
 
