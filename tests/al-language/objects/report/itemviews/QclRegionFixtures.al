@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL Region Tests.
-table 99753 "QCL VR Row"
+table 99875 "QCL VR Row"
 {
     fields
     {

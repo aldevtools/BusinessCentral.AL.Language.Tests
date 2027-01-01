@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL Item View Tests.
-table 99754 "QCL VI Row"
+table 99878 "QCL VI Row"
 {
     fields
     {

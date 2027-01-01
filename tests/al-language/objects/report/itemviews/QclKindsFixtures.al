@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL Kinds Tests.
-table 99752 "QCL VK Row"
+table 99874 "QCL VK Row"
 {
     fields
     {

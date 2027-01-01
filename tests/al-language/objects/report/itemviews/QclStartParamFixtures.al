@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL Start Param Tests.
-table 99757 "QCL SP Row"
+table 99881 "QCL SP Row"
 {
     DataClassification = SystemMetadata;
 

@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL Start View Tests.
-table 99755 "QCL SV Row"
+table 99879 "QCL SV Row"
 {
     DataClassification = SystemMetadata;
 
@@ -15,7 +15,7 @@ table 99755 "QCL SV Row"
     }
 }
 
-table 99756 "QCL SV Child"
+table 99880 "QCL SV Child"
 {
     DataClassification = SystemMetadata;
 

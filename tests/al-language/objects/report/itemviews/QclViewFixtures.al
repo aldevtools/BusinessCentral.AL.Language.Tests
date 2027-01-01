@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL View Tests.
-table 99750 "QCL VS Row"
+table 99873 "QCL VS Row"
 {
     fields
     {
