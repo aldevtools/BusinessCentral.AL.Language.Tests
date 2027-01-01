@@ -241,6 +241,86 @@ codeunit 94741 "LT Y89 DateFormula Filter"
         Observer.Verify();
     end;
 
+    // A filter text that is only a sign (al-runner issue 12763), measured on BC 28.5. The sign in the second sentence is trimmed; a
+    // sign followed by '<>' or '>' fails earlier, in the filter parser.
+    local procedure SignRefused(var Observer: Codeunit "Probe Observer"; Txt: Text; Reason: Text)
+    begin
+        F(Observer, Txt, Txt);
+        Observer.Expect(Txt + '|text', StrSubstNo('The filter "%1" is not valid for the DF field on the LT Y89 DF Row table. %2', Txt, Reason));
+        Observer.Expect(Txt + '|code', 'Filter:CSide');
+    end;
+
+    local procedure NoNumber(Sign: Text): Text
+    begin
+        exit(StrSubstNo('The date formula ''%1'' should include a number.', Sign));
+    end;
+
+    local procedure Unexpected(Token: Text): Text
+    begin
+        exit(StrSubstNo('An error occurred while interpreting the filter: Did not expect ''%1''.\\For more information, see https://go.microsoft.com/fwlink/?linkid=2158058.', Token));
+    end;
+
+    local procedure SignRefusedGerman(var Observer: Codeunit "Probe Observer"; Txt: Text; Reason: Text)
+    begin
+        F(Observer, Txt, Txt);
+        Observer.Expect(Txt + '|text', StrSubstNo('Der Filter ''%1'' ist für das Feld ''DF'' der Tabelle ''LT Y89 DF Row'' nicht gültig. %2', Txt, Reason));
+        Observer.Expect(Txt + '|code', 'Filter:CSide');
+    end;
+
+    local procedure NoNumberGerman(Sign: Text): Text
+    begin
+        exit(StrSubstNo('Die Datumsformel ''%1'' sollte eine Zahl enthalten.', Sign));
+    end;
+
+    local procedure UnexpectedGerman(Token: Text): Text
+    begin
+        exit(StrSubstNo('Fehler beim Interpretieren des Filters: „%1“ wurde nicht erwartet.\\Weitere Informationen finden Sie unter https://go.microsoft.com/fwlink/?linkid=2158058.', Token));
+    end;
+
+    [Test]
+    procedure Y89_DF_SignOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        SignRefused(Observer, '-', NoNumber('-'));
+        SignRefused(Observer, '+', NoNumber('+'));
+        SignRefused(Observer, '<->', NoNumber('-'));
+        SignRefused(Observer, '<+>', NoNumber('+'));
+        SignRefused(Observer, ' - ', NoNumber('-'));
+        SignRefused(Observer, '--', NoNumber('--'));
+        SignRefused(Observer, '+-', NoNumber('+-'));
+        SignRefused(Observer, '-<>', Unexpected('<>'));
+        SignRefused(Observer, '- ', NoNumber('-'));
+        SignRefused(Observer, ' +', NoNumber('+'));
+        SignRefused(Observer, '<-', NoNumber('-'));
+        SignRefused(Observer, '->', Unexpected('>'));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Y89_DF_SignOnly_German()
+    var
+        Observer: Codeunit "Probe Observer";
+        OldLanguage: Integer;
+    begin
+        OldLanguage := GlobalLanguage();
+        GlobalLanguage(1031);
+        SignRefusedGerman(Observer, '-', NoNumberGerman('-'));
+        SignRefusedGerman(Observer, '+', NoNumberGerman('+'));
+        SignRefusedGerman(Observer, '<->', NoNumberGerman('-'));
+        SignRefusedGerman(Observer, '<+>', NoNumberGerman('+'));
+        SignRefusedGerman(Observer, ' - ', NoNumberGerman('-'));
+        SignRefusedGerman(Observer, '--', NoNumberGerman('--'));
+        SignRefusedGerman(Observer, '+-', NoNumberGerman('+-'));
+        SignRefusedGerman(Observer, '-<>', UnexpectedGerman('<>'));
+        SignRefusedGerman(Observer, '- ', NoNumberGerman('-'));
+        SignRefusedGerman(Observer, ' +', NoNumberGerman('+'));
+        SignRefusedGerman(Observer, '<-', NoNumberGerman('-'));
+        SignRefusedGerman(Observer, '->', UnexpectedGerman('>'));
+        GlobalLanguage(OldLanguage);
+        Observer.Verify();
+    end;
+
     [Test]
     procedure Y89_Date_ZeroOffsets()
     var

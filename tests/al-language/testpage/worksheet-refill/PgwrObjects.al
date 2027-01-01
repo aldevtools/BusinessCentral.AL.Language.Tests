@@ -6,17 +6,20 @@
 // Probe: observed on the corpus CI matrix; every literal asserted is what the BC service tier produced.
 // Facts: a Worksheet over a temporary table (Insert/Modify/DeleteAllowed false). A header field's OnValidate or an action runs Reset,
 //   DeleteAll, inserts keys, optionally FindFirst/FindLast/Get and CurrPage.Update. Cells vary: a page that is empty at the open or
-//   holds 2 or 3 rows (some or all gone afterwards, or all kept), 0 to 45 rows afterwards, OpenView/OpenEdit, and pages with
+//   holds 1, 2, 3 or 20 rows (some or all gone afterwards, or all kept), 0 to 45 rows afterwards, OpenView/OpenEdit, and pages with
 //   OnAfterGetRecord, OnAfterGetCurrRecord, both, neither, and both without OnOpenPage. Log: O = OnOpenPage, R<key> =
 //   OnAfterGetRecord, C<key> = OnAfterGetCurrRecord, T / E = start / end of the trigger that refills.
 // Result (BC 27.5, 28.5, 29.0 alike): in every cell the page shows the row Rec is on when the trigger ends and lists exactly
-//   the new rows. Cells that differ only in the CurrPage.Update call (false, true, none) or in OpenView against OpenEdit record the same values; no Find records what FindLast does.
-//   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row; with only
+//   the new rows. Exception: a header field that keeps the keys or writes nothing keeps the client's row (PgwrGoneTests.al).
+//   Otherwise, cells that differ only in the CurrPage.Update call (false, true, none) or in OpenView against OpenEdit record the same values; no Find records what FindLast does.
+//   With both row triggers or only OnAfterGetCurrRecord the reads end in OnAfterGetCurrRecord of the shown row (except the NoRefill cell on the
+//   BOTH page, which reads nothing); with only
 //   OnAfterGetRecord they end with the rows read. The order of the reads is in each test.
 // Names: E_ = empty at the open, G_ = the page held rows. Fld / Act = the header field or the action refills. View / Edit = OpenView /
 //   OpenEdit. Page: AGR = only OnAfterGetRecord, AGCR = only OnAfterGetCurrRecord, BOTH, NONE, BARE = both and no OnOpenPage.
 //   N<n> = n rows after. H<h>_S<s> = h rows held, the client on row s; then All<n> = n new keys, ShownGone / OneOtherGone /
-//   OthersGone = the shown row, one other row, or every other row is gone, Kept = no row changes. NoFind / First / Last / Get102 =
+//   OthersGone = the shown row, one other row, or every other row is gone, Kept = no row changes, NoRefill = the trigger touches
+//   nothing, Touched = it modifies each row. NoFind / First / Last / Get102 =
 //   the Find the refill ends with. NoUpd / UpdF / UpdT = no CurrPage.Update, Update(false), Update(true).
 // Not measured: OpenNew, a table with another key or a filter, a part or a modal page, a page with OnFindRecord or OnNextRecord,
 //   more than 45 rows, a page that held rows and ends with none, a second refill.
@@ -47,6 +50,8 @@ codeunit 94486 "PGWR Log"
         OpenCount: Integer;
         FindMode: Integer;
         UpdateMode: Integer;
+        NoRefill: Boolean;
+        Touch: Boolean;
 
     // Find: 0 no Find, 1 FindFirst, 2 FindLast, 3 Get(102). Update: 0 no call, 1 CurrPage.Update(false), 2 CurrPage.Update(true).
     procedure Setup(RowsAtOpen: Integer; NewFind: Integer; NewUpdate: Integer)
@@ -56,6 +61,28 @@ codeunit 94486 "PGWR Log"
         OpenCount := RowsAtOpen;
         FindMode := NewFind;
         UpdateMode := NewUpdate;
+        NoRefill := false;
+        Touch := false;
+    end;
+
+    procedure SetNoRefill()
+    begin
+        NoRefill := true;
+    end;
+
+    procedure Skips(): Boolean
+    begin
+        exit(NoRefill);
+    end;
+
+    procedure SetTouch()
+    begin
+        Touch := true;
+    end;
+
+    procedure Touches(): Boolean
+    begin
+        exit(Touch);
     end;
 
     procedure AddKey(NewKey: Integer)
@@ -169,11 +196,22 @@ page 94481 "PGWR Row Trigger"
         NewKey: Integer;
     begin
         Log.Add('T');
+        if Log.Skips() then begin
+            Log.Add('E');
+            exit;
+        end;
         Rec.Reset();
-        Rec.DeleteAll();
-        foreach NewKey in Log.Keys() do begin
-            Rec."Key" := NewKey;
-            Rec.Insert();
+        if Log.Touches() then begin
+            if Rec.FindSet() then
+                repeat
+                    Rec.Modify();
+                until Rec.Next() = 0;
+        end else begin
+            Rec.DeleteAll();
+            foreach NewKey in Log.Keys() do begin
+                Rec."Key" := NewKey;
+                Rec.Insert();
+            end;
         end;
         case Log.Find() of
             1:
@@ -370,11 +408,22 @@ page 94483 "PGWR Both Triggers"
         NewKey: Integer;
     begin
         Log.Add('T');
+        if Log.Skips() then begin
+            Log.Add('E');
+            exit;
+        end;
         Rec.Reset();
-        Rec.DeleteAll();
-        foreach NewKey in Log.Keys() do begin
-            Rec."Key" := NewKey;
-            Rec.Insert();
+        if Log.Touches() then begin
+            if Rec.FindSet() then
+                repeat
+                    Rec.Modify();
+                until Rec.Next() = 0;
+        end else begin
+            Rec.DeleteAll();
+            foreach NewKey in Log.Keys() do begin
+                Rec."Key" := NewKey;
+                Rec.Insert();
+            end;
         end;
         case Log.Find() of
             1:
