@@ -134,7 +134,7 @@ page 88193 "RPM XS Part"
         Log: Codeunit "RPM XS Log";
 }
 
-pageextension 88193"RPM XS Part Ext" extends "RPM XS Part"
+pageextension 88193 "RPM XS Part Ext" extends "RPM XS Part"
 {
     layout
     {
@@ -193,7 +193,7 @@ page 88194 "RPM XS Host"
         Log: Codeunit "RPM XS Log";
 }
 
-pageextension 88194"RPM XS Host Ext" extends "RPM XS Host"
+pageextension 88194 "RPM XS Host Ext" extends "RPM XS Host"
 {
     layout
     {
@@ -229,7 +229,7 @@ page 88195 "RPM XS Launcher"
     }
 }
 
-codeunit 88196"RPM Part Save From Ext"
+codeunit 88196 "RPM Part Save From Ext"
 {
     Subtype = Test;
     TestPermissions = Disabled;
