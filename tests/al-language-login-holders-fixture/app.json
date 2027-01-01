@@ -1,0 +1,34 @@
+{
+  "id": "9b0d5e2a-4c71-5f0e-9a63-1062400f2001",
+  "name": "AL Language Login Holders Fixture",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Dependency app of the login holder probe (al-runner issue 10624).",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 98270,
+      "to": 98299
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

@@ -1746,6 +1746,107 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-login-first, in a job of its own: what a test sees of a dependency app's holders after the first
+  # login on a database (al-runner issue 10624). It asserts the tables BC asks about before that login, so no other app with a
+  # login subscriber and no other test app may be published here. The list also depends on whether the Base Application is
+  # installed (only when an app.json of the two names `application`); the tests assert both lists. Objects in 98220..98239 (fixture 98220..98229, test app
+  # 98230..98239).
+  test-login-first:
+    name: BC Login First Session ${{ matrix.bc_version }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      leg: test-login-first
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-first']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      app_dirs: |
+        tests/al-language-login-first-fixture
+      test_app_dirs:        "tests/al-language-login-first"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-first'] || '98230..98239' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  # The test app tests/al-language-login-holders, in a job of its own: the holder cells of the first login (al-runner issue 10624),
+  # on a database with the Base Application (both app.json name `application`). It repeats the session cells of test-login-first
+  # there, so CI asserts both lists of tables asked before the login: without the Base Application in test-login-first, with it
+  # here. No other app with a login subscriber and no other test app may be published here. Objects in 98270..98299 (fixture)
+  # and 98310..98319 (test app).
+  test-login-holders:
+    name: BC Login Holders ${{ matrix.bc_version }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      leg: test-login-holders
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-holders']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      app_dirs: |
+        tests/al-language-login-holders-fixture
+      test_app_dirs:        "tests/al-language-login-holders"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-holders'] || '98310..98319' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  # The test app tests/al-language-login-asks, in a job of its own: what the writes of a setup-ask subscriber leave after the first
+  # login (al-runner issue 10624). Its fixture subscriber inserts, sets the work date and binds inside the asks, which would change
+  # the cells of test-login-first and test-login-holders, so no other app with such a subscriber and no other test app may be
+  # published here. Objects in 98320..98329 (fixture) and 98330..98339 (test app).
+  test-login-asks:
+    name: BC Login Asks ${{ matrix.bc_version }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      leg: test-login-asks
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-asks']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      app_dirs: |
+        tests/al-language-login-asks-fixture
+      test_app_dirs:        "tests/al-language-login-asks"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-asks'] || '98330..98339' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The test app tests/al-language-implied-app, in a job of its own: the implied Application dependency probe (al-runner issue 10121,
   # review matrix of al-runner PR 10138). Its fixture apps tests/al-language-implied-a .. -e2b set `platform` and `application` in
   # shapes no other app has (System Application plus corpus apps, no Base Application); they hold no global subscriber, but only this
@@ -2233,7 +2334,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-geturl, test-install-session, test-login-session, test-login-upgrade-tags, test-login-narrowed, test-implied-app, test-subscriber-order, test-subscriber-cells, test-de-de]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-geturl, test-install-session, test-login-session, test-login-upgrade-tags, test-login-first, test-login-holders, test-login-asks, test-login-narrowed, test-implied-app, test-subscriber-order, test-subscriber-cells, test-de-de]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
