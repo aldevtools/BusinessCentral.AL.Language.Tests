@@ -3765,4 +3765,46 @@ codeunit 95001 "LT CRN Tests"
         HCRN('O,NEXT,DD,NEXT,FN3U,CLOSE');
         V('CRN_FN3U_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FN3U|2:changed|CLOSE|');
     end;
+
+    [Test]
+    procedure CR_OpenEdit_ViewAfterRefusedNext()
+    var
+        P: TestPage "LT CRN CR";
+        Assert: Codeunit Assert;
+    begin
+        // View on a temporary card opened for edit, after a refused Next: no visible effect.
+        L.Start();
+        P.OpenEdit();
+        P.DD.Drilldown();
+        Assert.IsFalse(P.Next(), 'the first Next is refused');
+        P.View().Invoke();
+        Assert.AreEqual('1', P.No.Value(), 'row after View');
+        Assert.AreEqual('changed', P.Status.Value(), 'value after View');
+        Assert.IsFalse(P.Next(), 'Next after View');
+        Assert.AreEqual('1', P.No.Value(), 'row after the second Next');
+        P.Close();
+    end;
+
+    [Test]
+    procedure BR_OpenEdit_ViewAfterRefusedNext()
+    var
+        P: TestPage "LT CRN BR";
+        Row: Record "LT CRN Row";
+        Assert: Codeunit Assert;
+    begin
+        // The same on a card over a database table.
+        L.Start();
+        L.FillDb();
+        P.OpenEdit();
+        P.DD.Drilldown();
+        Assert.IsFalse(P.Next(), 'the first Next is refused');
+        P.View().Invoke();
+        Assert.AreEqual('1', P.No.Value(), 'row after View');
+        Assert.AreEqual('changed', P.Status.Value(), 'value after View');
+        Assert.IsFalse(P.Next(), 'Next after View');
+        Assert.AreEqual('1', P.No.Value(), 'row after the second Next');
+        P.Close();
+        Row.DeleteAll();
+        Commit();
+    end;
 }
