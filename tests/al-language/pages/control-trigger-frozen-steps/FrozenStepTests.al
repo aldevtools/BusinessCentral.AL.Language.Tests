@@ -19,7 +19,7 @@
 // Not measured: a database source table, OnModifyRecord or OnAfterGetCurrRecord on these pages, triggers of a page
 // extension, OnInsertRecord that returns false, SetAscending, more rows than one load, a sort key other than the
 // primary key, a list part, TestPage.Edit/View after the refusal.
-codeunit 96871 "LT FZS Tests"
+codeunit 97671 "LT FZS Tests"
 {
     Subtype = Test;
 
