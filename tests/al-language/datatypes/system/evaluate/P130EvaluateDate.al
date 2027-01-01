@@ -36,6 +36,7 @@ codeunit 73552 "LT P130 Evaluate Date"
     procedure P130_EvaluateDate_Default_SixAndEightDigits()
     var
         Observer: Codeunit "Probe Observer";
+        OldWorkDate: Date;
     begin
         Observer.Observe('101010', EDDefault('101010'));
         Observer.Observe('161026', EDDefault('161026'));
@@ -48,7 +49,11 @@ codeunit 73552 "LT P130 Evaluate Date"
         Observer.Observe('16102026', EDDefault('16102026'));
         Observer.Observe('10162026', EDDefault('10162026'));
         Observer.Observe('01022003', EDDefault('01022003'));
+        // A date typed without a year takes the year of WorkDate (Y71EvaluateDashedDates.al), so the cell sets one.
+        OldWorkDate := WorkDate();
+        WorkDate(DMY2Date(5, 3, 2031));
         Observer.Observe('1010', EDDefault('1010'));
+        WorkDate(OldWorkDate);
         Observer.Observe('10101', EDDefault('10101'));
         Observer.Observe('1010101', EDDefault('1010101'));
         Observer.Observe('0', EDDefault('0'));
@@ -65,7 +70,7 @@ codeunit 73552 "LT P130 Evaluate Date"
         Observer.Expect('16102026', 'No|2000-01-01');
         Observer.Expect('10162026', 'Yes|2026-10-16');
         Observer.Expect('01022003', 'Yes|2003-01-02');
-        Observer.Expect('1010', 'Yes|' + Format(DMY2Date(10, 10, Date2DMY(Today(), 3)), 0, 9));
+        Observer.Expect('1010', 'Yes|2031-10-10');
         Observer.Expect('10101', 'Yes|2001-10-10');
         Observer.Expect('1010101', 'Yes|0101-10-10');
         Observer.Expect('0', 'No|2000-01-01');
