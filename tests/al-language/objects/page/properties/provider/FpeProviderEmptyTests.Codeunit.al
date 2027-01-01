@@ -1178,6 +1178,405 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Document_HideThenShow()
+    var
+        Page: TestPage "FPE Document";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideUpdFalse_FPEDocument(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_ShowUpdFalse_FPEDocument(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPEDocument(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPEDocument(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEDocument(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_HideShowOnly_First()
+    var
+        Page: TestPage "FPE Document";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideUpdFalse_FPEDocument(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_ShowOnly_FPEDocument(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEDocument(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEDocument(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEDocument(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Stored_FilterUnfilter_First()
+    var
+        Page: TestPage "FPE Stored Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_FilterUpdFalse_FPEStoredCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UnfilterOnly_FPEStoredCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEStoredCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEStoredCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEStoredCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Stored_FilterUnfilter_UpdFalse()
+    var
+        Page: TestPage "FPE Stored Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_FilterUpdFalse_FPEStoredCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UnfilterOnly_FPEStoredCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        if not TrySet_UpdFalse_FPEStoredCard(Page) then
+            Observer.ObserveError('set2');
+        Observer.Observe('set2', Log.Take());
+        Shown := false;
+        if not TryVisible_FPEStoredCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPEStoredCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEStoredCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure UpdTrue_HideShowOnly_First()
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideUpdTrue_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_ShowOnly_FPECard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure UpdTrue_HideThenShow()
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideUpdTrue_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_ShowUpdFalse_FPECard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Plain_FilterUnfilter_UpdFalse()
+    var
+        Page: TestPage "FPE Plain Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_FilterUpdFalse_FPEPlainCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UnfilterOnly_FPEPlainCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        if not TrySet_UpdFalse_FPEPlainCard(Page) then
+            Observer.ObserveError('set2');
+        Observer.Observe('set2', Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Plain_DeleteRefillTwo_First()
+    var
+        Page: TestPage "FPE Plain Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_DeleteUpdFalse_FPEPlainCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_RefillTwoOnly_FPEPlainCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HideUpdFalseTwice()
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideUpdFalse_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UpdFalse_FPECard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EmptyAtOpen_Refill_First()
+    var
+        Page: TestPage "FPE Empty Plain Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_RefillOnly_FPEEmptyPlainCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEEmptyPlainCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyPlainCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyPlainCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EmptyAtOpen_RefillUpdFalse()
+    var
+        Page: TestPage "FPE Empty Plain Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_RefillOnly_FPEEmptyPlainCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UpdFalse_FPEEmptyPlainCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyPlainCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPEEmptyPlainCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyPlainCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EmptyAtOpen_Find_RefillUpdFalse()
+    var
+        Page: TestPage "FPE Empty Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_RefillOnly_FPEEmptyCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UpdFalse_FPEEmptyCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Host: Record "FPE Host";
@@ -1412,5 +1811,77 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TrySet_FourRows_FPECard(var Page: TestPage "FPE Card")
     begin
         Page.FourRows.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_ShowUpdFalse_FPEDocument(var Page: TestPage "FPE Document")
+    begin
+        Page.ShowUpdFalse.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_ShowOnly_FPEDocument(var Page: TestPage "FPE Document")
+    begin
+        Page.ShowOnly.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_UnfilterOnly_FPEStoredCard(var Page: TestPage "FPE Stored Card")
+    begin
+        Page.UnfilterOnly.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_RefillTwoOnly_FPEPlainCard(var Page: TestPage "FPE Plain Card")
+    begin
+        Page.RefillTwoOnly.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_RefillOnly_FPEEmptyPlainCard(var Page: TestPage "FPE Empty Plain Card")
+    begin
+        Page.RefillOnly.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TryFirst_FPEEmptyPlainCard(var Page: TestPage "FPE Empty Plain Card"; var Shown: Boolean)
+    begin
+        Shown := Page.Lines.First();
+    end;
+
+    [TryFunction]
+    local procedure TryVisible_FPEEmptyPlainCard(var Page: TestPage "FPE Empty Plain Card"; var Shown: Boolean)
+    begin
+        Shown := Page.Details.Shown.Visible();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_UpdFalse_FPEEmptyPlainCard(var Page: TestPage "FPE Empty Plain Card")
+    begin
+        Page.UpdFalse.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_RefillOnly_FPEEmptyCard(var Page: TestPage "FPE Empty Card")
+    begin
+        Page.RefillOnly.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_UpdFalse_FPEEmptyCard(var Page: TestPage "FPE Empty Card")
+    begin
+        Page.UpdFalse.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TryFirst_FPEEmptyCard(var Page: TestPage "FPE Empty Card"; var Shown: Boolean)
+    begin
+        Shown := Page.Lines.First();
+    end;
+
+    [TryFunction]
+    local procedure TryVisible_FPEEmptyCard(var Page: TestPage "FPE Empty Card"; var Shown: Boolean)
+    begin
+        Shown := Page.Details.Shown.Visible();
     end;
 }
