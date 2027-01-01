@@ -470,7 +470,7 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
     // A chain 1 <- 2 <- 3 <- 4 and head 5 whose parent 9 does not exist, as in SeedChain, on a table with delete event subscribers.
     local procedure SeedSubHeads()
     var
-        Head: Record "LT R6961 Sub Head";
+        Head: Record "REC DelAll Sub Head";
         Trace: Codeunit "SH Trace";
         i: Integer;
     begin
@@ -489,7 +489,7 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
     // The same chain; heads 1, 3 and 5 are of kind A, heads 2 and 4 of kind B.
     local procedure SeedSubAfter()
     var
-        Head: Record "LT R6961 Sub After";
+        Head: Record "REC DelAll Sub After";
         Trace: Codeunit "SH Trace";
         i: Integer;
     begin
@@ -511,7 +511,7 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
 
     local procedure SubHeads(): Text
     var
-        Head: Record "LT R6961 Sub Head";
+        Head: Record "REC DelAll Sub Head";
         Result: Text;
     begin
         if Head.FindSet() then
@@ -523,7 +523,7 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
 
     local procedure SubAfterHeads(): Text
     var
-        Head: Record "LT R6961 Sub After";
+        Head: Record "REC DelAll Sub After";
         Result: Text;
     begin
         if Head.FindSet() then
@@ -538,7 +538,7 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
     // CLAIM: with OnBeforeDelete and OnAfterDelete subscribers, DeleteAll() filtered on ParentExists = false deletes all five chained rows, not only the two that match before the first delete.
     var
         Observer: Codeunit "Probe Observer";
-        Head: Record "LT R6961 Sub Head";
+        Head: Record "REC DelAll Sub Head";
         Trace: Codeunit "SH Trace";
     begin
         SeedSubHeads();
@@ -558,7 +558,7 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
     // CLAIM: with delete event subscribers, DeleteAll() filtered on ParentExists = true deletes heads 2 and 4 only: head 3 no longer matches when it is reached.
     var
         Observer: Codeunit "Probe Observer";
-        Head: Record "LT R6961 Sub Head";
+        Head: Record "REC DelAll Sub Head";
         Trace: Codeunit "SH Trace";
     begin
         SeedSubHeads();
@@ -576,7 +576,7 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
     // CLAIM: DeleteAll(true) with delete event subscribers runs OnBeforeDelete, OnDelete and OnAfterDelete row by row, only for the rows that still match.
     var
         Observer: Codeunit "Probe Observer";
-        Head: Record "LT R6961 Sub Head";
+        Head: Record "REC DelAll Sub Head";
         Trace: Codeunit "SH Trace";
     begin
         SeedSubHeads();
@@ -594,7 +594,7 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
     // CLAIM: one OnAfterDelete subscriber and no OnDelete trigger: DeleteAll() filtered on ParentExists = true deletes heads 2 and 4 and raises the event for those two.
     var
         Observer: Codeunit "Probe Observer";
-        Head: Record "LT R6961 Sub After";
+        Head: Record "REC DelAll Sub After";
         Trace: Codeunit "SH Trace";
     begin
         SeedSubAfter();
@@ -612,7 +612,7 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
     // CLAIM: DeleteAll(true) on a table without OnDelete but with an OnAfterDelete subscriber applies the FlowField filter and raises the event with RunTrigger = true per deleted row.
     var
         Observer: Codeunit "Probe Observer";
-        Head: Record "LT R6961 Sub After";
+        Head: Record "REC DelAll Sub After";
         Trace: Codeunit "SH Trace";
     begin
         SeedSubAfter();
@@ -630,7 +630,7 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
     // CLAIM: with an OnAfterDelete subscriber, DeleteAll() filtered on a lookup FlowField deletes the rows whose looked-up value matches and keeps the others.
     var
         Observer: Codeunit "Probe Observer";
-        Head: Record "LT R6961 Sub After";
+        Head: Record "REC DelAll Sub After";
         Trace: Codeunit "SH Trace";
     begin
         SeedSubAfter();

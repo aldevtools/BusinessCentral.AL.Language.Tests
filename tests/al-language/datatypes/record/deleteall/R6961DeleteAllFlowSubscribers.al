@@ -5,7 +5,7 @@
 // local object: delete event subscribers on the deleted table change how DeleteAll runs, so each table needs its own static subscribers.
 // BC versions: 27, 28, 29
 
-table 68108 "LT R6961 Sub Head"
+table 68108 "REC DelAll Sub Head"
 {
     DataClassification = SystemMetadata;
 
@@ -16,7 +16,7 @@ table 68108 "LT R6961 Sub Head"
         field(3; ParentExists; Boolean)
         {
             FieldClass = FlowField;
-            CalcFormula = exist("LT R6961 Sub Head" where(Id = field(Parent)));
+            CalcFormula = exist("REC DelAll Sub Head" where(Id = field(Parent)));
         }
     }
 
@@ -34,7 +34,7 @@ table 68108 "LT R6961 Sub Head"
 }
 
 // local object: a table with an after-delete subscriber and no OnDelete trigger is the form under test.
-table 68109 "LT R6961 Sub After"
+table 68109 "REC DelAll Sub After"
 {
     DataClassification = SystemMetadata;
 
@@ -46,12 +46,12 @@ table 68109 "LT R6961 Sub After"
         field(4; ParentExists; Boolean)
         {
             FieldClass = FlowField;
-            CalcFormula = exist("LT R6961 Sub After" where(Id = field(Parent)));
+            CalcFormula = exist("REC DelAll Sub After" where(Id = field(Parent)));
         }
         field(5; ParentKind; Code[10])
         {
             FieldClass = FlowField;
-            CalcFormula = lookup("LT R6961 Sub After".Kind where(Id = field(Parent)));
+            CalcFormula = lookup("REC DelAll Sub After".Kind where(Id = field(Parent)));
         }
     }
 
@@ -62,26 +62,26 @@ table 68109 "LT R6961 Sub After"
 }
 
 // local object: static delete event subscribers of the two own tables are the thing under test.
-codeunit 68110 "LT R6961 Subscribers"
+codeunit 68110 "REC DelAll Subscribers"
 {
-    [EventSubscriber(ObjectType::Table, Database::"LT R6961 Sub Head", 'OnBeforeDeleteEvent', '', false, false)]
-    local procedure OnBeforeDeleteHead(var Rec: Record "LT R6961 Sub Head"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"REC DelAll Sub Head", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure OnBeforeDeleteHead(var Rec: Record "REC DelAll Sub Head"; RunTrigger: Boolean)
     var
         Trace: Codeunit "SH Trace";
     begin
         Trace.Add('B' + Format(Rec.Id) + Format(RunTrigger, 0, 2));
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT R6961 Sub Head", 'OnAfterDeleteEvent', '', false, false)]
-    local procedure OnAfterDeleteHead(var Rec: Record "LT R6961 Sub Head"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"REC DelAll Sub Head", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure OnAfterDeleteHead(var Rec: Record "REC DelAll Sub Head"; RunTrigger: Boolean)
     var
         Trace: Codeunit "SH Trace";
     begin
         Trace.Add('A' + Format(Rec.Id) + Format(RunTrigger, 0, 2));
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT R6961 Sub After", 'OnAfterDeleteEvent', '', false, false)]
-    local procedure OnAfterDeleteAfterOnly(var Rec: Record "LT R6961 Sub After"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"REC DelAll Sub After", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure OnAfterDeleteAfterOnly(var Rec: Record "REC DelAll Sub After"; RunTrigger: Boolean)
     var
         Trace: Codeunit "SH Trace";
     begin
