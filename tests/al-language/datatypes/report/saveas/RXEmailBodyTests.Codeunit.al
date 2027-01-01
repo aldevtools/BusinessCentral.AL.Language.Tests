@@ -21,7 +21,7 @@
 //   - Plain bodies: only alpha 1, 1., 1.0 and 1.00 are replaced, by rgb(r, g, b) with ', ' separators, Html true and false alike; whitespace
 //     (space, tab, CR LF) after a comma is allowed; alpha 0, 0.5, 10, 1.5, 1.000, upper case RGBA, four digits, a space after '(' or before
 //     a comma, three parts, and rgb( stay unchanged. SetBody and AppendToBody replace the same way.
-// The same Regex.Replace called directly on DotNet Regex: tests/al-language-onprem-dotnet/dotnet/html-email-body/RxRegexDnTests.al.
+// The same Regex.Replace called directly on DotNet Regex: tests/al-language-onprem-dotnet/datatypes/text/replace/RxRegexDnTests.al.
 // BC versions: 27 - 29
 
 codeunit 80017 "RX Email Body Tests"

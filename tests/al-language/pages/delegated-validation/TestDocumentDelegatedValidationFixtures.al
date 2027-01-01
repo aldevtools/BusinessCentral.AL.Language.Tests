@@ -50,6 +50,12 @@ codeunit 69832 "PAG Delegated Scan Store"
         Header.Payload := Scanned;
         Header.Modify();
     end;
+
+    procedure ApplyTextScan(var Header: Record "PAG Delegated Scan Header"; Scanned: Text; SavePayload: Boolean)
+    begin
+        if SavePayload then
+            ApplyScan(Header, CopyStr(Scanned, 1, MaxStrLen(Header.Payload)));
+    end;
 }
 
 page 69836 "PAG Delegated Scan Lines"

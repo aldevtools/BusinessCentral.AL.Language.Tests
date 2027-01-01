@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
 //   "LT SF Day Host" (89311); own tables 71976 and 73035, pages 71977 to 71983, 71985 to 71987, 71990, 71991, 71910 to 71920,
-//   71992 and 71993, page extension 71984, codeunit 71989 (a copy of the walker of pages/parts/PartOpenReadsTwiceOpenPage.al), test
+//   71992 and 71993, page extension 71984, codeunit 71989 (a copy of the walker of datatypes/testpage/openedit/PartOpenReadsTwiceOpenPage.al), test
 //   codeunit 71988
 // local object: where a part opens when its OnOpenPage leaves Rec on a row other than the first of its view.
 // Probe (al-runner issue 10534, review of runner PR 10543): PartOpenReadsTwiceOpenPage.al measured one shape: the plain ListPart

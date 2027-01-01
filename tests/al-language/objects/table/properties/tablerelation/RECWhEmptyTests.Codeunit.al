@@ -11,7 +11,7 @@
 //   row SET (every field with a value). Per field: Validate with EMPTY, SET and a code no row has, through Record.Validate (the Date
 //   fields) and FieldRef.Validate: ok, or the error text and code.
 // Existing pins: TableRelationQuotes.al TRX_* pins filter('<>''''') and filter('''''') on Code fields; RelationWhereEmptyTerm.al pins
-//   filter('') and const('') on a Code field; testpage/CdConst0D.al pins filter('') on a Date field in a SourceTableView.
+//   filter('') and const('') on a Code field; datatypes/testpage/data-type/CdConst0D.al pins filter('') on a Date field in a SourceTableView.
 // BC versions: 27, 28, 29 by CI
 
 table 66330 "REC WhEmpty Master"

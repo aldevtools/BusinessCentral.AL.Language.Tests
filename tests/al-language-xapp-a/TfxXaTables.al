@@ -1,5 +1,5 @@
 // Objects of cross-app fixture A for the TransferFields probe between fields of different apps (al-runner issue 6982).
-// Tests: tests/al-language/record/transferfields-cross-app/TransferFieldsFieldApps.al.
+// Tests: tests/al-language/datatypes/record/transferfields/TransferFieldsFieldApps.al.
 //   95830 source and 95831 target: both owned by this app. Fixtures B, C and D extend them with fields of the same numbers and other
 //   (or the same) types; 95831 also has a field of its own (95835) whose number a field of fixture B on the source uses.
 //   95832 source and 95833 target: fixture B extends both with field 95830 of two types (two fields of one app).

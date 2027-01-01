@@ -887,6 +887,32 @@ codeunit 73339 "LT SQH Install"
         IsolatedStorage.Set('I30K5C', 'v0', DataScope::Company);
         IsolatedStorage.Set('I30K4L', 'v0', DataScope::Module);
         IsolatedStorage.Set('I30K5L', 'v0', DataScope::Company);
+        // SeqNextTryDefault.al: company-specific (Insert(Name, 1, 1), as the No. Series implementation makes them), no Next taken.
+        MakeDefault('LTSQTL1');
+        MakeDefault('LTSQTL1F');
+        MakeDefault('LTSQTL1D');
+        MakeDefault('LTSQTL1C');
+        MakeDefault('LTSQTL2');
+        MakeDefault('LTSQTL2F');
+        MakeDefault('LTSQTL3');
+        MakeDefault('LTSQTL3F');
+        MakeDefault('LTSQTL4');
+        MakeDefault('LTSQTL4F');
+        MakeDefault('LTSQTL5');
+        MakeDefault('LTSQTL5F');
+        MakeDefault('LTSQTL6');
+        MakeDefault('LTSQTL6F');
+        MakeDefault('LTSQTL4T');
+        MakeDefault('LTSQTL4TF');
+        MakeDefault('LTSQTL6T');
+        MakeDefault('LTSQTL6TF');
+    end;
+
+    local procedure MakeDefault(Name: Text)
+    begin
+        if NumberSequence.Exists(Name) then
+            exit;
+        NumberSequence.Insert(Name, 1, 1);
     end;
 
     local procedure Make(Name: Text; CompanyWide: Boolean)

@@ -5,12 +5,12 @@
 // what Get and a FindSet with SetRange(ID) return (and Name, SubType, TableNo); a Get and a FindSet of an id that has no codeunit; the
 // unfiltered Count; the Count of the five named CMFK codeunits of A, B and D (FilterListed); the row count per "App ID"; the apps
 // in "NAV App Installed App"; whether NavApp.GetModuleInfo finds each fixture app; and every Feature Key row with its Enabled value.
-// The test "LT CMFK Install Tests" (75664, tests/al-language/install-upgrade/install-triggers/CmFkInstallTests.al) runs the same Probe in
+// The test "LT CMFK Install Tests" (75664, tests/al-language/app-lifecycle/install/general/CmFkInstallTests.al) runs the same Probe in
 // the test session and compares.
 // Install code must never fail (check-install-triggers.py): every read runs in a TryFunction that writes nothing, and the only write is
 // `if Insert() then;` into the DataPerCompany = false table 96291.
 // Probe also calls Unmeasured (the reads the first probe does not make; test "LT CMFK Unmeasured Tests" 75665,
-// tests/al-language/install-upgrade/install-triggers/CmFkInstallUnmeasured.al). Its notes start with 'u' and never with 'error'.
+// tests/al-language/app-lifecycle/install/general/CmFkInstallUnmeasured.al). Its notes start with 'u' and never with 'error'.
 // local object: the test asserts which CodeUnit Metadata and Feature Key rows an install session reads.
 
 table 96291 "LT CMFK Log"

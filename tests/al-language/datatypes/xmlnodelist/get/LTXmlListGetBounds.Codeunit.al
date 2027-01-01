@@ -11,8 +11,8 @@
 //     index itself ('3') with code IndexOutOfBounds, for -1, 0 and every index past the end.
 //   - Boolean form: no error for any index; the result is false and the out variable keeps the value it had.
 //   - SelectNodes with no match returns true and a list with Count 0.
-//   xml/DeXmlSelectLeads.al:241 pins the statement form for a list from GetChildElements (indexes -1, 0, 4) and for an empty list (index 1);
-//   xml/xml/AttrCollectionGetMissing.al and xml/XmlAttributes.al:187 pin Get by name of a missing attribute.
+//   datatypes/xmldocument/data-type/DeXmlSelectLeads.al:241 pins the statement form for a list from GetChildElements (indexes -1, 0, 4) and for an empty list (index 1);
+//   language/namespaces/general/AttrCollectionGetMissing.al and datatypes/xmlelement/attributes/XmlAttributes.al:187 pin Get by name of a missing attribute.
 // BC versions: 27, 28, 29
 
 codeunit 76821 "LT Xml List Get Bounds"

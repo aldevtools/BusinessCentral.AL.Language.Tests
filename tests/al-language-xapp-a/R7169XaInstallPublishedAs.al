@@ -4,7 +4,7 @@
 // Probe: al-runner issue 7169 (MortenRa). XApp A is a dependency app of the main test app, published by "AL Language" (not Microsoft), through the
 //   dev endpoint like every corpus app (ci.yml app_dirs). Its install code reads column "Published As" of "NAV App Installed App" for itself,
 //   for Base Application and through the filter the issue uses (Publisher + "Published As"), and logs the texts. The test
-//   LT R7169 Dep Install Published As (tests/al-language/record/lt-r7142-installed-app/) reads the log back.
+//   LT R7169 Dep Install Published As (tests/al-language/app-lifecycle/install/general/) reads the log back.
 // Install code must never fail (check-install-triggers.py): every read is in a TryFunction (an error becomes a log text), every write is
 //   `if Insert() then;` into a DataPerCompany = false table.
 

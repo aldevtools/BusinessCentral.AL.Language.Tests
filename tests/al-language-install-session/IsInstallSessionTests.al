@@ -159,17 +159,24 @@ codeunit 75433 "LT IS9 Install Session Tests"
         NowLast: DateTime;
         Snap: Text;
         NowFound: Text;
+        Recent: Boolean;
     begin
         Snap := State.Snapshot(SnapLast);
         NowFound := Subs.ReadUserLogin(NowLast);
         Observer.Observe('calls noted in the test session', State.AsText());
-        Observer.Observe('user login created or changed since company open', Format((Snap <> NowFound) or (NowLast <> SnapLast)));
+        // The System Application's login subscriber leaves a row alone that was written less than one minute before, on the same
+        // day (codeunit "User Login Time Tracker Impl.", CreateOrUpdateLoginInfo). The test session of a normal run finds no such
+        // row; one that the test runner opened again after a lost connection can.
+        Recent := (Snap = 'row') and (SnapLast <> 0DT);
+        if Recent then
+            Recent := (State.SnapshotAt() < SnapLast + 60000) and (DT2Date(State.SnapshotAt()) = DT2Date(SnapLast));
+        Observer.Observe('user login written at login unless under one minute old', Format(((Snap <> NowFound) or (NowLast <> SnapLast)) <> Recent));
         Observer.Observe('xapp a subscriber', XaSeen.AsText());
         Observer.Observe('context', Format(Session.GetExecutionContext()));
         Observer.Observe('mode', Format(Session.CurrentExecutionMode()));
         Observer.Observe('can create task', Format(TaskScheduler.CanCreateTask()));
         Observer.Expect('calls noted in the test session', 'OnAfterInitialization;OnCompanyOpen;OnAfterLogin;OnCompanyOpenCompleted;');
-        Observer.Expect('user login created or changed since company open', 'Yes');
+        Observer.Expect('user login written at login unless under one minute old', 'Yes');
         Observer.Expect('xapp a subscriber', 'OnAfterLogin|Normal;OnCompanyOpenCompleted|Normal;');
         Observer.Expect('context', 'Normal');
         Observer.Expect('mode', 'Standard');
