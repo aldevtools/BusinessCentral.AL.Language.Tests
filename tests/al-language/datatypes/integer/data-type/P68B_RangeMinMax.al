@@ -2973,4 +2973,142 @@ codeunit 70721 "LT P68 Range MinMax"
         Observer.Expect('BigInteger largest two', '9223372036854775806 / 9223372036854775807');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure GetRange_CodePatternBesideBlank_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('''''|A*', Short(CodeList('''''|A*')));
+        Observer.Observe('A*|''''', Short(CodeList('A*|''''')));
+        Observer.Observe('<>''''|A*', Short(CodeList('<>''''|A*')));
+        Observer.Observe('A*|<>''''', Short(CodeList('A*|<>''''')));
+        Observer.Observe('''''|<>A*', Short(CodeList('''''|<>A*')));
+        Observer.Observe('''''|A*|B3', Short(CodeList('''''|A*|B3')));
+        Observer.Observe('''''..A3|B*', Short(CodeList('''''..A3|B*')));
+        Observer.Observe('''''|@a3', Short(CodeList('''''|@a3')));
+        Observer.Expect('''''|A*', '"''''|A*" no lower / "''''|A*" no upper');
+        Observer.Expect('A*|''''', '"A*|''''" no lower / "A*|''''" no upper');
+        Observer.Expect('<>''''|A*', '"<>''''|A*" no lower / "<>''''|A*" no upper');
+        Observer.Expect('A*|<>''''', '"A*|<>''''" no lower / "A*|<>''''" no upper');
+        Observer.Expect('''''|<>A*', '"''''|<>A*" no lower / "''''|<>A*" no upper');
+        Observer.Expect('''''|A*|B3', '"''''|A*|B3" no lower / "''''|A*|B3" no upper');
+        Observer.Expect('''''..A3|B*', '"''''..A3|B*" no lower / "''''..A3|B*" no upper');
+        Observer.Expect('''''|@a3', '"''''|@A3" no lower / "''''|@A3" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_CodePatternBesidePunctuation_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('A_*|B.3', Short(CodeList('A_*|B.3')));
+        Observer.Observe('B.3|A_*', Short(CodeList('B.3|A_*')));
+        Observer.Observe('A-1|B*', Short(CodeList('A-1|B*')));
+        Observer.Observe('''A B''|C*', Short(CodeList('''A B''|C*')));
+        Observer.Expect('A_*|B.3', '"A_*|B.3" no lower / "A_*|B.3" no upper');
+        Observer.Expect('B.3|A_*', '"B.3|A_*" no lower / "B.3|A_*" no upper');
+        Observer.Expect('A-1|B*', '"A-1|B*" no lower / "A-1|B*" no upper');
+        Observer.Expect('''A B''|C*', '"A B|C*" no lower / "A B|C*" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_CodePatternBesideQuotedValue_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('''A''''B''|C*', Short(CodeList('''A''''B''|C*')));
+        Observer.Observe('C*|''A''''B''', Short(CodeList('C*|''A''''B''')));
+        Observer.Observe('''A|B''|C*', Short(CodeList('''A|B''|C*')));
+        Observer.Observe('''A(B''|C*', Short(CodeList('''A(B''|C*')));
+        Observer.Observe('''A*''|C*', Short(CodeList('''A*''|C*')));
+        Observer.Observe('''A ''|C*', Short(CodeList('''A ''|C*')));
+        Observer.Observe(''' A''|C*', Short(CodeList(''' A''|C*')));
+        Observer.Observe('Ä|C*', Short(CodeList('Ä|C*')));
+        Observer.Observe('<>''A''''B''|C*', Short(CodeList('<>''A''''B''|C*')));
+        Observer.Observe('''A''''B''..C|D*', Short(CodeList('''A''''B''..C|D*')));
+        Observer.Expect('''A''''B''|C*', '"A''B|C*" no lower / "A''B|C*" no upper');
+        Observer.Expect('C*|''A''''B''', '"C*|A''B" no lower / "C*|A''B" no upper');
+        Observer.Expect('''A|B''|C*', '"''A|B''|C*" no lower / "''A|B''|C*" no upper');
+        Observer.Expect('''A(B''|C*', '"''A(B''|C*" no lower / "''A(B''|C*" no upper');
+        Observer.Expect('''A*''|C*', '"A*|C*" no lower / "A*|C*" no upper');
+        Observer.Expect('''A ''|C*', '"A|C*" no lower / "A|C*" no upper');
+        Observer.Expect(''' A''|C*', '"A|C*" no lower / "A|C*" no upper');
+        Observer.Expect('Ä|C*', '"Ä|C*" no lower / "Ä|C*" no upper');
+        Observer.Expect('<>''A''''B''|C*', '"<>A''B|C*" no lower / "<>A''B|C*" no upper');
+        Observer.Expect('''A''''B''..C|D*', '"A''B..C|D*" no lower / "A''B..C|D*" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TextPatternBesideBlank_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('''''|A*', Short(TextList('''''|A*')));
+        Observer.Observe('A*|''''', Short(TextList('A*|''''')));
+        Observer.Observe('<>''''|A*', Short(TextList('<>''''|A*')));
+        Observer.Observe('A*|<>''''', Short(TextList('A*|<>''''')));
+        Observer.Observe('''''|<>A*', Short(TextList('''''|<>A*')));
+        Observer.Observe('''''|A*|B3', Short(TextList('''''|A*|B3')));
+        Observer.Observe('''''..A3|B*', Short(TextList('''''..A3|B*')));
+        Observer.Observe('''''|@a3', Short(TextList('''''|@a3')));
+        Observer.Expect('''''|A*', '"''''|A*" no lower / "''''|A*" no upper');
+        Observer.Expect('A*|''''', '"A*|''''" no lower / "A*|''''" no upper');
+        Observer.Expect('<>''''|A*', '"<>''''|A*" no lower / "<>''''|A*" no upper');
+        Observer.Expect('A*|<>''''', '"A*|<>''''" no lower / "A*|<>''''" no upper');
+        Observer.Expect('''''|<>A*', '"''''|<>A*" no lower / "''''|<>A*" no upper');
+        Observer.Expect('''''|A*|B3', '"''''|A*|B3" no lower / "''''|A*|B3" no upper');
+        Observer.Expect('''''..A3|B*', '"''''..A3|B*" no lower / "''''..A3|B*" no upper');
+        Observer.Expect('''''|@a3', '"''''|@a3" no lower / "''''|@a3" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TextPatternBesidePunctuation_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('A_*|B.3', Short(TextList('A_*|B.3')));
+        Observer.Observe('B.3|A_*', Short(TextList('B.3|A_*')));
+        Observer.Observe('A-1|B*', Short(TextList('A-1|B*')));
+        Observer.Observe('''A B''|C*', Short(TextList('''A B''|C*')));
+        Observer.Expect('A_*|B.3', '"A_*|B.3" no lower / "A_*|B.3" no upper');
+        Observer.Expect('B.3|A_*', '"B.3|A_*" no lower / "B.3|A_*" no upper');
+        Observer.Expect('A-1|B*', '"A-1|B*" no lower / "A-1|B*" no upper');
+        Observer.Expect('''A B''|C*', '"A B|C*" no lower / "A B|C*" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TextPatternBesideQuotedValue_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('''A''''B''|C*', Short(TextList('''A''''B''|C*')));
+        Observer.Observe('C*|''A''''B''', Short(TextList('C*|''A''''B''')));
+        Observer.Observe('''A|B''|C*', Short(TextList('''A|B''|C*')));
+        Observer.Observe('''A(B''|C*', Short(TextList('''A(B''|C*')));
+        Observer.Observe('''A*''|C*', Short(TextList('''A*''|C*')));
+        Observer.Observe('Ä|C*', Short(TextList('Ä|C*')));
+        Observer.Observe('<>''A''''B''|C*', Short(TextList('<>''A''''B''|C*')));
+        Observer.Observe('''A''''B''..C|D*', Short(TextList('''A''''B''..C|D*')));
+        Observer.Expect('''A''''B''|C*', '"A''B|C*" no lower / "A''B|C*" no upper');
+        Observer.Expect('C*|''A''''B''', '"C*|A''B" no lower / "C*|A''B" no upper');
+        Observer.Expect('''A|B''|C*', '"''A|B''|C*" no lower / "''A|B''|C*" no upper');
+        Observer.Expect('''A(B''|C*', '"''A(B''|C*" no lower / "''A(B''|C*" no upper');
+        Observer.Expect('''A*''|C*', '"A*|C*" no lower / "A*|C*" no upper');
+        Observer.Expect('Ä|C*', '"Ä|C*" no lower / "Ä|C*" no upper');
+        Observer.Expect('<>''A''''B''|C*', '"<>A''B|C*" no lower / "<>A''B|C*" no upper');
+        Observer.Expect('''A''''B''..C|D*', '"A''B..C|D*" no lower / "A''B..C|D*" no upper');
+        Observer.Verify();
+    end;
 }
