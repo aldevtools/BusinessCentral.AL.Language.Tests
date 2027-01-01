@@ -1090,6 +1090,183 @@ codeunit 90420 "LT UL Clear Xml Ref"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure ClearXmlNamespaceManager_UsedWithoutFill_ReadsAsNeverUsed()
+    // CLAIM: after Clear, HasNamespace('xml') is false while LookupNamespace finds xml and the empty prefix; the manager's
+    // NameTable holds xml and the empty name, not a prefix or URI added before.
+    var
+        Observer: Codeunit "Probe Observer";
+        Mgr: XmlNamespaceManager;
+        Table: XmlNameTable;
+        Doc: XmlDocument;
+    begin
+        NewManager(Mgr, Doc);
+        Mgr.AddNamespace('a', 'urn:a');
+        Clear(Mgr);
+        Observer.Observe('has xml', BoolText(Mgr.HasNamespace('xml')));
+        Observer.Observe('xml', NsLookup(Mgr, 'xml'));
+        Observer.Observe('empty prefix', NsLookup(Mgr, ''));
+        Table := Mgr.NameTable();
+        Observer.Observe('table', NameLookup(Table, 'xml') + '/' + NameLookup(Table, '') + '/' + NameLookup(Table, 'a') + '/' + NameLookup(Table, 'urn:a'));
+        Observer.Expect('has xml', '0');
+        Observer.Expect('xml', '1, uri=[http://www.w3.org/XML/1998/namespace]');
+        Observer.Expect('empty prefix', '1, uri=[]');
+        Observer.Expect('table', '1, [xml]/1, []/0, []/0, []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ClearXmlNamespaceManager_TableVariableAndCopy_KeepTheOldNames()
+    // CLAIM: Clear(Mgr) leaves the table a variable took before, and a manager assigned before, as they were.
+    var
+        Observer: Codeunit "Probe Observer";
+        Mgr: XmlNamespaceManager;
+        Other: XmlNamespaceManager;
+        Before: XmlNameTable;
+        After: XmlNameTable;
+    begin
+        Mgr.AddNamespace('p', 'urn:p');
+        Other := Mgr;
+        Before := Mgr.NameTable();
+        Clear(Mgr);
+        Mgr.AddNamespace('z', 'urn:z');
+        After := Mgr.NameTable();
+        Observer.Observe('before', NameLookup(Before, 'p') + '/' + NameLookup(Before, 'z'));
+        Observer.Observe('after', NameLookup(After, 'p') + '/' + NameLookup(After, 'z'));
+        Before := Other.NameTable();
+        Observer.Observe('other', NsLookup(Other, 'p') + '/' + NameLookup(Before, 'p'));
+        Observer.Expect('before', '1, [p]/0, []');
+        Observer.Expect('after', '0, []/1, [z]');
+        Observer.Expect('other', '1, uri=[urn:p]/1, [p]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ClearXmlNamespaceManager_DocumentTable_KeepsItsNames()
+    // CLAIM: Clear(Mgr) leaves the document table the manager was given as it was, and the cleared manager no longer writes to it.
+    var
+        Observer: Codeunit "Probe Observer";
+        Mgr: XmlNamespaceManager;
+        Table: XmlNameTable;
+        Doc: XmlDocument;
+    begin
+        Doc := XmlDocument.Create();
+        Table := Doc.NameTable();
+        Mgr.NameTable(Table);
+        Mgr.AddNamespace('p', 'urn:p');
+        Clear(Mgr);
+        Mgr.AddNamespace('z', 'urn:z');
+        Observer.Observe('table', NameLookup(Table, 'p') + '/' + NameLookup(Table, 'z'));
+        Observer.Expect('table', '1, [p]/0, []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ClearXmlNamespaceManager_CopiesAfterAndCollections()
+    // CLAIM: a copy made after Clear shares the new manager; a List and a Variant filled before keep the old one.
+    var
+        Observer: Codeunit "Probe Observer";
+        Mgr: XmlNamespaceManager;
+        Other: XmlNamespaceManager;
+        FromList: XmlNamespaceManager;
+        FromVariant: XmlNamespaceManager;
+        Managers: List of [XmlNamespaceManager];
+        Held: Variant;
+    begin
+        Mgr.AddNamespace('a', 'urn:a');
+        Managers.Add(Mgr);
+        Held := Mgr;
+        Clear(Mgr);
+        Other := Mgr;
+        Mgr.AddNamespace('c', 'urn:c');
+        Managers.Get(1, FromList);
+        FromVariant := Held;
+        Observer.Observe('copy', NsLookup(Other, 'c') + '/' + NsLookup(Other, 'a'));
+        Observer.Observe('list', NsLookup(FromList, 'a'));
+        Observer.Observe('variant', NsLookup(FromVariant, 'a'));
+        Observer.Expect('copy', '1, uri=[urn:c]/0, uri=[]');
+        Observer.Expect('list', '1, uri=[urn:a]');
+        Observer.Expect('variant', '1, uri=[urn:a]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ClearXmlNamespaceManager_VarParameter_ClearAndFillReachesTheCaller()
+    // CLAIM: a procedure that clears and fills its var parameter changes the caller's variable, not a copy made before.
+    var
+        Observer: Codeunit "Probe Observer";
+        Mgr: XmlNamespaceManager;
+        Other: XmlNamespaceManager;
+    begin
+        Mgr.AddNamespace('a', 'urn:a');
+        Other := Mgr;
+        ClearAndAdd(Mgr);
+        Observer.Observe('caller', NsLookup(Mgr, 'a') + '/' + NsLookup(Mgr, 'b'));
+        Observer.Observe('copy', NsLookup(Other, 'a') + '/' + NsLookup(Other, 'b'));
+        Observer.Expect('caller', '0, uri=[]/1, uri=[urn:b]');
+        Observer.Expect('copy', '1, uri=[urn:a]/0, uri=[]');
+        Observer.Verify();
+    end;
+
+    local procedure ClearAndAdd(var Mgr: XmlNamespaceManager)
+    begin
+        Clear(Mgr);
+        Mgr.AddNamespace('b', 'urn:b');
+    end;
+
+    [Test]
+    procedure ClearXmlNamespaceManager_ClearAll_ClearsGlobalsNotALocalCopy()
+    // CLAIM: ClearAll clears global managers, also two that share one, and a local assigned from one keeps the old manager.
+    var
+        Observer: Codeunit "Probe Observer";
+        Kept: XmlNamespaceManager;
+    begin
+        Clear(GlobalMgr);
+        GlobalMgr.AddNamespace('a', 'urn:a');
+        SecondGlobalMgr := GlobalMgr;
+        Kept := GlobalMgr;
+        ClearAll();
+        Observer.Observe('first', NsLookup(GlobalMgr, 'a'));
+        Observer.Observe('second', NsLookup(SecondGlobalMgr, 'a'));
+        Observer.Observe('local', NsLookup(Kept, 'a'));
+        GlobalMgr.AddNamespace('c', 'urn:c');
+        Observer.Observe('first filled', NsLookup(GlobalMgr, 'c') + '/' + NsLookup(SecondGlobalMgr, 'c'));
+        Observer.Expect('first', '0, uri=[]');
+        Observer.Expect('second', '0, uri=[]');
+        Observer.Expect('local', '1, uri=[urn:a]');
+        Observer.Expect('first filled', '1, uri=[urn:c]/0, uri=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ClearXmlNamespaceManager_ScopesAndSelectAfterClear()
+    // CLAIM: after Clear, PushScope, RemoveNamespace and PopScope work as on a new manager, and an XPath query without a prefix finds its node.
+    var
+        Observer: Codeunit "Probe Observer";
+        Mgr: XmlNamespaceManager;
+        Doc: XmlDocument;
+        Node: XmlNode;
+    begin
+        if not XmlDocument.ReadFrom('<r xmlns:a="urn:a"><a:x/><y/></r>', Doc) then
+            Error('the document must parse');
+        Mgr.NameTable(Doc.NameTable());
+        Mgr.AddNamespace('a', 'urn:a');
+        Mgr.PushScope();
+        Clear(Mgr);
+        Mgr.RemoveNamespace('a', 'urn:a');
+        Mgr.PopScope();
+        Observer.Observe('select', SelectCount(Doc, Mgr, '//y') + '/' + SelectCount(Doc, Mgr, '//a:x') + '/' + BoolText(Doc.SelectSingleNode('//y', Mgr, Node)));
+        Mgr.PushScope();
+        Mgr.AddNamespace('s', 'urn:s');
+        Observer.Observe('pushed', NsLookup(Mgr, 's'));
+        Mgr.PopScope();
+        Observer.Observe('popped', NsLookup(Mgr, 's'));
+        Observer.Expect('select', '1, count=1/0, count=0/1');
+        Observer.Expect('pushed', '1, uri=[urn:s]');
+        Observer.Expect('popped', '0, uri=[]');
+        Observer.Verify();
+    end;
+
     local procedure Initialize()
     var
         Cleanup: Codeunit ALTFixtureCleanup;
@@ -1099,4 +1276,5 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     var
         HeldAttribute: XmlAttribute;
+        SecondGlobalMgr: XmlNamespaceManager;
 }
