@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-language-property
 // Scope: in-scope
-// Fixtures used: Assert (60021); Temp Blob (System Application); codeunit "Reporting Triggers"; own report and codeunits 59776 - 59779.
+// Fixtures used: Assert (60021); Temp Blob (System Application); codeunit "Reporting Triggers"; own report and codeunits 59776, 59777 and 59790.
 // local object: the report records the order of its triggers and of OnDocumentReady, and the texts Format writes in them.
 // Probe (al-runner issue 12627): Report.SaveAs with ReportFormat::Xml of a report that sets Language or FormatRegion in OnInitReport.
 // Observed (BC 28.5): the order is OnInitReport, OnPreReport, OnPreDataItem, OnDocumentReady, OnPostReport in every cell. The subscriber
@@ -99,7 +99,7 @@ report 59778 "LT RXE Order"
         Log: Codeunit "LT RXE Order Log";
 }
 
-codeunit 59779 "LT RXE Order Tests"
+codeunit 59790 "LT RXE Order Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
