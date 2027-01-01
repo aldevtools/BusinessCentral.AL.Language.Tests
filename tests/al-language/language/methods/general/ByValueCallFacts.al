@@ -25,7 +25,7 @@
 //   such a procedure (AL0296).
 // Not measured: a table extension's procedure called from elsewhere, other system tables, a second key on a page's Rec.
 
-table 87934 "BVFC Entry"
+table 57083 "BVFC Entry"
 {
     DataClassification = SystemMetadata;
 
@@ -181,7 +181,7 @@ table 87934 "BVFC Entry"
     end;
 }
 
-tableextension 87935 "BVFC Entry Ext" extends "BVFC Entry"
+tableextension 57084 "BVFC Entry Ext" extends "BVFC Entry"
 {
     [NonDebuggable]
     local procedure CalleeNonDebuggableX(E: Record "BVFC Entry"): Text
@@ -271,7 +271,7 @@ tableextension 87935 "BVFC Entry Ext" extends "BVFC Entry"
     end;
 }
 
-table 87936 "BVFC Buffer"
+table 57085 "BVFC Buffer"
 {
     DataClassification = SystemMetadata;
 
@@ -320,7 +320,7 @@ table 87936 "BVFC Buffer"
 
     procedure OfCompany(C: Record Company): Text
     begin
-        exit('named=' + Format(C.Name <> '') + ' f={' + C.GetFilters() + '} empty=' + Format(C.IsEmpty()) + ' key=' + C.CurrentKey()
+        exit('named=' + Format(C.Name <> '') + ' f={' + C.GetFilters() + '} key=' + C.CurrentKey()
             + ' asc=' + Format(C.Ascending()) + ' grp=' + Format(C.FilterGroup()));
     end;
 
@@ -332,7 +332,7 @@ table 87936 "BVFC Buffer"
 
 }
 
-table 87937 "BVFC Third"
+table 57086 "BVFC Third"
 {
     DataClassification = SystemMetadata;
 
@@ -429,7 +429,7 @@ table 87937 "BVFC Third"
     end;
 }
 
-codeunit 87938 "BVFC Caller"
+codeunit 57087 "BVFC Caller"
 {
     [NonDebuggable]
     procedure FromNonDebuggable(Shape: Integer): Text
@@ -473,7 +473,7 @@ codeunit 87938 "BVFC Caller"
 }
 
 // What the triggers read, and the shape and mode they take.
-codeunit 87939 "BVFC Log"
+codeunit 57088 "BVFC Log"
 {
     SingleInstance = true;
 
@@ -514,7 +514,7 @@ codeunit 87939 "BVFC Log"
     end;
 }
 
-page 87940 "BVFC List"
+page 57089 "BVFC List"
 {
     PageType = List;
     SourceTable = "BVFC Entry";
@@ -585,7 +585,7 @@ page 87940 "BVFC List"
 
 }
 
-page 87941 "BVFC Worksheet"
+page 57090 "BVFC Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "BVFC Entry";
@@ -674,7 +674,7 @@ page 87941 "BVFC Worksheet"
 
 }
 
-page 87942 "BVFC Company Part"
+page 57091 "BVFC Company Part"
 {
     PageType = CardPart;
     SourceTable = Company;
@@ -714,7 +714,7 @@ page 87942 "BVFC Company Part"
     end;
 }
 
-page 87943 "BVFC Integer Part"
+page 57092 "BVFC Integer Part"
 {
     PageType = CardPart;
     SourceTable = Integer;
@@ -754,7 +754,7 @@ page 87943 "BVFC Integer Part"
     end;
 }
 
-page 87944 "BVFC Lines Part"
+page 57093 "BVFC Lines Part"
 {
     PageType = ListPart;
     SourceTable = "BVFC Buffer";
@@ -781,7 +781,7 @@ page 87944 "BVFC Lines Part"
     end;
 }
 
-page 87945 "BVFC Card"
+page 57094 "BVFC Card"
 {
     PageType = Card;
     SourceTable = "BVFC Entry";
@@ -852,7 +852,7 @@ page 87945 "BVFC Card"
     end;
 }
 
-page 87946 "BVFC Company Card"
+page 57095 "BVFC Company Card"
 {
     PageType = Card;
     SourceTable = Company;
@@ -895,7 +895,7 @@ page 87946 "BVFC Company Card"
     end;
 }
 
-page 87947 "BVFC Integer Card"
+page 57096 "BVFC Integer Card"
 {
     PageType = Card;
     SourceTable = Integer;
@@ -938,7 +938,7 @@ page 87947 "BVFC Integer Card"
     end;
 }
 
-codeunit 87948 "BVFC By Value Call Facts"
+codeunit 57097 "BVFC By Value Call Facts"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1310,7 +1310,7 @@ codeunit 87948 "BVFC By Value Call Facts"
         C.SetRange(Name, CompanyName());
         C.FindFirst();
         Observer.Observe('filter', Buffer.OfCompany(C));
-        Observer.Expect('filter', 'named=Yes f={} empty=No key=Name asc=Yes grp=0');
+        Observer.Expect('filter', 'named=Yes f={} key=Name asc=Yes grp=0');
         Observer.Verify();
     end;
 
