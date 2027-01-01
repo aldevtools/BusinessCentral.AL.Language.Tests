@@ -286,6 +286,10 @@ codeunit 69911 "LT XmT Node And Attribute"
                     R += 'M[' + N.AsXmlComment().Value() + ']';
                 N.IsXmlProcessingInstruction():
                     R += 'P';
+                N.IsXmlDocumentType():
+                    R += 'D';
+                else
+                    R += '?';
             end;
         exit(R + '@' + Format(E.Attributes().Count()));
     end;
