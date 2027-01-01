@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modifyall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); "PRM BW Mock Calls" (77744, tests/al-language/permissions/bulk-writes/BulkWriteMockCalls.al),
+// Fixtures used: Probe Observer (69160); "PRM BW Mock Calls" (77744, tests/al-language/datatypes/record/modifyall/BulkWriteMockCalls.al),
 //   which makes the Permissions Mock (131006) calls; Microsoft's Tests-TestLibraries and Data Archive apps installed (CI job
 //   "BC TestLibraries").
 // local object: the reporter's own tables and permission set are what the test checks (no DataClassification, Code keys).

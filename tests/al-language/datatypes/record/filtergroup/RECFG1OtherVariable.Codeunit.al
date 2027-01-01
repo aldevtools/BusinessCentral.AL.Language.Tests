@@ -1,8 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 97445-97452 (REC FG1 Row 1 to 7, REC FG1 Other Variable) and 67487-67488 (REC FG1 Form Row, REC FG1 Form Kind)
+//   and, for the FlowField questions, 68102-68106 (REC FG1 Lookup Parent, Lookup Row, Exist Denied, Exist Row, Flow Only Row)
 // Probe: from al-runner issue 7586 item 3 (DeleteAll on a record while another variable of the same table holds a filter in filter
-//   group 1; met in Microsoft's test apps).
+//   group 1; met in Microsoft's test apps). The FlowField questions are from al-runner issue 10646.
 // Area: a filter that one variable sets in a filter group, seen from ANOTHER variable of the same table that never set a filter.
 //   - groups 0, 2, 3, 4, 5, 6, 7 and -1 (the other variable's Count), then group 1;
 //   - group 1 from a Record variable: the other variable's Count, IsEmpty, Get of a row outside the filter, the filter text it reads in
@@ -12,6 +13,9 @@
 //   - whether the filter is still there in the next test of the codeunit;
 //   - group 1 set on a temporary record (database variable and second temporary variable), set through a RecordRef (Record variable and
 //     second RecordRef), and set on a Record variable (RecordRef and temporary variable).
+//   - group 1 filters on a lookup FlowField, on an exist FlowField that reads a FlowFilter, and on a FlowFilter alone: what another
+//     variable sees after Init, its own SetRange, Clear, Get, FindFirst, FindLast, IsEmpty, Modify and Delete, CalcFields, and after
+//     the row the FlowField reads changes (these tests start with Initialize, which takes the earlier filters back).
 //   Every test reads the table through a fresh variable first ('base'), so a filter left by an earlier step shows.
 // Already pinned elsewhere, not repeated: after Page.Run(Page, Rec) with a filter in group 1 of Rec, a later DeleteAll and Count of a
 //   fresh variable see only the rows in that filter (types/text-code-char/P145PageRunView.al, SfSeed, seed_before); the filter groups
@@ -1659,6 +1663,540 @@ codeunit 97452 "REC FG1 Other Variable"
         Observer.Expect('left', '[1:1 2:2 3:3 4:4 5:5 ] g1 []');
         Observer.Verify();
     end;
+
+    // Group 1 filters on a FlowField. Rows 1 to 6 have the parents PB, PA, PB, PA, PC, PB (PA and PC are kind A, PB is kind B), and
+    // "Denied" has (1,ME), (3,ME), (4,OTHER), (6,ME). Both forms leave rows 2, 4 and 5: the lookup form by the kind of the parent,
+    // the other form by the FlowFilter "User Filter" = ME together with Denied = false (row 4 passes only because of the FlowFilter).
+    local procedure Initialize()
+    var
+        Parent: Record "REC FG1 Lookup Parent";
+        LookupRow: Record "REC FG1 Lookup Row";
+        Denied: Record "REC FG1 Exist Denied";
+        ExistRow: Record "REC FG1 Exist Row";
+        FlowOnlyRow: Record "REC FG1 Flow Only Row";
+    begin
+        // A filter in group 1 can stay for the session, so take back the earlier ones before the rows are deleted.
+        LookupRow.FilterGroup(1);
+        LookupRow.SetRange("Lookup Kind");
+        LookupRow.FilterGroup(0);
+        ExistRow.FilterGroup(1);
+        ExistRow.SetRange("User Filter");
+        ExistRow.SetRange(Denied);
+        ExistRow.FilterGroup(0);
+        FlowOnlyRow.FilterGroup(1);
+        FlowOnlyRow.SetRange("User Filter");
+        FlowOnlyRow.FilterGroup(0);
+
+        Parent.DeleteAll();
+        LookupRow.DeleteAll();
+        Denied.DeleteAll();
+        ExistRow.DeleteAll();
+        FlowOnlyRow.DeleteAll();
+
+        AddParent('PA', Enum::"REC FG1 Form Kind"::A);
+        AddParent('PB', Enum::"REC FG1 Form Kind"::B);
+        AddParent('PC', Enum::"REC FG1 Form Kind"::A);
+        AddFlowRows(1, 'PB');
+        AddFlowRows(2, 'PA');
+        AddFlowRows(3, 'PB');
+        AddFlowRows(4, 'PA');
+        AddFlowRows(5, 'PC');
+        AddFlowRows(6, 'PB');
+        AddDenied(1, 'ME');
+        AddDenied(3, 'ME');
+        AddDenied(4, 'OTHER');
+        AddDenied(6, 'ME');
+    end;
+
+    local procedure AddParent(ParentNo: Code[10]; Kind: Enum "REC FG1 Form Kind")
+    var
+        Parent: Record "REC FG1 Lookup Parent";
+    begin
+        Parent."No." := ParentNo;
+        Parent.Kind := Kind;
+        Parent.Insert();
+    end;
+
+    local procedure AddFlowRows(NewId: Integer; ParentNo: Code[10])
+    var
+        LookupRow: Record "REC FG1 Lookup Row";
+        ExistRow: Record "REC FG1 Exist Row";
+        FlowOnlyRow: Record "REC FG1 Flow Only Row";
+    begin
+        LookupRow.Id := NewId;
+        LookupRow."Parent No." := ParentNo;
+        LookupRow.Insert();
+        ExistRow.Id := NewId;
+        ExistRow.Insert();
+        FlowOnlyRow.Id := NewId;
+        FlowOnlyRow.Insert();
+    end;
+
+    local procedure AddDenied(NewId: Integer; UserCode: Code[10])
+    var
+        Denied: Record "REC FG1 Exist Denied";
+    begin
+        Denied.Id := NewId;
+        Denied."User" := UserCode;
+        Denied.Insert();
+    end;
+
+    // The filter is set by a local variable of a procedure that has returned.
+    local procedure SetLookupGroup1()
+    var
+        Row: Record "REC FG1 Lookup Row";
+    begin
+        Row.FilterGroup(1);
+        Row.SetFilter("Lookup Kind", '<>%1&<>%2', Row."Lookup Kind"::B, Row."Lookup Kind"::C);
+        Row.FilterGroup(0);
+    end;
+
+    local procedure SetExistGroup1()
+    var
+        Row: Record "REC FG1 Exist Row";
+    begin
+        Row.FilterGroup(1);
+        Row.SetFilter("User Filter", 'ME');
+        Row.SetRange(Denied, false);
+        Row.FilterGroup(0);
+    end;
+
+    local procedure SetFlowOnlyGroup1()
+    var
+        Row: Record "REC FG1 Flow Only Row";
+    begin
+        Row.FilterGroup(1);
+        Row.SetFilter("User Filter", 'ME');
+        Row.FilterGroup(0);
+    end;
+
+    // Count, the ids a FindSet/Next loop returns, and the filter text in groups 0 and 1.
+    local procedure LookupState(var Row: Record "REC FG1 Lookup Row") Result: Text
+    begin
+        Result := 'count ' + Format(Row.Count()) + ' [';
+        if Row.FindSet() then
+            repeat
+                Result += Format(Row.Id) + ' ';
+            until Row.Next() = 0;
+        Result += '] g0 [' + Row.GetFilters() + ']';
+        Row.FilterGroup(1);
+        Result += ' g1 [' + Row.GetFilters() + ']';
+        Row.FilterGroup(0);
+    end;
+
+    local procedure ExistState(var Row: Record "REC FG1 Exist Row") Result: Text
+    begin
+        Result := 'count ' + Format(Row.Count()) + ' [';
+        if Row.FindSet() then
+            repeat
+                Result += Format(Row.Id) + ' ';
+            until Row.Next() = 0;
+        Result += '] g0 [' + Row.GetFilters() + ']';
+        Row.FilterGroup(1);
+        Result += ' g1 [' + Row.GetFilters() + ']';
+        Row.FilterGroup(0);
+    end;
+
+    local procedure FlowOnlyState(var Row: Record "REC FG1 Flow Only Row") Result: Text
+    begin
+        Result := 'count ' + Format(Row.Count()) + ' [';
+        if Row.FindSet() then
+            repeat
+                Result += Format(Row.Id) + ' ';
+            until Row.Next() = 0;
+        Result += '] g0 [' + Row.GetFilters() + ']';
+        Row.FilterGroup(1);
+        Result += ' g1 [' + Row.GetFilters() + ']';
+        Row.FilterGroup(0);
+    end;
+
+    [Test]
+    procedure Group1_LookupFlowField_OtherVariableInit_KeepsFilter()
+    // CLAIM: after Init a variable without an own filter still counts and reads only rows 2, 4 and 5, which a group 1 filter on a lookup FlowField leaves, and reads that filter in its group 1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Lookup Row";
+    begin
+        Initialize();
+        Observer.Observe('base', LookupState(Row));
+        SetLookupGroup1();
+        Row.Init();
+        Observer.Observe('after init', LookupState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('after init', 'count 3 [2 4 5 ] g0 [] g1 [Lookup Kind: <>B&<>C]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_LookupFlowField_OtherVariableSetRange_AppliesBothFilters()
+    // CLAIM: an own SetRange(Id, 3, 5) applies together with the group 1 filter on a lookup FlowField and leaves rows 4 and 5.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Lookup Row";
+    begin
+        Initialize();
+        Observer.Observe('base', LookupState(Row));
+        SetLookupGroup1();
+        Row.SetRange(Id, 3, 5);
+        Observer.Observe('after setrange', LookupState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('after setrange', 'count 2 [4 5 ] g0 [Id: 3..5] g1 [Lookup Kind: <>B&<>C]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_LookupFlowField_OtherVariableClear_KeepsFilter()
+    // CLAIM: Clear removes the own SetRange of a variable but not the group 1 filter on a lookup FlowField, so rows 2, 4 and 5 remain.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Lookup Row";
+    begin
+        Initialize();
+        Observer.Observe('base', LookupState(Row));
+        SetLookupGroup1();
+        Row.SetRange(Id, 3, 5);
+        Clear(Row);
+        Observer.Observe('after clear', LookupState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('after clear', 'count 3 [2 4 5 ] g0 [] g1 [Lookup Kind: <>B&<>C]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_LookupFlowField_OtherVariableGet_FindsRowsOutsideFilter()
+    // CLAIM: Get finds rows 1 and 3, which the group 1 filter on a lookup FlowField leaves out, as well as row 2, and the filter stays on afterwards.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Lookup Row";
+    begin
+        Initialize();
+        Observer.Observe('base', LookupState(Row));
+        SetLookupGroup1();
+        Observer.Observe('get 1', Format(Row.Get(1)));
+        Observer.Observe('get 2', Format(Row.Get(2)));
+        Observer.Observe('get 3', Format(Row.Get(3)));
+        Observer.Observe('after get', LookupState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('get 1', 'Yes');
+        Observer.Expect('get 2', 'Yes');
+        Observer.Expect('get 3', 'Yes');
+        Observer.Expect('after get', 'count 3 [2 4 5 ] g0 [] g1 [Lookup Kind: <>B&<>C]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_LookupFlowField_OtherVariableFindAndIsEmpty_SeeOnlyFilteredRows()
+    // CLAIM: FindFirst, FindLast and IsEmpty see only the rows of a group 1 filter on a lookup FlowField, so an own filter on rows 1, 3 and 6 is empty.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Lookup Row";
+    begin
+        Initialize();
+        Observer.Observe('base', LookupState(Row));
+        SetLookupGroup1();
+        Observer.Observe('findfirst', Format(Row.FindFirst()) + ' ' + Format(Row.Id));
+        Observer.Observe('findlast', Format(Row.FindLast()) + ' ' + Format(Row.Id));
+        Observer.Observe('isempty', Format(Row.IsEmpty()));
+        Row.SetFilter(Id, '1|3|6');
+        Observer.Observe('isempty of rows 1, 3, 6', Format(Row.IsEmpty()));
+        Observer.Observe('findfirst of rows 1, 3, 6', Format(Row.FindFirst()));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('findfirst', 'Yes 2');
+        Observer.Expect('findlast', 'Yes 5');
+        Observer.Expect('isempty', 'No');
+        Observer.Expect('isempty of rows 1, 3, 6', 'Yes');
+        Observer.Expect('findfirst of rows 1, 3, 6', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_LookupFlowField_OtherVariableModifyAndDelete_ReachRowsOutsideFilter()
+    // CLAIM: after Get of a row the group 1 filter on a lookup FlowField leaves out, Modify and Delete of that row return true and take effect.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Lookup Row";
+        Check: Record "REC FG1 Lookup Row";
+    begin
+        Initialize();
+        Observer.Observe('base', LookupState(Row));
+        SetLookupGroup1();
+        Observer.Observe('get 3', Format(Row.Get(3)));
+        Row.Tag := 7;
+        Observer.Observe('modify 3', Format(Row.Modify()));
+        Observer.Observe('get 3 again', Format(Check.Get(3)) + ' tag ' + Format(Check.Tag));
+        Observer.Observe('get 6', Format(Row.Get(6)));
+        Observer.Observe('delete 6', Format(Row.Delete()));
+        Observer.Observe('get 6 again', Format(Check.Get(6)));
+        Observer.Observe('after', LookupState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('get 3', 'Yes');
+        Observer.Expect('modify 3', 'Yes');
+        Observer.Expect('get 3 again', 'Yes tag 7');
+        Observer.Expect('get 6', 'Yes');
+        Observer.Expect('delete 6', 'Yes');
+        Observer.Expect('get 6 again', 'No');
+        Observer.Expect('after', 'count 3 [2 4 5 ] g0 [] g1 [Lookup Kind: <>B&<>C]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_LookupFlowField_OtherVariableCalcFields_ReturnsValueOfRow()
+    // CLAIM: CalcFields of the filtered lookup FlowField returns the parent's kind also on a row the group 1 filter leaves out.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Lookup Row";
+    begin
+        Initialize();
+        Observer.Observe('base', LookupState(Row));
+        SetLookupGroup1();
+        Row.Get(3);
+        Row.CalcFields("Lookup Kind");
+        Observer.Observe('row 3', Format(Row."Lookup Kind"));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('row 3', 'B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_LookupFlowField_ParentModifiedAfterFilter_ChangesFilteredRows()
+    // CLAIM: a group 1 filter on a lookup FlowField follows the parent row, so changing the kind of parent PC after the filter was set takes row 5 out.
+    var
+        Observer: Codeunit "Probe Observer";
+        Parent: Record "REC FG1 Lookup Parent";
+        Row: Record "REC FG1 Lookup Row";
+    begin
+        Initialize();
+        Observer.Observe('base', LookupState(Row));
+        SetLookupGroup1();
+        Observer.Observe('before', LookupState(Row));
+        Parent.Get('PC');
+        Parent.Kind := Parent.Kind::B;
+        Parent.Modify();
+        Observer.Observe('after', LookupState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('before', 'count 3 [2 4 5 ] g0 [] g1 [Lookup Kind: <>B&<>C]');
+        Observer.Expect('after', 'count 2 [2 4 ] g0 [] g1 [Lookup Kind: <>B&<>C]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_ExistFlowFieldAndFlowFilter_OtherVariableInit_KeepsFilter()
+    // CLAIM: after Init a variable without an own filter still counts and reads only rows 2, 4 and 5, which a FlowFilter and an exist FlowField filter in group 1 leave, and reads both filters in its group 1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Exist Row";
+    begin
+        Initialize();
+        Observer.Observe('base', ExistState(Row));
+        SetExistGroup1();
+        Row.Init();
+        Observer.Observe('after init', ExistState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('after init', 'count 3 [2 4 5 ] g0 [] g1 [User Filter: ME, Denied: No]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_ExistFlowFieldAndFlowFilter_OtherVariableSetRange_AppliesBothFilters()
+    // CLAIM: an own SetRange(Id, 3, 5) applies together with the group 1 filters on a FlowFilter and an exist FlowField and leaves rows 4 and 5.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Exist Row";
+    begin
+        Initialize();
+        Observer.Observe('base', ExistState(Row));
+        SetExistGroup1();
+        Row.SetRange(Id, 3, 5);
+        Observer.Observe('after setrange', ExistState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('after setrange', 'count 2 [4 5 ] g0 [Id: 3..5] g1 [User Filter: ME, Denied: No]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_ExistFlowFieldAndFlowFilter_OtherVariableClear_KeepsFilter()
+    // CLAIM: Clear removes the own SetRange of a variable but not the group 1 filters on a FlowFilter and an exist FlowField, so rows 2, 4 and 5 remain.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Exist Row";
+    begin
+        Initialize();
+        Observer.Observe('base', ExistState(Row));
+        SetExistGroup1();
+        Row.SetRange(Id, 3, 5);
+        Clear(Row);
+        Observer.Observe('after clear', ExistState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('after clear', 'count 3 [2 4 5 ] g0 [] g1 [User Filter: ME, Denied: No]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_ExistFlowFieldAndFlowFilter_OtherVariableGet_FindsRowsOutsideFilter()
+    // CLAIM: Get finds rows 1 and 3, which the group 1 filters on a FlowFilter and an exist FlowField leave out, as well as row 2, and the filters stay on afterwards.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Exist Row";
+    begin
+        Initialize();
+        Observer.Observe('base', ExistState(Row));
+        SetExistGroup1();
+        Observer.Observe('get 1', Format(Row.Get(1)));
+        Observer.Observe('get 2', Format(Row.Get(2)));
+        Observer.Observe('get 3', Format(Row.Get(3)));
+        Observer.Observe('after get', ExistState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('get 1', 'Yes');
+        Observer.Expect('get 2', 'Yes');
+        Observer.Expect('get 3', 'Yes');
+        Observer.Expect('after get', 'count 3 [2 4 5 ] g0 [] g1 [User Filter: ME, Denied: No]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_ExistFlowFieldAndFlowFilter_OtherVariableFindAndIsEmpty_SeeOnlyFilteredRows()
+    // CLAIM: FindFirst, FindLast and IsEmpty see only the rows of the group 1 filters on a FlowFilter and an exist FlowField, so an own filter on rows 1, 3 and 6 is empty.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Exist Row";
+    begin
+        Initialize();
+        Observer.Observe('base', ExistState(Row));
+        SetExistGroup1();
+        Observer.Observe('findfirst', Format(Row.FindFirst()) + ' ' + Format(Row.Id));
+        Observer.Observe('findlast', Format(Row.FindLast()) + ' ' + Format(Row.Id));
+        Observer.Observe('isempty', Format(Row.IsEmpty()));
+        Row.SetFilter(Id, '1|3|6');
+        Observer.Observe('isempty of rows 1, 3, 6', Format(Row.IsEmpty()));
+        Observer.Observe('findfirst of rows 1, 3, 6', Format(Row.FindFirst()));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('findfirst', 'Yes 2');
+        Observer.Expect('findlast', 'Yes 5');
+        Observer.Expect('isempty', 'No');
+        Observer.Expect('isempty of rows 1, 3, 6', 'Yes');
+        Observer.Expect('findfirst of rows 1, 3, 6', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_ExistFlowFieldAndFlowFilter_OtherVariableModifyAndDelete_ReachRowsOutsideFilter()
+    // CLAIM: after Get of a row the group 1 filters on a FlowFilter and an exist FlowField leave out, Modify and Delete of that row return true and take effect.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Exist Row";
+        Check: Record "REC FG1 Exist Row";
+    begin
+        Initialize();
+        Observer.Observe('base', ExistState(Row));
+        SetExistGroup1();
+        Observer.Observe('get 3', Format(Row.Get(3)));
+        Row.Tag := 7;
+        Observer.Observe('modify 3', Format(Row.Modify()));
+        Observer.Observe('get 3 again', Format(Check.Get(3)) + ' tag ' + Format(Check.Tag));
+        Observer.Observe('get 6', Format(Row.Get(6)));
+        Observer.Observe('delete 6', Format(Row.Delete()));
+        Observer.Observe('get 6 again', Format(Check.Get(6)));
+        Observer.Observe('after', ExistState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('get 3', 'Yes');
+        Observer.Expect('modify 3', 'Yes');
+        Observer.Expect('get 3 again', 'Yes tag 7');
+        Observer.Expect('get 6', 'Yes');
+        Observer.Expect('delete 6', 'Yes');
+        Observer.Expect('get 6 again', 'No');
+        Observer.Expect('after', 'count 3 [2 4 5 ] g0 [] g1 [User Filter: ME, Denied: No]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_ExistFlowFieldAndFlowFilter_OtherVariableCalcFields_AppliesFlowFilter()
+    // CLAIM: CalcFields of the exist FlowField applies the FlowFilter another variable set in group 1: row 3 (ME) is Yes, row 4 (OTHER only) is No.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Exist Row";
+    begin
+        Initialize();
+        Observer.Observe('base', ExistState(Row));
+        SetExistGroup1();
+        Row.Get(3);
+        Row.CalcFields(Denied);
+        Observer.Observe('row 3', Format(Row.Denied));
+        Row.Get(4);
+        Row.CalcFields(Denied);
+        Observer.Observe('row 4', Format(Row.Denied));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('row 3', 'Yes');
+        Observer.Expect('row 4', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_ExistFlowFieldAndFlowFilter_RowAddedToExistTableAfterFilter_ChangesFilteredRows()
+    // CLAIM: a group 1 filter on an exist FlowField follows the table it reads, so adding (2, ME) after the filter was set takes row 2 out.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Exist Row";
+    begin
+        Initialize();
+        Observer.Observe('base', ExistState(Row));
+        SetExistGroup1();
+        Observer.Observe('before', ExistState(Row));
+        AddDenied(2, 'ME');
+        Observer.Observe('after', ExistState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('before', 'count 3 [2 4 5 ] g0 [] g1 [User Filter: ME, Denied: No]');
+        Observer.Expect('after', 'count 2 [4 5 ] g0 [] g1 [User Filter: ME, Denied: No]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_OnlyFlowFilter_OtherVariableCalls_HideNoRow()
+    // CLAIM: a FlowFilter that a FlowField (exist, Denied) reads hides no row either when it is the only filter in group 1: all six rows after Init and after Clear, the three rows of an own SetRange, Get finds row 3, and group 1 reads the FlowFilter. The same calls with a FlowFilter that no FlowField reads are in Group1_FlowFilterSetFilter_OtherVariableReads.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Flow Only Row";
+    begin
+        Initialize();
+        Observer.Observe('base', FlowOnlyState(Row));
+        SetFlowOnlyGroup1();
+        Row.Init();
+        Observer.Observe('after init', FlowOnlyState(Row));
+        Row.SetRange(Id, 3, 5);
+        Observer.Observe('after setrange', FlowOnlyState(Row));
+        Clear(Row);
+        Observer.Observe('after clear', FlowOnlyState(Row));
+        Observer.Observe('get 3', Format(Row.Get(3)));
+        Observer.Observe('after get', FlowOnlyState(Row));
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('after init', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 [User Filter: ME]');
+        Observer.Expect('after setrange', 'count 3 [3 4 5 ] g0 [Id: 3..5] g1 [User Filter: ME]');
+        Observer.Expect('after clear', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 [User Filter: ME]');
+        Observer.Expect('get 3', 'Yes');
+        Observer.Expect('after get', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 [User Filter: ME]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Group1_OnlyFlowFilter_OtherVariableCalcFields_AppliesFlowFilter()
+    // CLAIM: CalcFields through a variable that never set a filter applies the FlowFilter in group 1 on every row: rows 1, 3 and 6 are Yes, row 4 (OTHER only) is No.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC FG1 Flow Only Row";
+        Result: Text;
+    begin
+        Initialize();
+        Observer.Observe('base', FlowOnlyState(Row));
+        SetFlowOnlyGroup1();
+        if Row.FindSet() then
+            repeat
+                Row.CalcFields(Denied);
+                Result += Format(Row.Id) + ':' + Format(Row.Denied) + ' ';
+            until Row.Next() = 0;
+        Observer.Observe('denied by row', Result);
+        Observer.Expect('base', 'count 6 [1 2 3 4 5 6 ] g0 [] g1 []');
+        Observer.Expect('denied by row', '1:Yes 2:No 3:Yes 4:No 5:No 6:Yes ');
+        Observer.Verify();
+    end;
 }
 
 // local object: a filter in group 1 can stay on the table for the session (P145PageRunView.al), so these questions have their own
@@ -1688,6 +2226,109 @@ table 67487 "REC FG1 Form Row"
         field(6; Name; Code[20]) { }
         field(7; Dt; Date) { }
         field(8; Fl; Code[20]) { FieldClass = FlowFilter; }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+// local object: see enum 67488; the parent of the lookup FlowField form.
+table 68102 "REC FG1 Lookup Parent"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; Kind; Enum "REC FG1 Form Kind") { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+// local object: see enum 67488; the question needs a lookup FlowField.
+table 68103 "REC FG1 Lookup Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Tag; Integer) { }
+        field(3; "Parent No."; Code[10]) { }
+        field(4; "Lookup Kind"; Enum "REC FG1 Form Kind")
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("REC FG1 Lookup Parent".Kind where("No." = field("Parent No.")));
+        }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+// local object: see enum 67488; the rows the exist FlowField looks for.
+table 68104 "REC FG1 Exist Denied"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; "User"; Code[10]) { }
+    }
+
+    keys
+    {
+        key(PK; Id, "User") { Clustered = true; }
+    }
+}
+
+// local object: see enum 67488; the question needs a FlowFilter and an exist FlowField that reads it.
+table 68105 "REC FG1 Exist Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Tag; Integer) { }
+        field(3; "User Filter"; Code[10]) { FieldClass = FlowFilter; }
+        field(4; Denied; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("REC FG1 Exist Denied" where(Id = field(Id), "User" = field("User Filter")));
+        }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+// local object: see enum 67488; only the FlowFilter is filtered in group 1 here, so it cannot share the table above.
+table 68106 "REC FG1 Flow Only Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Tag; Integer) { }
+        field(3; "User Filter"; Code[10]) { FieldClass = FlowFilter; }
+        field(4; Denied; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("REC FG1 Exist Denied" where(Id = field(Id), "User" = field("User Filter")));
+        }
     }
 
     keys
