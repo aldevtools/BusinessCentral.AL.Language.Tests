@@ -59,7 +59,7 @@ table 88755 "CFC Par"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-codeunit 88754 "CFC Setter"
+codeunit 88777 "CFC Setter"
 {
     trigger OnRun()
     var
@@ -87,7 +87,7 @@ page 88771 "CFC Card"
     }
 }
 
-codeunit 88752 "CFC Group1 Tests"
+codeunit 88778 "CFC Group1 Tests"
 {
     Subtype = Test;
 
@@ -516,7 +516,7 @@ table 88757 "CFD Par"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-codeunit 88753 "CFD Inverted Range Tests"
+codeunit 88779 "CFD Inverted Range Tests"
 {
     Subtype = Test;
 

@@ -23,7 +23,7 @@ table 88752 "CFB Row"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-codeunit 88751 "CFB NoCalcFormula Tests"
+codeunit 88776 "CFB NoCalcFormula Tests"
 {
     Subtype = Test;
 

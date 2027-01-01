@@ -171,7 +171,7 @@ table 88751 "CFA User"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-page 88750 "CFA Lookup"
+page 88772 "CFA Lookup"
 {
     PageType = List;
     SourceTable = "CFA Class";
@@ -237,7 +237,7 @@ page 88770 "CFA Card"
     }
 }
 
-codeunit 88750 "CFA Const Relation Tests"
+codeunit 88775 "CFA Const Relation Tests"
 {
     Subtype = Test;
 
