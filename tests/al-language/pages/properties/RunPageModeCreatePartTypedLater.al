@@ -10,6 +10,7 @@
 //   D = Document content part, F = Document FactBox, L = List FactBox.
 // Stored-line cells (a value set on a stored part line, then a move, Close, an action or a header SetValue): V = after Value;
 //   W = after Memo was typed; U_F_SV* = after Sell was typed; X_F, X_L = two moves, and a second call after the move or the action.
+//   Y = after Value, Memo or Sell typed, then alone, or followed by a part call, a second part value or the header action HA.
 // Measured on 28.5. The cells named O, U, T, S, P, H and X_N, X_X, X_T, X_P ran without the header action HA of the F and L pages.
 // Not measured: CardPart, temporary table, RunModal, New followed by typing on a part line.
 
@@ -758,6 +759,16 @@ codeunit 94432 "RPM Create Part Typed Later"
                     T.HA.Invoke();
                     Log.Add('hinvoked');
                 end;
+            'HM':
+                begin
+                    T.Memo.SetValue('m');
+                    Log.Add('typed m');
+                end;
+            'HS':
+                begin
+                    T.Sell.SetValue('H2');
+                    Log.Add('typed H2');
+                end;
         end;
     end;
 
@@ -1048,4 +1059,16 @@ codeunit 94432 "RPM Create Part Typed Later"
     [Test] procedure X_F_ACPR() begin Stored('F', 'VAL SV AC PR', 'v=a1|ins[,H1,]|set|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|prev=No|TAIL|v=s|CLOSED|row[,H1,]|b|s|a2|c|END=PTSTOP|'); end;
     [Test] procedure X_F_HM() begin Stored('F', 'VAL SV HM', 'v=a1|ins[,H1,]|set|typed m|TAIL|v=s|mod[,H1,m]|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
     [Test] procedure X_F_HMAC() begin Stored('F', 'VAL SV HM AC', 'v=a1|ins[,H1,]|set|typed m|mod[,H1,m]|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_F_HMHA() begin Stored('F', 'VAL SV HM HA', 'v=a1|ins[,H1,]|set|typed m|l.mod s|mod[,H1,m]|hact[,H1,m]|cur[,H1,m]|g s|g a2|g s|g s|c s|hinvoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_F_HMNX() begin Stored('F', 'VAL SV HM NX', 'v=a1|ins[,H1,]|set|typed m|g a2|g a2|c a2|next=Yes|TAIL|v=a2|mod[,H1,m]|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_F_HMPR() begin Stored('F', 'VAL SV HM PR', 'v=a1|ins[,H1,]|set|typed m|prev=No|TAIL|v=s|mod[,H1,m]|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_F_HMSV() begin Stored('F', 'VAL SV HM SV AC', 'v=a1|ins[,H1,]|set|typed m|mod[,H1,m]|set|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_F_HMHM() begin Stored('F', 'VAL SV HM HM AC', 'v=a1|ins[,H1,]|set|typed m|typed m|mod[,H1,m]|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_F_HS() begin Stored('F', 'VAL SV HS', 'v=a1|ins[,H1,]|set|g c|g c|c c|typed H2|TAIL|v=c|mod[,H2,]|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_F_HSAC() begin Stored('F', 'VAL SV HS AC', 'v=a1|ins[,H1,]|set|g c|g c|c c|typed H2|mod[,H2,]|g c|act c|g c|g c|g c|c c|invoked|TAIL|v=c|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_F_HSHA() begin Stored('F', 'VAL SV HS HA', 'v=a1|ins[,H1,]|set|g c|g c|c c|typed H2|mod[,H2,]|hact[,H2,]|mod[,H1,]|cur[,H1,]|g a2|g a1|g a2|g a2|c a2|hinvoked|TAIL|v=a2|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_L_HM() begin Stored('L', 'VAL SV HM', 'v=a1|ins[,H1,]|set|typed m|TAIL|v=s|mod[,H1,m]|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_L_HMAC() begin Stored('L', 'VAL SV HM AC', 'v=a1|ins[,H1,]|set|typed m|mod[,H1,m]|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_L_HMHA() begin Stored('L', 'VAL SV HM HA', 'v=a1|ins[,H1,]|set|typed m|l.mod s|mod[,H1,m]|hact[,H1,m]|cur[,H1,m]|g s|g a2|g s|g s|c s|hinvoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Y_L_HSAC() begin Stored('L', 'VAL SV HS AC', 'v=a1|ins[,H1,]|set|g c|g c|c c|typed H2|mod[,H2,]|g c|act c|g c|g c|g c|c c|invoked|TAIL|v=c|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
 }
