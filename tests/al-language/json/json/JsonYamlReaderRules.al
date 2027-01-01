@@ -216,7 +216,7 @@ codeunit 77482 "JSON Yaml Reader Rules"
 
     [Test]
     procedure ReadFromYaml_Comment_BetweenPlainScalars()
-    // CLAIM: outside every block collection no plain scalar follows a comment that ended another one.
+    // CLAIM: a plain scalar does not go on after a comment, and no second scalar follows it there. A new key or a comma between the two makes the text readable.
     begin
         Initialize();
 
@@ -234,7 +234,7 @@ codeunit 77482 "JSON Yaml Reader Rules"
 
     [Test]
     procedure ReadFromYaml_PlainKey_OverLines()
-    // CLAIM: a plain or quoted scalar over several lines is no key.
+    // CLAIM: a plain or quoted scalar over several lines is no key in block form without `?`. In a flow mapping and after `?` it is one.
     begin
         Initialize();
 
@@ -480,7 +480,7 @@ codeunit 77482 "JSON Yaml Reader Rules"
 
     [Test]
     procedure ReadFromYaml_BlockColon_EmptyKey()
-    // CLAIM: a colon at column 0 is an empty key.
+    // CLAIM: a colon without a key before it is an error, at column 0 and indented. An empty key needs quotes after `?`, and a colon after a `?` key is read.
     begin
         Initialize();
 
