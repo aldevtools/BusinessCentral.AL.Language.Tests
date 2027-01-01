@@ -2,7 +2,7 @@
 // differ only in ProcessingOnly. Each report logs, per data item, the view OnPreDataItem sees and the rows it reads.
 // Generated from cells measured on a real Business Central 28.5 (build 28.5.54976.60419, BC on Linux). Each expected value
 // is the text that build logged.
-table 88170 "RPT SVS Item Row A"
+table 50294 "RPT SVS Item Row A"
 {
     fields
     {
@@ -17,7 +17,7 @@ table 88170 "RPT SVS Item Row A"
     }
 }
 
-table 88171 "RPT SVS Item Row B"
+table 50295 "RPT SVS Item Row B"
 {
     fields
     {

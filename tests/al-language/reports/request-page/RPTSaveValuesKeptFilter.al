@@ -2,7 +2,7 @@
 // after a DeleteAll of the Object Options rows. An unfiltered record, SetTableView or RecordRef given by the caller wins over the
 // stored filter. "RPT SVS Kept Proc" is processing only, "RPT SVS Kept Data" has a dataset.
 // Fixtures used: the objects of this file, Probe Observer (codeunit 69160).
-codeunit 88170 "RPT SVS Kept Log"
+codeunit 50294 "RPT SVS Kept Log"
 {
     SingleInstance = true;
     var
