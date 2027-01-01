@@ -11,12 +11,14 @@
 //   Report_*: a temporary dataitem; OnAfterGetRecord of the first and of a later row, and OnPostDataItem.
 //   Page_*: a page with SourceTableTemporary driven by a TestPage; a page action on the row it opens on and after Next, Previous and Last.
 //   XmlPort_*: an export with a temporary table element; the row trigger for the first and a later row, and OnPostXmlPort.
+//   *_CopyStreamOver_*: CopyStream of 'XYZ' into a new OutStream of the longer Blob, then Modify and CalcFields (AL Runner pull request 11537).
 //   *_CalcFields_*_Control: the same with CalcFields on the source before the copy.
 //   Record_*_Control: a plain FindSet, and FindSet with Next, as corpus PR 2436 measures them.
 //   SharedTable_*: A reads a row (Get, FindSet); B, sharing the temporary table, writes another Blob and Modifies; A changes another field
 //   and Modifies the same key. Which Blob does the row hold?
-// MEASURED by the CI run of corpus PR 2451, the same on BC 27.5, 28.5 and 29.0: all 27 cells as written here. The platform reads answer as
+// MEASURED by the CI run of corpus PR 2451, the same on BC 27.5, 28.5 and 29.0: the 27 cells of that pull request as written here. The platform reads answer as
 //   the reads by AL record methods do (no content travels), and in the SharedTable cells B's content stays.
+// The *_CopyStreamOver_* cells were measured later, on a local BC 28.5 in a standalone app; the CI checks the other versions.
 // That run measured the file before its tests were named by their outcome and before Initialize; nothing observed changed.
 // BC versions: 27, 28, 29
 
@@ -107,6 +109,24 @@ codeunit 73788 "LT PFR Probe"
         Log('copy', Show(Rec));
     end;
 
+    // CopyStream of 'XYZ' into a new OutStream of the longer Blob the platform read without CalcFields.
+    procedure CopyOver(var Rec: Record "LT PFR Row" temporary)
+    var
+        Source: Record "LT PFR Row" temporary;
+        OutS: OutStream;
+        InS: InStream;
+    begin
+        Log('read', Rec."No.");
+        Write(Source, 'XYZ');
+        Source.Body.CreateInStream(InS);
+        Rec.Body.CreateOutStream(OutS);
+        CopyStream(OutS, InS);
+        Log('copy', Show(Rec));
+        Rec.Modify();
+        Rec.CalcFields(Body);
+        Log('stored', Show(Rec));
+    end;
+
     procedure Show(var Rec: Record "LT PFR Row" temporary): Text
     var
         InS: InStream;
@@ -154,6 +174,8 @@ report 73780 "LT PFR Report"
                         Probe.CopyInsert(Item);
                     (Mode = 'first-rekey') and (Visited = 1), (Mode = 'later-rekey') and (Visited = 2):
                         Probe.RekeyInsert(Item);
+                    (Mode = 'first-over') and (Visited = 1), (Mode = 'later-over') and (Visited = 2):
+                        Probe.CopyOver(Item);
                     (Mode = 'first-calcfields') and (Visited = 1):
                         begin
                             Item.CalcFields(Body);
@@ -169,6 +191,8 @@ report 73780 "LT PFR Report"
                         Probe.CopyInsert(Item);
                     'post-rekey':
                         Probe.RekeyInsert(Item);
+                    'post-over':
+                        Probe.CopyOver(Item);
                 end;
             end;
         }
@@ -228,6 +252,15 @@ page 73780 "LT PFR Page"
                     Probe.RekeyInsert(Rec);
                 end;
             }
+            action(CopyOverRow)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Probe.CopyOver(Rec);
+                end;
+            }
             action(CalcThenCopyRow)
             {
                 ApplicationArea = All;
@@ -278,6 +311,8 @@ xmlport 73780 "LT PFR Export"
                             Probe.CopyInsert(Item);
                         (Mode = 'first-rekey') and (Visited = 1), (Mode = 'later-rekey') and (Visited = 2):
                             Probe.RekeyInsert(Item);
+                        (Mode = 'first-over') and (Visited = 1), (Mode = 'later-over') and (Visited = 2):
+                            Probe.CopyOver(Item);
                         (Mode = 'first-calcfields') and (Visited = 1):
                             begin
                                 Item.CalcFields(Body);
@@ -296,6 +331,8 @@ xmlport 73780 "LT PFR Export"
                 Probe.CopyInsert(Item);
             'after-rekey':
                 Probe.RekeyInsert(Item);
+            'after-over':
+                Probe.CopyOver(Item);
         end;
     end;
 
@@ -809,6 +846,8 @@ codeunit 73789 "LT PFR Tests"
             Observer.Observe('copy', Entry.Value)
         else
             Observer.Observe('copy', '<no trigger>');
+        if Entry.Get('STORED') then
+            Observer.Observe('stored', Entry.Value);
     end;
 
     local procedure RunReport(Mode: Text)
@@ -830,5 +869,140 @@ codeunit 73789 "LT PFR Tests"
         Export.SetMode(Mode);
         Export.SetDestination(OutS);
         Export.Export();
+    end;
+
+    [Test]
+    procedure Report_First_CopyStreamOver_Cuts()
+    // CLAIM: in a temporary dataitem, OnAfterGetRecord of the first row:
+    // CopyStream of 'XYZ' over the longer Blob leaves 'XYZ', in the record and in the row.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunReport('first-over');
+        ObserveLog(Observer);
+        Observer.Expect('read', 'T1');
+        Observer.Expect('copy', 'hasValue=Yes text=[XYZ]');
+        Observer.Expect('stored', 'hasValue=Yes text=[XYZ]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Report_Later_CopyStreamOver_Cuts()
+    // CLAIM: in a temporary dataitem, OnAfterGetRecord of the second row:
+    // CopyStream of 'XYZ' over the longer Blob leaves 'XYZ', in the record and in the row.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunReport('later-over');
+        ObserveLog(Observer);
+        Observer.Expect('read', 'T2');
+        Observer.Expect('copy', 'hasValue=Yes text=[XYZ]');
+        Observer.Expect('stored', 'hasValue=Yes text=[XYZ]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Report_Post_CopyStreamOver_Cuts()
+    // CLAIM: in a temporary dataitem, OnPostDataItem:
+    // CopyStream of 'XYZ' over the longer Blob leaves 'XYZ', in the record and in the row.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunReport('post-over');
+        ObserveLog(Observer);
+        Observer.Expect('read', 'T3');
+        Observer.Expect('copy', 'hasValue=Yes text=[XYZ]');
+        Observer.Expect('stored', 'hasValue=Yes text=[XYZ]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_First_CopyStreamOver_Cuts()
+    // CLAIM: in an export with a temporary table element, the row trigger of the first row:
+    // CopyStream of 'XYZ' over the longer Blob leaves 'XYZ', in the record and in the row.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunExport('first-over');
+        ObserveLog(Observer);
+        Observer.Expect('read', 'T1');
+        Observer.Expect('copy', 'hasValue=Yes text=[XYZ]');
+        Observer.Expect('stored', 'hasValue=Yes text=[XYZ]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_Later_CopyStreamOver_Cuts()
+    // CLAIM: in an export with a temporary table element, the row trigger of the second row:
+    // CopyStream of 'XYZ' over the longer Blob leaves 'XYZ', in the record and in the row.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunExport('later-over');
+        ObserveLog(Observer);
+        Observer.Expect('read', 'T2');
+        Observer.Expect('copy', 'hasValue=Yes text=[XYZ]');
+        Observer.Expect('stored', 'hasValue=Yes text=[XYZ]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_After_CopyStreamOver_Cuts()
+    // CLAIM: in an export with a temporary table element, OnPostXmlPort:
+    // CopyStream of 'XYZ' over the longer Blob leaves 'XYZ', in the record and in the row.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunExport('after-over');
+        ObserveLog(Observer);
+        Observer.Expect('read', 'T3');
+        Observer.Expect('copy', 'hasValue=Yes text=[XYZ]');
+        Observer.Expect('stored', 'hasValue=Yes text=[XYZ]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Page_Open_CopyStreamOver_Cuts()
+    // CLAIM: in a page with a temporary source table, the row the page opens on:
+    // CopyStream of 'XYZ' over the longer Blob leaves 'XYZ', in the record and in the row.
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT PFR Page";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.CopyOverRow.Invoke();
+        Card.Close();
+        ObserveLog(Observer);
+        Observer.Expect('read', 'T1');
+        Observer.Expect('copy', 'hasValue=Yes text=[XYZ]');
+        Observer.Expect('stored', 'hasValue=Yes text=[XYZ]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Page_Next_CopyStreamOver_Cuts()
+    // CLAIM: in a page with a temporary source table, after Next:
+    // CopyStream of 'XYZ' over the longer Blob leaves 'XYZ', in the record and in the row.
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT PFR Page";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.Next();
+        Card.CopyOverRow.Invoke();
+        Card.Close();
+        ObserveLog(Observer);
+        Observer.Expect('read', 'T2');
+        Observer.Expect('copy', 'hasValue=Yes text=[XYZ]');
+        Observer.Expect('stored', 'hasValue=Yes text=[XYZ]');
+        Observer.Verify();
     end;
 }
