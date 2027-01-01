@@ -5,7 +5,7 @@
 //   SingleInstance log is owned by test codeunit 93919 only.
 // Area (al-runner issue 11746): a part that shows no row. How often its OnNewRecord and OnAfterGetCurrRecord run, whether OnValidate of the link field runs,
 //   what Rec and xRec hold, and which moves of the host read the part again. The PG NRP files pin what Rec holds; their logs drop repeated entries.
-// Matrix: 26 hosts (page type, host and part properties, FactBoxes, link by field, const and filter, a link value the table relation does not find, a page
+// Matrix: 42 hosts (page type, host and part properties, FactBoxes, link by field, const and filter, a link value the table relation does not find, a page
 //   extension with a subscriber) crossed with OpenView and OpenEdit and the moves Next, Previous, First, Last, GoToKey, GoToRecord and a host filter.
 // Facts, the host standing on a stored row:
 //   - One run (OnNewRecord, OnAfterGetCurrRecord; the link value is not validated): host opened with OpenView, host or part page Editable = false, part in
@@ -19,6 +19,10 @@
 //     reads nothing of the part, on each version (*_PartReadsNothing). When a row of the part's table was added or changed since the part was read, BC 27
 //     and 28 still read nothing and the part shows the old values; from BC 29 on the first such move reads the part again, and the moves after it read
 //     nothing (*_RowInserted_* and *_RowModified_*). A host filter that leaves no row makes the way back read the part on each version.
+//   - SourceTableView, PopulateAllFields, AutoSplitKey, DelayedInsert, ModifyAllowed, DeleteAllowed and OnFindRecord of the part, InsertAllowed,
+//     ModifyAllowed and row triggers of the host, and a second part change none of this.
+//   - A part with SourceTableTemporary = true runs the same triggers the same number of times. Its xRec differs: OnAfterGetCurrRecord on the blank line
+//     reads a blank one, and each OnNewRecord the row that OnOpenPage of the part left on Rec.
 //   - GoToKey reads the part at each host row it passes.
 //   - An error in a trigger fails the open in the one-run form. In the two-run form the open goes on.
 // Skipped: a ListPart with a line for a new row (its three runs are pinned elsewhere), a host on a new row or without a row, a Provider link, List hosts.
@@ -2063,6 +2067,1669 @@ page 88755 "PG ELR H Same Card"
             {
                 ApplicationArea = All;
                 SubPageLink = "Host No." = field(Other);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93920 "PG ELR List Temp"
+{
+    PageType = ListPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93921 "PG ELR H List Temp"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List Temp")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93922 "PG ELR List View"
+{
+    PageType = ListPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTableView = where(Txt = filter('<>zz'));
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93923 "PG ELR H List View"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List View")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93924 "PG ELR List Pop"
+{
+    PageType = ListPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    PopulateAllFields = true;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93925 "PG ELR H List Pop"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List Pop")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93926 "PG ELR List Auto"
+{
+    PageType = ListPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    AutoSplitKey = true;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93927 "PG ELR H List Auto"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List Auto")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93928 "PG ELR List Delay"
+{
+    PageType = ListPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    DelayedInsert = true;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93929 "PG ELR H List Delay"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List Delay")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93930 "PG ELR List NoMod"
+{
+    PageType = ListPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    ModifyAllowed = false;
+    DeleteAllowed = false;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93931 "PG ELR H List NoMod"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List NoMod")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93932 "PG ELR List Find"
+{
+    PageType = ListPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Log.Add('find' + Which);
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93933 "PG ELR H List Find"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List Find")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93934 "PG ELR Card Temp"
+{
+    PageType = CardPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTableTemporary = true;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93935 "PG ELR H Card Temp"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR Card Temp")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93936 "PG ELR Card NoIns"
+{
+    PageType = CardPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93937 "PG ELR H Card NoIns"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR Card NoIns")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93938 "PG ELR Card Find"
+{
+    PageType = CardPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Log.Add('find' + Which);
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93939 "PG ELR H Card Find"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR Card Find")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93940 "PG ELR List TempRow"
+{
+    PageType = ListPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnOpenPage()
+    begin
+        Rec."Host No." := 'H3';
+        Rec.Line := 1;
+        Rec.Txt := 't';
+        Rec.Insert();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93941 "PG ELR H List TempRow"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List TempRow")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93942 "PG ELR Card TempRow"
+{
+    PageType = CardPart;
+    SourceTable = "PG ELR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTableTemporary = true;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(TxtCtl; Rec.Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartAct)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('act=' + Snap());
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "PG ELR Log";
+
+    trigger OnOpenPage()
+    begin
+        Rec."Host No." := 'H3';
+        Rec.Line := 1;
+        Rec.Txt := 't';
+        Rec.Insert();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('NEW=' + SnapWithxRec());
+        Log.FailIf('NEW');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('AGR=' + Snap());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('AGCR=' + SnapWithxRec());
+        Log.FailIf('AGCR');
+    end;
+
+    procedure Snap(): Text
+    begin
+        exit(Rec."Host No." + '/' + Format(Rec.Line) + '/' + Rec.Txt);
+    end;
+
+    local procedure SnapWithxRec(): Text
+    begin
+        exit(Snap() + ',x=' + xRec."Host No." + '/' + Format(xRec.Line));
+    end;
+}
+
+page 93943 "PG ELR H Card TempRow"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR Card TempRow")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93944 "PG ELR H Host NoInsertOnly"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+    InsertAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93945 "PG ELR H Host NoMod"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+    ModifyAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 93946 "PG ELR H Host Trig"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(P; "PG ELR List")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadPart)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG ELR Log";
+                begin
+                    Log.Add('part=' + CurrPage.P.Page.Snap());
+                end;
+            }
+            action(Upd)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        HostLog.Add('host AGR');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        HostLog.Add('host AGCR');
+    end;
+
+    var
+        HostLog: Codeunit "PG ELR Log";
+}
+
+page 93947 "PG ELR H Two Parts"
+{
+    PageType = Card;
+    SourceTable = "PG ELR Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(Q; "PG ELR Card")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+            part(P; "PG ELR List")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
             }
         }
     }
@@ -6143,6 +7810,902 @@ codeunit 93919 "PG ELR Tests"
         Observer.Expect('first H1', '');
         Observer.Expect('last H3', '');
         Observer.Expect('value', 'late');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListTemp_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List Temp";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0');
+        Observer.Expect('next H3', 'NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0');
+        Observer.Expect('last H3', 'NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListTemp_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List Temp";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0');
+        Observer.Expect('next H3', 'val;NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0;NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0');
+        Observer.Expect('last H3', 'val;NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0;NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListView_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List View";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListView_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List View";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPop_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List Pop";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPop_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List Pop";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListAuto_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List Auto";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListAuto_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List Auto";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListDelay_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List Delay";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListDelay_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List Delay";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListNoMod_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List NoMod";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListNoMod_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List NoMod";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListFind_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List Find";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'find=><;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'find=><;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'find=><;AGR=H3/1/c;find=;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'find=><;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'find=><;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'find=><;AGR=H3/1/c;find=;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListFind_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List Find";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'find=><;val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'find=><;val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'find=><;AGR=H3/1/c;find=;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'find=><;val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'find=><;val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'find=><;AGR=H3/1/c;find=;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CardTemp_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Card Temp";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0');
+        Observer.Expect('next H3', 'NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0');
+        Observer.Expect('last H3', 'NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CardTemp_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Card Temp";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0');
+        Observer.Expect('next H3', 'val;NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0;NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=/0');
+        Observer.Expect('last H3', 'val;NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0;NEW=H3/0/,x=/0;AGCR=H3/0/,x=/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CardNoIns_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Card NoIns";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CardNoIns_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Card NoIns";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CardFind_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Card Find";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'find=><;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'find-;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'find-;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'find-;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'find-;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'find-;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CardFind_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Card Find";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'find=><;val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'find-;val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'find-;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'find-;val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'find-;val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'find-;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListTempRow_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List TempRow";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0');
+        Observer.Expect('next H3', 'AGR=H3/1/t;AGR=H3/1/t;AGCR=H3/1/t,x=/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0');
+        Observer.Expect('last H3', 'AGR=H3/1/t;AGR=H3/1/t;AGCR=H3/1/t,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListTempRow_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H List TempRow";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0');
+        Observer.Expect('next H3', 'AGR=H3/1/t;AGR=H3/1/t;AGCR=H3/1/t,x=/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0');
+        Observer.Expect('last H3', 'AGR=H3/1/t;AGR=H3/1/t;AGCR=H3/1/t,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CardTempRow_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Card TempRow";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0');
+        Observer.Expect('next H3', 'AGR=H3/1/t;AGCR=H3/1/t,x=/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0');
+        Observer.Expect('last H3', 'AGR=H3/1/t;AGCR=H3/1/t,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CardTempRow_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Card TempRow";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0');
+        Observer.Expect('next H3', 'AGR=H3/1/t;AGCR=H3/1/t,x=/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=/0');
+        Observer.Expect('last H3', 'AGR=H3/1/t;AGCR=H3/1/t,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNoInsertOnly_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Host NoInsertOnly";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNoInsertOnly_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Host NoInsertOnly";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNoMod_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Host NoMod";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNoMod_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Host NoMod";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostTrig_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Host Trig";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'host AGR;host AGCR;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'host AGR;host AGCR;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'host AGR;host AGCR;AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'host AGR;host AGCR;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'host AGR;host AGCR;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'host AGR;host AGCR;AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostTrig_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Host Trig";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'host AGR;host AGCR;val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'host AGR;host AGCR;val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'host AGR;host AGCR;AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'host AGR;host AGCR;val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'host AGR;host AGCR;val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'host AGR;host AGCR;AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoParts_OpenView_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Two Parts";
+    begin
+        Initialize('');
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGCR=H3/1/c,x=H3/0;AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGCR=H3/1/c,x=H3/1;AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoParts_OpenEdit_HostNavigation_PartTriggerRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG ELR H Two Parts";
+    begin
+        Initialize('');
+        Host.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Host.Next();
+        Observer.Observe('next H2', Log.Take());
+        Host.Next();
+        Observer.Observe('next H3', Log.Take());
+        Host.Previous();
+        Observer.Observe('previous H2', Log.Take());
+        Host.First();
+        Observer.Observe('first H1', Log.Take());
+        Host.Last();
+        Observer.Observe('last H3', Log.Take());
+        Observer.Expect('open', 'val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;val;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('next H2', 'val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;val;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('next H3', 'AGR=H3/1/c;AGCR=H3/1/c,x=H3/0;AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/0');
+        Observer.Expect('previous H2', 'val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0;val;NEW=H2/0/,x=H3/1;AGCR=H2/0/,x=H2/0;NEW=H2/0/,x=/0;AGCR=H2/0/,x=H2/0');
+        Observer.Expect('first H1', 'val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0;val;NEW=H1/0/,x=H3/1;AGCR=H1/0/,x=H1/0;NEW=H1/0/,x=/0;AGCR=H1/0/,x=H1/0');
+        Observer.Expect('last H3', 'AGR=H3/1/c;AGCR=H3/1/c,x=H3/1;AGR=H3/1/c;AGR=H3/1/c;AGCR=H3/1/c,x=H3/1');
         Observer.Verify();
     end;
 }
