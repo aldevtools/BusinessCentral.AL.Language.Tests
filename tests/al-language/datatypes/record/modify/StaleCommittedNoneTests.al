@@ -4,7 +4,8 @@
 // local object: the test codeunits differ in TestPermissions and in the test before the cell, and hold no log.
 // Probe: al-runner issue 12735. A test seeds and commits row A, a TransactionModel None test runs, and the test after it makes a
 // stale write (Get into B, Modify by another variable, Modify of B). Each codeunit flips one fact of the first pair. The method
-// order is part of the cells. The values are the ones BC produced on BC 28.5.
+// order is part of the cells. The values are the ones BC produced on BC 28.5. BC 27.5 differs in D3 and M3, where it raises
+// DB:RecordChanged; those two tests hold both values.
 // BC versions: 27+
 
 // TestPermissions = Disabled, the None test reads and writes, the cell is AutoCommit.
@@ -34,7 +35,11 @@ codeunit 99640 "SWN Disabled Tests"
     procedure D3_AutoCommit_AfterNone_Written()
     begin
         asserterror Cells.Stale();
+#if BC28PLUS
         Cells.VerifyAccepted();
+#else
+        Cells.VerifyRecordChanged();
+#endif
     end;
 }
 
@@ -94,7 +99,11 @@ codeunit 99642 "SWN Default Model Tests"
     procedure M3_DefaultModel_AfterNone()
     begin
         asserterror Cells.Stale();
+#if BC28PLUS
         Cells.VerifyAccepted();
+#else
+        Cells.VerifyRecordChanged();
+#endif
     end;
 }
 
