@@ -1,6 +1,6 @@
-// Fixtures of the "RPS" tests: reports whose requestpage has a SourceTable. One log codeunit per test codeunit.
+// Fixtures of the "RQS" tests: reports whose requestpage has a SourceTable. One log codeunit per test codeunit.
 
-table 83078 "RPS Row"
+table 83078 "RQS Row"
 {
     fields
     {
@@ -14,7 +14,7 @@ table 83078 "RPS Row"
     }
 }
 
-table 83079 "RPS Data"
+table 83079 "RQS Data"
 {
     fields
     {
@@ -27,13 +27,13 @@ table 83079 "RPS Data"
     }
 }
 
-report 83087 "RPS TQ"
+report 83087 "RQS TQ"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableTemporary = true;
 
         layout
@@ -79,17 +79,17 @@ report 83087 "RPS TQ"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
 }
 
-report 83088 "RPS TN"
+report 83088 "RQS TN"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableTemporary = true;
 
         layout
@@ -130,17 +130,17 @@ report 83088 "RPS TN"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
 }
 
-report 83089 "RPS SQ"
+report 83089 "RQS SQ"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
 
         layout
         {
@@ -185,17 +185,17 @@ report 83089 "RPS SQ"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
 }
 
-report 83090 "RPS SN"
+report 83090 "RQS SN"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
 
         layout
         {
@@ -235,17 +235,17 @@ report 83090 "RPS SN"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
 }
 
-report 83091 "RPS DQ"
+report 83091 "RQS DQ"
 {
     ProcessingOnly = true;
 
     dataset
     {
-        dataitem(Item; "RPS Data")
+        dataitem(Item; "RQS Data")
         {
             trigger OnPreDataItem()
             begin
@@ -256,7 +256,7 @@ report 83091 "RPS DQ"
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableTemporary = true;
 
         layout
@@ -295,17 +295,17 @@ report 83091 "RPS DQ"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
 }
 
-report 83092 "RPS DN"
+report 83092 "RQS DN"
 {
     ProcessingOnly = true;
 
     dataset
     {
-        dataitem(Item; "RPS Data")
+        dataitem(Item; "RQS Data")
         {
             trigger OnPreDataItem()
             begin
@@ -316,7 +316,7 @@ report 83092 "RPS DN"
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableTemporary = true;
 
         layout
@@ -350,17 +350,17 @@ report 83092 "RPS DN"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
 }
 
-report 83093 "RPS VQ"
+report 83093 "RQS VQ"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableTemporary = true;
         SourceTableView = where(Amount = filter(2 | 3));
 
@@ -400,17 +400,17 @@ report 83093 "RPS VQ"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
 }
 
-report 83094 "RPS VS"
+report 83094 "RQS VS"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableView = where(Amount = filter(2 | 3));
 
         layout
@@ -449,17 +449,17 @@ report 83094 "RPS VS"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
 }
 
-report 83095 "RPS AT"
+report 83095 "RQS AT"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableTemporary = true;
 
         layout
@@ -503,17 +503,17 @@ report 83095 "RPS AT"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
 }
 
-report 83096 "RPS AS"
+report 83096 "RQS AS"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
 
         layout
         {
@@ -556,17 +556,17 @@ report 83096 "RPS AS"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
 }
 
-report 83097 "RPS TY"
+report 83097 "RQS TY"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableTemporary = true;
 
         layout
@@ -617,7 +617,7 @@ report 83097 "RPS TY"
     end;
 
     var
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
         G: Text;
         Bl: Boolean;
         Int: Integer;
@@ -627,13 +627,13 @@ report 83097 "RPS TY"
         Cd: Code[10];
 }
 
-report 83098 "RPS Typed Temp"
+report 83098 "RQS Typed Temp"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableTemporary = true;
 
         layout
@@ -673,17 +673,17 @@ report 83098 "RPS Typed Temp"
     end;
 
     var
-        Log: Codeunit "RPS Log B";
+        Log: Codeunit "RQS Log B";
         G: Text;
 }
 
-report 83099 "RPS Typed Stored"
+report 83099 "RQS Typed Stored"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
 
         layout
         {
@@ -722,19 +722,19 @@ report 83099 "RPS Typed Stored"
     end;
 
     var
-        Log: Codeunit "RPS Log B";
+        Log: Codeunit "RQS Log B";
         G: Text;
 }
 
 // No variable of the requestpage section: the review's HIGH 1.
 
-report 83100 "RPS Typed NoVar"
+report 83100 "RQS Typed NoVar"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableTemporary = true;
 
         layout
@@ -768,17 +768,17 @@ report 83100 "RPS Typed NoVar"
     end;
 
     var
-        Log: Codeunit "RPS Log B";
+        Log: Codeunit "RQS Log B";
         G: Text;
 }
 
-report 83101 "RPS Lec Temp"
+report 83101 "RQS Lec Temp"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
         SourceTableTemporary = true;
 
         layout
@@ -811,16 +811,16 @@ report 83101 "RPS Lec Temp"
     end;
 
     var
-        Log: Codeunit "RPS Log E";
+        Log: Codeunit "RQS Log E";
 }
 
-report 83102 "RPS Lec Stored"
+report 83102 "RQS Lec Stored"
 {
     ProcessingOnly = true;
 
     requestpage
     {
-        SourceTable = "RPS Row";
+        SourceTable = "RQS Row";
 
         layout
         {
@@ -852,10 +852,10 @@ report 83102 "RPS Lec Stored"
     end;
 
     var
-        Log: Codeunit "RPS Log E";
+        Log: Codeunit "RQS Log E";
 }
 
-codeunit 83078 "RPS Log A"
+codeunit 83078 "RQS Log A"
 {
     SingleInstance = true;
 
@@ -899,14 +899,14 @@ codeunit 83078 "RPS Log A"
         exit(EndMode);
     end;
 
-    local procedure State(var R: Record "RPS Row"; V: Text): Text
+    local procedure State(var R: Record "RQS Row"; V: Text): Text
     var
-        Stored: Record "RPS Row";
+        Stored: Record "RQS Row";
     begin
         exit(R.Code + '/' + R.Descr + '/' + V + '/n' + Format(R.Count()) + '/db' + Format(Stored.Count()));
     end;
 
-    procedure Open(var R: Record "RPS Row"; var V: Text)
+    procedure Open(var R: Record "RQS Row"; var V: Text)
     var
         I: Integer;
     begin
@@ -938,7 +938,7 @@ codeunit 83078 "RPS Log A"
         Add('o');
     end;
 
-    procedure Query(var R: Record "RPS Row"; V: Text; A: Action): Boolean
+    procedure Query(var R: Record "RQS Row"; V: Text; A: Action): Boolean
     begin
         Queries += 1;
         Add('q' + Format(A) + ' ' + State(R, V));
@@ -964,18 +964,18 @@ codeunit 83078 "RPS Log A"
         exit(true);
     end;
 
-    procedure Close(var R: Record "RPS Row"; V: Text)
+    procedure Close(var R: Record "RQS Row"; V: Text)
     begin
         Add('c ' + State(R, V));
     end;
 
-    procedure Pre(var R: Record "RPS Row"; V: Text)
+    procedure Pre(var R: Record "RQS Row"; V: Text)
     begin
         Add('RUN ' + State(R, V) + '/a' + Format(R.Amount));
     end;
 }
 
-codeunit 83079 "RPS Log B"
+codeunit 83079 "RQS Log B"
 {
     SingleInstance = true;
 
@@ -1017,10 +1017,10 @@ codeunit 83079 "RPS Log B"
         exit(EndMode);
     end;
 
-    local procedure State(var R: Record "RPS Row"; V: Text) T: Text
+    local procedure State(var R: Record "RQS Row"; V: Text) T: Text
     var
-        C: Record "RPS Row" temporary;
-        D: Record "RPS Row";
+        C: Record "RQS Row" temporary;
+        D: Record "RQS Row";
     begin
         T := R.Code + '/' + R.Descr + '/' + Format(R.Amount) + '/' + V + ' [';
         if R.IsTemporary() then begin
@@ -1037,7 +1037,7 @@ codeunit 83079 "RPS Log B"
         T += ']';
     end;
 
-    procedure Open(var R: Record "RPS Row"; var V: Text)
+    procedure Open(var R: Record "RQS Row"; var V: Text)
     var
         I: Integer;
     begin
@@ -1054,7 +1054,7 @@ codeunit 83079 "RPS Log B"
         end;
     end;
 
-    procedure Query(var R: Record "RPS Row"; V: Text; A: Action): Boolean
+    procedure Query(var R: Record "RQS Row"; V: Text; A: Action): Boolean
     begin
         Queries += 1;
         Add('q' + Format(A) + ' ' + State(R, V));
@@ -1076,18 +1076,18 @@ codeunit 83079 "RPS Log B"
         exit(true);
     end;
 
-    procedure Close(var R: Record "RPS Row"; V: Text)
+    procedure Close(var R: Record "RQS Row"; V: Text)
     begin
         Add('c ' + State(R, V));
     end;
 
-    procedure Pre(var R: Record "RPS Row"; V: Text)
+    procedure Pre(var R: Record "RQS Row"; V: Text)
     begin
         Add('RUN ' + State(R, V));
     end;
 }
 
-codeunit 83080 "RPS Log E"
+codeunit 83080 "RQS Log E"
 {
     SingleInstance = true;
 
@@ -1137,7 +1137,7 @@ codeunit 83080 "RPS Log E"
         Add(Where + ' ' + GetLastErrorCode() + '|' + CopyStr(GetLastErrorText(), 1, 80));
     end;
 
-    procedure Open(var R: Record "RPS Row")
+    procedure Open(var R: Record "RQS Row")
     begin
         if R.IsTemporary() then begin
             R.Init();

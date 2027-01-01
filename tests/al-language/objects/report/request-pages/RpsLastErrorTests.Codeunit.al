@@ -5,13 +5,13 @@
 // OK or Cancel, after a second invoke, and after the run. OnQueryClosePage answers true, false, raises, or false then true.
 // Fixtures used: RpsFixtures.al (reports 83101-83102, codeunit 83080)
 
-codeunit 83104 "RPS Last Error Tests"
+codeunit 83104 "RQS Last Error Tests"
 {
     Subtype = Test;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "RPS Log E";
+        Log: Codeunit "RQS Log E";
 
     [Test]
     [HandlerFunctions('HM,HT')]
@@ -156,7 +156,7 @@ codeunit 83104 "RPS Last Error Tests"
 
     local procedure Cell(Rep: Integer; EndKind: Integer; Ans: Integer; Before: Integer): Text
     var
-        Row: Record "RPS Row";
+        Row: Record "RQS Row";
         Res: Text;
     begin
         Row.DeleteAll();
@@ -189,7 +189,7 @@ codeunit 83104 "RPS Last Error Tests"
     end;
 
     [RequestPageHandler]
-    procedure HT(var P: TestRequestPage "RPS Lec Temp")
+    procedure HT(var P: TestRequestPage "RQS Lec Temp")
     begin
         if Log.BeforeKind() = 1 then
             asserterror Error('earlier');
@@ -217,7 +217,7 @@ codeunit 83104 "RPS Last Error Tests"
     end;
 
     [RequestPageHandler]
-    procedure HS(var P: TestRequestPage "RPS Lec Stored")
+    procedure HS(var P: TestRequestPage "RQS Lec Stored")
     begin
         if Log.BeforeKind() = 1 then
             asserterror Error('earlier');

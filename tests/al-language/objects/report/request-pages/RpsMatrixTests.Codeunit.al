@@ -8,13 +8,13 @@
 // Answers: 0 no OnQueryClosePage, 1 true, 2 false, 3 Error, 4 false then true, 5 Modify and false, 6 Modify and true.
 // Fixtures used: RpsFixtures.al (reports 83087-83097, codeunit 83078)
 
-codeunit 83081 "RPS Matrix Tests"
+codeunit 83081 "RQS Matrix Tests"
 {
     Subtype = Test;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "RPS Log A";
+        Log: Codeunit "RQS Log A";
 
     [Test]
     [HandlerFunctions('HM,HTQ,HTN')]
@@ -3313,8 +3313,8 @@ codeunit 83081 "RPS Matrix Tests"
 
     local procedure Seed(Rep: Integer; Rows: Integer)
     var
-        Row: Record "RPS Row";
-        Data: Record "RPS Data";
+        Row: Record "RQS Row";
+        Data: Record "RQS Data";
         I: Integer;
     begin
         Row.DeleteAll();
@@ -3335,7 +3335,7 @@ codeunit 83081 "RPS Matrix Tests"
 
     local procedure DbRows(): Text
     var
-        Row: Record "RPS Row";
+        Row: Record "RQS Row";
         T: Text;
     begin
         if Row.FindSet() then
@@ -3385,15 +3385,15 @@ codeunit 83081 "RPS Matrix Tests"
 
     local procedure Go(R: Integer; Form: Integer; Params: Text)
     var
-        Row: Record "RPS Row";
-        Data: Record "RPS Data";
-        TQ: Report "RPS TQ";
-        TN: Report "RPS TN";
-        SQ: Report "RPS SQ";
-        SN: Report "RPS SN";
-        DQ: Report "RPS DQ";
-        DN: Report "RPS DN";
-        Blob: Record "RPS Data" temporary;
+        Row: Record "RQS Row";
+        Data: Record "RQS Data";
+        TQ: Report "RQS TQ";
+        TN: Report "RQS TN";
+        SQ: Report "RQS SQ";
+        SN: Report "RQS SN";
+        DQ: Report "RQS DQ";
+        DN: Report "RQS DN";
+        Blob: Record "RQS Data" temporary;
         OutS: OutStream;
         Id: Integer;
     begin
@@ -3501,7 +3501,7 @@ codeunit 83081 "RPS Matrix Tests"
     end;
 
     [RequestPageHandler]
-    procedure HTQ(var P: TestRequestPage "RPS TQ")
+    procedure HTQ(var P: TestRequestPage "RQS TQ")
     begin
         Log.Add('H');
         case Log.SetKind() of
@@ -3523,7 +3523,7 @@ codeunit 83081 "RPS Matrix Tests"
     end;
 
     [RequestPageHandler]
-    procedure HTN(var P: TestRequestPage "RPS TN")
+    procedure HTN(var P: TestRequestPage "RQS TN")
     begin
         Log.Add('H');
         case Log.SetKind() of
@@ -3543,7 +3543,7 @@ codeunit 83081 "RPS Matrix Tests"
     end;
 
     [RequestPageHandler]
-    procedure HSQ(var P: TestRequestPage "RPS SQ")
+    procedure HSQ(var P: TestRequestPage "RQS SQ")
     begin
         Log.Add('H');
         case Log.SetKind() of
@@ -3565,7 +3565,7 @@ codeunit 83081 "RPS Matrix Tests"
     end;
 
     [RequestPageHandler]
-    procedure HSN(var P: TestRequestPage "RPS SN")
+    procedure HSN(var P: TestRequestPage "RQS SN")
     begin
         Log.Add('H');
         case Log.SetKind() of
@@ -3585,7 +3585,7 @@ codeunit 83081 "RPS Matrix Tests"
     end;
 
     [RequestPageHandler]
-    procedure HDQ(var P: TestRequestPage "RPS DQ")
+    procedure HDQ(var P: TestRequestPage "RQS DQ")
     begin
         Log.Add('H');
         case Log.EndKind() of
@@ -3597,7 +3597,7 @@ codeunit 83081 "RPS Matrix Tests"
     end;
 
     [RequestPageHandler]
-    procedure HDN(var P: TestRequestPage "RPS DN")
+    procedure HDN(var P: TestRequestPage "RQS DN")
     begin
         Log.Add('H');
         case Log.EndKind() of
@@ -3609,7 +3609,7 @@ codeunit 83081 "RPS Matrix Tests"
     end;
 
     [RequestPageHandler]
-    procedure HVQ(var P: TestRequestPage "RPS VQ")
+    procedure HVQ(var P: TestRequestPage "RQS VQ")
     begin
         Log.Add('H');
         case Log.EndKind() of
@@ -3621,7 +3621,7 @@ codeunit 83081 "RPS Matrix Tests"
     end;
 
     [RequestPageHandler]
-    procedure HVS(var P: TestRequestPage "RPS VS")
+    procedure HVS(var P: TestRequestPage "RQS VS")
     begin
         Log.Add('H');
         case Log.EndKind() of
@@ -3633,21 +3633,7 @@ codeunit 83081 "RPS Matrix Tests"
     end;
 
     [RequestPageHandler]
-    procedure HAT(var P: TestRequestPage "RPS AT")
-    begin
-        Log.Add('H');
-        if Log.SetKind() = 2 then
-            P.DescrCtl.SetValue('typed');
-        case Log.EndKind() of
-            1:
-                P.OK().Invoke();
-            2:
-                P.Cancel().Invoke();
-        end;
-    end;
-
-    [RequestPageHandler]
-    procedure HAS(var P: TestRequestPage "RPS AS")
+    procedure HAT(var P: TestRequestPage "RQS AT")
     begin
         Log.Add('H');
         if Log.SetKind() = 2 then
@@ -3661,7 +3647,21 @@ codeunit 83081 "RPS Matrix Tests"
     end;
 
     [RequestPageHandler]
-    procedure HTY(var P: TestRequestPage "RPS TY")
+    procedure HAS(var P: TestRequestPage "RQS AS")
+    begin
+        Log.Add('H');
+        if Log.SetKind() = 2 then
+            P.DescrCtl.SetValue('typed');
+        case Log.EndKind() of
+            1:
+                P.OK().Invoke();
+            2:
+                P.Cancel().Invoke();
+        end;
+    end;
+
+    [RequestPageHandler]
+    procedure HTY(var P: TestRequestPage "RQS TY")
     begin
         Log.Add('H');
         if Log.SetKind() = 1 then begin

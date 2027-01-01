@@ -6,13 +6,13 @@
 // Handler actions: 2 set Descr, 3 set Code, 10 read, 11 read and set the variables, 12 read and a caught SetValue on Rec.
 // Fixtures used: RpsFixtures.al (reports 83098-83100, codeunit 83079)
 
-codeunit 83082 "RPS Typed Tests"
+codeunit 83082 "RQS Typed Tests"
 {
     Subtype = Test;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "RPS Log B";
+        Log: Codeunit "RQS Log B";
 
     [Test]
     [HandlerFunctions('HM,HT')]
@@ -305,7 +305,7 @@ codeunit 83082 "RPS Typed Tests"
 
     local procedure Cell(Rep: Integer; Modal: Boolean; Rows: Integer; EndKind: Integer; Ans: Integer; SetKind: Integer): Text
     var
-        Row: Record "RPS Row";
+        Row: Record "RQS Row";
         I: Integer;
         Res: Text;
     begin
@@ -345,7 +345,7 @@ codeunit 83082 "RPS Typed Tests"
 
     // 2 and 3: set Descr or Code. 10: read only. 11: read, set the variables, read. 12: read, a caught SetValue on Rec, read.
     [RequestPageHandler]
-    procedure HT(var P: TestRequestPage "RPS Typed Temp")
+    procedure HT(var P: TestRequestPage "RQS Typed Temp")
     begin
         if Log.SetKind() >= 10 then
             Log.Add('H ' + P.VarCtl.Value() + '|' + P.GCtl.Value() + '|' + P.CodeCtl.Value() + '|' + P.DescrCtl.Value());
@@ -376,7 +376,7 @@ codeunit 83082 "RPS Typed Tests"
     end;
 
     [RequestPageHandler]
-    procedure HS(var P: TestRequestPage "RPS Typed Stored")
+    procedure HS(var P: TestRequestPage "RQS Typed Stored")
     begin
         if Log.SetKind() >= 10 then
             Log.Add('H ' + P.VarCtl.Value() + '|' + P.GCtl.Value() + '|' + P.CodeCtl.Value() + '|' + P.DescrCtl.Value());
@@ -407,7 +407,7 @@ codeunit 83082 "RPS Typed Tests"
     end;
 
     [RequestPageHandler]
-    procedure HU(var P: TestRequestPage "RPS Typed NoVar")
+    procedure HU(var P: TestRequestPage "RQS Typed NoVar")
     begin
         Log.Add('H ' + P.GCtl.Value() + '|' + P.DescrCtl.Value());
         case Log.SetKind() of
