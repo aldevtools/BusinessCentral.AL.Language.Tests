@@ -1,8 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); self-contained reports 99588-99594, codeunits 99595-99597; SH Trace (codeunit 53001)
+//   the stream tests use codeunit 68870, "Temp Blob" and "Base64 Convert" (System Application).
 // Probe: observe probe (al-runner issue 10221, 2026-12-03): a standalone app first, then this file, on local BC 27.5, 28.5 and 29.0;
-//   every literal asserted below is what the BC service tier produced. Corpus CI confirms it.
+//   every literal asserted by the tests from Xml_NoLayout to Matrix_PA is what the BC service tier produced. Corpus CI confirms it.
 // Facts: a static report call (by number) raises SubstituteReport (codeunit "Reporting Triggers") and ReportManagement's OnAfterSubstituteReport
 //   for every layout kind: Report.SaveAs as Xml (with and without request parameters), Pdf, Word, Excel and Html, of reports with no layout,
 //   an RDLC, a Word and an Excel layout and of processing-only reports (RunMode SaveAs), Report.Print of a processing-only report with
@@ -11,6 +12,11 @@
 //   layout errors). The variable SaveAs raises no SubstituteReport. OnDocumentReady follows a dataset or a rendered document; a SaveAs that
 //   fails (no valid layout, format not supported by the layout, processing-only) raises no runtime error: it returns false, its text is the
 //   last error, and OnDocumentReady is not raised. Report.Execute of a report without a layout raises the no-valid-layout error.
+//   The stream tests read the whole DocumentStream of ReportManagement.OnAfterDocumentReady after a static Xml SaveAs of a report with no
+//   layout and of one with an RDLC layout. The head of the DocumentStream of "Reporting Triggers".OnDocumentReady is read by
+//   datatypes/report/execute/LTREVMoreForms.Codeunit.al. "saved bytes are unsubscribed bytes" compares two saves without the clock values
+//   of the dataset header (DateAndTime, Year, MonthNumber, DayNumber, Hour, Minute): each SaveAs reads the clock again (local BC 28.5,
+//   standalone app: 5 of 39 saves made 100 ms apart differ from the one before, in DateAndTime).
 //   Related pins: reports/Y14ReportSubstitute.al, datatypes/report/data-type/PeVTests.al, events/platform-triggers/ReportEventsMoreCallForms.al.
 // BC versions: 27, 28, 29
 
@@ -220,6 +226,72 @@ codeunit 99595 "LT SRS Subs"
     local procedure OnReady(ObjectId: Integer; ObjectPayload: JsonObject; DocumentStream: InStream; var TargetStream: OutStream; var Success: Boolean)
     begin
         Log.Add('Ready(' + Format(ObjectId) + ')');
+    end;
+}
+
+// local object: it reads the whole DocumentStream; a subscriber in codeunit 99595 would add lines to the logs the other tests assert
+codeunit 68870 "LT SRS Stream Subs"
+{
+    EventSubscriberInstance = Manual;
+    var
+        StreamCopy: Codeunit "Temp Blob";
+        CallLog: Text;
+        ReadLength: Integer;
+
+    procedure Calls(): Text
+    begin
+        exit(CallLog);
+    end;
+
+    procedure StreamLength(): Integer
+    begin
+        exit(ReadLength);
+    end;
+
+    procedure StreamBase64(): Text
+    var
+        Base64: Codeunit "Base64 Convert";
+        InStr: InStream;
+    begin
+        if not StreamCopy.HasValue() then
+            exit('');
+        StreamCopy.CreateInStream(InStr);
+        exit(Base64.ToBase64(InStr));
+    end;
+
+    // the first three bytes, then the first 38 characters read as UTF-8
+    procedure StreamHead(): Text
+    var
+        Bytes: InStream;
+        Chars: InStream;
+        OneByte: Byte;
+        Number: Integer;
+        Result: Text;
+        Head: Text;
+        i: Integer;
+    begin
+        if not StreamCopy.HasValue() then
+            exit('none');
+        StreamCopy.CreateInStream(Bytes);
+        for i := 1 to 3 do begin
+            Bytes.Read(OneByte);
+            Number := OneByte;
+            Result += Format(Number) + ' ';
+        end;
+        StreamCopy.CreateInStream(Chars, TextEncoding::UTF8);
+        Chars.ReadText(Head, 38);
+        exit(Result + '|' + Head);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterDocumentReady', '', false, false)]
+    local procedure OnAfterReady(ObjectId: Integer; ObjectPayload: JsonObject; DocumentStream: InStream)
+    var
+        CopyOut: OutStream;
+    begin
+        CallLog += 'AfterReady(' + Format(ObjectId) + ');';
+        ReadLength := DocumentStream.Length();
+        StreamCopy.CreateOutStream(CopyOut);
+        CopyStream(CopyOut, DocumentStream);
     end;
 }
 
@@ -737,5 +809,104 @@ codeunit 99597 "LT SRS Tests"
         Observer.Expect('html PA out', 'saved=No|len>0=No');
         Observer.Verify();
     end;
-}
 
+    local procedure SaveXml(Id: Integer; var Saved: Boolean; var Length: Integer): Text
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Base64: Codeunit "Base64 Convert";
+        OutStr: OutStream;
+        InStr: InStream;
+    begin
+        TempBlob.CreateOutStream(OutStr);
+        Saved := Report.SaveAs(Id, '', ReportFormat::Xml, OutStr);
+        Length := TempBlob.Length();
+        TempBlob.CreateInStream(InStr);
+        exit(Base64.ToBase64(InStr));
+    end;
+
+    local procedure StreamCells(var Observer: Codeunit "Probe Observer"; Id: Integer)
+    var
+        StreamSubs: Codeunit "LT SRS Stream Subs";
+        Unsubscribed: Text;
+        Subscribed: Text;
+        Saved: Boolean;
+        Length: Integer;
+    begin
+        Log.Reset();
+        Commit();
+        Unsubscribed := SaveXml(Id, Saved, Length);
+        Observer.Observe('unbound', 'saved=' + Format(Saved) + '|calls=' + StreamSubs.Calls());
+        BindSubscription(StreamSubs);
+        Subscribed := SaveXml(Id, Saved, Length);
+        UnbindSubscription(StreamSubs);
+        Observer.Observe('bound', 'saved=' + Format(Saved) + '|calls=' + StreamSubs.Calls());
+        Observer.Observe('stream length is saved length', Format(StreamSubs.StreamLength() = Length));
+        Observer.Observe('stream bytes are saved bytes', Format(StreamSubs.StreamBase64() = Subscribed));
+        Observer.Observe('stream head', StreamSubs.StreamHead());
+        Observer.Observe('saved bytes are unsubscribed bytes', Format(WithoutClock(Subscribed) = WithoutClock(Unsubscribed)));
+    end;
+
+    // The text of a saved Xml (given as Base64, the byte order mark stays) with the clock values of the dataset header replaced by x.
+    // Each SaveAs reads the clock again and DateAndTime counts seconds, so two saves can differ there and nowhere else.
+    local procedure WithoutClock(SavedBase64: Text): Text
+    var
+        Base64: Codeunit "Base64 Convert";
+        Xml: Text;
+    begin
+        Xml := Base64.FromBase64(SavedBase64);
+        Xml := MaskElement(Xml, 'DateAndTime');
+        Xml := MaskElement(Xml, 'Year');
+        Xml := MaskElement(Xml, 'MonthNumber');
+        Xml := MaskElement(Xml, 'DayNumber');
+        Xml := MaskElement(Xml, 'Hour');
+        Xml := MaskElement(Xml, 'Minute');
+        exit(Xml);
+    end;
+
+    // Xml with the content of the first <Tag> element replaced by x.
+    local procedure MaskElement(Xml: Text; Tag: Text): Text
+    var
+        StartAt: Integer;
+        EndAt: Integer;
+    begin
+        StartAt := Xml.IndexOf('<' + Tag + '>');
+        EndAt := Xml.IndexOf('</' + Tag + '>');
+        if (StartAt = 0) or (EndAt < StartAt) then
+            exit(Xml);
+        exit(Xml.Substring(1, StartAt + StrLen(Tag) + 1) + 'x' + Xml.Substring(EndAt));
+    end;
+
+    [Test]
+    procedure ReportManagement_OnAfterDocumentReady_XmlSaveAsNoLayout_StreamHoldsSavedBytes()
+    // CLAIM: a static Xml SaveAs of a report with no layout raises ReportManagement.OnAfterDocumentReady, and its DocumentStream has the
+    //   length and the bytes that SaveAs writes (Matrix_A pins the call of "Reporting Triggers".OnDocumentReady, not its stream)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StreamCells(Observer, 99588);
+        Observer.Expect('unbound', 'saved=Yes|calls=');
+        Observer.Expect('bound', 'saved=Yes|calls=AfterReady(99588);');
+        Observer.Expect('stream length is saved length', 'Yes');
+        Observer.Expect('stream bytes are saved bytes', 'Yes');
+        Observer.Expect('stream head', '239 187 191 |<?xml version="1.0" standalone="yes"?>');
+        Observer.Expect('saved bytes are unsubscribed bytes', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportManagement_OnAfterDocumentReady_XmlSaveAsRdlcLayout_StreamHoldsSavedBytes()
+    // CLAIM: a static Xml SaveAs of a report with an RDLC layout raises ReportManagement.OnAfterDocumentReady, and its DocumentStream has
+    //   the length and the bytes that SaveAs writes (Matrix_C pins the call of "Reporting Triggers".OnDocumentReady, not its stream)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StreamCells(Observer, 99590);
+        Observer.Expect('unbound', 'saved=Yes|calls=');
+        Observer.Expect('bound', 'saved=Yes|calls=AfterReady(99590);');
+        Observer.Expect('stream length is saved length', 'Yes');
+        Observer.Expect('stream bytes are saved bytes', 'Yes');
+        Observer.Expect('stream head', '239 187 191 |<?xml version="1.0" standalone="yes"?>');
+        Observer.Expect('saved bytes are unsubscribed bytes', 'Yes');
+        Observer.Verify();
+    end;
+}

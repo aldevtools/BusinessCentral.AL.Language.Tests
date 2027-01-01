@@ -14,6 +14,11 @@
 //   74068). Field Arms: if (Type = const("B C")) T1 else if (Type = filter(<> "B C" & <> D)) T2; field BlankOr: if (Type = filter(" " | A))
 //   T1 else T2. Type is an Option " ",A,"B C",D. Validate with a code of T1, a code of T2, an empty code and a missing code for every Type:
 //   accepted, or the error text and code.
+// Probe QC: conditions filter() on the field's own value, written with a quoted value made of quote characters (own tables 67801 and
+//   67802, TableRelationQuotedCondition.Objects.al; QC_ tests in codeunit 74068): Validate, TestPage SetValue, FieldRef.Relation
+//   and a rename of the target. Result on BC 27.5, 28.5 and 29.0: filter(<> '''''''''''''') compares with two quote
+//   characters (the AL string read once more as a filter value); Validate and a TestPage SetValue test a condition on the field
+//   itself with the new value (QC_OwnField_ tests, also fields NeCode and Arms).
 // BC versions: 27, 28, 29 by CI
 
 enum 74065 "LT TQ Kind"
@@ -1237,6 +1242,438 @@ codeunit 74068 "LT Table Relation Quotes"
         Obs.Expect('ext not quote FILLED text', 'An single quote ('') is missing.');
         Obs.Expect('ext not quote empty value text', 'ok');
         Obs.Expect('ext not empty quoted empty value', 'ok');
+        Obs.Verify();
+    end;
+
+    // QC: if (F = filter(<> 'quoted value of quote characters')) on a Code field. Validate of a value of 0, 1, 2, 3, 4, 6 and 8 quote characters and
+    // of a code the target does not have: accepted (no relation is checked, or the code exists), or the error code.
+    [TryFunction]
+    local procedure QcTryValidate(FieldNo: Integer; Value: Code[20])
+    var
+        Setup: Record "REC QC Setup";
+    begin
+        case FieldNo of
+            2:
+                Setup.Validate(NeQ0, Value);
+            3:
+                Setup.Validate(NeQ1, Value);
+            4:
+                Setup.Validate(NeQ2, Value);
+            5:
+                Setup.Validate(NeQ3, Value);
+            6:
+                Setup.Validate(EqQ2, Value);
+        end;
+    end;
+
+    local procedure QcOne(FieldNo: Integer; Value: Code[20]): Text
+    var
+        Code: Text;
+    begin
+        ClearLastError();
+        if QcTryValidate(FieldNo, Value) then
+            exit('ok');
+        Code := GetLastErrorCode();
+        ClearLastError();
+        exit(Code);
+    end;
+
+    local procedure QcLine(FieldNo: Integer): Text
+    begin
+        exit('BLANK:' + QcOne(FieldNo, '') + ' Q1:' + QcOne(FieldNo, '''') + ' Q2:' + QcOne(FieldNo, '''''') +
+            ' Q3:' + QcOne(FieldNo, '''''''') + ' Q4:' + QcOne(FieldNo, '''''''''') + ' Q6:' + QcOne(FieldNo, '''''''''''''') +
+            ' Q8:' + QcOne(FieldNo, '''''''''''''''''') + ' MISSING:' + QcOne(FieldNo, 'X'));
+    end;
+
+    local procedure QcSeed()
+    var
+        Setup: Record "REC QC Setup";
+        Target: Record "REC QC Target";
+    begin
+        Setup.DeleteAll();
+        Target.DeleteAll();
+    end;
+
+    [Test]
+    procedure QC_NotEqualBlank_ValidateChecksEveryNonBlankValue()
+    // CLAIM: filter(<> six-quote literal) compares with blank: Validate checks every non-blank value.
+    begin
+        QcSeed();
+        Obs.Observe('NeQ0', QcLine(2));
+        Obs.Expect('NeQ0', 'BLANK:ok Q1:DB:PrimRecordNotFound Q2:DB:PrimRecordNotFound Q3:DB:PrimRecordNotFound Q4:DB:PrimRecordNotFound Q6:DB:PrimRecordNotFound Q8:DB:PrimRecordNotFound MISSING:DB:PrimRecordNotFound');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_NotEqualOneQuote_ValidateAcceptsOneQuote()
+    // CLAIM: filter(<> ten-quote literal) compares with one quote character: Validate accepts it unchecked.
+    begin
+        QcSeed();
+        Obs.Observe('NeQ1', QcLine(3));
+        Obs.Expect('NeQ1', 'BLANK:ok Q1:ok Q2:DB:PrimRecordNotFound Q3:DB:PrimRecordNotFound Q4:DB:PrimRecordNotFound Q6:DB:PrimRecordNotFound Q8:DB:PrimRecordNotFound MISSING:DB:PrimRecordNotFound');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_NotEqualTwoQuotes_ValidateAcceptsTwoQuotes()
+    // CLAIM: filter(<> fourteen-quote literal) compares with two quote characters: Validate accepts them unchecked.
+    begin
+        QcSeed();
+        Obs.Observe('NeQ2', QcLine(4));
+        Obs.Expect('NeQ2', 'BLANK:ok Q1:DB:PrimRecordNotFound Q2:ok Q3:DB:PrimRecordNotFound Q4:DB:PrimRecordNotFound Q6:DB:PrimRecordNotFound Q8:DB:PrimRecordNotFound MISSING:DB:PrimRecordNotFound');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_NotEqualThreeQuotes_ValidateAcceptsThreeQuotes()
+    // CLAIM: filter(<> eighteen-quote literal) compares with three quote characters: Validate accepts them unchecked.
+    begin
+        QcSeed();
+        Obs.Observe('NeQ3', QcLine(5));
+        Obs.Expect('NeQ3', 'BLANK:ok Q1:DB:PrimRecordNotFound Q2:DB:PrimRecordNotFound Q3:ok Q4:DB:PrimRecordNotFound Q6:DB:PrimRecordNotFound Q8:DB:PrimRecordNotFound MISSING:DB:PrimRecordNotFound');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_EqualTwoQuotes_ValidateChecksOnlyTwoQuotes()
+    // CLAIM: filter(fourteen-quote literal) compares with two quote characters: Validate checks only them.
+    begin
+        QcSeed();
+        Obs.Observe('EqQ2', QcLine(6));
+        Obs.Expect('EqQ2', 'BLANK:ok Q1:ok Q2:DB:PrimRecordNotFound Q3:ok Q4:ok Q6:ok Q8:ok MISSING:ok');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_NotEqualTwoQuotes_RelationIsZeroOnlyForTwoQuotes()
+    // CLAIM: FieldRef.Relation of NeQ2 is 0 for two quote characters and the target otherwise, and 0 for NeQ0 while blank; a missing code raises the related-table error.
+    var
+        Setup: Record "REC QC Setup";
+        Ref: RecordRef;
+    begin
+        QcSeed();
+        Ref.GetTable(Setup);
+        Obs.Observe('relation NeQ0 blank', Format(Ref.Field(2).Relation()));
+        ClearLastError();
+        if QcTryValidate(4, 'X') then
+            Obs.Observe('missing', 'ok')
+        else
+            Obs.ObserveError('missing');
+        Ref.GetTable(Setup);
+        Obs.Observe('relation blank', Format(Ref.Field(4).Relation()));
+        Setup.NeQ2 := '''''';
+        Ref.GetTable(Setup);
+        Obs.Observe('relation Q2', Format(Ref.Field(4).Relation()));
+        Setup.NeQ2 := '''';
+        Ref.GetTable(Setup);
+        Obs.Observe('relation Q1', Format(Ref.Field(4).Relation()));
+        Setup.NeQ2 := '''''''''''''';
+        Ref.GetTable(Setup);
+        Obs.Observe('relation Q6', Format(Ref.Field(4).Relation()));
+        Setup.NeQ2 := 'X';
+        Ref.GetTable(Setup);
+        Obs.Observe('relation X', Format(Ref.Field(4).Relation()));
+        Obs.Expect('relation NeQ0 blank', '0');
+        Obs.Expect('missing|text', 'The field NeQ2 of table REC QC Setup contains a value (X) that cannot be found in the related table (REC QC Target).');
+        Obs.Expect('missing|code', 'DB:PrimRecordNotFound');
+        Obs.Expect('relation blank', '67801');
+        Obs.Expect('relation Q2', '0');
+        Obs.Expect('relation Q1', '67801');
+        Obs.Expect('relation Q6', '67801');
+        Obs.Expect('relation X', '67801');
+        Obs.Verify();
+    end;
+
+    [TryFunction]
+    local procedure QcTryPageSet(var Card: TestPage "REC QC Setup Card"; Value: Text)
+    begin
+        Card.NeQ2.SetValue(Value);
+    end;
+
+    local procedure QcPageCell(No: Code[10]; Value: Text)
+    var
+        Setup: Record "REC QC Setup";
+        Card: TestPage "REC QC Setup Card";
+    begin
+        Setup."No." := No;
+        Setup.Insert();
+        Commit();
+        Card.OpenEdit();
+        Card.GoToRecord(Setup);
+        ClearLastError();
+        if QcTryPageSet(Card, Value) then
+            Obs.Observe(No + ' set', 'ok')
+        else
+            Obs.ObserveError(No + ' set');
+        Card.Close();
+        Setup.Get(No);
+        Obs.Observe(No + ' saved', Setup.NeQ2);
+    end;
+
+    [Test]
+    procedure QC_NotEqualTwoQuotes_PageSetValueSavesTwoQuotes()
+    // CLAIM: a TestPage SetValue of two quote characters is saved; a missing code is refused.
+    begin
+        QcSeed();
+        QcPageCell('TWO', '''''');
+        QcPageCell('MISSING', 'X');
+        Obs.Expect('TWO set', 'ok');
+        Obs.Expect('TWO saved', '''''');
+        Obs.Expect('MISSING set|text', 'Validation error for Field: NeQ2,  Message = ''The field NeQ2 of table REC QC Setup contains a value (X) that cannot be found in the related table (REC QC Target). (Select Refresh to discard errors)''');
+        Obs.Expect('MISSING set|code', 'TestValidation');
+        Obs.Expect('MISSING saved', '');
+        Obs.Verify();
+    end;
+
+    local procedure QcTarget(Value: Code[20])
+    var
+        Target: Record "REC QC Target";
+    begin
+        Target."Code" := Value;
+        Target.Insert();
+    end;
+
+    local procedure QcRow(No: Code[10]; FieldNo: Integer; Value: Code[20])
+    var
+        Setup: Record "REC QC Setup";
+    begin
+        Setup."No." := No;
+        case FieldNo of
+            2:
+                Setup.NeQ0 := Value;
+            3:
+                Setup.NeQ1 := Value;
+            4:
+                Setup.NeQ2 := Value;
+            5:
+                Setup.NeQ3 := Value;
+            6:
+                Setup.EqQ2 := Value;
+        end;
+        Setup.Insert();
+    end;
+
+    local procedure QcRename(FromCode: Code[20]; ToCode: Code[20])
+    var
+        Target: Record "REC QC Target";
+    begin
+        Target.Get(FromCode);
+        Target.Rename(ToCode);
+    end;
+
+    local procedure QcObserveRows()
+    var
+        Setup: Record "REC QC Setup";
+    begin
+        if Setup.FindSet() then
+            repeat
+                Obs.Observe(Setup."No.", Setup.NeQ0 + '/' + Setup.NeQ1 + '/' + Setup.NeQ2 + '/' + Setup.NeQ3 + '/' + Setup.EqQ2);
+            until Setup.Next() = 0;
+    end;
+
+    [Test]
+    procedure QC_NotEqual_RenameOneQuoteTargetFollowsWhereConditionHolds()
+    // CLAIM: a rename of the target with one quote character changes only the rows whose condition holds.
+    begin
+        QcSeed();
+        QcTarget('''');
+        QcRow('NEQ1', 3, '''');
+        QcRow('NEQ2', 4, '''');
+        QcRename('''', 'RENAMED');
+        QcObserveRows();
+        Obs.Expect('NEQ1', '/''///');
+        Obs.Expect('NEQ2', '//RENAMED//');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_NotEqual_RenameTwoQuotesTargetFollowsWhereConditionHolds()
+    // CLAIM: a rename of the target with two quote characters changes only the rows whose condition holds.
+    begin
+        QcSeed();
+        QcTarget('''''');
+        QcRow('EQQ2', 6, '''''');
+        QcRow('NEQ1', 3, '''''');
+        QcRow('NEQ2', 4, '''''');
+        QcRename('''''', 'RENAMED');
+        QcObserveRows();
+        Obs.Expect('EQQ2', '////RENAMED');
+        Obs.Expect('NEQ1', '/RENAMED///');
+        Obs.Expect('NEQ2', '//''''//');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_NotEqual_RenameThreeQuotesTargetFollowsWhereConditionHolds()
+    // CLAIM: a rename of the target with three quote characters changes only the rows whose condition holds.
+    begin
+        QcSeed();
+        QcTarget('''''''');
+        QcRow('NEQ2', 4, '''''''');
+        QcRow('NEQ3', 5, '''''''');
+        QcRename('''''''', 'RENAMED');
+        QcObserveRows();
+        Obs.Expect('NEQ2', '//RENAMED//');
+        Obs.Expect('NEQ3', '///''''''/');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_NotEqual_RenameCodeTargetFollowsWhereConditionHolds()
+    // CLAIM: a rename of a target with an ordinary code changes only the rows whose condition holds.
+    begin
+        QcSeed();
+        QcTarget('AAA');
+        QcRow('EQQ2', 6, 'AAA');
+        QcRow('NEQ0', 2, 'AAA');
+        QcRow('NEQ1', 3, 'AAA');
+        QcRow('NEQ2', 4, 'AAA');
+        QcRow('NEQ3', 5, 'AAA');
+        QcRename('AAA', 'RENAMED');
+        QcObserveRows();
+        Obs.Expect('EQQ2', '////AAA');
+        Obs.Expect('NEQ0', 'RENAMED////');
+        Obs.Expect('NEQ1', '/RENAMED///');
+        Obs.Expect('NEQ2', '//RENAMED//');
+        Obs.Expect('NEQ3', '///RENAMED/');
+        Obs.Verify();
+    end;
+
+    // The condition names the validated field: from each old value, Validate of each new value, the outcome and the value the record
+    // then holds. The target holds AAA and BBB.
+    [TryFunction]
+    local procedure QcTryValidateOn(var Setup: Record "REC QC Setup"; FieldNo: Integer; Value: Code[20])
+    begin
+        case FieldNo of
+            4:
+                Setup.Validate(NeQ2, Value);
+            6:
+                Setup.Validate(EqQ2, Value);
+            7:
+                Setup.Validate(NeCode, Value);
+            8:
+                Setup.Validate(Arms, Value);
+        end;
+    end;
+
+    local procedure QcFromOld(FieldNo: Integer; Old: Code[20]; Value: Code[20]): Text
+    var
+        Setup: Record "REC QC Setup";
+        Ref: RecordRef;
+        Result: Text;
+    begin
+        case FieldNo of
+            4:
+                Setup.NeQ2 := Old;
+            6:
+                Setup.EqQ2 := Old;
+            7:
+                Setup.NeCode := Old;
+            8:
+                Setup.Arms := Old;
+        end;
+        ClearLastError();
+        Result := 'ok';
+        if not QcTryValidateOn(Setup, FieldNo, Value) then
+            Result := GetLastErrorCode();
+        ClearLastError();
+        Ref.GetTable(Setup);
+        exit(StrSubstNo('[%1>%2 %3 holds %4] ', Old, Value, Result, Format(Ref.Field(FieldNo).Value())));
+    end;
+
+    local procedure QcObserveFromOld(FieldNo: Integer)
+    var
+        Olds: List of [Text];
+        Old: Text;
+    begin
+        QcSeed();
+        QcTarget('AAA');
+        QcTarget('BBB');
+        Olds.Add('');
+        Olds.Add('AAA');
+        Olds.Add('''''');
+        foreach Old in Olds do
+            Obs.Observe('from ' + Old, QcFromOld(FieldNo, Old, '''''') + QcFromOld(FieldNo, Old, 'AAA') + QcFromOld(FieldNo, Old, 'BBB') + QcFromOld(FieldNo, Old, 'X') + QcFromOld(FieldNo, Old, ''));
+    end;
+
+    [Test]
+    procedure QC_OwnField_NotEqualTwoQuotes_ValidateTestsTheNewValue()
+    // CLAIM: Validate of NeQ2 tests its condition with the new value, whatever the record held; a refused value is not kept in the record.
+    begin
+        QcObserveFromOld(4);
+        Obs.Expect('from ', '[>'''' ok holds ''''] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X DB:PrimRecordNotFound holds ] [> ok holds ] ');
+        Obs.Expect('from AAA', '[AAA>'''' ok holds ''''] [AAA>AAA ok holds AAA] [AAA>BBB ok holds BBB] [AAA>X DB:PrimRecordNotFound holds AAA] [AAA> ok holds ] ');
+        Obs.Expect('from ''''', '[''''>'''' ok holds ''''] [''''>AAA ok holds AAA] [''''>BBB ok holds BBB] [''''>X DB:PrimRecordNotFound holds ''''] [''''> ok holds ] ');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_OwnField_EqualTwoQuotes_ValidateTestsTheNewValue()
+    // CLAIM: Validate of EqQ2 tests its condition with the new value, whatever the record held; a refused value is not kept in the record.
+    begin
+        QcObserveFromOld(6);
+        Obs.Expect('from ', '[>'''' DB:PrimRecordNotFound holds ] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X ok holds X] [> ok holds ] ');
+        Obs.Expect('from AAA', '[AAA>'''' DB:PrimRecordNotFound holds AAA] [AAA>AAA ok holds AAA] [AAA>BBB ok holds BBB] [AAA>X ok holds X] [AAA> ok holds ] ');
+        Obs.Expect('from ''''', '[''''>'''' DB:PrimRecordNotFound holds ''''] [''''>AAA ok holds AAA] [''''>BBB ok holds BBB] [''''>X ok holds X] [''''> ok holds ] ');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_OwnField_NotEqualCode_ValidateTestsTheNewValue()
+    // CLAIM: Validate of NeCode tests its condition with the new value, whatever the record held; a refused value is not kept in the record.
+    begin
+        QcObserveFromOld(7);
+        Obs.Expect('from ', '[>'''' DB:PrimRecordNotFound holds ] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X DB:PrimRecordNotFound holds ] [> ok holds ] ');
+        Obs.Expect('from AAA', '[AAA>'''' DB:PrimRecordNotFound holds AAA] [AAA>AAA ok holds AAA] [AAA>BBB ok holds BBB] [AAA>X DB:PrimRecordNotFound holds AAA] [AAA> ok holds ] ');
+        Obs.Expect('from ''''', '[''''>'''' DB:PrimRecordNotFound holds ''''] [''''>AAA ok holds AAA] [''''>BBB ok holds BBB] [''''>X DB:PrimRecordNotFound holds ''''] [''''> ok holds ] ');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure QC_OwnField_TwoArms_ValidateTestsTheNewValue()
+    // CLAIM: Validate of Arms picks its arm by the new value, whatever the record held; a refused value is not kept in the record.
+    begin
+        QcObserveFromOld(8);
+        Obs.Expect('from ', '[>'''' DB:PrimRecordNotFound holds ] [>AAA ok holds AAA] [>BBB ok holds BBB] [>X DB:PrimRecordNotFound holds ] [> ok holds ] ');
+        Obs.Expect('from AAA', '[AAA>'''' DB:PrimRecordNotFound holds AAA] [AAA>AAA ok holds AAA] [AAA>BBB ok holds BBB] [AAA>X DB:PrimRecordNotFound holds AAA] [AAA> ok holds ] ');
+        Obs.Expect('from ''''', '[''''>'''' DB:PrimRecordNotFound holds ''''] [''''>AAA ok holds AAA] [''''>BBB ok holds BBB] [''''>X DB:PrimRecordNotFound holds ''''] [''''> ok holds ] ');
+        Obs.Verify();
+    end;
+
+    local procedure QcPageFrom(No: Code[10]; Old: Code[20]; Value: Text)
+    var
+        Setup: Record "REC QC Setup";
+        Card: TestPage "REC QC Setup Card";
+    begin
+        Setup."No." := No;
+        Setup.NeQ2 := Old;
+        Setup.Insert();
+        Commit();
+        Card.OpenEdit();
+        Card.GoToRecord(Setup);
+        ClearLastError();
+        if QcTryPageSet(Card, Value) then
+            Obs.Observe(No + ' set', 'ok')
+        else
+            Obs.ObserveError(No + ' set');
+        Card.Close();
+        Setup.Get(No);
+        Obs.Observe(No + ' saved', Setup.NeQ2);
+    end;
+
+    [Test]
+    procedure QC_OwnField_PageSetValueTestsTheNewValue()
+    // CLAIM: a TestPage SetValue tests the condition with the new value, not with the value the row holds.
+    begin
+        QcSeed();
+        QcTarget('AAA');
+        QcPageFrom('TOQUOTES', 'AAA', '''''');
+        QcPageFrom('FROMQUOTES', '''''', 'X');
+        Obs.Expect('TOQUOTES set', 'ok');
+        Obs.Expect('TOQUOTES saved', '''''');
+        Obs.Expect('FROMQUOTES set|text', 'Validation error for Field: NeQ2,  Message = ''The field NeQ2 of table REC QC Setup contains a value (X) that cannot be found in the related table (REC QC Target). (Select Refresh to discard errors)''');
+        Obs.Expect('FROMQUOTES set|code', 'TestValidation');
+        Obs.Expect('FROMQUOTES saved', '''''');
         Obs.Verify();
     end;
 }

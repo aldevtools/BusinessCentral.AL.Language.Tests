@@ -1,11 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: own objects 87261 - 87265, 89094 (writer QR); tests in QrMovedTests.al (codeunit 87266)
+// Fixtures used: own objects 87261 - 87265, 87281, 89094 (writer QR); tests in QrMovedTests.al (codeunit 87266)
 // Probe: observed on the corpus CI matrix; every literal asserted is what the BC service tier produced.
 // Objects: a table with rows A, B, C, D (Name sorts them the other way round), a Card and a List page on it and a Card and a List page on a
 //   temporary source (SourceTableTemporary; OnOpenPage inserts A..D itself, which leaves Rec on D). No page declares OnFindRecord or
 //   OnNextRecord. OnOpenPage moves Rec as the log codeunit's mode says (see Move). Log: O:<no> = Rec when OnOpenPage ends,
 //   R:<no> = OnAfterGetRecord, C:<no> = OnAfterGetCurrRecord.
+//   "LT QR Moved Temp Lookup" is the temporary List with Editable = false and hidden Links and Notes system parts.
+// local object: page 87281 needs its own OnOpenPage trigger on a temporary List that has Editable = false and hidden system parts
 // BC versions: 27, 28, 29
 
 page 87261 "LT QR Moved Card"
@@ -137,6 +139,61 @@ page 87264 "LT QR Moved Temp List"
             {
                 field(NoCtl; Rec."No.") { ApplicationArea = All; }
                 field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Fill(Rec);
+        Log.Move(Rec);
+        Log.Add('O:' + Rec."No.");
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C:' + Rec."No.");
+    end;
+
+    var
+        Log: Codeunit "LT QR Page Log";
+}
+
+page 87281 "LT QR Moved Temp Lookup"
+{
+    PageType = List;
+    Editable = false;
+    SourceTable = "LT SG Key Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(LinksPart; Links)
+            {
+                ApplicationArea = All;
+                Visible = false;
+            }
+            systempart(NotesPart; Notes)
+            {
+                ApplicationArea = All;
+                Visible = false;
             }
         }
     }
