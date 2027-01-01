@@ -226,7 +226,7 @@ report 69612 "PRV Rdlc X"
         layout(L)
         {
             Type = RDLC;
-            LayoutFile = './objects/report/triggers/onprerendering/layouts/PRVR.rdlc';
+            LayoutFile = './objects/report/triggers/onprerendering/layouts/PRVR_PRVRdlcX.rdlc';
         }
     }
 
@@ -389,7 +389,7 @@ report 69616 "PRV Outer Rdlc"
         layout(L)
         {
             Type = RDLC;
-            LayoutFile = './objects/report/triggers/onprerendering/layouts/PRVR.rdlc';
+            LayoutFile = './objects/report/triggers/onprerendering/layouts/PRVR_PRVOuterRdlc.rdlc';
         }
     }
 

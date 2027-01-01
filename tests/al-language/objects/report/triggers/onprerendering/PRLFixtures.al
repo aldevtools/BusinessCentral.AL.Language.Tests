@@ -280,7 +280,7 @@ report 69604 "PRL Rdlc X"
         layout(L)
         {
             Type = RDLC;
-            LayoutFile = './objects/report/triggers/onprerendering/layouts/PRLR.rdlc';
+            LayoutFile = './objects/report/triggers/onprerendering/layouts/PRLR_PRLRdlcX.rdlc';
         }
     }
 
@@ -325,7 +325,7 @@ report 69605 "PRL Word X"
         layout(L)
         {
             Type = Word;
-            LayoutFile = './objects/report/triggers/onprerendering/layouts/PRLW.docx';
+            LayoutFile = './objects/report/triggers/onprerendering/layouts/PRLW_PRLWordX.docx';
         }
     }
 
@@ -370,7 +370,7 @@ report 69606 "PRL Excel X"
         layout(L)
         {
             Type = Excel;
-            LayoutFile = './objects/report/triggers/onprerendering/layouts/PRLX.xlsx';
+            LayoutFile = './objects/report/triggers/onprerendering/layouts/PRLX_PRLExcelX.xlsx';
         }
     }
 

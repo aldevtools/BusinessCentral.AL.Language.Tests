@@ -32,4 +32,24 @@ with tempfile.TemporaryDirectory() as d:
     # a Subtype line without a codeunit header above it is reported, never skipped
     (other / 'e.al').write_text('    Subtype = Install;\n')
     assert (('tests/app2/e.al', None)) in chk.find(root, set())
+    # a must-not-compile case is never published: its install codeunit is not reported
+    cases = root / 'tests' / 'must-not-compile' / 'cases'
+    cases.mkdir(parents=True)
+    (cases / 'f.al').write_text('codeunit 50003 "F"\n{\n    Subtype = Install;\n}\n')
+    assert not [f for f, _ in chk.find(root, set()) if f.startswith('tests/must-not-compile/')]
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d).resolve()
+    app = root / 'tests' / 'app1'
+    app.mkdir(parents=True)
+    (app / 'app.json').write_text('{}')
+    sub = '    [EventSubscriber(ObjectType::Codeunit, %s, %s, \'\', false, false)]\n    local procedure P()\n    begin\n    end;\n'
+    names = ['Codeunit::"Extension Triggers"', 'codeunit::system.environment.configuration."Extension Triggers"', '2000000008']
+    for n, pub in enumerate(names):
+        (app / ('s%d.al' % n)).write_text('codeunit %d "S"\n{\n%s%s}\n' % (10 + n, sub % (pub, "'OnInstallAppPerCompany'"), sub % (pub, 'OnUpgradeAppPerDatabase')))
+    # another publisher and a commented-out attribute are not install subscribers
+    (app / 'o.al').write_text('codeunit 20 "O"\n{\n' + sub % ('Codeunit::"Company Triggers"', "'OnCompanyOpenCompleted'") + '//' + (sub % (names[0], "'OnInstallAppPerCompany'")).lstrip() + '}\n')
+    keys = [k for _, k in chk.find_subscribers(root, set())]
+    assert keys == ['tests/app1 codeunit %d' % i for i in (10, 11, 12)], keys
+    assert [k for _, k in chk.find_subscribers(root, {'tests/app1 codeunit 10', 'tests/app1 codeunit 11'})] == ['tests/app1 codeunit 12']
+    assert chk.find(root, set()) == []
 print('self-test OK')

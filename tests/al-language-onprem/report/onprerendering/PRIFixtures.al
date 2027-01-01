@@ -280,7 +280,7 @@ report 61245 "PRI Rdlc X"
         layout(L)
         {
             Type = RDLC;
-            LayoutFile = './report/onprerendering/layouts/PRIR.rdlc';
+            LayoutFile = './report/onprerendering/layouts/PRIR_PRIRdlcX.rdlc';
         }
     }
 
@@ -325,7 +325,7 @@ report 61246 "PRI Word X"
         layout(L)
         {
             Type = Word;
-            LayoutFile = './report/onprerendering/layouts/PRIW.docx';
+            LayoutFile = './report/onprerendering/layouts/PRIW_PRIWordX.docx';
         }
     }
 
@@ -370,7 +370,7 @@ report 61247 "PRI Excel X"
         layout(L)
         {
             Type = Excel;
-            LayoutFile = './report/onprerendering/layouts/PRIX.xlsx';
+            LayoutFile = './report/onprerendering/layouts/PRIX_PRIExcelX.xlsx';
         }
     }
 

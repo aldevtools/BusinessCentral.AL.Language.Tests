@@ -1,0 +1,27 @@
+{
+  "id": "fcb0c0de-4e1a-4d2b-8a10-000000000014",
+  "name": "OB MD",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Subscriber order cells fixture (al-runner PR 10138): OB MD",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 64914,
+      "to": 64914
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

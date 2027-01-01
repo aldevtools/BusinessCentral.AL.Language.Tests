@@ -27,7 +27,7 @@
 
 codeunit 82914 "LT SQCR Seq"
 {
-    // The overloads without CompanySpecific: a company-specific sequence (session-system/TestNumberSequence.al).
+    // The overloads without CompanySpecific: a company-specific sequence (datatypes/numbersequence/data-type/TestNumberSequence.al).
     procedure Make(Name: Text; Seed: BigInteger)
     begin
         if not NumberSequence.Exists(Name) then

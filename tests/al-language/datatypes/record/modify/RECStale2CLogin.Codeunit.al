@@ -26,7 +26,7 @@
 //     writes U's whole buffer; with an explicit Commit after the Run and no third write it is refused with DB:RecordChanged.
 //   - record/crud/Y27StaleOtherVarTests.al: 1 to 3 Commits after the Insert, the new transaction modified the row through another variable:
 //     accepted, the stale buffer wins; nothing in the new transaction: DB:RecordChanged.
-//   - record/crud/SbStaleOwnModify.al, record/crud/Y76StaleBuffers.al, record/TestRecordStaleBufferWrite.al: the rules for a buffer of its
+//   - datatypes/record/modify/SbStaleOwnModify.al, datatypes/record/modify/Y76StaleBuffers.al, datatypes/record/modify/TestRecordStaleBufferWrite.al: the rules for a buffer of its
 //     own Insert and Modify, one Commit, other rows and other tables.
 // New here: Codeunit.Run WITH a return value (its own transaction), a log row inserted before commit A and modified after U3, and U3
 // found through a secondary key on the value U2 wrote.

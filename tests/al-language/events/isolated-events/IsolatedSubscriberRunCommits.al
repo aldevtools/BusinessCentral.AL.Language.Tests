@@ -17,12 +17,12 @@
 // rows the cell can leave (1, 2, 3, 10, 20, 30, 31) that exist, each with its Source. "X30" is a codeunit that inserts row 30.
 //   R cells: "used" is `if Codeunit.Run(..) then;`, "statement" is `Codeunit.Run(..);`. K1 and K3 are R1 and R3 without the Error.
 //   XI cells: the commit is an XmlPort.Import of row 30, used (`if Xmlport.Import(..) then;`) or, in XI3, a statement. XK1 is XI1 without
-//   the Error. As in xmlports/TestXmlPortImportWriteTx.al.
+//   the Error. As in datatypes/xmlport/import/TestXmlPortImportWriteTx.al.
 //   RP cells: a processing-only report without a request page inserts row 30, with TransactionType = Update (RP1, RP2, RP4) or with none
-//   stated (RP3). RK1 is RP1 without the Error. As in record/TestTxModelReportRun.al, whose Update report commits its own writes and is
+//   stated (RP3). RK1 is RP1 without the Error. As in datatypes/report/run/TestTxModelReportRun.al, whose Update report commits its own writes and is
 //   refused while the caller has an uncommitted write.
 //   S cells: the subscriber starts a session that runs X30, waits until it ended, and goes on. As in
-//   session-system/background-session/BgSessionBoundaries.al: StartSession needs TestIsolation = Disabled, and BC 27 refuses it in this
+//   datatypes/session/startsession/BgSessionBoundaries.al: StartSession needs TestIsolation = Disabled, and BC 27 refuses it in this
 //   harness (TestStartSessionNotAllowed).
 // MEASURED in run 51099448015, the same on BC 27.5, 28.5 and 29.0 for the R, K, XI, XK, RP and RK cells: every commit is durable, the one
 //   of a used Codeunit.Run, a used import and an Update report too, and an error undoes only the writes since the last one. In R10, R11,
