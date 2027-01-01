@@ -115,6 +115,7 @@ codeunit 68811 "XPEL Empty Line Tests"
     procedure VarText_ColumnPort_EmptyLineBetween_IsARecordWithOneEmptyColumn()
     // CLAIM: an empty line between two records is a record whose first column is assigned an empty value; the later record is the third.
     begin
+        Initialize();
         Observer.Observe('cells', Columns('a,b' + Crlf() + Crlf() + 'c,d' + Crlf()));
         Observer.Expect('cells', '1/1=[a];1/2=[b];2/1=[];3/1=[c];3/2=[d];');
         Observer.Verify();
@@ -124,6 +125,7 @@ codeunit 68811 "XPEL Empty Line Tests"
     procedure VarText_ColumnPort_SecondLineEndAtTheEnd_AddsARecord()
     // CLAIM: one line end after the last record adds no record; a second one adds a record with an empty first column.
     begin
+        Initialize();
         Observer.Observe('one line end', Columns('a,b' + Crlf()));
         Observer.Observe('two line ends', Columns('a,b' + Crlf() + Crlf()));
         Observer.Expect('one line end', '1/1=[a];1/2=[b];');
@@ -135,6 +137,7 @@ codeunit 68811 "XPEL Empty Line Tests"
     procedure VarText_ColumnPort_OnlyALineEnd_IsOneRecord()
     // CLAIM: a document that is one CR/LF imports one record with an empty first column.
     begin
+        Initialize();
         Observer.Observe('cells', Columns(Crlf()));
         Observer.Expect('cells', '1/1=[];');
         Observer.Verify();
@@ -144,6 +147,7 @@ codeunit 68811 "XPEL Empty Line Tests"
     procedure VarText_ColumnPort_LineOfSpaces_IsLikeAnEmptyLine()
     // CLAIM: a line of three spaces between two records assigns the first column an empty value.
     begin
+        Initialize();
         Observer.Observe('cells', Columns('a,b' + Crlf() + '   ' + Crlf() + 'c,d' + Crlf()));
         Observer.Expect('cells', '1/1=[a];1/2=[b];2/1=[];3/1=[c];3/2=[d];');
         Observer.Verify();
@@ -153,6 +157,7 @@ codeunit 68811 "XPEL Empty Line Tests"
     procedure VarText_RequiredSecondField_EmptyLineBetween_Fails()
     // CLAIM: with a second field element that must occur, an empty line between two records fails as a missing element.
     begin
+        Initialize();
         asserterror RequiredImport('1,one' + Crlf() + Crlf() + '2,two' + Crlf());
         Observer.ObserveError('error');
         Observer.Expect('error|text', 'The Element <Name> is expected by Min Occurs value: Once. Element received: <Row>.');
@@ -164,6 +169,7 @@ codeunit 68811 "XPEL Empty Line Tests"
     procedure VarText_RequiredSecondField_SecondLineEndAtTheEnd_Fails()
     // CLAIM: with a second field element that must occur, two line ends after the last record fail as a missing element.
     begin
+        Initialize();
         asserterror RequiredImport('1,one' + Crlf() + Crlf());
         Observer.ObserveError('error');
         Observer.Expect('error|text', 'The Element <Name> is expected by Min Occurs value: Once. Element received: <Row>.');
@@ -175,6 +181,7 @@ codeunit 68811 "XPEL Empty Line Tests"
     procedure VarText_OptionalSecondField_EmptyLineBetween_ImportsADefaultRow()
     // CLAIM: with an optional second field, an empty line between two records imports a row with Integer 0 and an empty Name.
     begin
+        Initialize();
         Observer.Observe('rows', OptionalImport('1,one' + Crlf() + Crlf() + '2,two' + Crlf()));
         Observer.Expect('rows', '0=[];1=[one];2=[two];');
         Observer.Verify();
@@ -184,6 +191,7 @@ codeunit 68811 "XPEL Empty Line Tests"
     procedure VarText_OptionalSecondField_TwoEmptyLines_HitTheSameKey()
     // CLAIM: with an optional second field, two empty lines in a row insert the default key twice and the import fails.
     begin
+        Initialize();
         asserterror OptionalImport('1,one' + Crlf() + Crlf() + Crlf() + '2,two' + Crlf());
         Observer.ObserveError('error');
         Observer.Expect('error|text', 'The record in table ALT Shape 01 already exists. Identification fields and values: Id=''0''');
@@ -192,6 +200,11 @@ codeunit 68811 "XPEL Empty Line Tests"
     end;
 
     // removes only the rows this codeunit creates (definition code XPEL)
+    local procedure Initialize()
+    begin
+        CleanDataExch();
+    end;
+
     local procedure CleanDataExch()
     var
         DataExch: Record "Data Exch.";
@@ -221,6 +234,7 @@ codeunit 68811 "XPEL Empty Line Tests"
         OutStr: OutStream;
         Result: Text;
     begin
+        Initialize();
         CleanDataExch();
         DataExchDef.Init();
         DataExchDef.Code := 'XPEL';
