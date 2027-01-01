@@ -39,7 +39,7 @@ table 99868 "RVQ D"
     keys { key(PK; "Line No.") { Clustered = true; } }
 }
 
-page 99906 "RVQ D Card Find"
+page 99825 "RVQ D Card Find"
 {
     PageType = Card;
     SourceTable = "RVQ D";

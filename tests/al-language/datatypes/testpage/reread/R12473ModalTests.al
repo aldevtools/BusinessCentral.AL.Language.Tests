@@ -89,7 +89,7 @@ page 99904 "RVQ C Card"
     end;
 }
 
-page 99905 "RVQ C List"
+page 99824 "RVQ C List"
 {
     PageType = List;
     SourceTable = "RVQ C";

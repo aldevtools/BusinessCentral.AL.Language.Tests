@@ -447,7 +447,7 @@ page 99901 "RVQ E Host CPart"
     end;
 }
 
-page 99902 "RVQ F Page CPart"
+page 99822 "RVQ F Page CPart"
 {
     PageType = CardPart;
     SourceTable = "RVQ Sub";
@@ -463,7 +463,7 @@ page 99902 "RVQ F Page CPart"
     end;
 }
 
-page 99903 "RVQ F Host PCPart"
+page 99823 "RVQ F Host PCPart"
 {
     PageType = Card;
     SourceTable = "RVQ B";
