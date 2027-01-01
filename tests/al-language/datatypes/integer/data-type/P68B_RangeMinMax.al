@@ -2878,4 +2878,99 @@ codeunit 70721 "LT P68 Range MinMax"
         Observer.Expect('A5..A7|<A3|<>B*|A4', '"A5..A7|<A3|<>B*|A4" no lower / "A5..A7|<A3|<>B*|A4" no upper');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure GetRange_DateBlankAndClosingDates_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Date Field", '%1|%2', 0D, 20260111D);
+        Observer.Observe('blank|11', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1|%2', 20260111D, 0D);
+        Observer.Observe('11|blank', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1..%2', 0D, 20260113D);
+        Observer.Observe('blank..13', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1..%2|%3', 0D, 20260113D, 20260114D);
+        Observer.Observe('blank..13|14', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1..%2|%3', 0D, 20260113D, 20260112D);
+        Observer.Observe('blank..13|12', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1|%2', 20260113D, ClosingDate(20260113D));
+        Observer.Observe('13|C13', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1|%2', ClosingDate(20260113D), 20260113D);
+        Observer.Observe('C13|13', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1|%2', ClosingDate(20260113D), 20260114D);
+        Observer.Observe('C13|14', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1..%2|%3', 20260111D, 20260113D, ClosingDate(20260113D));
+        Observer.Observe('11..13|C13', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1..%2|%3', 20260111D, ClosingDate(20260113D), 20260113D);
+        Observer.Observe('11..C13|13', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1..%2|%3', 20260111D, ClosingDate(20260113D), 20260114D);
+        Observer.Observe('11..C13|14', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Universal.SetFilter("Date Field", '%1..%2|%3', ClosingDate(20260113D), 20260111D, 20260112D);
+        Observer.Observe('C13..11|12', Short(ListBounds(Universal, Universal.FieldNo("Date Field"))));
+        Observer.Expect('blank|11', 'both more than one range: ''''|01/11/26');
+        Observer.Expect('11|blank', 'both more than one range: ''''|01/11/26');
+        Observer.Expect('blank..13', ' / 2026-01-13');
+        Observer.Expect('blank..13|14', 'both more than one range: ''''..01/13/26|01/14/26');
+        Observer.Expect('blank..13|12', ' / 2026-01-13');
+        Observer.Expect('13|C13', 'both more than one range: 01/13/26|C01/13/26');
+        Observer.Expect('C13|13', 'both more than one range: 01/13/26|C01/13/26');
+        Observer.Expect('C13|14', 'both more than one range: C01/13/26|01/14/26');
+        Observer.Expect('11..13|C13', 'both more than one range: 01/11/26..01/13/26|C01/13/26');
+        Observer.Expect('11..C13|13', '2026-01-11 / 2026-01-13');
+        Observer.Expect('11..C13|14', 'both more than one range: 01/11/26..C01/13/26|01/14/26');
+        Observer.Expect('C13..11|12', 'both 2026-01-12');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_UndeclaredOrdinalsAndFractions_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Status Field", '%1|%2', 9, 8);
+        Observer.Observe('Status 9|8', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '%1|%2', 4, 5);
+        Observer.Observe('Status 4|5', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '%1|%2', 9, 7);
+        Observer.Observe('Status 7|9', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '<%1|>%2|%1', 9, 8);
+        Observer.Observe('Status <9|>8|9', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Option Field", '%1|%2', 12, 11);
+        Observer.Observe('Option 12|11', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '%1|%2', 13, 11);
+        Observer.Observe('Option 11|13', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '%1|%2', 0, -1);
+        Observer.Observe('Option -1|0', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Decimal Field", '%1|%2', 2.5, 2.50);
+        Observer.Observe('Decimal 2.5|2.50', Short(ListBounds(Universal, Universal.FieldNo("Decimal Field"))));
+        Universal.SetFilter("Decimal Field", '%1|%2', 3, 2.5);
+        Observer.Observe('Decimal 3|2.5', Short(ListBounds(Universal, Universal.FieldNo("Decimal Field"))));
+        Universal.SetFilter("Decimal Field", '%1..%2|%3', 2.5, 3, 2.75);
+        Observer.Observe('Decimal 2.5..3|2.75', Short(ListBounds(Universal, Universal.FieldNo("Decimal Field"))));
+        Universal.SetFilter("Decimal Field", '%1|%2..%3', -1, -2, 0);
+        Observer.Observe('Decimal -1|-2..0', Short(ListBounds(Universal, Universal.FieldNo("Decimal Field"))));
+        Universal.SetFilter("Integer Field", '%1|%2', 2147483647, 2147483646);
+        Observer.Observe('Integer largest two', Short(ListBounds(Universal, Universal.FieldNo("Integer Field"))));
+        Universal.SetFilter("BigInteger Field", '%1|%2', 9223372036854775807L, 9223372036854775806L);
+        Observer.Observe('BigInteger largest two', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Observer.Expect('Status 9|8', '8 / 9');
+        Observer.Expect('Status 4|5', '4 / 5');
+        Observer.Expect('Status 7|9', 'both more than one range: 7|9');
+        Observer.Expect('Status <9|>8|9', '"==" no lower / "==" no upper');
+        Observer.Expect('Option 12|11', '11 / 12');
+        Observer.Expect('Option 11|13', 'both more than one range: 11|13');
+        Observer.Expect('Option -1|0', '-1 / 0');
+        Observer.Expect('Decimal 2.5|2.50', 'both 2.5');
+        Observer.Expect('Decimal 3|2.5', 'both more than one range: 2.5|3');
+        Observer.Expect('Decimal 2.5..3|2.75', '2.5 / 3');
+        Observer.Expect('Decimal -1|-2..0', '-2 / 0');
+        Observer.Expect('Integer largest two', '2147483646 / 2147483647');
+        Observer.Expect('BigInteger largest two', '9223372036854775806 / 9223372036854775807');
+        Observer.Verify();
+    end;
 }
