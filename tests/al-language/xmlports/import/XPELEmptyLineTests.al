@@ -199,12 +199,12 @@ codeunit 68811 "XPEL Empty Line Tests"
         Observer.Verify();
     end;
 
-    // removes only the rows this codeunit creates (definition code XPEL)
     local procedure Initialize()
     begin
         CleanDataExch();
     end;
 
+    // removes only the rows this codeunit creates (definition code XPEL)
     local procedure CleanDataExch()
     var
         DataExch: Record "Data Exch.";
