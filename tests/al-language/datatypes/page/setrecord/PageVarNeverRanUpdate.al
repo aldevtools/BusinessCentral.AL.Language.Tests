@@ -2,6 +2,8 @@
 // Update(false) does nothing. A row read from the database is modified (OnModifyRecord, OnModify). Any other record is
 // inserted (OnInsertRecord(false), OnInsert), also when a row with its key is stored. AutoSplitKey numbers line 0.
 // Measured on BC 27.5, 28.5 and 29.0.
+// Not measured here: Update after SetRecord of another table's record, a second Update in a row, an OnInsertRecord or
+// OnModifyRecord that returns false, a row after the new line with AutoSplitKey.
 table 99766 "LT NVU Line"
 {
     fields

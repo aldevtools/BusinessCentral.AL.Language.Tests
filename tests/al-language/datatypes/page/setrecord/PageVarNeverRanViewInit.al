@@ -3,6 +3,7 @@
 // runs at the first SetTableView or GetRecord; when it raises, the next call runs it again. GetRecord into a record of
 // another table copies by position.
 // Measured on BC 27.5, 28.5 and 29.0.
+// Not measured here: the SetTableView error on a table with a Caption, page types other than Card.
 table 99767 "LT NVV Blob"
 {
     fields

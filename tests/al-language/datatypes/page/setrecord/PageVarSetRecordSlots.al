@@ -3,6 +3,8 @@
 // FlowField there reads 0 up to BC 28 and raises on BC 29. A stored slot against a slot that is not stored copies the value
 // up to BC 28 and gives the field's own default on BC 29. FlowField to FlowField copies on all versions.
 // Measured on BC 27.5, 28.5 and 29.0.
+// Not measured here: slots of different types (BC raises CLR, format or overflow errors), a source FlowFilter that
+// holds a value, a table with both a FlowField and a FlowFilter, a FlowFilter with no source slot on BC 29.
 table 99752 "LT NVS Plain"
 {
     fields
