@@ -138,7 +138,7 @@ table 51319 "BKM Detail"
     }
 }
 
-table 51320 "BKM Pair"
+table 51340 "BKM Pair"
 {
     fields
     {
@@ -342,7 +342,7 @@ page 51319 "BKM Plus FT"
     end;
 }
 
-page 51320 "BKM Bare"
+page 51340 "BKM Bare"
 {
     PageType = List;
     SourceTable = "BKM Item";
@@ -376,7 +376,7 @@ page 51321 "BKM FF"
     end;
 }
 
-page 51322 "BKM FF Pop"
+page 51342 "BKM FF Pop"
 {
     PageType = List;
     SourceTable = "BKM Item";
@@ -392,7 +392,7 @@ page 51322 "BKM FF Pop"
     end;
 }
 
-page 51323 "BKM Swap List"
+page 51343 "BKM Swap List"
 {
     PageType = List;
     SourceTable = "BKM Swap";
@@ -421,7 +421,7 @@ page 51323 "BKM Swap List"
     end;
 }
 
-page 51324 "BKM Swap View"
+page 51344 "BKM Swap View"
 {
     PageType = List;
     SourceTable = "BKM Swap";
@@ -451,7 +451,7 @@ page 51324 "BKM Swap View"
     end;
 }
 
-page 51325 "BKM Swap Pop"
+page 51345 "BKM Swap Pop"
 {
     PageType = List;
     SourceTable = "BKM Swap";
@@ -466,7 +466,7 @@ page 51325 "BKM Swap Pop"
     end;
 }
 
-page 51326 "BKM Same List"
+page 51346 "BKM Same List"
 {
     PageType = List;
     SourceTable = "BKM Same";
@@ -495,7 +495,7 @@ page 51326 "BKM Same List"
     end;
 }
 
-page 51327 "BKM Pair List"
+page 51347 "BKM Pair List"
 {
     PageType = List;
     SourceTable = "BKM Pair";
