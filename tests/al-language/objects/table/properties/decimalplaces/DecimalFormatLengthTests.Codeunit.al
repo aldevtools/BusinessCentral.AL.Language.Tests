@@ -398,6 +398,25 @@ codeunit 95052 "FFE Field Format Tests"
                 'Positive lenm14=1,234.12|' +
                 'Positive len14n2=       1234.12|' +
                 'Positive len14n9=       1234.12|',
+#else
+                // BC 27 applies no default places for AutoFormatType 1 without an expression.
+                'Zero len3=  0|' +
+                'Zero lenm14=0|' +
+                'Zero len14n2=             0|' +
+                'Zero len14n9=             0|' +
+                'TinyNegative len3=-0.|' +
+                'TinyNegative lenm14=-0.00004|' +
+                'TinyNegative len14n2=      -0.00004|' +
+                'TinyNegative len14n9=      -0.00004|' +
+                'Negative len3=-1,|' +
+                'Negative lenm14=-1,234.5|' +
+                'Negative len14n2=       -1234.5|' +
+                'Negative len14n9=       -1234.5|' +
+                'Positive len3=1,2|' +
+                'Positive lenm14=1,234.12345678|' +
+                'Positive len14n2= 1234.12345678|' +
+                'Positive len14n9= 1234.12345678|',
+#endif
             Out.ToText(), 'cells');
     end;
 
