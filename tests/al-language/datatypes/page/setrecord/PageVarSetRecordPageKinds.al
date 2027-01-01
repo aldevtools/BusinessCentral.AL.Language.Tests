@@ -41,7 +41,7 @@ codeunit 62107 "LT PVK Show"
     end;
 }
 
-page 62265 "LT PVK Card"
+page 62285 "LT PVK Card"
 {
     PageType = Card;
     SourceTable = "LT PVK Row";
@@ -52,7 +52,7 @@ page 62265 "LT PVK Card"
     var S: Codeunit "LT PVK Show";
 }
 
-page 62266 "LT PVK List"
+page 62286 "LT PVK List"
 {
     PageType = List;
     SourceTable = "LT PVK Row";
@@ -63,7 +63,7 @@ page 62266 "LT PVK List"
     var S: Codeunit "LT PVK Show";
 }
 
-page 62267 "LT PVK Worksheet"
+page 62287 "LT PVK Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "LT PVK Row";
@@ -74,7 +74,7 @@ page 62267 "LT PVK Worksheet"
     var S: Codeunit "LT PVK Show";
 }
 
-page 62268 "LT PVK Document"
+page 62288 "LT PVK Document"
 {
     PageType = Document;
     SourceTable = "LT PVK Row";
@@ -85,7 +85,7 @@ page 62268 "LT PVK Document"
     var S: Codeunit "LT PVK Show";
 }
 
-page 62269 "LT PVK ListPart"
+page 62289 "LT PVK ListPart"
 {
     PageType = ListPart;
     SourceTable = "LT PVK Row";
@@ -96,7 +96,7 @@ page 62269 "LT PVK ListPart"
     var S: Codeunit "LT PVK Show";
 }
 
-page 62270 "LT PVK CardPart"
+page 62290 "LT PVK CardPart"
 {
     PageType = CardPart;
     SourceTable = "LT PVK Row";
@@ -107,7 +107,7 @@ page 62270 "LT PVK CardPart"
     var S: Codeunit "LT PVK Show";
 }
 
-page 62271 "LT PVK StandardDialog"
+page 62291 "LT PVK StandardDialog"
 {
     PageType = StandardDialog;
     SourceTable = "LT PVK Row";
@@ -118,7 +118,7 @@ page 62271 "LT PVK StandardDialog"
     var S: Codeunit "LT PVK Show";
 }
 
-page 62272 "LT PVK ListPlus"
+page 62292 "LT PVK ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "LT PVK Row";
@@ -129,7 +129,7 @@ page 62272 "LT PVK ListPlus"
     var S: Codeunit "LT PVK Show";
 }
 
-page 62273 "LT PVK NavigatePage"
+page 62293 "LT PVK NavigatePage"
 {
     PageType = NavigatePage;
     SourceTable = "LT PVK Row";
@@ -140,7 +140,7 @@ page 62273 "LT PVK NavigatePage"
     var S: Codeunit "LT PVK Show";
 }
 
-page 62274 "LT PVK ConfirmationDialog"
+page 62294 "LT PVK ConfirmationDialog"
 {
     PageType = ConfirmationDialog;
     SourceTable = "LT PVK Row";
@@ -151,7 +151,7 @@ page 62274 "LT PVK ConfirmationDialog"
     var S: Codeunit "LT PVK Show";
 }
 
-page 62275 "LT PVK HeadlinePart"
+page 62295 "LT PVK HeadlinePart"
 {
     PageType = HeadlinePart;
     SourceTable = "LT PVK Row";
