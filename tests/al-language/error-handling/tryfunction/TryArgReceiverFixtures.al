@@ -16,7 +16,7 @@ interface "TAE Maker"
     procedure MakeUnset(): Interface "TAE Side";
 }
 
-codeunit 77316 "TAE Worker" implements "TAE Side"
+codeunit 77324 "TAE Worker" implements "TAE Side"
 {
     procedure Sides(): Integer
     begin
@@ -48,7 +48,7 @@ codeunit 77316 "TAE Worker" implements "TAE Side"
     end;
 }
 
-codeunit 77317 "TAE Worker Maker" implements "TAE Maker"
+codeunit 77325 "TAE Worker Maker" implements "TAE Maker"
 {
     procedure GetWorker(): Codeunit "TAE Worker"
     var

@@ -10,7 +10,7 @@
 //   and in a filled list; a statement call raises.
 // BC versions: 27, 28, 29
 
-codeunit 77318 "TAE Receiver Tests"
+codeunit 77326 "TAE Receiver Tests"
 {
     Subtype = Test;
 
