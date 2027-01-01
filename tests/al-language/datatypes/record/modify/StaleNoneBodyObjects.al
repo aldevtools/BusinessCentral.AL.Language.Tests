@@ -14,7 +14,7 @@ table 62110 "LT SWNB Row"
 }
 
 // Writes the row W; run from a TransactionModel None test, where the write succeeds.
-codeunit 62110 "LT SWNB Writer"
+codeunit 62134 "LT SWNB Writer"
 {
     trigger OnRun()
     var
