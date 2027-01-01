@@ -1,13 +1,49 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
 // Fixtures used: the objects of StaleCommittedTriggerObjects.al
-// local object: codeunit 65318 is the only test codeunit that reads the log of "SWT Ext State".
+// local object: codeunit 99626 "SWT Ext State" is the log of the one test codeunit here, 99635.
 // Probe: al-runner issue 12735. Which code runs before a stale Modify of a committed row raises: a table extension's
 // OnBeforeModify, OnModify or OnAfterModify, the table's OnModify and the database events, with and without RunTrigger. Each
 // expected value is the error code, text and log BC produced on BC 29.0.
 // BC versions: 27+
 
-codeunit 65318 "SWT Ext Tests"
+codeunit 99626 "SWT Ext State"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Add(T: Text)
+    begin
+        Log += T + ';';
+    end;
+
+    procedure Clear_()
+    begin
+        Log := '';
+    end;
+
+    procedure Verify(Expected: Text)
+    var
+        Actual: Text;
+    begin
+        if GetLastErrorText() = 'NONE' then
+            Actual := 'NONE'
+        else
+            Actual := GetLastErrorCode() + ' ' + GetLastErrorText();
+        Actual += '|' + Log;
+        if Actual <> Expected then
+            Error('expected [%1] but got [%2]', Expected, Actual);
+    end;
+
+    procedure Changed(TableName: Text): Text
+    begin
+        exit('The changes to the ' + TableName + ' record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\PK=''A''');
+    end;
+}
+
+codeunit 99635 "SWT Ext Tests"
 {
     Subtype = Test;
 

@@ -8,7 +8,7 @@
 // BC versions: 27+
 
 // TestPermissions = Disabled, the None test reads and writes, the cell is AutoCommit.
-codeunit 55419 "SWN Disabled Tests"
+codeunit 99640 "SWN Disabled Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -39,7 +39,7 @@ codeunit 55419 "SWN Disabled Tests"
 }
 
 // The same three tests without the TestPermissions property.
-codeunit 55420 "SWN Default Perm Tests"
+codeunit 99641 "SWN Default Perm Tests"
 {
     Subtype = Test;
 
@@ -69,7 +69,7 @@ codeunit 55420 "SWN Default Perm Tests"
 }
 
 // TestPermissions = Disabled, the cell has no TransactionModel attribute.
-codeunit 55421 "SWN Default Model Tests"
+codeunit 99642 "SWN Default Model Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -99,7 +99,7 @@ codeunit 55421 "SWN Default Model Tests"
 }
 
 // TestPermissions = Disabled, the None test is empty.
-codeunit 55422 "SWN Empty None Tests"
+codeunit 99650 "SWN Empty None Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

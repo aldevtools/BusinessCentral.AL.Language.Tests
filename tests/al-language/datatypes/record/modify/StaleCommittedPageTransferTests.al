@@ -1,14 +1,14 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
 // Fixtures used: the objects of StaleCommittedPageObjects.al
-// local object: codeunit 59453 is the only user of the log codeunit "SWP Transfer State".
+// local object: codeunit 99618 is the only user of the log codeunit "SWP Transfer State".
 // Probe: al-runner issue 12735. A committed row A is read into a variable B, B reaches a page's Rec by one of four transfers
 // (:=, Copy, TransferFields, RecordRef.SetTable) on a list page or a card page, and another variable then writes row A
 // without a Commit. "_Al": AL code writes through Rec. "_Save": the test page writes a field and closes. Each expected value is
 // the error code and text (or NONE) and the log BC produced on BC 29.0.
 // BC versions: 27+
 
-codeunit 59453 "SWP Transfer Tests"
+codeunit 99618 "SWP Transfer Tests"
 {
     Subtype = Test;
 

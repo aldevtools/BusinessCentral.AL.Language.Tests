@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/attributes/devenv-transactionmodel-attribute
 // Scope: in-scope
-// Fixtures used: none; own table 55418, codeunit 55418
+// Fixtures used: none; own table 99611, codeunit 99639
 // local object: the cells commit and need a row table of their own.
 // Probe: al-runner issue 12735. Objects for StaleCommittedNoneTests.al.
 // BC versions: 27+
 
-table 55418 "SWN Row"
+table 99611 "SWN Row"
 {
     fields
     {
@@ -15,7 +15,7 @@ table 55418 "SWN Row"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-codeunit 55418 "SWN Cells"
+codeunit 99639 "SWN Cells"
 {
     procedure Seed()
     var

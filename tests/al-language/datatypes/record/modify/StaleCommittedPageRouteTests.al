@@ -1,13 +1,71 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
 // Fixtures used: the objects of StaleCommittedPageObjects.al
-// local object: codeunit 59454 is the only user of the log codeunit "SWP Route State".
+// local object: codeunit 99617 "SWP Route State" is the log of the one test codeunit here, 99619.
 // Probe: al-runner issue 12735. A test page holds a committed row while another variable writes a row without a Commit, and the
 // page then writes. The cells flip the order of open, write and move, the move, and one page property at a time. Each expected
 // value is the error code and text (or NONE) and the log BC produced on BC 29.0.
 // BC versions: 27+
 
-codeunit 59454 "SWP Route Tests"
+codeunit 99617 "SWP Route State"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+
+    procedure Reset()
+    begin
+        Log := '';
+    end;
+
+    procedure Add(T: Text)
+    begin
+        Log += T + ';';
+    end;
+
+    procedure Verify(Expected: Text)
+    var
+        Actual: Text;
+    begin
+        if GetLastErrorText() = 'NONE' then
+            Actual := 'NONE'
+        else
+            Actual := GetLastErrorCode() + ' ' + GetLastErrorText();
+        Actual += '|' + Log;
+        if Actual <> Expected then
+            Error('expected [%1] but got [%2]', Expected, Actual);
+    end;
+
+    procedure Changed(KeyValue: Code[10]): Text
+    begin
+        exit('The changes to the SWP Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\PK=''' + KeyValue + '''');
+    end;
+
+    procedure Seed()
+    var
+        Row: Record "SWP Row";
+    begin
+        Row.DeleteAll();
+        Row.PK := 'A';
+        Row.N := 1;
+        Row.Insert();
+        Row.PK := 'B';
+        Row.Insert();
+        Commit();
+    end;
+
+    procedure AWrite(Name: Code[10])
+    var
+        A: Record "SWP Row";
+    begin
+        A.Get(Name);
+        A.N += 1;
+        A.Modify();
+    end;
+}
+
+codeunit 99619 "SWP Route Tests"
 {
     Subtype = Test;
 

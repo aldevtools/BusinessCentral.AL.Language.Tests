@@ -1,12 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
-// Fixtures used: none; own tables 65315 to 65321, table extensions 65315 to 65319, codeunits 65315 to 65317, reports 65315 to 65317,
-// page 65315
-// local object: the tests commit, count the triggers of their own tables, and each test codeunit needs its own log codeunit.
+// Fixtures used: none; own tables 99604 to 99610, table extensions 99600 to 99604, codeunits 99623 and 99625, reports 99601 to
+// 99603, page 99608
+// local object: the tests commit and count the triggers of their own tables.
 // Probe: al-runner issue 12735. Objects for StaleCommittedTriggerExtTests.al and StaleCommittedTriggerRowTests.al.
 // BC versions: 27+
 
-table 65315 "SWT Row"
+table 99604 "SWT Row"
 {
     fields
     {
@@ -16,7 +16,7 @@ table 65315 "SWT Row"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-table 65316 "SWT Other"
+table 99605 "SWT Other"
 {
     fields
     {
@@ -33,7 +33,7 @@ table 65316 "SWT Other"
     end;
 }
 
-table 65317 "SWT XB"
+table 99606 "SWT XB"
 {
     fields
     {
@@ -43,7 +43,7 @@ table 65317 "SWT XB"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-table 65318 "SWT XO"
+table 99607 "SWT XO"
 {
     fields
     {
@@ -53,7 +53,7 @@ table 65318 "SWT XO"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-table 65319 "SWT XA"
+table 99608 "SWT XA"
 {
     fields
     {
@@ -63,24 +63,7 @@ table 65319 "SWT XA"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-table 65320 "SWT TA"
-{
-    fields
-    {
-        field(1; PK; Code[10]) { }
-        field(2; N; Integer) { }
-    }
-    keys { key(PK; PK) { Clustered = true; } }
-
-    trigger OnModify()
-    var
-        State: Codeunit "SWT Ext State";
-    begin
-        State.Add('T');
-    end;
-}
-
-table 65321 "SWT All"
+table 99609 "SWT TA"
 {
     fields
     {
@@ -97,7 +80,24 @@ table 65321 "SWT All"
     end;
 }
 
-tableextension 65315 "SWT XB Ext" extends "SWT XB"
+table 99610 "SWT All"
+{
+    fields
+    {
+        field(1; PK; Code[10]) { }
+        field(2; N; Integer) { }
+    }
+    keys { key(PK; PK) { Clustered = true; } }
+
+    trigger OnModify()
+    var
+        State: Codeunit "SWT Ext State";
+    begin
+        State.Add('T');
+    end;
+}
+
+tableextension 99600 "SWT XB Ext" extends "SWT XB"
 {
     trigger OnBeforeModify()
     var
@@ -107,7 +107,7 @@ tableextension 65315 "SWT XB Ext" extends "SWT XB"
     end;
 }
 
-tableextension 65316 "SWT XO Ext" extends "SWT XO"
+tableextension 99601 "SWT XO Ext" extends "SWT XO"
 {
     trigger OnModify()
     var
@@ -117,7 +117,7 @@ tableextension 65316 "SWT XO Ext" extends "SWT XO"
     end;
 }
 
-tableextension 65317 "SWT XA Ext" extends "SWT XA"
+tableextension 99602 "SWT XA Ext" extends "SWT XA"
 {
     trigger OnAfterModify()
     var
@@ -127,7 +127,7 @@ tableextension 65317 "SWT XA Ext" extends "SWT XA"
     end;
 }
 
-tableextension 65318 "SWT TA Ext" extends "SWT TA"
+tableextension 99603 "SWT TA Ext" extends "SWT TA"
 {
     trigger OnAfterModify()
     var
@@ -137,7 +137,7 @@ tableextension 65318 "SWT TA Ext" extends "SWT TA"
     end;
 }
 
-tableextension 65319 "SWT All Ext" extends "SWT All"
+tableextension 99604 "SWT All Ext" extends "SWT All"
 {
     trigger OnBeforeModify()
     var
@@ -161,7 +161,7 @@ tableextension 65319 "SWT All Ext" extends "SWT All"
     end;
 }
 
-codeunit 65315 "SWT Subscribers"
+codeunit 99623 "SWT Subscribers"
 {
     [EventSubscriber(ObjectType::Table, Database::"SWT All", 'OnBeforeModifyEvent', '', false, false)]
     local procedure BeforeAll(var Rec: Record "SWT All")
@@ -196,7 +196,7 @@ codeunit 65315 "SWT Subscribers"
     end;
 }
 
-codeunit 65316 "SWT State"
+codeunit 99625 "SWT State"
 {
     SingleInstance = true;
 
@@ -311,43 +311,7 @@ codeunit 65316 "SWT State"
     end;
 }
 
-codeunit 65317 "SWT Ext State"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(T: Text)
-    begin
-        Log += T + ';';
-    end;
-
-    procedure Clear_()
-    begin
-        Log := '';
-    end;
-
-    procedure Verify(Expected: Text)
-    var
-        Actual: Text;
-    begin
-        if GetLastErrorText() = 'NONE' then
-            Actual := 'NONE'
-        else
-            Actual := GetLastErrorCode() + ' ' + GetLastErrorText();
-        Actual += '|' + Log;
-        if Actual <> Expected then
-            Error('expected [%1] but got [%2]', Expected, Actual);
-    end;
-
-    procedure Changed(TableName: Text): Text
-    begin
-        exit('The changes to the ' + TableName + ' record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\PK=''A''');
-    end;
-}
-
-report 65315 "SWT Bare Column"
+report 99601 "SWT Bare Column"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -370,7 +334,7 @@ report 65315 "SWT Bare Column"
     end;
 }
 
-report 65316 "SWT Expr Column"
+report 99602 "SWT Expr Column"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -393,7 +357,7 @@ report 65316 "SWT Expr Column"
     end;
 }
 
-report 65317 "SWT Triggers"
+report 99603 "SWT Triggers"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -421,7 +385,7 @@ report 65317 "SWT Triggers"
     }
 }
 
-page 65315 "SWT Page"
+page 99608 "SWT Page"
 {
     PageType = Card;
     SourceTable = "SWT Other";

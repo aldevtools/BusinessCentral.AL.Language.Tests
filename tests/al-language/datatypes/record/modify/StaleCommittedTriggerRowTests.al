@@ -1,14 +1,14 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
 // Fixtures used: the objects of StaleCommittedTriggerObjects.al
-// local object: codeunit 65319 is the only test codeunit that reads the log of "SWT State".
+// local object: codeunit 99636 is the only test codeunit that reads the log of "SWT State".
 // Probe: al-runner issue 12735. A committed row is read into a variable B, another variable writes it without a Commit, and B
 // writes: beside a LockTable of another table, after a ModifyAll of the other variable (by how B read the row), and with the read
 // standing in a report, page, trigger or subscriber. Each expected value is the error code and text (or NONE) and the log BC
 // produced on BC 29.0.
 // BC versions: 27+
 
-codeunit 65319 "SWT Row Tests"
+codeunit 99636 "SWT Row Tests"
 {
     Subtype = Test;
 
