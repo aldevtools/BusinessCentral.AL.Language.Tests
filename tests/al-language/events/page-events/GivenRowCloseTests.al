@@ -220,6 +220,332 @@ codeunit 97007 "GVR_Given Row Close"
         Read('N', 'r', 'first', 3, 2, 0, 'o 2:7c3;q 2:7c2;x 2:7c2;a OK;n 2:7c2;g 2:7c2;db 2/4;');
     end;
 
+    // A card with a linked CardPart.
+    [Test]
+    [HandlerFunctions('H_CPart')]
+    procedure CardWithCardPart()
+    begin
+        CheckMore('CPart', 'none', 'a', 'o 3;Ec 4:7c4;a OK;g 4:7c4;');
+        CheckMore('CPart', 'none', 'r', 'o 3;Ec 3:7c4;a OK;g 3:7c4;');
+        CheckMore('CPart', 'g1', 'a', 'o 3;Ec 3:7c4;a OK;g 3:7c4;');
+        CheckMore('CPart', 'g1', 'r', 'o 3;Ec 3:7c4;a OK;g 3:7c4;');
+        CheckMore('CPartStatic', 'none', 'a', 'o 3;Ec 4:7c4;a LookupCancel;g 4:7c4;');
+        CheckMore('CPartStatic', 'none', 'r', 'o 3;Ec 3:7c4;a LookupCancel;g 3:7c4;');
+        CheckMore('CPartStatic', 'g1', 'a', 'o 3;Ec 3:7c4;a LookupCancel;g 3:7c4;');
+        CheckMore('CPartStatic', 'g1', 'r', 'o 3;Ec 3:7c4;a LookupCancel;g 3:7c4;');
+    end;
+
+    // Rows 1 to 3, the given row is 1. The test goes to row 2 and then moves to row 3 or reads the page.
+    [Test]
+    [HandlerFunctions('H_Keep')]
+    procedure MoveOrReadAfterGoToKey()
+    begin
+        CheckMore('Keep', 'next', 'a', 'o 1;Ec 1:7c2;a OK;g 1:7c2;');
+        CheckMore('Keep', 'next', 'r', 'o 1;Ec 1:7c2;a OK;g 1:7c2;');
+        CheckMore('Keep', 'read', 'a', 'o 1;Ec 1:7c2;a OK;g 1:7c2;');
+        CheckMore('Keep', 'read', 'r', 'o 1;Ec 1:7c2;a OK;g 1:7c2;');
+        CheckMore('KeepStatic', 'next', 'a', 'o 1;Ec 1:7c2;a LookupCancel;g 1:7c2;');
+        CheckMore('KeepStatic', 'next', 'r', 'o 1;Ec 1:7c2;a LookupCancel;g 1:7c2;');
+        CheckMore('KeepStatic', 'read', 'a', 'o 1;Ec 1:7c2;a LookupCancel;g 1:7c2;');
+    end;
+
+    // A card that asks in its own OnQueryClosePage and has no event subscriber; 'Look' = LookupMode(true),
+    // 'Rec' = SetRecord. The log: q = what the trigger got, x = OnClosePage.
+    [Test]
+    procedure AsksWithoutSubscriberTrappedRun()
+    begin
+        CheckMore('AskTrap', 'none', 'a', 'o 1;q OK 2:7c4;x 2:7c4;g 0:0c4;');
+        CheckMore('AskTrap', 'none', 'r', 'o 1;q OK 1:7c4;x 1:7c4;g 0:0c4;');
+        CheckMore('AskTrapLook', 'none', 'a', 'o 1;q LookupCancel 2:7c4;x 2:7c4;g 0:0c4;');
+        CheckMore('AskTrapLook', 'none', 'r', 'o 1;q LookupCancel 1:7c4;x 1:7c4;g 0:0c4;');
+        CheckMore('AskTrapRec', 'none', 'a', 'o 3;q OK 4:7c4;x 4:7c4;g 0:0c4;');
+        CheckMore('AskTrapRec', 'none', 'r', 'o 3;q OK 3:7c4;x 3:7c4;g 0:0c4;');
+        CheckMore('AskTrapRec', 'g1', 'a', 'o 3;q OK 3:7c4;x 3:7c4;g 0:0c4;');
+        CheckMore('AskTrapLookRec', 'none', 'a', 'o 3;q LookupCancel 4:7c4;x 4:7c4;g 0:0c4;');
+        CheckMore('AskTrapLookRec', 'none', 'r', 'o 3;q LookupCancel 3:7c4;x 3:7c4;g 0:0c4;');
+        CheckMore('AskTrapLookRec', 'g1', 'a', 'o 3;q LookupCancel 3:7c4;x 3:7c4;g 0:0c4;');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Asks')]
+    procedure AsksWithoutSubscriberRunModal()
+    begin
+        CheckMore('Ask', 'none', 'a', 'o 1;q OK 2:7c4;x 2:7c4;a OK;g 2:7c4;');
+        CheckMore('Ask', 'none', 'r', 'o 1;q OK 1:7c4;x 1:7c4;a OK;g 1:7c4;');
+        CheckMore('AskLook', 'none', 'a', 'o 1;q LookupCancel 2:7c4;x 2:7c4;a LookupCancel;g 2:7c4;');
+        CheckMore('AskLook', 'none', 'r', 'o 1;q LookupCancel 1:7c4;x 1:7c4;a LookupCancel;g 1:7c4;');
+        CheckMore('AskRec', 'none', 'a', 'o 3;q OK 4:7c4;x 4:7c4;a OK;g 4:7c4;');
+        CheckMore('AskRec', 'g1', 'r', 'o 3;q OK 3:7c4;x 3:7c4;a OK;g 3:7c4;');
+        CheckMore('AskLookRec', 'none', 'a', 'o 3;q LookupCancel 4:7c4;x 4:7c4;a LookupCancel;g 4:7c4;');
+        CheckMore('AskLookRec', 'g1', 'r', 'o 3;q LookupCancel 3:7c4;x 3:7c4;a LookupCancel;g 3:7c4;');
+    end;
+
+    // Page.Run with a record ('Hnd') and SetRecord with Run() ('HndVar'), each answered by a PageHandler.
+    [Test]
+    [HandlerFunctions('H_Page')]
+    procedure RunAnsweredByPageHandler()
+    begin
+        CheckMore('Hnd', 'none', 'a', 'o 3;Ec 4:7c4;g 3:7c4;');
+        CheckMore('Hnd', 'none', 'r', 'o 3;Ec 3:7c4;g 3:7c4;');
+        CheckMore('Hnd', 'g1', 'a', 'o 3;Ec 3:7c4;g 3:7c4;');
+        CheckMore('Hnd', 'g1', 'r', 'o 3;Ec 3:7c4;g 3:7c4;');
+        CheckMore('Hnd', 'next', 'a', 'o 3;Ec 3:7c4;g 3:7c4;');
+        CheckMore('HndVar', 'none', 'a', 'o 3;Ec 4:7c4;g 0:0c4;');
+        CheckMore('HndVar', 'none', 'r', 'o 3;Ec 3:7c4;g 0:0c4;');
+        CheckMore('HndVar', 'g1', 'a', 'o 3;Ec 3:7c4;g 0:0c4;');
+        CheckMore('HndVar', 'g1', 'r', 'o 3;Ec 3:7c4;g 0:0c4;');
+        CheckMore('HndVar', 'next', 'a', 'o 3;Ec 3:7c4;g 0:0c4;');
+        CheckMore('HndLook', 'none', 'a', 'o 3;Ec 4:7c4;g 0:0c4;');
+        CheckMore('HndLook', 'g1', 'a', 'o 3;Ec 3:7c4;g 0:0c4;');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Page')]
+    procedure RunAnsweredByPageHandlerGivenRowDeleted()
+    begin
+        CheckMore('GoneHnd', 'g1', 'a', 'o 3;Ec 2:7c3;g 3:7c3;');
+        CheckMore('GoneHnd', 'g1', 'r', 'o 3;Ec 1:7c3;g 3:7c3;');
+        CheckMore('GoneHndVar', 'g1', 'a', 'o 3;Ec 2:7c3;g 0:0c3;');
+        CheckMore('GoneHndVar', 'g1', 'r', 'o 3;Ec 1:7c3;g 0:0c3;');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_PageRead')]
+    procedure RunAnsweredByPageHandlerCardThatReadsRows()
+    begin
+        ReadRun('D', 'a', 3, 3, 1, 'o 3:7c3;q 3:7c2;Eq 3:7c2;x 3:7c2;Ec 3:7c2;g 3:7c2;db 2/5;');
+        ReadRun('D', 'r', 3, 3, 1, 'o 3:7c3;q 3:7c2;Eq 3:7c2;x 3:7c2;Ec 3:7c2;g 3:7c2;db 2/5;');
+        ReadRun('D', 'a', 3, 1, 2, 'o 1:7c3;q 1:7c2;Eq 1:7c2;x 1:7c2;Ec 1:7c2;g 1:7c2;db 2/4;');
+        ReadRun('D', 'a', 3, 2, 0, 'o 2:7c3;q 3:7c2;Eq 3:7c2;x 3:7c2;Ec 3:7c2;g 2:7c2;db 2/4;');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_PageReadQuiet')]
+    procedure RunAnsweredByPageHandlerCardThatReadsRowsWithoutSubscribers()
+    begin
+        ReadRun('N', 'a', 3, 3, 1, 'o 3:7c3;q 3:7c2;x 3:7c2;g 3:7c2;db 2/5;');
+        ReadRun('N', 'r', 3, 3, 1, 'o 3:7c3;q 3:7c2;x 3:7c2;g 3:7c2;db 2/5;');
+        ReadRun('N', 'a', 3, 2, 0, 'o 2:7c3;q 3:7c2;x 3:7c2;g 2:7c2;db 2/4;');
+    end;
+
+    // The given row is blank in every field and stored.
+    [Test]
+    [HandlerFunctions('H_Db')]
+    procedure BlankGivenRowStored()
+    begin
+        CheckMore('Blank', 'none', 'a', 'o 0;Ec 1:7c5;a LookupCancel;g 1:7c5;');
+        CheckMore('Blank', 'none', 'r', 'o 0;Ec 0:0c5;a LookupCancel;g 0:0c5;');
+        CheckMore('Blank', 'g3', 'a', 'o 0;Ec 0:0c5;a LookupCancel;g 0:0c5;');
+        CheckMore('Blank', 'g3', 'r', 'o 0;Ec 0:0c5;a LookupCancel;g 0:0c5;');
+        CheckMore('BlankVar', 'none', 'a', 'o 0;Ec 1:7c5;a OK;g 1:7c5;');
+        CheckMore('BlankVar', 'none', 'r', 'o 0;Ec 0:0c5;a OK;g 0:0c5;');
+        CheckMore('BlankVar', 'g3', 'a', 'o 0;Ec 0:0c5;a OK;g 0:0c5;');
+        CheckMore('BlankVar', 'g3', 'r', 'o 0;Ec 0:0c5;a OK;g 0:0c5;');
+    end;
+
+    // The given record is blank in every field and no such row is stored.
+    [Test]
+    [HandlerFunctions('H_Db')]
+    procedure BlankGivenRowNotStored()
+    begin
+        CheckMore('NoBlank', 'none', 'a', 'o 1;Ec 2:7c4;a LookupCancel;g 2:7c4;');
+        CheckMore('NoBlank', 'none', 'r', 'o 1;Ec 1:7c4;a LookupCancel;g 1:7c4;');
+        CheckMore('NoBlank', 'g3', 'a', 'o 1;Ec 4:7c4;a LookupCancel;g 4:7c4;');
+        CheckMore('NoBlank', 'g3', 'r', 'o 1;Ec 3:7c4;a LookupCancel;g 3:7c4;');
+        CheckMore('NoBlankVar', 'none', 'a', 'o 1;Ec 2:7c4;a OK;g 2:7c4;');
+        CheckMore('NoBlankVar', 'none', 'r', 'o 1;Ec 1:7c4;a OK;g 1:7c4;');
+        CheckMore('NoBlankVar', 'g3', 'a', 'o 1;Ec 4:7c4;a OK;g 4:7c4;');
+        CheckMore('NoBlankVar', 'g3', 'r', 'o 1;Ec 3:7c4;a OK;g 3:7c4;');
+    end;
+
+    [Test]
+    procedure BlankGivenRowTrappedRun()
+    begin
+        CheckMore('BlankTrap', 'g3', 'a', 'o 0;Ec 0:0c5;g 0:0c5;');
+        CheckMore('BlankTrap', 'g3', 'r', 'o 0;Ec 0:0c5;g 0:0c5;');
+        CheckMore('NoBlankTrap', 'g3', 'a', 'o 1;Ec 4:7c4;g 0:0c4;');
+    end;
+
+    local procedure CheckMore(How: Text; NewPre: Text; NewAct: Text; Expected: Text)
+    var
+        Row: Record "GVR_Row";
+        Got: Record "GVR_Row";
+        Card: Page "GVR_Db";
+        CardPartPage: Page "GVR_With Card Part";
+        AskPage: Page "GVR_Asks";
+        Trapped: TestPage "GVR_Db";
+        Asked: TestPage "GVR_Asks";
+        Rows: Integer;
+    begin
+        Kind := How;
+        Pre := NewPre;
+        Act := NewAct;
+        Rows := 5;
+        if How.StartsWith('Keep') then
+            Rows := 3;
+        T.Start(Rows);
+        if How.Contains('Blank') then begin
+            if not How.StartsWith('No') then
+                Row.Insert();
+        end else
+            if How.StartsWith('Keep') then
+                Row.Get(1)
+            else
+                Row.Get(3);
+        case How of
+            'CPart':
+                begin
+                    CardPartPage.SetRecord(Row);
+                    T.Add('a ' + Format(CardPartPage.RunModal()));
+                    CardPartPage.GetRecord(Got);
+                end;
+            'CPartStatic':
+                T.Add('a ' + Format(Page.RunModal(Page::"GVR_With Card Part", Row)));
+            'Keep', 'BlankVar', 'NoBlankVar':
+                begin
+                    Card.SetRecord(Row);
+                    T.Add('a ' + Format(Card.RunModal()));
+                    Card.GetRecord(Got);
+                end;
+            'KeepStatic', 'Blank', 'NoBlank':
+                T.Add('a ' + Format(Page.RunModal(Page::"GVR_Db", Row)));
+            'AskTrap', 'AskTrapLook', 'AskTrapRec', 'AskTrapLookRec':
+                begin
+                    if How.Contains('Look') then
+                        AskPage.LookupMode(true);
+                    if How.EndsWith('Rec') then
+                        AskPage.SetRecord(Row);
+                    Asked.Trap();
+                    AskPage.Run();
+                    DoAsk(Asked);
+                end;
+            'Ask', 'AskLook', 'AskRec', 'AskLookRec':
+                begin
+                    if How.Contains('Look') then
+                        AskPage.LookupMode(true);
+                    if How.EndsWith('Rec') then
+                        AskPage.SetRecord(Row);
+                    T.Add('a ' + Format(AskPage.RunModal()));
+                    AskPage.GetRecord(Got);
+                end;
+            'Hnd', 'GoneHnd':
+                Page.Run(Page::"GVR_Db", Row);
+            'HndVar', 'GoneHndVar', 'HndLook':
+                begin
+                    if How = 'HndLook' then
+                        Card.LookupMode(true);
+                    Card.SetRecord(Row);
+                    Card.Run();
+                    Card.GetRecord(Got);
+                end;
+            'BlankTrap', 'NoBlankTrap':
+                begin
+                    Trapped.Trap();
+                    Page.Run(Page::"GVR_Db", Row);
+                    DoDb(Trapped);
+                end;
+        end;
+        case How of
+            'CPartStatic', 'KeepStatic', 'Blank', 'NoBlank', 'Hnd', 'GoneHnd', 'BlankTrap', 'NoBlankTrap':
+                T.Add('g ' + T.State(Row));
+            else
+                T.Add('g ' + T.State(Got));
+        end;
+        Assert.AreEqual(Expected, T.Take(), How + ' ' + NewPre + ' ' + NewAct);
+    end;
+
+    // A card that reads rows, run with Page.Run and answered by a PageHandler.
+    local procedure ReadRun(PageKind: Text; NewAct: Text; Rows: Integer; Given: Integer; GoTo: Integer; Expected: Text)
+    var
+        Row: Record "GVR_Row";
+    begin
+        Act := NewAct;
+        Target := GoTo;
+        T.Start(Rows);
+        Row.Get(Given);
+        if PageKind = 'D' then
+            Page.Run(Page::"GVR_Read", Row)
+        else
+            Page.Run(Page::"GVR_Read Quiet", Row);
+        T.Add('g ' + T.State(Row));
+        T.Add('db ' + T.Stored());
+        Assert.AreEqual(Expected, T.Take(), StrSubstNo('%1 %2 %3.%4.%5', PageKind, NewAct, Rows, Given, GoTo));
+    end;
+
+    local procedure DoAsk(var P: TestPage "GVR_Asks")
+    begin
+        T.Add('o ' + P.IdCtl.Value);
+        if Pre = 'g1' then
+            P.GoToKey(1);
+        if Act = 'a' then
+            P.DelA.Invoke()
+        else
+            P.DelR.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure H_CPart(var P: TestPage "GVR_With Card Part")
+    begin
+        T.Add('o ' + P.IdCtl.Value);
+        if Pre = 'g1' then
+            P.GoToKey(1);
+        if Act = 'a' then
+            P.DelA.Invoke()
+        else
+            P.DelR.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure H_Keep(var P: TestPage "GVR_Db")
+    var
+        Shown: Text;
+    begin
+        T.Add('o ' + P.IdCtl.Value);
+        P.GoToKey(2);
+        if Pre = 'next' then
+            P.Next();
+        if Pre = 'read' then
+            Shown := P.IdCtl.Value;
+        if Act = 'a' then
+            P.DelA.Invoke()
+        else
+            P.DelR.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure H_Asks(var P: TestPage "GVR_Asks")
+    begin
+        DoAsk(P);
+    end;
+
+    [PageHandler]
+    procedure H_Page(var P: TestPage "GVR_Db")
+    begin
+        DoDb(P);
+    end;
+
+    [PageHandler]
+    procedure H_PageRead(var P: TestPage "GVR_Read")
+    begin
+        if Target <> 0 then
+            P.GoToKey(Target);
+        if Act = 'a' then
+            P.DelA.Invoke()
+        else
+            P.DelR.Invoke();
+    end;
+
+    [PageHandler]
+    procedure H_PageReadQuiet(var P: TestPage "GVR_Read Quiet")
+    begin
+        if Target <> 0 then
+            P.GoToKey(Target);
+        if Act = 'a' then
+            P.DelA.Invoke()
+        else
+            P.DelR.Invoke();
+    end;
+
     local procedure Check(How: Text; NewPre: Text; NewAct: Text; Expected: Text)
     var
         Row: Record "GVR_Row";
@@ -408,6 +734,8 @@ codeunit 97007 "GVR_Given Row Close"
                 end;
             'next':
                 P.Next();
+            'g3':
+                P.GoToKey(3);
             'prev2':
                 begin
                     P.Previous();
