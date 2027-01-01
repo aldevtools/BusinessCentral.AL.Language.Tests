@@ -24,6 +24,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `close-after-move/`: CurrPage.Close() in a list action that leaves another row in Rec (control cells: actions that keep the shown row), per page type, read and close triggers, move and open route (4 AL files). Also code after the call, an error in `OnQueryClosePage`, `SourceTableView`, FlowFields and `Page.Run`.
 - `list-read-order/`: the rows a list reads for a TestPage on open, after a sort set by the test, after Last(), First() and GoToKey, on 2, 5, 19, 20 and 25 rows, around failing, SaveRecord and Update actions, and after a Page.RunModal; OnClosePage raising after a second OnQueryClosePage, and a page variable's RunModal after a second OnQueryClosePage (2 AL files).
 - `typed-date-text/`: texts typed into DateTime and Date controls: two-digit years, times, ISO dates, date words, refused texts (3 AL files).
+- `find-field-deleted-row/`: Find...Field, GoToKey and GoToRecord after the row the page stands on was deleted or renamed, on lists and cards, and GoToKey and GoToRecord misses on a card (7 AL files).
 - `worksheet-refill/`: a Worksheet over a temporary table whose header field or action empties and refills its rows, from an empty page or with held rows gone, and what an action reads around its trigger, per page trigger, row count, open mode, Find and CurrPage.Update (5 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
