@@ -1,7 +1,6 @@
 // Facts: close-read shapes of a list part filled before its first read: stored row changed after the open, sorted view, rows
 // left out by SubPageLink or SubPageView, a Provider link, a vetoed close, a close from a Confirm or Message handler.
-// Fixtures: PartHostFilledOpenObjects.al (tables "PHF Host", "PHF Row", codeunit "PHF Log", pages "PHF Lines", "PHF Card"),
-// PartHostFilledCloseObjects.al (page "PHF B Lines").
+// Fixtures: PartHostFilledOpenObjects.al (tables "PHF Host", "PHF Row", codeunit "PHF Log", pages "PHF Lines", "PHF Card").
 // local object: the parts' rows with a non-key field to change and a second key to sort on
 table 65074 "PHF Val Row"
 {
