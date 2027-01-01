@@ -7,5 +7,6 @@
 <trans-unit id="Enum 4101045588 - EnumValue 551768274 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>Repeated E</source></trans-unit>
 <trans-unit id="Codeunit 3618086274 - NamedType 1970285976" size-unit="char" xml:space="preserve"><source>Repeated L</source><target>Repeated L 1</target></trans-unit>
 <trans-unit id="Codeunit 3618086274 - NamedType 1970285976" size-unit="char" translate="yes" xml:space="preserve"><source>Repeated L</source></trans-unit>
+<trans-unit id="Table 2947675451 - Field 153631080 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve"><source>Ordinary C</source><target>Ordinary C RU</target></trans-unit>
 </group></body></file>
 </xliff>

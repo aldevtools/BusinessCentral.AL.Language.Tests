@@ -269,7 +269,7 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
 
     [Test]
     procedure FieldCaption_XliffSource_FileOfAnotherRegion()
-    // A file of the language for another region does not count, whether or not the file of the language itself is read.
+    // A file for another region does not stand in for a file of the language that BC does not read.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -287,7 +287,7 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
 
     [Test]
     procedure ColumnCaption_FlowField_XliffSource_FileOfAnotherRegion()
-    // A file of the language for another region does not count, whether or not the file of the language itself is read.
+    // A file for another region does not stand in for a file of the language that BC does not read.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -305,7 +305,7 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
 
     [Test]
     procedure ColumnCaption_NormalField_XliffSource_FileOfAnotherRegion()
-    // A file of the language for another region does not count, whether or not the file of the language itself is read.
+    // A file for another region does not stand in for a file of the language that BC does not read.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1169,6 +1169,29 @@ codeunit 62036 "LOC XlfSrc Markup Tests"
         Observer.Expect('dropped file: none, yes with target', 'Repeated L');
         Observer.Expect('dropped file, it-IT: yes with target, none', 'Repeated L P');
         Observer.Expect('dropped file, nl-NL: none, yes with target', 'Repeated L P');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_XliffSource_OrdinaryUnitBesideRepeatedOnes()
+    // CLAIM: BC reads the ru-RU and the tr-TR file of the RepeatedUnit tests: an ordinary unit in each gives its target.
+    var
+        R: Record "LOC XlfOrd Row";
+        Observer: Codeunit "Probe Observer";
+        Saved: Integer;
+    begin
+        Initialize();
+        Saved := GlobalLanguage();
+        GlobalLanguage(1033);
+        Observer.Observe('en-US', R.FieldCaption(Ordinary));
+        GlobalLanguage(1049);
+        Observer.Observe('ru-RU', R.FieldCaption(Ordinary));
+        GlobalLanguage(1055);
+        Observer.Observe('tr-TR', R.FieldCaption(Ordinary));
+        GlobalLanguage(Saved);
+        Observer.Expect('en-US', 'Ordinary C');
+        Observer.Expect('ru-RU', 'Ordinary C RU');
+        Observer.Expect('tr-TR', 'Ordinary C TR');
         Observer.Verify();
     end;
 

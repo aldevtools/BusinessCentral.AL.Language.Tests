@@ -4,6 +4,7 @@
 // read the file of the language. The name of an object, field, value or control says which files have a unit for it: D the file that BC
 // does not read (nl-BE, it-CH, de-DE), S a second file of the language (nl-BE), P the file of the primary language (nl-NL, it-IT), E the
 // en-US file. The target is the source and that letter. `Repeated` has two units in a file, with and without `translate`.
+// `Ordinary` has one unit with a target in the ru-RU and the tr-TR file.
 // local object: the captions of the fields, tables, enum values, pages, controls and labels are what the translation files change.
 table 62045 "LOC XlfOrd Row"
 {
@@ -17,6 +18,7 @@ table 62045 "LOC XlfOrd Row"
         field(14; "PE"; Integer) { Caption = 'PE C'; }
         field(15; "None"; Integer) { Caption = 'None C'; }
         field(16; "Repeated"; Integer) { Caption = 'Repeated C'; }
+        field(17; "Ordinary"; Integer) { Caption = 'Ordinary C'; }
         field(20; "O DSPE"; Option)
         {
             OptionMembers = a,b;
