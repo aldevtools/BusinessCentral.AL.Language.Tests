@@ -1,8 +1,8 @@
 // Fixtures for QclRunTests.al (test codeunit 99871 "QCL Run Tests"): reports 99870 to 99876 and report extension 99870. Each
-// OnQueryClosePage of reports 99870 to 99875 answers No. The log codeunit "QCL R State" (99870) is SingleInstance and used
+// OnQueryClosePage of reports 99870 to 99875 answers No. The log codeunit "QCL R State" (99877) is SingleInstance and used
 // only by test codeunit 99871.
 
-codeunit 99870 "QCL R State"
+codeunit 99877 "QCL R State"
 {
     SingleInstance = true;
 
@@ -50,7 +50,7 @@ codeunit 99870 "QCL R State"
     end;
 }
 
-table 99870 "QCL R Row"
+table 99876 "QCL R Row"
 {
     fields
     {
@@ -64,7 +64,7 @@ table 99870 "QCL R Row"
     }
 }
 
-table 99871 "QCL R Written"
+table 99877 "QCL R Written"
 {
     fields
     {
