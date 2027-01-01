@@ -41,6 +41,11 @@ table 82861 "LT DK Row"
         field(5; MLEnuOnly; Text[20]) { CaptionML = ENU = 'ML Enu Only'; }
         field(6; MLDeuOnly; Text[20]) { CaptionML = DEU = 'ML Nur Deutsch'; }
         field(7; St; Enum "LT DK Kind") { }
+        field(8; NoUnit; Option)
+        {
+            OptionMembers = One,Two;
+            OptionCaption = 'One Cap,Two Cap';
+        }
     }
     keys
     {

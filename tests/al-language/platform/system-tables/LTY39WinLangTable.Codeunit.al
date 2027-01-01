@@ -40,12 +40,9 @@ codeunit 92700 "LT Y39 WinLang Table"
 #if BC29PLUS
         exit('1');
 #else
-#if LT_WINDOWS_HOST
+        // BC 27 and 28: Windows 28.4 and 28.5 give 65001 (Windows nightly on master of 2026-12-22, commit 2338c5d05b; run 46594055914). The '1' above was read
+        // on BC on Linux (pull request 1607, bc-linux issue 250). Latest 27.5 Windows reading: 65001 on 2026-10-31.
         exit('65001');
-#else
-        // Linux image on BC 27/28: '1' (aldevtools/MsDyn365Bc.On.Linux issue 254); the Windows value is not asserted on Linux.
-        exit('1');
-#endif
 #endif
     end;
 

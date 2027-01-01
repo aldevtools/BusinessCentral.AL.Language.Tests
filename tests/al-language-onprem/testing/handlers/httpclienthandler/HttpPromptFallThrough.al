@@ -7,7 +7,7 @@
 //   was codeunit 85665 in that file; a Cloud app cannot name the attribute (AL0296).
 // HELD (LT_HELD_BCLINUX_HTTP_PROMPT): see HttpSendFailurePrompt.al. This codeunit is compiled and runs only in a run whose workflow file
 //   defines the symbol. Measured as a standalone app on the BC on Linux image with patch 43 off (BC_DISABLE_PATCHES=43), CI artifacts of
-//   27.5, 28.5 and 29.0: the same on all three. No Windows run yet.
+//   27.5, 28.5 and 29.0: the same on all three, with one handler call per request. No Windows run yet.
 #if LT_HELD_BCLINUX_HTTP_PROMPT
 codeunit 98713 "LT Http Prompt Fall Through"
 {
@@ -15,6 +15,7 @@ codeunit 98713 "LT Http Prompt Fall Through"
     TestPermissions = Disabled;
 
     var
+        Calls: Integer;
         Prompts: Integer;
         Choose: Integer;
         SeenInstruction: Text;
@@ -23,6 +24,7 @@ codeunit 98713 "LT Http Prompt Fall Through"
     [HttpClientHandler]
     procedure FallThrough(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
     begin
+        Calls += 1;
         exit(true);
     end;
 
@@ -30,36 +32,15 @@ codeunit 98713 "LT Http Prompt Fall Through"
     var
         Client: HttpClient;
         Response: HttpResponseMessage;
-        Sent: Boolean;
         Before: Integer;
+        CallsBefore: Integer;
     begin
         Before := Prompts;
+        CallsBefore := Calls;
         ClearLastError();
-        Sent := Client.Get(Url, Response);
+        if Client.Get(Url, Response) then;
         Observer.Observe(Name, 'prompted=' + Format(Prompts - Before) + ' status=' + Format(Response.HttpStatusCode) + ' blocked=' + Format(Response.IsBlockedByEnvironment) + ' code=' + GetLastErrorCode());
-    end;
-
-    local procedure PutRow(Allow: Boolean)
-    var
-        Setting: Record "NAV App Setting";
-        Info: ModuleInfo;
-    begin
-        NavApp.GetCurrentModuleInfo(Info);
-        Setting."App ID" := Info.Id;
-        Setting."Allow HttpClient Requests" := Allow;
-        Setting.Insert();
-    end;
-
-    local procedure Row(var Observer: Codeunit "Probe Observer"; Name: Text)
-    var
-        Setting: Record "NAV App Setting";
-        Info: ModuleInfo;
-    begin
-        NavApp.GetCurrentModuleInfo(Info);
-        if Setting.Get(Info.Id) then
-            Observer.Observe(Name, Format(Setting."Allow HttpClient Requests"))
-        else
-            Observer.Observe(Name, 'none');
+        Observer.Observe(Name + ' handler calls', Format(Calls - CallsBefore));
     end;
 
     local procedure Reset()
@@ -96,7 +77,9 @@ codeunit 98713 "LT Http Prompt Fall Through"
         Send(Observer, 'inv', 'https://lt-sq.invalid');
         Send(Observer, 'n10', 'https://10.0.0.1:1');
         Observer.Expect('inv', 'prompted=0 status=200 blocked=No code=MissingUIHandler');
+        Observer.Expect('inv handler calls', '1');
         Observer.Expect('n10', 'prompted=0 status=200 blocked=No code=MissingUIHandler');
+        Observer.Expect('n10 handler calls', '1');
         Observer.Verify();
     end;
 
@@ -112,7 +95,9 @@ codeunit 98713 "LT Http Prompt Fall Through"
         Send(Observer, 'inv', 'https://lt-sq.invalid');
         Send(Observer, 'n10', 'https://10.0.0.1:1');
         Observer.Expect('inv', 'prompted=1 status=0 blocked=No code=HttpRequest:Socket');
+        Observer.Expect('inv handler calls', '1');
         Observer.Expect('n10', 'prompted=1 status=0 blocked=No code=HttpRequest:Security');
+        Observer.Expect('n10 handler calls', '1');
         Observer.Verify();
     end;
 
@@ -128,7 +113,9 @@ codeunit 98713 "LT Http Prompt Fall Through"
         Send(Observer, 'inv', 'https://lt-sq.invalid');
         Send(Observer, 'n10', 'https://10.0.0.1:1');
         Observer.Expect('inv', 'prompted=1 status=400 blocked=Yes code=');
+        Observer.Expect('inv handler calls', '1');
         Observer.Expect('n10', 'prompted=1 status=400 blocked=Yes code=');
+        Observer.Expect('n10 handler calls', '1');
         Observer.Verify();
     end;
 

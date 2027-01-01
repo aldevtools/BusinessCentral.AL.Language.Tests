@@ -759,7 +759,7 @@ report 69860 "LT V Report A"
         layout(Rdlc)
         {
             Type = RDLC;
-            LayoutFile = './_fixtures/layouts/ProbeSaveAsDatasetLayout.rdl';
+            LayoutFile = './_fixtures/layouts/ProbeSaveAsDatasetLayout_LTVReportA.rdl';
             Caption = 'LT V layout A';
         }
     }
@@ -812,7 +812,7 @@ report 69861 "LT V Report B"
         layout(Rdlc)
         {
             Type = RDLC;
-            LayoutFile = './_fixtures/layouts/ProbeSaveAsDatasetLayout.rdl';
+            LayoutFile = './_fixtures/layouts/ProbeSaveAsDatasetLayout_LTVReportB.rdl';
             Caption = 'LT V layout B';
         }
     }
