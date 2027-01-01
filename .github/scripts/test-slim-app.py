@@ -536,6 +536,16 @@ with tempfile.TemporaryDirectory() as d:
     check('tests: ranges separated by commas, as select-tests.py gives them for the side apps',
           got == (3, [(50009, 'Out Of Range')]), got)
 
+quoted = ('codeunit 50002 "C"\n{\n    [Test]\n    procedure A()\n    begin\n        T := \'x/*\';\n    end;\n}\n'
+          'codeunit 50003 "D"\n{\n    [Test]\n    procedure B()\n    begin\n        // */\n    end;\n}\n')
+got = sa.app_tests({'a.al': quoted}, [])
+check('tests: /* inside a string is not a comment', got == {(50002, 'A'), (50003, 'B')}, got)
+with tempfile.TemporaryDirectory() as d:
+    known = os.path.join(d, 'k.tsv')
+    pathlib.Path(known).write_text('# c\n*\t1\tA\tw\n27.5\t2\tB\tw\n28.5\t3\tC\tw\n')
+    got = sa.known_losses(known, '27.5')
+    check('tests: known losses of one version', got == {(1, 'A'), (2, 'B')}, got)
+
 entry = {'reviewed_reads': {'x.al': {'sha256': sa.text_hash('abc'), 'why': 'w'}}}
 check('reviewed read: the reviewed text passes', sa.reads_same_rows('x.al', 'abc', entry))
 check('reviewed read: an edited file takes the full app again', not sa.reads_same_rows('x.al', 'abcd', entry))

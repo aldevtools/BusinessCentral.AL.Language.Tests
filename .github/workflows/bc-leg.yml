@@ -358,20 +358,22 @@ jobs:
           # the step below deletes the slim artifacts too, where the token can
           for id in $SLIM_IDS; do echo "$id" >> ids.txt; done
           echo "merged=1" >> "$GITHUB_OUTPUT"
-      # A leg that may publish a slim app (side apps, a pull request's slim app) must lose no test: every [Test] of its test app in
-      # the leg's codeunit ranges needs a result (slim-app.py tests). Unit shards ('per-shard') are not checked here.
+      # No leg may lose a test: every [Test] of its test app in the leg's codeunit ranges needs a result (slim-app.py tests).
+      # The test runner can drop results and stay green (a result page of 500 rows, a lost session, a codeunit its discovery
+      # skips). .github/scripts/no-result-known.tsv lists the losses that are known and open.
       - name: Every test of the leg has a result
-        if: ${{ steps.merge.outputs.merged == '1' && inputs.slim_seeds_b64 != '' && inputs.slim_seeds_b64 != 'per-shard' && inputs.test_app_dirs != 'tests/al-language' }}
+        if: ${{ steps.merge.outputs.merged == '1' }}
         env:
           XML: merged/${{ steps.merge.outputs.xml }}
           TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
           SHARDS: ${{ inputs.shards }}
           RANGE: ${{ inputs.codeunit_range }}
           SYMBOLS: ${{ inputs.preprocessor_symbols }}
+          BC_VERSION: ${{ inputs.bc_version }}
         run: |
           set -euo pipefail
           ranges=$(python3 -c 'import json,os; s=os.environ["SHARDS"]; print(os.environ["RANGE"] if s == "null" else "|".join(x["range"] for x in json.loads(s)))')
-          python3 .github/scripts/slim-app.py tests --apps "$TEST_APP_DIRS" --ranges "$ranges" --symbols "$SYMBOLS" "$XML" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/slim-app.py tests --apps "$TEST_APP_DIRS" --ranges "$ranges" --symbols "$SYMBOLS" --known .github/scripts/no-result-known.tsv --bc-version "$BC_VERSION" "$XML" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload the leg's JUnit
         if: ${{ !cancelled() && steps.merge.outputs.merged == '1' }}
         uses: actions/upload-artifact@v4
