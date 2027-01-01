@@ -2,11 +2,13 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own tables 67806 and 67807, test codeunit 67808
 // local object: the TableRelation definitions are what the tests measure.
-// Probe (al-runner issue 12766): observation form, the values are read from the corpus CI matrix.
+// Probe (al-runner issue 12766).
 // Area: the result of Record.Validate, with the error code and text, when a where() condition of the relation names the related field
 //   itself with a constant: where(Code = const('ZZZ')) and where(Code = filter('ZZZ')), plain and in the else arm of a conditional
 //   relation. Values: one with a target row and one without, both other than the constant; the constant with and without a target
 //   row; blank. Related table: primary key (Code).
+// Result on BC 27.5, 28.5 and 29.0, the same for all three shapes: only the constant with its target row, and blank, are accepted; every
+//   other value fails with DB:PrimRecordNotFound and the text "... contains a value (X) that cannot be found in the related table ...".
 // BC versions: 27, 28, 29 by CI
 
 table 67806 "REC SC Target"
@@ -42,36 +44,53 @@ codeunit 67808 "LT Relation Where Self Const"
 {
     Subtype = Test;
 
-    // CLAIM: plain where(Code = const('ZZZ')): what Validate answers for each value, with and without a target row of the constant.
+    // CLAIM: plain where(Code = const('ZZZ')): Validate accepts only the constant with its target row, and blank; every other value fails with DB:PrimRecordNotFound.
     [Test]
-    procedure WhereSelf_PlainConst_Validate()
+    procedure WhereSelf_PlainConst_FailsWithPrimRecordNotFound()
     begin
-        Measure(3);
+        Measure(3, 'PlainConst');
     end;
 
-    // CLAIM: plain where(Code = filter('ZZZ')): what Validate answers for each value, with and without a target row of the constant.
+    // CLAIM: plain where(Code = filter('ZZZ')): Validate accepts only the constant with its target row, and blank; every other value fails with DB:PrimRecordNotFound.
     [Test]
-    procedure WhereSelf_PlainFilter_Validate()
+    procedure WhereSelf_PlainFilter_FailsWithPrimRecordNotFound()
     begin
-        Measure(4);
+        Measure(4, 'PlainFilter');
     end;
 
-    // CLAIM: where(Code = const('ZZZ')) in an else arm: what Validate answers for each value, with and without a target row of the constant.
+    // CLAIM: where(Code = const('ZZZ')) in an else arm: Validate accepts only the constant with its target row, and blank; every other value fails with DB:PrimRecordNotFound.
     [Test]
-    procedure WhereSelf_ElseArmConst_Validate()
+    procedure WhereSelf_ElseArmConst_FailsWithPrimRecordNotFound()
     begin
-        Measure(5);
+        Measure(5, 'ElseConst');
     end;
 
-    local procedure Measure(FieldNo: Integer)
+    local procedure Measure(FieldNo: Integer; FieldName: Text)
     var
         Obs: Codeunit "Probe Observer";
     begin
         Seed(true);
         Cells(Obs, FieldNo, 'ZZZ row: ');
+        ExpectError(Obs, 'ZZZ row: AAA', FieldName, 'AAA');
+        ExpectError(Obs, 'ZZZ row: NOPE', FieldName, 'NOPE');
+        Obs.Expect('ZZZ row: ZZZ', 'ok');
+        Obs.Expect('ZZZ row: blank', 'ok');
+
         Seed(false);
         Cells(Obs, FieldNo, 'no ZZZ row: ');
-        Obs.Finish();
+        ExpectError(Obs, 'no ZZZ row: AAA', FieldName, 'AAA');
+        ExpectError(Obs, 'no ZZZ row: NOPE', FieldName, 'NOPE');
+        ExpectError(Obs, 'no ZZZ row: ZZZ', FieldName, 'ZZZ');
+        Obs.Expect('no ZZZ row: blank', 'ok');
+        Obs.Verify();
+    end;
+
+    local procedure ExpectError(var Obs: Codeunit "Probe Observer"; Name: Text; FieldName: Text; Value: Text)
+    var
+        NotFoundTxt: Label 'The field %1 of table REC SC Line contains a value (%2) that cannot be found in the related table (REC SC Target).', Locked = true;
+    begin
+        Obs.Expect(Name + '|text', StrSubstNo(NotFoundTxt, FieldName, Value));
+        Obs.Expect(Name + '|code', 'DB:PrimRecordNotFound');
     end;
 
     local procedure Seed(WithConstantRow: Boolean)
