@@ -870,10 +870,17 @@ codeunit 81716 "LT UNI Uses Tests"
         Cells.Cell('fieldRefText.itf');
         Observer.Expect('fieldRefText.variant', '76040');
         Observer.Expect('fieldRefCode.variant', '76040');
+#if BC28PLUS
         Observer.Expect('fieldRefGuid.variant|text', 'The value "76040" can''t be evaluated into type GUID.');
         Observer.Expect('fieldRefGuid.variant|code', 'Evaluate:Argument');
         Observer.Expect('fieldRefInt.variant|text', 'The value "76040" can''t be evaluated into type Integer.');
         Observer.Expect('fieldRefInt.variant|code', 'Evaluate:Conversion');
+#else
+        Observer.Expect('fieldRefGuid.variant|text', 'Invalid Conversion. Source: NavVariant, Destination: NavGuid.');
+        Observer.Expect('fieldRefGuid.variant|code', 'Argument');
+        Observer.Expect('fieldRefInt.variant|text', 'Unable to convert from Microsoft.Dynamics.Nav.BusinessApplication.Codeunit76040 to System.Int32.');
+        Observer.Expect('fieldRefInt.variant|code', 'Conversion');
+#endif
         Observer.Expect('fieldRefText.itf', '76040');
         Observer.Verify();
     end;
@@ -893,12 +900,22 @@ codeunit 81716 "LT UNI Uses Tests"
         Cells.Cell('recSetRangeInt.variant');
         Observer.Expect('fieldRefSetRangeText.variant', '76040');
         Observer.Expect('fieldRefSetFilterText.variant', '76040');
+#if BC28PLUS
         Observer.Expect('fieldRefSetRangeInt.variant|text', 'The value "76040" can''t be evaluated into type Integer.');
         Observer.Expect('fieldRefSetRangeInt.variant|code', 'Evaluate:Conversion');
+#else
+        Observer.Expect('fieldRefSetRangeInt.variant|text', 'Unable to convert from Microsoft.Dynamics.Nav.BusinessApplication.Codeunit76040 to System.Int32.');
+        Observer.Expect('fieldRefSetRangeInt.variant|code', 'Conversion');
+#endif
         Observer.Expect('recSetRangeText.variant', '76040');
         Observer.Expect('recSetFilterText.variant', '76040');
+#if BC28PLUS
         Observer.Expect('recSetRangeInt.variant|text', 'The value "76040" can''t be evaluated into type Integer.');
         Observer.Expect('recSetRangeInt.variant|code', 'Evaluate:Conversion');
+#else
+        Observer.Expect('recSetRangeInt.variant|text', 'Unable to convert from Microsoft.Dynamics.Nav.BusinessApplication.Codeunit76040 to System.Int32.');
+        Observer.Expect('recSetRangeInt.variant|code', 'Conversion');
+#endif
         Observer.Verify();
     end;
 
