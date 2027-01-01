@@ -2,10 +2,11 @@
 // Scope: in-scope
 // Fixtures used: none
 // Part of the probe in StartSessionTimeoutTests.al. Used by no other test.
-// The subscriber does nothing unless a test of that codeunit wrote the setup row, never in the test's own session, and no
-// longer than one minute after it was written.
+// The subscriber does nothing unless a test of that codeunit wrote the setup row, only in a background session (the one
+// StartSession opens), never in the test's own session, and no longer than one minute after it was written. A test that stops
+// leaves the committed row behind; without these limits every later company open would raise.
 // local object: the test must commit and run in another session
-table 98808 "LT STO Setup"
+table 96252 "LT STO Setup"
 {
     DataClassification = SystemMetadata;
 
@@ -23,7 +24,7 @@ table 98808 "LT STO Setup"
     }
 }
 
-table 98809 "LT STO Row"
+table 96253 "LT STO Row"
 {
     DataClassification = SystemMetadata;
 
@@ -38,13 +39,15 @@ table 98809 "LT STO Row"
     }
 }
 
-codeunit 98810 "LT STO Subs"
+codeunit 96254 "LT STO Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company Triggers", 'OnCompanyOpen', '', false, false)]
     local procedure OnOpen()
     var
         Setup: Record "LT STO Setup";
     begin
+        if CurrentClientType() <> ClientType::Background then
+            exit;
         if not Setup.Get('A') then
             exit;
         if Setup."Test Session" = SessionId() then
@@ -56,7 +59,7 @@ codeunit 98810 "LT STO Subs"
     end;
 }
 
-codeunit 98811 "LT STO Ran"
+codeunit 96255 "LT STO Ran"
 {
     trigger OnRun()
     var
@@ -72,7 +75,7 @@ codeunit 98811 "LT STO Ran"
     end;
 }
 
-codeunit 98812 "LT STO Ran Rec"
+codeunit 96256 "LT STO Ran Rec"
 {
     TableNo = "LT STO Row";
 

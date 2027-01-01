@@ -16,7 +16,7 @@
 // Not measured: BC 27.5 and 29.0; a session that still runs at its Timeout (see Y30_StartSession_Timeout).
 // BC 28 and later only: StartSession needs TestIsolation = Disabled, which BC 27 has no runner for.
 #if BC28PLUS
-codeunit 98813 "LT STO Tests"
+codeunit 96257 "LT STO Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
