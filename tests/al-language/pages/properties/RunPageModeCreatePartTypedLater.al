@@ -11,6 +11,8 @@
 // Stored-line cells (a value set on a stored part line, then a move, Close, an action or a header SetValue): V = after Value;
 //   W = after Memo was typed; U_F_SV* = after Sell was typed; X_F, X_L = two moves, and a second call after the move or the action.
 //   Y = after Value, Memo or Sell typed, then alone, or followed by a part call, a second part value or the header action HA.
+//   Z = Memo or Sell typed without a Value read first (Z_F) or on the page opened by Page.Run with a record (Z_R), then HA.
+//   Q = Memo typed on the Document content part page, then HA.
 // Measured on 28.5. The cells named O, U, T, S, P, H and X_N, X_X, X_T, X_P ran without the header action HA of the F and L pages.
 // Not measured: CardPart, temporary table, RunModal, New followed by typing on a part line.
 
@@ -778,6 +780,7 @@ codeunit 94432 "RPM Create Part Typed Later"
         H: TestPage "RPM PT H";
         F: TestPage "RPM PT F";
         L: TestPage "RPM PT L";
+        D: Record "RPM PT Doc";
         Step: Text;
     begin
         Log.Reset('');
@@ -790,6 +793,15 @@ codeunit 94432 "RPM Create Part Typed Later"
                         F.Trap();
                         H.AF.Invoke();
                     end;
+                // The same page, opened by Page.Run with a record and no RunPageMode action.
+                'FR':
+                    begin
+                        D.Init();
+                        D."Sell-to No." := 'H1';
+                        D.Insert();
+                        F.Trap();
+                        Page.Run(Page::"RPM PT F", D);
+                    end;
                 'L':
                     begin
                         L.Trap();
@@ -799,14 +811,14 @@ codeunit 94432 "RPM Create Part Typed Later"
             Log.Reset('');
             foreach Step in Steps.Split(' ') do
                 case Host of
-                    'F':
+                    'F', 'FR':
                         StepF(F, Step);
                     'L':
                         StepL(L, Step);
                 end;
             Log.Add('TAIL');
             case Host of
-                'F':
+                'F', 'FR':
                     begin
                         StepF(F, 'VAL');
                         F.Close();
@@ -818,6 +830,40 @@ codeunit 94432 "RPM Create Part Typed Later"
                     end;
             end;
             H.Close();
+            Log.Add('CLOSED');
+            Log.Rows();
+            Error('PTSTOP');
+        end;
+        Log.Add('END=' + GetLastErrorText());
+        Assert.AreEqual(Expected, Log.Get(), 'log');
+    end;
+
+    // The Document content part page: a line after each step, then the part value, Close and the stored rows.
+    local procedure StoredDoc(Steps: Text; Expected: Text)
+    var
+        H: TestPage "RPM PT H";
+        T: TestPage "RPM PT D";
+        Step: Text;
+    begin
+        Log.Reset('');
+        Seed();
+        asserterror begin
+            H.OpenEdit();
+            T.Trap();
+            H.AD.Invoke();
+            Log.Reset('');
+            foreach Step in Steps.Split(' ') do begin
+                case Step of
+                    'HM':
+                        T.Memo.SetValue('m');
+                    'HA':
+                        T.HA.Invoke();
+                end;
+                Log.Add('did ' + Step);
+            end;
+            Log.Add('TAIL');
+            Log.Add('v=' + T.Lines.Txt.Value);
+            T.Close();
             Log.Add('CLOSED');
             Log.Rows();
             Error('PTSTOP');
@@ -1071,4 +1117,8 @@ codeunit 94432 "RPM Create Part Typed Later"
     [Test] procedure Y_L_HMAC() begin Stored('L', 'VAL SV HM AC', 'v=a1|ins[,H1,]|set|typed m|mod[,H1,m]|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
     [Test] procedure Y_L_HMHA() begin Stored('L', 'VAL SV HM HA', 'v=a1|ins[,H1,]|set|typed m|l.mod s|mod[,H1,m]|hact[,H1,m]|cur[,H1,m]|g s|g a2|g s|g s|c s|hinvoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
     [Test] procedure Y_L_HSAC() begin Stored('L', 'VAL SV HS AC', 'v=a1|ins[,H1,]|set|g c|g c|c c|typed H2|mod[,H2,]|g c|act c|g c|g c|g c|c c|invoked|TAIL|v=c|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Z_F_A() begin Stored('F', 'HM HA', 'ins[,H1,]|typed m|mod[,H1,m]|hact[,H1,m]|cur[,H1,m]|g a1|g a2|g a1|g a1|c a1|hinvoked|TAIL|v=a1|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Z_R_A() begin Stored('FR', 'VAL HM HA', 'v=a1|typed m|mod[,H1,m]|hact[,H1,m]|cur[,H1,m]|g a1|g a2|g a1|g a1|c a1|hinvoked|TAIL|v=a1|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Z_R_C() begin Stored('FR', 'VAL HS HA', 'v=a1|g c|g c|c c|typed H2|mod[,H2,]|hact[,H2,]|cur[,H2,]|g c|g c|c c|hinvoked|TAIL|v=c|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure Q_D_A() begin StoredDoc('HM HA', 'ins[,H1,]|did HM|mod[,H1,m]|hact[,H1,m]|cur[,H1,m]|g a1|g a2|g a1|g a1|c a1|did HA|TAIL|v=a1|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
 }
