@@ -178,9 +178,11 @@ codeunit 97411 "QCG Quoted Filter Tests"
         H.SetFilter(KFilter, 'A-B|AA');
         H.Validate(KFlow, 7);
         MadeCode('FlowFilter A-B|AA', 'AA');
+        Clear(H);
         H.SetFilter(KFilter, 'z|ä');
         H.Validate(KFlow, 7);
         MadeCode('FlowFilter z|ä', 'Ä');
+        Clear(H);
         H.SetFilter(KFilter, 'ä|B');
         H.Validate(KFlow, 7);
         MadeCode('FlowFilter ä|B', 'Ä');
@@ -196,6 +198,74 @@ codeunit 97411 "QCG Quoted Filter Tests"
         Made('A..C&<>a', 'A', 0D);
         H.Validate(KB02, 7);
         MadeCode('b..C&<>A', 'B');
+    end;
+
+    [Test]
+    procedure ValidateOpenBelowUnionGivesTheUpperBound()
+    var
+        H: Record "QCG Head";
+    begin
+        Empty();
+        H.Validate(OQ1, 7);
+        MadeCode('quoted ..A-B|AB', 'A-B');
+        H.Validate(OQ2, 7);
+        MadeCode('quoted AB|..A-B', 'A-B');
+        H.Validate(OU1, 7);
+        MadeCode('unquoted ..A-B|AB', 'A-B');
+        H.Validate(OU2, 7);
+        MadeCode('unquoted AB|..A-B', 'A-B');
+        H.SetFilter(KFilter, '..A-B|AB');
+        H.Validate(KFlow, 7);
+        MadeCode('FlowFilter ..A-B|AB', 'A-B');
+        Clear(H);
+        H.SetFilter(KFilter, 'AB|..A-B');
+        H.Validate(KFlow, 7);
+        MadeCode('FlowFilter AB|..A-B', 'A-B');
+    end;
+
+    [Test]
+    procedure ValidateOpenUnderBoundBelowAHyphenValue()
+    var
+        H: Record "QCG Head";
+    begin
+        Empty();
+        H.Validate(HQ, 7);
+        MadeCode('quoted ..AB|A-B', 'AB');
+        H.Validate(HU, 7);
+        MadeCode('unquoted ..AB|A-B', 'AB');
+        H.SetFilter(KFilter, '..AB|A-B');
+        H.Validate(KFlow, 7);
+        MadeCode('FlowFilter ..AB|A-B', 'AB');
+    end;
+
+    [Test]
+    procedure ValidateKeepsTheLowerBoundUnderAValueAboveTheRange()
+    var
+        H: Record "QCG Head";
+    begin
+        Empty();
+        H.Validate(AQ, 7);
+        MadeCode('quoted A..AB&<>A-B', 'A');
+        H.Validate(AU, 7);
+        MadeCode('unquoted A..AB&<>A-B', 'A');
+        H.SetFilter(KFilter, 'A..AB&<>A-B');
+        H.Validate(KFlow, 7);
+        MadeCode('FlowFilter A..AB&<>A-B', 'A');
+    end;
+
+    [Test]
+    procedure ValidateIgnoresAValueLeftOutBelowTheRangeOnEveryPath()
+    var
+        H: Record "QCG Head";
+    begin
+        Empty();
+        H.Validate(LQ, 7);
+        MadeCode('quoted A-B..AC&<>AB', 'A-B');
+        H.Validate(LU, 7);
+        MadeCode('unquoted A-B..AC&<>AB', 'A-B');
+        H.SetFilter(KFilter, 'A-B..AC&<>AB');
+        H.Validate(KFlow, 7);
+        MadeCode('FlowFilter A-B..AC&<>AB', 'A-B');
     end;
 
     [Test]

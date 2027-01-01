@@ -128,6 +128,17 @@ table 97806 "QCG Head"
         field(342; KB02; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('b..C&<>A'))); }
         field(350; KFilter; Code[10]) { FieldClass = FlowFilter; }
         field(351; KFlow; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = field(KFilter))); }
+        // A Code source with an open side or a left-out value around a hyphen: quoted and unquoted.
+        field(361; OQ1; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('..A-B|AB'))); }
+        field(362; OQ2; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('AB|..A-B'))); }
+        field(363; OU1; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter(..'A-B' | 'AB'))); }
+        field(364; OU2; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('AB' | ..'A-B'))); }
+        field(365; HQ; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('..AB|A-B'))); }
+        field(366; HU; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter(..'AB' | 'A-B'))); }
+        field(367; AQ; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('A..AB&<>A-B'))); }
+        field(368; AU; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('A'..'AB' & <> 'A-B'))); }
+        field(369; LQ; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('A-B..AC&<>AB'))); }
+        field(370; LU; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('A-B'..'AC' & <> 'AB'))); }
     }
 
     keys
