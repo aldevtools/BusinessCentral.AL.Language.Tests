@@ -2,7 +2,8 @@
 // Scope: in-scope
 // Facts (al-runner 12549): a field with FieldClass = FlowField and no CalcFormula, and a filter on it. Finding rows then raises
 //   AL:MetadataNotFound (invoke of the Table object with the ID 0), also on an empty table; Find('=') and a filter that excludes every row do not.
-//   The error text ends in the emit version of the server, so the assertions stop before that number.
+//   The error text names the object that made the call (under asserterror in a test that is the test runner) and ends in the emit
+//   version of the server, so the assertions leave out both.
 // Left out because they raise a platform ArgumentNullException that neither asserterror nor TryFunction catches: Count, IsEmpty and
 //   RecordRef.Count with such a filter.
 // Not measured: DeleteAll, ModifyAll, a temporary table.
@@ -28,7 +29,8 @@ codeunit 88751 "CFB NoCalcFormula Tests"
 
     var
         Assert: Codeunit Assert;
-        NoObjectTxt: Label 'You tried to invoke the Table object with the ID 0 from the object CFB NoCalcFormula Tests. An object with that ID does not exist in the current application compiled with emit version', Locked = true;
+        InvokeTxt: Label 'You tried to invoke the Table object with the ID 0 from the object ', Locked = true;
+        NoObjectTxt: Label 'An object with that ID does not exist in the current application compiled with emit version', Locked = true;
 
     [Test]
     procedure FindFirst_RangeOnNoCalc_RaisesObjectZero()
@@ -226,6 +228,7 @@ codeunit 88751 "CFB NoCalcFormula Tests"
     local procedure ExpectObjectZero()
     begin
         Assert.AreEqual('AL:MetadataNotFound', GetLastErrorCode(), 'code');
+        Assert.ExpectedError(InvokeTxt);
         Assert.ExpectedError(NoObjectTxt);
     end;
 
