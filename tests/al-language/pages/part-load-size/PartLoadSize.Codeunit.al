@@ -1018,6 +1018,90 @@ codeunit 60864 "PLS Load Size"
         Assert.AreEqual(Expected, CompactRange(Out, 290, 830), 'rows the part read');
     end;
 
+    // The same steps, but only the last one is written: what it reads and the line shown after it.
+    local procedure LastStep(Steps: Text; Above1: Integer; Below1: Integer; Above2: Integer; Below2: Integer; Expected: Text)
+    var
+        i: Integer;
+    begin
+        OpenAt700(Above1, Below1, Above2, Below2);
+        for i := 1 to StrLen(Steps) - 1 do begin
+            Step(CopyStr(Steps, i, 1));
+            Log.Take();
+        end;
+        Step(CopyStr(Steps, StrLen(Steps), 1));
+        Shown(CopyStr(Steps, StrLen(Steps), 1));
+        Host.Close();
+        Assert.AreEqual(Expected, CompactRange(Out, 290, 830), 'rows the last step read');
+    end;
+
+    // Last and a move up past the rows held, then an action: every line above the line is counted again.
+    [Test]
+    procedure HLHX_50_50_200_4()
+    begin
+        LastStep('HLHX', 50, 50, 200, 4, '|X:r701..709 r701..661 r701 r661..581 m701 =701');
+    end;
+
+    [Test]
+    procedure HLHX_60_50_200_4()
+    begin
+        LastStep('HLHX', 60, 50, 200, 4, '|X:r701..709 r701..661 r701 r661..581 m701 =701');
+    end;
+
+    [Test]
+    procedure HLHX_61_50_200_4()
+    begin
+        LastStep('HLHX', 61, 50, 200, 4, '|X:r701..709 r701..661 r701 r661..581 m701 =701');
+    end;
+
+    [Test]
+    procedure HLHX_100_50_200_4()
+    begin
+        LastStep('HLHX', 100, 50, 200, 4, '|X:r701..709 r701..661 r701 r661..581 m701 =701');
+    end;
+
+    [Test]
+    procedure HLHS_100_50_0_0()
+    begin
+        LastStep('HLHS', 100, 50, 0, 0, '|S:r700..738 r700..660 r700 r660..580 m700 =700');
+    end;
+
+    // A second page downward after the action: read with 1 to 5 lines counted above the line, not with 6.
+    [Test]
+    procedure HX_1_0_50_40()
+    begin
+        LastStep('HX', 1, 0, 50, 40, '|X:r701..739 r701..661 r701 r661..621 r701 r739..779 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_2_0_50_22()
+    begin
+        LastStep('HX', 2, 0, 50, 22, '|X:r701..739 r701..661 r701 r661..621 r701 r739..745 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_3_0_50_21()
+    begin
+        LastStep('HX', 3, 0, 50, 21, '|X:r701..739 r701..661 r701 r661..621 r701 r739..743 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_4_0_50_40()
+    begin
+        LastStep('HX', 4, 0, 50, 40, '|X:r701..739 r701..661 r701 r661..621 r701 r739..779 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_5_0_50_60()
+    begin
+        LastStep('HX', 5, 0, 50, 60, '|X:r701..739 r701..661 r701 r661..621 r701 r739..779 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_6_0_50_40()
+    begin
+        LastStep('HX', 6, 0, 50, 40, '|X:r701..739 r701..661 r701 r661..621 m701 =701');
+    end;
+
     // One move at a time. Written: each move that reads more than the line shown.
     local procedure BlankWalk(Forward: Boolean) Extra: Text
     var
