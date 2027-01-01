@@ -319,13 +319,14 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon columns', 'ID=<guid null=No>;Description={B4F0CCBC-B970-4E2C-8D83-94481F40E804};Content=<blob>;Height=8;Width=8;Company Name=<empty=No>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('icon content has value', 'Yes');
         Observer.Expect('icon length', '307');
-        Observer.Expect('logo media equals file', 'Yes');
 #if BC29PLUS
         // Host dependent on 29 (see the header): not asserted.
         Observer.Ignore('icon equals file');
         Observer.Ignore('icon vs logo media, differing bytes');
+        Observer.Expect('logo media equals file', 'Yes');
 #else
         Observer.Expect('icon equals file', 'No');
+        Observer.Expect('logo media equals file', 'Yes');
         Observer.Expect('icon vs logo media, differing bytes', '14:1/0 16:0/1 18:0/1 count 3');
 #endif
         Observer.Verify();
@@ -353,13 +354,14 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon columns', 'ID=<guid null=No>;Description={58C27790-73F6-4CDC-A683-E2CC5DCE44D3};Content=<blob>;Height=534;Width=535;Company Name=<empty=No>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('icon content has value', 'Yes');
         Observer.Expect('icon length', '14191');
-        Observer.Expect('logo media equals file', 'Yes');
 #if BC29PLUS
         // Host dependent on 29 (see the header): not asserted.
         Observer.Ignore('icon equals file');
         Observer.Ignore('icon vs logo media, differing bytes');
+        Observer.Expect('logo media equals file', 'Yes');
 #else
         Observer.Expect('icon equals file', 'No');
+        Observer.Expect('logo media equals file', 'Yes');
         Observer.Expect('icon vs logo media, differing bytes', '14:1/0 16:0/1 18:0/1 count 3');
 #endif
         Observer.Verify();
@@ -387,13 +389,14 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon columns', 'ID=<guid null=No>;Description={F985F602-D5A4-4FE8-ACD8-6B725247F273};Content=<blob>;Height=8;Width=16;Company Name=<empty=No>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('icon content has value', 'Yes');
         Observer.Expect('icon length', '633');
-        Observer.Expect('logo media equals file', 'Yes');
 #if BC29PLUS
         // Host dependent on 29 (see the header): not asserted.
         Observer.Ignore('icon equals file');
         Observer.Ignore('icon vs logo media, differing bytes');
+        Observer.Expect('logo media equals file', 'Yes');
 #else
         Observer.Expect('icon equals file', 'No');
+        Observer.Expect('logo media equals file', 'Yes');
         Observer.Expect('icon vs logo media, differing bytes', '14:1/0 16:0/1 18:0/1 count 3');
 #endif
         Observer.Verify();
@@ -421,13 +424,14 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon columns', 'ID=<guid null=No>;Description={9B24C778-D90F-4EA0-B941-BAEDA98E3EF4};Content=<blob>;Height=300;Width=400;Company Name=<empty=No>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('icon content has value', 'Yes');
         Observer.Expect('icon length', '62851');
-        Observer.Expect('logo media equals file', 'Yes');
 #if BC29PLUS
         // Host dependent on 29 (see the header): not asserted.
         Observer.Ignore('icon equals file');
         Observer.Ignore('icon vs logo media, differing bytes');
+        Observer.Expect('logo media equals file', 'Yes');
 #else
         Observer.Expect('icon equals file', 'No');
+        Observer.Expect('logo media equals file', 'Yes');
         Observer.Expect('icon vs logo media, differing bytes', '14:1/0 16:0/1 18:0/1 count 3');
 #endif
         Observer.Verify();
@@ -455,13 +459,14 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon columns', 'ID=<guid null=No>;Description={D6D4AC8F-10F6-42AA-9F09-139650C9EC53};Content=<blob>;Height=534;Width=535;Company Name=<empty=No>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('icon content has value', 'Yes');
         Observer.Expect('icon length', '9857');
-        Observer.Expect('logo media equals file', 'Yes');
 #if BC29PLUS
         // Host dependent on 29 (see the header): not asserted.
         Observer.Ignore('icon equals file');
         Observer.Ignore('icon vs logo media, differing bytes');
+        Observer.Expect('logo media equals file', 'Yes');
 #else
         Observer.Expect('icon equals file', 'No');
+        Observer.Expect('logo media equals file', 'Yes');
         Observer.Expect('icon vs logo media, differing bytes', '14:1/0 16:0/1 18:0/1 count 3');
 #endif
         Observer.Verify();

@@ -43,6 +43,7 @@ codeunit 98821 "LT US Logo Header Import"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveImport(Observer, '255 216 255 224 0 16 74 70 73 70 0 1 1 0 0 1 0 1 0 0');
+        Observer.Expect('sent length', '645');
 #if BC29PLUS
         // Host dependent on 29 (see the header): the bytes are not asserted.
         Observer.Ignore('stored equals sent');
@@ -51,50 +52,50 @@ codeunit 98821 "LT US Logo Header Import"
         Observer.Expect('stored equals sent', 'No');
         Observer.Expect('stored head', '255 216 255 224 0 16 74 70 73 70 0 1 1 1 0 0 0 0 0 0');
 #endif
-        ExpectImage(Observer, '648');
+        ExpectImage(Observer, '645');
         Observer.Verify();
     end;
 
     [Test]
     procedure JfifUnits1_Density72()
     begin
-        Unchanged('255 216 255 224 0 16 74 70 73 70 0 1 1 1 0 72 0 72 0 0', '648');
+        Unchanged('255 216 255 224 0 16 74 70 73 70 0 1 1 1 0 72 0 72 0 0', '645');
     end;
 
     [Test]
     procedure JfifUnits1_Density96()
     begin
-        Unchanged('255 216 255 224 0 16 74 70 73 70 0 1 1 1 0 96 0 96 0 0', '648');
+        Unchanged('255 216 255 224 0 16 74 70 73 70 0 1 1 1 0 96 0 96 0 0', '645');
     end;
 
     [Test]
     procedure JfifUnits1_Density300()
     begin
-        Unchanged('255 216 255 224 0 16 74 70 73 70 0 1 1 1 1 44 1 44 0 0', '648');
+        Unchanged('255 216 255 224 0 16 74 70 73 70 0 1 1 1 1 44 1 44 0 0', '645');
     end;
 
     [Test]
     procedure Jfif102_Units1_Density96()
     begin
-        Unchanged('255 216 255 224 0 16 74 70 73 70 0 1 2 1 0 96 0 96 0 0', '648');
+        Unchanged('255 216 255 224 0 16 74 70 73 70 0 1 2 1 0 96 0 96 0 0', '645');
     end;
 
     [Test]
     procedure JfifWithThumbnail_Units1_Density72()
     begin
-        Unchanged('255 216 255 224 0 19 74 70 73 70 0 1 1 1 0 72 0 72 1 1 255 0 0', '651');
+        Unchanged('255 216 255 224 0 19 74 70 73 70 0 1 1 1 0 72 0 72 1 1 255 0 0', '648');
     end;
 
     [Test]
     procedure ExifBeforeJfif_Units0()
     begin
-        Unchanged('255 216 255 225 0 22 69 120 105 102 0 0 73 73 42 0 8 0 0 0 0 0 0 0 0 0 255 224 0 16 74 70 73 70 0 1 1 0 0 1 0 1 0 0', '672');
+        Unchanged('255 216 255 225 0 22 69 120 105 102 0 0 73 73 42 0 8 0 0 0 0 0 0 0 0 0 255 224 0 16 74 70 73 70 0 1 1 0 0 1 0 1 0 0', '669');
     end;
 
     [Test]
     procedure ExifBeforeJfif_Units1_Density72()
     begin
-        Unchanged('255 216 255 225 0 22 69 120 105 102 0 0 73 73 42 0 8 0 0 0 0 0 0 0 0 0 255 224 0 16 74 70 73 70 0 1 1 1 0 72 0 72 0 0', '672');
+        Unchanged('255 216 255 225 0 22 69 120 105 102 0 0 73 73 42 0 8 0 0 0 0 0 0 0 0 0 255 224 0 16 74 70 73 70 0 1 1 1 0 72 0 72 0 0', '669');
     end;
 
     local procedure Unchanged(Head: Text; Length: Text)
@@ -102,6 +103,7 @@ codeunit 98821 "LT US Logo Header Import"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveImport(Observer, Head);
+        Observer.Expect('sent length', Length);
         Observer.Expect('stored equals sent', 'Yes');
         Observer.Expect('stored head', Head);
         ExpectImage(Observer, Length);
@@ -110,11 +112,10 @@ codeunit 98821 "LT US Logo Header Import"
 
     local procedure ExpectImage(var Observer: Codeunit "Probe Observer"; Length: Text)
     begin
+        Observer.Expect('stored length', Length);
         Observer.Expect('mime type', 'image/jpeg');
         Observer.Expect('width', '16');
         Observer.Expect('height', '8');
-        Observer.Expect('sent length', Length);
-        Observer.Expect('stored length', Length);
     end;
 
     local procedure ObserveImport(var Observer: Codeunit "Probe Observer"; Head: Text)
