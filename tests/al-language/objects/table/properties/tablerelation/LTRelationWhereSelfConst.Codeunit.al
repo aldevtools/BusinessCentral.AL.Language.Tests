@@ -7,8 +7,8 @@
 //   itself with a constant: where(Code = const('ZZZ')) and where(Code = filter('ZZZ')), plain and in the else arm of a conditional
 //   relation. Values: one with a target row and one without, both other than the constant; the constant with and without a target
 //   row; blank. Related table: primary key (Code).
-// Result on BC 27.5, 28.5 and 29.0, the same for all three shapes: only the constant with its target row, and blank, are accepted; every
-//   other value fails with DB:PrimRecordNotFound and the text "... contains a value (X) that cannot be found in the related table ...".
+// Result on BC 27.5, 28.5 and 29.0, the same for all three shapes: only the constant with its target row, and blank, are accepted; the other
+//   measured values (with and without a target row) fail with DB:PrimRecordNotFound and the text "... contains a value (X) that cannot be found in the related table ...".
 // BC versions: 27, 28, 29 by CI
 
 table 67806 "REC SC Target"
@@ -44,23 +44,23 @@ codeunit 67808 "LT Relation Where Self Const"
 {
     Subtype = Test;
 
-    // CLAIM: plain where(Code = const('ZZZ')): Validate accepts only the constant with its target row, and blank; every other value fails with DB:PrimRecordNotFound.
+    // CLAIM: plain where(Code = const('ZZZ')): Validate accepts only the constant with its target row, and blank; the other measured values fail with DB:PrimRecordNotFound.
     [Test]
-    procedure WhereSelf_PlainConst_FailsWithPrimRecordNotFound()
+    procedure WhereSelf_PlainConst_Validate_OtherValuesFailWithPrimRecordNotFound()
     begin
         Measure(3, 'PlainConst');
     end;
 
-    // CLAIM: plain where(Code = filter('ZZZ')): Validate accepts only the constant with its target row, and blank; every other value fails with DB:PrimRecordNotFound.
+    // CLAIM: plain where(Code = filter('ZZZ')): Validate accepts only the constant with its target row, and blank; the other measured values fail with DB:PrimRecordNotFound.
     [Test]
-    procedure WhereSelf_PlainFilter_FailsWithPrimRecordNotFound()
+    procedure WhereSelf_PlainFilter_Validate_OtherValuesFailWithPrimRecordNotFound()
     begin
         Measure(4, 'PlainFilter');
     end;
 
-    // CLAIM: where(Code = const('ZZZ')) in an else arm: Validate accepts only the constant with its target row, and blank; every other value fails with DB:PrimRecordNotFound.
+    // CLAIM: where(Code = const('ZZZ')) in an else arm: Validate accepts only the constant with its target row, and blank; the other measured values fail with DB:PrimRecordNotFound.
     [Test]
-    procedure WhereSelf_ElseArmConst_FailsWithPrimRecordNotFound()
+    procedure WhereSelf_ElseArmConst_Validate_OtherValuesFailWithPrimRecordNotFound()
     begin
         Measure(5, 'ElseConst');
     end;
