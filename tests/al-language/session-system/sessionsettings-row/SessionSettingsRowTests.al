@@ -16,7 +16,7 @@
 // Not measured: BC 27.5 and 29.0.
 // BC 28 and later only: StartSession needs TestIsolation = Disabled, which BC 27 has no runner for.
 #if BC28PLUS
-codeunit 99956"LT SSI Tests"
+codeunit 99956 "LT SSI Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

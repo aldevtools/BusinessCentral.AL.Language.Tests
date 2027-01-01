@@ -101,7 +101,7 @@ codeunit 99950 "LT SSI Tool"
     end;
 }
 
-codeunit 99951"LT SSI Change Fail"
+codeunit 99951 "LT SSI Change Fail"
 {
     trigger OnRun()
     var
@@ -112,7 +112,7 @@ codeunit 99951"LT SSI Change Fail"
     end;
 }
 
-codeunit 99952"LT SSI Change Read Fail"
+codeunit 99952 "LT SSI Change Read Fail"
 {
     trigger OnRun()
     var
@@ -125,7 +125,7 @@ codeunit 99952"LT SSI Change Read Fail"
     end;
 }
 
-codeunit 99953"LT SSI Change Ok"
+codeunit 99953 "LT SSI Change Ok"
 {
     trigger OnRun()
     var
@@ -137,7 +137,7 @@ codeunit 99953"LT SSI Change Ok"
     end;
 }
 
-codeunit 99954"LT SSI Keep"
+codeunit 99954 "LT SSI Keep"
 {
     SingleInstance = true;
 
@@ -156,7 +156,7 @@ codeunit 99954"LT SSI Keep"
 }
 
 // The codeunit of the started session: what it does is in the row MODE.
-codeunit 99955"LT SSI Ran"
+codeunit 99955 "LT SSI Ran"
 {
     trigger OnRun()
     var
