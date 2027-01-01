@@ -14,7 +14,9 @@
 //   Z = Memo or Sell typed without a Value read first (Z_F) or on the page opened by Page.Run with a record (Z_R), then HA.
 //   Q = Memo typed on the Document content part page, then HA.
 // Measured on 28.5. The cells named O, U, T, S, P, H and X_N, X_X, X_T, X_P ran without the header action HA of the D, F and L pages.
-// Not measured: CardPart, temporary table, RunModal, New followed by typing on a part line.
+// The PS cells (save in a FactBox part, header action on Page.Run and temporary source tables) are described in
+//   RunPageModeCreatePartSave.al.
+// Not measured: CardPart, a temporary table in the other cells, RunModal, New followed by typing on a part line.
 
 table 94429 "RPM PT Host"
 {
@@ -486,6 +488,10 @@ codeunit 94432 "RPM Create Part Typed Later"
     var
         Assert: Codeunit Assert;
         Log: Codeunit "RPM PT Log";
+        PSLog: Codeunit "RPM PS Log";
+        PSLauncher: TestPage "RPM PS Launcher";
+        PSRec: Record "RPM PS Doc";
+        PSTemp: Record "RPM PS Doc" temporary;
 
     local procedure Line(CK: Code[10]; LineNo: Integer; Txt: Text[30]; N: Integer)
     var
@@ -1117,6 +1123,281 @@ codeunit 94432 "RPM Create Part Typed Later"
     [Test] procedure Z_R_A() begin Stored('FR', 'VAL HM HA', 'v=a1|typed m|mod[,H1,m]|hact[,H1,m]|cur[,H1,m]|g a1|g a2|g a1|g a1|c a1|hinvoked|TAIL|v=a1|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
     [Test] procedure Z_R_C() begin Stored('FR', 'VAL HS HA', 'v=a1|g c|g c|c c|typed H2|mod[,H2,]|hact[,H2,]|cur[,H2,]|g c|g c|c c|hinvoked|TAIL|v=c|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
     [Test] procedure Q_D_A() begin StoredDoc('HM HA', 'ins[,H1,]|did HM|mod[,H1,m]|hact[,H1,m]|cur[,H1,m]|g a1|g a2|g a1|g a1|c a1|did HA|TAIL|v=a1|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
+
+    // A save that AL code asks for in a FactBox part (objects in RunPageModeCreatePartSave.al).
+    [Test] procedure C_Get_CL() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.NameGet.SetValue('N1'); PSClose(P, 'v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_Get_CL() var P: TestPage "RPM PS Host"; begin PSEdit(P); P.Info.NameGet.SetValue('N1'); PSClose(P, 'v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_Get_NX() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.NameGet.SetValue('N1'); PSNext(P, 'v{N0,} t{N0,} true nx{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_Get_NX() var P: TestPage "RPM PS Host"; begin PSEdit(P); P.Info.NameGet.SetValue('N1'); PSNext(P, 'v{N0,} t{N0,} true nx{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_Save_CL() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.NameSave.SetValue('N1'); PSClose(P, 'p.mod[1,N0>N1] r.mod[1,N1,] v{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure E_Save_CL() var P: TestPage "RPM PS Host"; begin PSEdit(P); P.Info.NameSave.SetValue('N1'); PSClose(P, 'p.mod[1,N0>N1] r.mod[1,N1,] v{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure C_Save_NX() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.NameSave.SetValue('N1'); PSNext(P, 'p.mod[1,N0>N1] r.mod[1,N1,] v{N1,} t{N1,} true nx{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure E_Save_NX() var P: TestPage "RPM PS Host"; begin PSEdit(P); P.Info.NameSave.SetValue('N1'); PSNext(P, 'p.mod[1,N0>N1] r.mod[1,N1,] v{N1,} t{N1,} true nx{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure C_UpdT_CL() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.NameUpdT.SetValue('N1'); PSClose(P, 'p.mod[1,N0>N1] r.mod[1,N1,] v{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure E_UpdT_CL() var P: TestPage "RPM PS Host"; begin PSEdit(P); P.Info.NameUpdT.SetValue('N1'); PSClose(P, 'p.mod[1,N0>N1] r.mod[1,N1,] v{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure C_UpdT_NX() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.NameUpdT.SetValue('N1'); PSNext(P, 'p.mod[1,N0>N1] r.mod[1,N1,] v{N1,} t{N1,} true nx{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure E_UpdT_NX() var P: TestPage "RPM PS Host"; begin PSEdit(P); P.Info.NameUpdT.SetValue('N1'); PSNext(P, 'p.mod[1,N0>N1] r.mod[1,N1,] v{N1,} t{N1,} true nx{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure C_Upd_CL() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.NameUpd.SetValue('N1'); PSClose(P, 'p.mod[1,N0>N1] r.mod[1,N1,] v{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure C_UpdF_CL() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.NameUpdF.SetValue('N1'); PSClose(P, 'v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_UpdF_CL() var P: TestPage "RPM PS Host"; begin PSEdit(P); P.Info.NameUpdF.SetValue('N1'); PSClose(P, 'v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_UpdF_NX() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.NameUpdF.SetValue('N1'); PSNext(P, 'v{N0,} t{N0,} true nx{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_UpdF_NX() var P: TestPage "RPM PS Host"; begin PSEdit(P); P.Info.NameUpdF.SetValue('N1'); PSNext(P, 'v{N0,} t{N0,} true nx{N0,} t{N0,} end{N0,} '); end;
+
+    // A pending edit of Name, then another control of the part.
+    [Test] procedure C_N_ExtraSave() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.ExtraSave.SetValue('X1'); PSClose(P, 'p{N0,} p.mod[1,N1>N1] r.mod[1,N1,X1] v{N1,X1} t{N1,X1} end{N1,X1} '); end;
+    [Test] procedure E_N_ExtraSave() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.Info.ExtraSave.SetValue('X1'); PSClose(P, 'p{N0,} p.mod[1,N1>N1] r.mod[1,N1,X1] v{N1,X1} t{N1,X1} end{N1,X1} '); end;
+    [Test] procedure C_N_ExtraGet() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.ExtraGet.SetValue('X1'); PSClose(P, 'p{N0,} v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_N_Var() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.PageVar.SetValue('X1'); PSClose(P, 'p{N0,} v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_N_Var() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.Info.PageVar.SetValue('X1'); PSClose(P, 'p{N0,} v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_N_Var_NX() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.PageVar.SetValue('X1'); PSNext(P, 'p{N0,} v{N0,} t{N0,} true nx{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_N_VarSave() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.PageVarSave.SetValue('X1'); PSClose(P, 'p{N0,} p.mod[1,N1>N1] r.mod[1,N1,] v{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure E_N_VarSave() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.Info.PageVarSave.SetValue('X1'); PSClose(P, 'p{N0,} p.mod[1,N1>N1] r.mod[1,N1,] v{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure C_N_VarUpdT() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.PageVarUpdT.SetValue('X1'); PSClose(P, 'p{N0,} p.mod[1,N1>N1] r.mod[1,N1,] v{N1,} t{N1,} end{N1,} '); end;
+    [Test] procedure C_N_VarUpdF() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.PageVarUpdF.SetValue('X1'); PSClose(P, 'p{N0,} v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_Var() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.PageVar.SetValue('X1'); PSClose(P, 'v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_VarUpdT() var P: TestPage "RPM PS Host"; begin PSCreate(P); P.Info.PageVarUpdT.SetValue('X1'); PSClose(P, 'v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_N_Lookup() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.NameLookup.Lookup(); PSClose(P, 'p{N0,} lk{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_N_Lookup() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.Info.NameLookup.Lookup(); PSClose(P, 'p{N0,} lk{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_N_Assist() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.NameLookup.AssistEdit(); PSClose(P, 'p{N0,} ae{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_N_Assist() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.Info.NameLookup.AssistEdit(); PSClose(P, 'p{N0,} ae{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_N_Drill() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.NameDrill.DrillDown(); PSClose(P, 'p{N0,} dd{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_N_Drill() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.Info.NameDrill.DrillDown(); PSClose(P, 'p{N0,} dd{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_N_Filter() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.Filter.SetFilter("Line No.", '1..2'); PSClose(P, 'p{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_N_Filter() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.Info.Filter.SetFilter("Line No.", '1..2'); PSClose(P, 'p{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_N_GoToKey() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.Info.GoToKey('P1', 2); PSClose(P, 'p{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_N_GoToKey() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.Info.GoToKey('P1', 2); PSClose(P, 'p{N0,} t{N0,} end{N0,} '); end;
+
+    // A pending edit of Name in the part, then a host control whose code saves.
+    [Test] procedure C_N_HostUpdT() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.ShipUpdT.SetValue('S1'); PSClose(P, 'p{N0,} t.mod[S1] v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure E_N_HostUpdT() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.ShipUpdT.SetValue('S1'); PSClose(P, 'p{N0,} t.mod[S1] v{N0,} t{N0,} end{N0,} '); end;
+    [Test] procedure C_N_HostPartSave() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.ShipPartSave.SetValue('S1'); PSClose(P, 'p{N0,} v{N0,} t{N0,} t.mod[S1] end{N0,} '); end;
+    [Test] procedure E_N_HostPartSave() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.ShipPartSave.SetValue('S1'); PSClose(P, 'p{N0,} v{N0,} t{N0,} t.mod[S1] end{N0,} '); end;
+    [Test] procedure C_N_HostPartUpdT() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.ShipPartUpdT.SetValue('S1'); PSClose(P, 'p{N0,} v{N0,} t{N0,} t.mod[S1] end{N0,} '); end;
+    [Test] procedure E_N_HostPartUpdT() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.ShipPartUpdT.SetValue('S1'); PSClose(P, 'p{N0,} v{N0,} t{N0,} t.mod[S1] end{N0,} '); end;
+    [Test] procedure C_N_HostPartUpdF() var P: TestPage "RPM PS Host"; begin PSCreate(P); PSPend(P); P.ShipPartUpdF.SetValue('S1'); PSClose(P, 'p{N0,} v{N0,} t{N0,} t.mod[S1] end{N0,} '); end;
+    [Test] procedure E_N_HostPartUpdF() var P: TestPage "RPM PS Host"; begin PSEdit(P); PSPend(P); P.ShipPartUpdF.SetValue('S1'); PSClose(P, 'p{N0,} v{N0,} t{N0,} t.mod[S1] end{N0,} '); end;
+
+    // A typed header value, then a header action.
+    [Test] procedure R_Plain() var P: TestPage "RPM PS Plain"; begin PSDocStart(true); P.Trap(); Page.Run(Page::"RPM PS Plain", PSRec); PSPlain(P, 'sv{} t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+    [Test] procedure T_Plain() var P: TestPage "RPM PS Plain"; begin PSDocStart(false); P.Trap(); Page.Run(Page::"RPM PS Plain", PSTemp); PSPlain(P, 'sv{none} t.mod[S1] act[rec=S1] db{none} tmp{S1} act{none} end{none} caller{S1} '); end;
+    [Test] procedure T_Plain_DbRow() var P: TestPage "RPM PS Plain"; begin PSDocStart(true); P.Trap(); Page.Run(Page::"RPM PS Plain", PSTemp); PSPlain(P, 'sv{} t.mod[S1] act[rec=S1] db{} tmp{S1} act{} end{} caller{S1} '); end;
+    [Test] procedure C_Plain() var P: TestPage "RPM PS Plain"; begin PSDocStart(false); PSLauncher.OpenEdit(); P.Trap(); PSLauncher.NewPlain.Invoke(); P."No.".SetValue('D1'); PSPlain(P, 'sv{} t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+    [Test] procedure E_Plain() var P: TestPage "RPM PS Plain"; begin PSDocStart(true); P.OpenEdit(); P.GoToRecord(PSRec); PSPlain(P, 'sv{} t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+
+    [Test] procedure R_Mod() var P: TestPage "RPM PS Mod"; begin PSDocStart(true); P.Trap(); Page.Run(Page::"RPM PS Mod", PSRec); PSMod(P, 'sv{} h.mod[S1] t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+    [Test] procedure T_Mod() var P: TestPage "RPM PS Mod"; begin PSDocStart(false); P.Trap(); Page.Run(Page::"RPM PS Mod", PSTemp); PSMod(P, 'sv{none} h.mod[S1] t.mod[S1] act[rec=S1] db{none} tmp{S1} act{none} end{none} caller{S1} '); end;
+    [Test] procedure C_Mod() var P: TestPage "RPM PS Mod"; begin PSDocStart(false); PSLauncher.OpenEdit(); P.Trap(); PSLauncher.NewMod.Invoke(); P."No.".SetValue('D1'); PSMod(P, 'sv{} h.mod[S1] t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+    [Test] procedure E_Mod() var P: TestPage "RPM PS Mod"; begin PSDocStart(true); P.OpenEdit(); P.GoToRecord(PSRec); PSMod(P, 'sv{} h.mod[S1] t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+
+    [Test] procedure R_ModF() var P: TestPage "RPM PS ModF"; begin PSDocStart(true); P.Trap(); Page.Run(Page::"RPM PS ModF", PSRec); PSModF(P, 'sv{} h.mod[S1] act[rec=S1] db{} act{} end{} caller{} '); end;
+    [Test] procedure T_ModF() var P: TestPage "RPM PS ModF"; begin PSDocStart(false); P.Trap(); Page.Run(Page::"RPM PS ModF", PSTemp); PSModF(P, 'sv{none} h.mod[S1] act[rec=S1] db{none} tmp{} act{none} end{none} caller{} '); end;
+    [Test] procedure C_ModF() var P: TestPage "RPM PS ModF"; begin PSDocStart(false); PSLauncher.OpenEdit(); P.Trap(); PSLauncher.NewModF.Invoke(); P."No.".SetValue('D1'); PSModF(P, 'sv{} h.mod[S1] act[rec=S1] db{} act{} end{} caller{} '); end;
+    [Test] procedure E_ModF() var P: TestPage "RPM PS ModF"; begin PSDocStart(true); P.OpenEdit(); P.GoToRecord(PSRec); PSModF(P, 'sv{} h.mod[S1] act[rec=S1] db{} act{} end{} caller{} '); end;
+
+    [Test] procedure R_Ext() var P: TestPage "RPM PS Ext"; begin PSDocStart(true); P.Trap(); Page.Run(Page::"RPM PS Ext", PSRec); PSExt(P, 'sv{} x.mod[S1] t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+    [Test] procedure T_Ext() var P: TestPage "RPM PS Ext"; begin PSDocStart(false); P.Trap(); Page.Run(Page::"RPM PS Ext", PSTemp); PSExt(P, 'sv{none} x.mod[S1] t.mod[S1] act[rec=S1] db{none} tmp{S1} act{none} end{none} caller{S1} '); end;
+    [Test] procedure C_Ext() var P: TestPage "RPM PS Ext"; begin PSDocStart(false); PSLauncher.OpenEdit(); P.Trap(); PSLauncher.NewExt.Invoke(); P."No.".SetValue('D1'); PSExt(P, 'sv{} x.mod[S1] t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+    [Test] procedure E_Ext() var P: TestPage "RPM PS Ext"; begin PSDocStart(true); P.OpenEdit(); P.GoToRecord(PSRec); PSExt(P, 'sv{} x.mod[S1] t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+
+    [Test] procedure R_ExtF() var P: TestPage "RPM PS ExtF"; begin PSDocStart(true); P.Trap(); Page.Run(Page::"RPM PS ExtF", PSRec); PSExtF(P, 'sv{} x.mod[S1] act[rec=S1] db{} act{} end{} caller{} '); end;
+    [Test] procedure T_ExtF() var P: TestPage "RPM PS ExtF"; begin PSDocStart(false); P.Trap(); Page.Run(Page::"RPM PS ExtF", PSTemp); PSExtF(P, 'sv{none} x.mod[S1] act[rec=S1] db{none} tmp{} act{none} end{none} caller{} '); end;
+    [Test] procedure C_ExtF() var P: TestPage "RPM PS ExtF"; begin PSDocStart(false); PSLauncher.OpenEdit(); P.Trap(); PSLauncher.NewExtF.Invoke(); P."No.".SetValue('D1'); PSExtF(P, 'sv{} x.mod[S1] act[rec=S1] db{} act{} end{} caller{} '); end;
+    [Test] procedure E_ExtF() var P: TestPage "RPM PS ExtF"; begin PSDocStart(true); P.OpenEdit(); P.GoToRecord(PSRec); PSExtF(P, 'sv{} x.mod[S1] act[rec=S1] db{} act{} end{} caller{} '); end;
+
+    [Test] procedure R_TPlain() var P: TestPage "RPM PS TPlain"; begin PSDocStart(true); P.Trap(); Page.Run(Page::"RPM PS TPlain", PSRec); PSTPlain(P, 'sv{} t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+    [Test] procedure T_TPlain() var P: TestPage "RPM PS TPlain"; begin PSDocStart(false); P.Trap(); Page.Run(Page::"RPM PS TPlain", PSTemp); PSTPlain(P, 'sv{none} t.mod[S1] act[rec=S1] db{none} tmp{S1} act{none} end{none} caller{S1} '); end;
+    [Test] procedure P_TPlain() var P: TestPage "RPM PS TPlain"; begin PSDocStart(false); P.Trap(); Page.Run(Page::"RPM PS TPlain"); PSTPlain(P, 'sv{none} t.mod[S1] act[rec=S1] db{none} tmp{S1} act{none} end{none} caller{} '); end;
+    [Test] procedure C_TPlain() var P: TestPage "RPM PS TPlain"; begin PSDocStart(false); PSLauncher.OpenEdit(); P.Trap(); PSLauncher.NewTPlain.Invoke(); P."No.".SetValue('D2'); PSTPlain(P, 'sv{none} t.mod[S1] act[rec=S1] db{none} tmp{S1} act{none} end{none} caller{} '); end;
+    [Test] procedure E_TPlain() var P: TestPage "RPM PS TPlain"; begin PSDocStart(false); P.OpenEdit(); PSTPlain(P, 'sv{none} t.mod[S1] act[rec=S1] db{none} tmp{S1} act{none} end{none} caller{} '); end;
+
+    [Test] procedure R_TMod() var P: TestPage "RPM PS TMod"; begin PSDocStart(true); P.Trap(); Page.Run(Page::"RPM PS TMod", PSRec); PSTMod(P, 'sv{} h.mod[S1] t.mod[S1] act[rec=S1] db{S1} act{S1} end{S1} caller{} '); end;
+    [Test] procedure T_TMod() var P: TestPage "RPM PS TMod"; begin PSDocStart(false); P.Trap(); Page.Run(Page::"RPM PS TMod", PSTemp); PSTMod(P, 'sv{none} h.mod[S1] t.mod[S1] act[rec=S1] db{none} tmp{S1} act{none} end{none} caller{S1} '); end;
+    [Test] procedure C_TMod() var P: TestPage "RPM PS TMod"; begin PSDocStart(false); PSLauncher.OpenEdit(); P.Trap(); PSLauncher.NewTMod.Invoke(); P."No.".SetValue('D2'); PSTMod(P, 'sv{none} h.mod[S1] t.mod[S1] act[rec=S1] db{none} tmp{S1} act{none} end{none} caller{} '); end;
+    [Test] procedure E_TMod() var P: TestPage "RPM PS TMod"; begin PSDocStart(false); P.OpenEdit(); PSTMod(P, 'sv{none} h.mod[S1] t.mod[S1] act[rec=S1] db{none} tmp{S1} act{none} end{none} caller{} '); end;
+
+    [Test] procedure R_TModF() var P: TestPage "RPM PS TModF"; begin PSDocStart(true); P.Trap(); Page.Run(Page::"RPM PS TModF", PSRec); PSTModF(P, 'sv{} h.mod[S1] act[rec=S1] db{} act{} end{} caller{} '); end;
+    [Test] procedure T_TModF() var P: TestPage "RPM PS TModF"; begin PSDocStart(false); P.Trap(); Page.Run(Page::"RPM PS TModF", PSTemp); PSTModF(P, 'sv{none} h.mod[S1] act[rec=S1] db{none} tmp{} act{none} end{none} caller{} '); end;
+    [Test] procedure C_TModF() var P: TestPage "RPM PS TModF"; begin PSDocStart(false); PSLauncher.OpenEdit(); P.Trap(); PSLauncher.NewTModF.Invoke(); P."No.".SetValue('D2'); PSTModF(P, 'sv{none} h.mod[S1] act[rec=S1] db{none} tmp{} act{none} end{none} caller{} '); end;
+    [Test] procedure E_TModF() var P: TestPage "RPM PS TModF"; begin PSDocStart(false); P.OpenEdit(); PSTModF(P, 'sv{none} h.mod[S1] act[rec=S1] db{none} tmp{} act{none} end{none} caller{} '); end;
+
+    [TryFunction]
+    local procedure PSCloseLauncher()
+    begin
+        PSLauncher.Close();
+    end;
+
+    local procedure PSCreate(var P: TestPage "RPM PS Host")
+    begin
+        PSStart();
+        PSLauncher.OpenEdit();
+        P.Trap();
+        PSLauncher.NewHost.Invoke();
+    end;
+
+    local procedure PSEdit(var P: TestPage "RPM PS Host")
+    var
+        D: Record "RPM PS Doc";
+    begin
+        PSStart();
+        D."No." := 'D1';
+        D.PartKey := 'P1';
+        D.Insert();
+        P.OpenEdit();
+        P.GoToRecord(D);
+    end;
+
+    local procedure PSPend(var P: TestPage "RPM PS Host")
+    begin
+        P.Info.Name.SetValue('N1');
+        PSLog.Row('p');
+    end;
+
+    local procedure PSClose(var P: TestPage "RPM PS Host"; Expected: Text)
+    begin
+        PSLog.Row('t');
+        P.Close();
+        PSLog.Row('end');
+        Assert.AreEqual(Expected, PSLog.Get(), 'log');
+    end;
+
+    local procedure PSNext(var P: TestPage "RPM PS Host"; Expected: Text)
+    begin
+        PSLog.Row('t');
+        PSLog.Add(Format(P.Info.Next(), 0, 9));
+        PSLog.Row('nx');
+        PSClose(P, Expected);
+    end;
+
+    local procedure PSStart()
+    var
+        D: Record "RPM PS Doc";
+        R: Record "RPM PS Row";
+    begin
+        if PSCloseLauncher() then;
+        D.DeleteAll();
+        R.DeleteAll();
+        R.PartKey := 'P1';
+        R.Name := 'N0';
+        R."Line No." := 1;
+        R.Insert();
+        R."Line No." := 2;
+        R.Insert();
+        PSLog.Reset();
+    end;
+
+    local procedure PSPlain(var P: TestPage "RPM PS Plain"; Expected: Text)
+    begin
+        P.Ship.SetValue('S1');
+        PSLog.Doc('sv');
+        P.HostAct.Invoke();
+        PSLog.Doc('act');
+        P.Close();
+        PSDone(Expected);
+    end;
+
+    local procedure PSMod(var P: TestPage "RPM PS Mod"; Expected: Text)
+    begin
+        P.Ship.SetValue('S1');
+        PSLog.Doc('sv');
+        P.HostAct.Invoke();
+        PSLog.Doc('act');
+        P.Close();
+        PSDone(Expected);
+    end;
+
+    local procedure PSModF(var P: TestPage "RPM PS ModF"; Expected: Text)
+    begin
+        P.Ship.SetValue('S1');
+        PSLog.Doc('sv');
+        P.HostAct.Invoke();
+        PSLog.Doc('act');
+        P.Close();
+        PSDone(Expected);
+    end;
+
+    local procedure PSExt(var P: TestPage "RPM PS Ext"; Expected: Text)
+    begin
+        P.Ship.SetValue('S1');
+        PSLog.Doc('sv');
+        P.HostAct.Invoke();
+        PSLog.Doc('act');
+        P.Close();
+        PSDone(Expected);
+    end;
+
+    local procedure PSExtF(var P: TestPage "RPM PS ExtF"; Expected: Text)
+    begin
+        P.Ship.SetValue('S1');
+        PSLog.Doc('sv');
+        P.HostAct.Invoke();
+        PSLog.Doc('act');
+        P.Close();
+        PSDone(Expected);
+    end;
+
+    local procedure PSTPlain(var P: TestPage "RPM PS TPlain"; Expected: Text)
+    begin
+        P.Ship.SetValue('S1');
+        PSLog.Doc('sv');
+        P.HostAct.Invoke();
+        PSLog.Doc('act');
+        P.Close();
+        PSDone(Expected);
+    end;
+
+    local procedure PSTMod(var P: TestPage "RPM PS TMod"; Expected: Text)
+    begin
+        P.Ship.SetValue('S1');
+        PSLog.Doc('sv');
+        P.HostAct.Invoke();
+        PSLog.Doc('act');
+        P.Close();
+        PSDone(Expected);
+    end;
+
+    local procedure PSTModF(var P: TestPage "RPM PS TModF"; Expected: Text)
+    begin
+        P.Ship.SetValue('S1');
+        PSLog.Doc('sv');
+        P.HostAct.Invoke();
+        PSLog.Doc('act');
+        P.Close();
+        PSDone(Expected);
+    end;
+
+    local procedure PSDone(Expected: Text)
+    begin
+        PSLog.Doc('end');
+        if PSTemp.Get('D1') then
+            PSLog.Add(StrSubstNo('caller{%1}', PSTemp.Ship));
+        Assert.AreEqual(Expected, PSLog.Get(), 'log');
+    end;
+
+    local procedure PSDocStart(DbRow: Boolean)
+    var
+        D: Record "RPM PS Doc";
+        R: Record "RPM PS Row";
+    begin
+        if PSCloseLauncher() then;
+        D.DeleteAll();
+        R.DeleteAll();
+        R.PartKey := 'P1';
+        R."Line No." := 1;
+        R.Name := 'N0';
+        R.Insert();
+        PSTemp.DeleteAll();
+        PSTemp.Init();
+        PSTemp."No." := 'D1';
+        PSTemp.PartKey := 'P1';
+        PSTemp.Insert();
+        if DbRow then begin
+            PSRec.Init();
+            PSRec."No." := 'D1';
+            PSRec.PartKey := 'P1';
+            PSRec.Insert();
+        end;
+        PSLog.Reset();
+    end;
 
     // The tests that raise while a value is typed stay last: run before the stored-line tests that type into the header, they made BC's test client end in a NullReferenceException.
     [Test] procedure X_N_X() begin RaisesNoPart('X', 'raise X|E=Validation error for Field: Sell,  Message = ''PT boom X''|sell= memo=|raise X|typed m|ins[,,m]|raise X|CLOSED|row[,,m]|END=PTSTOP|'); end;
