@@ -573,6 +573,7 @@ interface "LT IWF Types"
 interface "LT IWF Paged"
 {
     procedure WithPage(P: Page "LT IWF Card"): Text;
+    procedure WithPages(P: array[2] of Page "LT IWF Card"; Number: Integer): Text;
 }
 
 // A list of this app whose first root has the members of "LT IWF Types".
