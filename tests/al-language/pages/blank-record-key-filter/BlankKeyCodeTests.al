@@ -147,7 +147,7 @@ codeunit 87789 "BKN Tests"
             27:
                 exit('MissingUIHandler:TargetInvocation:Unhandled UI: Confirm Sure?');
             28:
-                exit('MissingUIHandler:TargetInvocation:Unhandled UI: ModalPage 87785');
+                exit('MissingUIHandler:TargetInvocation:Unhandled UI: ModalPage 87795');
             29:
                 exit('MissingUIHandler:TargetInvocation:Unhandled UI: Message Hello');
             30:
