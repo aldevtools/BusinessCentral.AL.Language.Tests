@@ -12,8 +12,8 @@
 //   the same value: a stream opened before stays with the old one. A Codeunit.Run that succeeds does not. Another key and back (by :=,
 //   Validate, Evaluate or SetPosition) and an Insert that fails do it only for a temporary record whose row was deleted, not for one
 //   that was never inserted and not for a record of a database table.
-//   CalcFields empties the Blob, because no row is there. Only after the failed Insert in a database table there is a row, with an
-//   empty Blob: the value stays. The temporary record whose row was deleted loses it also there.
+//   CalcFields empties the Blob, because no row is there. After the failed Insert there is a row with an empty Blob, which another
+//   variable inserted: a record of a database table keeps its value there, a temporary record loses it also there.
 //   Assigned and written values behave alike.
 //   CreateOutStream empties the content at once, so a record that gets its new Blob after it reads '' and stores an empty Blob.
 // Skipped: a temporary record that has its row (TestRecordCalcFieldsWriters.al, CalcFields_StreamAcrossSplit_*, corpus pull request 2900).
