@@ -88,6 +88,46 @@ table 97806 "QCG Head"
         // filter('') and CalcFields on Boolean and Guid.
         field(221; CB; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(B = filter(''))); }
         field(222; CG; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(G = filter(''))); }
+        // A union or a range whose order differs between code points and the order of the filter bounds.
+        field(301; KT01; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('C|b'))); }
+        field(302; KT02; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('b|C'))); }
+        field(303; KT03; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('a|B'))); }
+        field(304; KT04; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('D..E|..b'))); }
+        field(305; KT05; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('b..D'))); }
+        field(306; KT06; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('a..C&<>a'))); }
+        field(307; KT07; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('a..C&<>B'))); }
+        field(308; KT08; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('>=b&<=C'))); }
+        field(309; KT09; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('<=C&>=b'))); }
+        field(310; KT10; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('a..C&B..D'))); }
+        field(311; KT11; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('a|>B'))); }
+        field(312; KT12; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('>B|a'))); }
+        field(313; KT13; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('<a|B'))); }
+        field(314; KT14; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('c|B|a'))); }
+        field(315; KT15; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('C..D|a|B'))); }
+        field(316; KT16; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('B|1'))); }
+        field(317; KT17; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('9|10'))); }
+        field(318; KT18; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('A-B|AA'))); }
+        field(319; KT19; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('A-B|AC'))); }
+        field(320; KT20; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('z|ä'))); }
+        field(321; KT21; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('ä|B'))); }
+        field(322; KT22; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('a|A'))); }
+        field(323; KT23; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('>a&<C'))); }
+        field(324; KT24; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('>=C&<=b'))); }
+        field(325; KT25; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('b&C'))); }
+        field(326; KT26; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('a&A'))); }
+        field(327; KT27; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('b*|C'))); }
+        field(331; KC01; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('C|b'))); }
+        field(332; KC02; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('a|B'))); }
+        field(333; KC03; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('A-B|AA'))); }
+        field(334; KC04; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('A-B|AC'))); }
+        field(335; KC05; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('z|ä'))); }
+        field(336; KC06; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('ä|B'))); }
+        field(337; KC07; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('9|10'))); }
+        // A value left out below the range.
+        field(341; KB01; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(T = filter('A..C&<>a'))); }
+        field(342; KB02; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = filter('b..C&<>A'))); }
+        field(350; KFilter; Code[10]) { FieldClass = FlowFilter; }
+        field(351; KFlow; Decimal) { FieldClass = FlowField; CalcFormula = sum("QCG Row".Amount where(C = field(KFilter))); }
     }
 
     keys

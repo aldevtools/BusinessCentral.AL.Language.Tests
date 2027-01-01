@@ -88,6 +88,116 @@ codeunit 97411 "QCG Quoted Filter Tests"
         Assert.ExpectedError('Cannot validate FlowField. The expression ''' + Expression + ''' must be a single value or an inclusive range of permitted values such as A..Z.');
     end;
 
+    // The one row Validate wrote for a Code source.
+    local procedure MadeCode(Cell: Text; C: Code[10])
+    var
+        R: Record "QCG Row";
+    begin
+        Assert.AreEqual(1, R.Count(), Cell + ' rows');
+        R.FindFirst();
+        Assert.AreEqual(C, R.C, Cell + ' C');
+        Assert.AreEqual('', R.T, Cell + ' T');
+        Empty();
+    end;
+
+    // Lowest in the order of the filter bounds: letters before case and a hyphen ignored, not by code point.
+    [Test]
+    procedure ValidateTakesTheLowestValueInKeyOrder()
+    var
+        H: Record "QCG Head";
+    begin
+        Empty();
+        H.Validate(KT01, 7);
+        Made('C|b', 'b', 0D);
+        H.Validate(KT02, 7);
+        Made('b|C', 'b', 0D);
+        H.Validate(KT03, 7);
+        Made('a|B', 'a', 0D);
+        H.Validate(KT04, 7);
+        Made('D..E|..b', 'b', 0D);
+        H.Validate(KT05, 7);
+        Made('b..D', 'b', 0D);
+        H.Validate(KT06, 7);
+        Made('a..C&<>a', 'C', 0D);
+        H.Validate(KT07, 7);
+        Made('a..C&<>B', 'a', 0D);
+        H.Validate(KT08, 7);
+        Made('>=b&<=C', 'b', 0D);
+        H.Validate(KT09, 7);
+        Made('<=C&>=b', 'b', 0D);
+        H.Validate(KT10, 7);
+        Made('a..C&B..D', 'B', 0D);
+        H.Validate(KT11, 7);
+        Made('a|>B', 'a', 0D);
+        H.Validate(KT12, 7);
+        Made('>B|a', 'a', 0D);
+        H.Validate(KT13, 7);
+        Made('<a|B', 'B', 0D);
+        H.Validate(KT14, 7);
+        Made('c|B|a', 'a', 0D);
+        H.Validate(KT15, 7);
+        Made('C..D|a|B', 'a', 0D);
+        H.Validate(KT16, 7);
+        Made('B|1', '1', 0D);
+        H.Validate(KT17, 7);
+        Made('9|10', '10', 0D);
+        H.Validate(KT18, 7);
+        Made('A-B|AA', 'AA', 0D);
+        H.Validate(KT19, 7);
+        Made('A-B|AC', 'A-B', 0D);
+        H.Validate(KT20, 7);
+        Made('z|ä', 'ä', 0D);
+        H.Validate(KT21, 7);
+        Made('ä|B', 'ä', 0D);
+        H.Validate(KT22, 7);
+        Made('a|A', 'a', 0D);
+        asserterror H.Validate(KT23, 7);
+        Refused('>a&<C');
+        asserterror H.Validate(KT24, 7);
+        Refused('>=C&<=b');
+        asserterror H.Validate(KT25, 7);
+        Refused('b&C');
+        asserterror H.Validate(KT26, 7);
+        Refused('a&A');
+        asserterror H.Validate(KT27, 7);
+        Refused('b*|C');
+        H.Validate(KC01, 7);
+        MadeCode('Code C|b', 'B');
+        H.Validate(KC02, 7);
+        MadeCode('Code a|B', 'A');
+        H.Validate(KC03, 7);
+        MadeCode('Code A-B|AA', 'AA');
+        H.Validate(KC04, 7);
+        MadeCode('Code A-B|AC', 'A-B');
+        H.Validate(KC05, 7);
+        MadeCode('Code z|ä', 'Ä');
+        H.Validate(KC06, 7);
+        MadeCode('Code ä|B', 'Ä');
+        H.Validate(KC07, 7);
+        MadeCode('Code 9|10', '10');
+        H.SetFilter(KFilter, 'A-B|AA');
+        H.Validate(KFlow, 7);
+        MadeCode('FlowFilter A-B|AA', 'AA');
+        H.SetFilter(KFilter, 'z|ä');
+        H.Validate(KFlow, 7);
+        MadeCode('FlowFilter z|ä', 'Ä');
+        H.SetFilter(KFilter, 'ä|B');
+        H.Validate(KFlow, 7);
+        MadeCode('FlowFilter ä|B', 'Ä');
+    end;
+
+    [Test]
+    procedure ValidateIgnoresAValueLeftOutBelowTheRange()
+    var
+        H: Record "QCG Head";
+    begin
+        Empty();
+        H.Validate(KB01, 7);
+        Made('A..C&<>a', 'A', 0D);
+        H.Validate(KB02, 7);
+        MadeCode('b..C&<>A', 'B');
+    end;
+
     [Test]
     procedure TextSourceWritesAValue()
     var
