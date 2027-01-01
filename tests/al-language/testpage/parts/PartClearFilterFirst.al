@@ -4,16 +4,18 @@
 // BC versions: 27.5+
 //
 // Fact: a ListPart after the test changes or clears its TestPage filter.
-// Result: the change is read with OnFindRecord('-') when declared and no OnNextRecord(-1), and First() is on the first row of
-// the new view. After the filter is cleared, a read with no move shows the first row (the Find part).
-// Being measured (cells that end in Finish()): that read after a changed filter, and on the other parts and hosts.
+// Result: the change is read with OnFindRecord('-') when declared and no OnNextRecord(-1), and the part is on the first row
+// of the new view, also when the row it was on is still in it (*_ReadShowsFirstRow*, Rows_* and NoViewRows_*, Find_*Next*
+// and Find_*Previous*). First() is then on that row. The same for the part page opened as the page itself, a Document host
+// and a stored table after the filter is cleared (their *_ReadShowsFirstRow and *_FirstIsFirstRow cells).
 // Not measured: a part linked by SubPageLink, OpenView, a ListPlus or other host, a key other than the primary key or
-// descending, a filter that leaves no row, a host with its own source table,
-// a page extension or event subscriber.
+// descending, a filter that leaves no row, a host with its own source table, a page extension or event subscriber, a read
+// without a move on a part with only one of OnFindRecord and OnNextRecord, and a changed (not cleared) filter on another
+// part or host than the Find part's.
 //
 // local object: the parts differ in their triggers, view and source table
 
-table 67505 "PCF Row"
+table 67505 "TP PCF Row"
 {
     fields
     {
@@ -28,10 +30,10 @@ table 67505 "PCF Row"
     }
 }
 
-page 67505 "PCF Find Part"
+page 67505 "TP PCF Find Part"
 {
     PageType = ListPart;
-    SourceTable = "PCF Row";
+    SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
     SourceTableView = where("Show Line" = const(true));
     ApplicationArea = All;
@@ -87,10 +89,10 @@ page 67505 "PCF Find Part"
     end;
 }
 
-page 67506 "PCF NoView Part"
+page 67506 "TP PCF NoView Part"
 {
     PageType = ListPart;
-    SourceTable = "PCF Row";
+    SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
 
@@ -145,10 +147,10 @@ page 67506 "PCF NoView Part"
     end;
 }
 
-page 67507 "PCF FindView Part"
+page 67507 "TP PCF FindView Part"
 {
     PageType = ListPart;
-    SourceTable = "PCF Row";
+    SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
     SourceTableView = where("Show Line" = const(true));
     ApplicationArea = All;
@@ -195,10 +197,10 @@ page 67507 "PCF FindView Part"
     end;
 }
 
-page 67508 "PCF NextView Part"
+page 67508 "TP PCF NextView Part"
 {
     PageType = ListPart;
-    SourceTable = "PCF Row";
+    SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
     SourceTableView = where("Show Line" = const(true));
     ApplicationArea = All;
@@ -245,10 +247,10 @@ page 67508 "PCF NextView Part"
     end;
 }
 
-page 67509 "PCF FindOnly Part"
+page 67509 "TP PCF FindOnly Part"
 {
     PageType = ListPart;
-    SourceTable = "PCF Row";
+    SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
 
@@ -294,10 +296,10 @@ page 67509 "PCF FindOnly Part"
     end;
 }
 
-page 67510 "PCF NextOnly Part"
+page 67510 "TP PCF NextOnly Part"
 {
     PageType = ListPart;
-    SourceTable = "PCF Row";
+    SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
 
@@ -343,10 +345,10 @@ page 67510 "PCF NextOnly Part"
     end;
 }
 
-page 67511 "PCF ViewOnly Part"
+page 67511 "TP PCF ViewOnly Part"
 {
     PageType = ListPart;
-    SourceTable = "PCF Row";
+    SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
     SourceTableView = where("Show Line" = const(true));
     ApplicationArea = All;
@@ -381,10 +383,10 @@ page 67511 "PCF ViewOnly Part"
     end;
 }
 
-page 67512 "PCF Rows Part"
+page 67512 "TP PCF Rows Part"
 {
     PageType = ListPart;
-    SourceTable = "PCF Row";
+    SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
     SourceTableView = where("Show Line" = const(true));
     ApplicationArea = All;
@@ -450,10 +452,10 @@ page 67512 "PCF Rows Part"
     end;
 }
 
-page 67513 "PCF NoViewRows Part"
+page 67513 "TP PCF NoViewRows Part"
 {
     PageType = ListPart;
-    SourceTable = "PCF Row";
+    SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
 
@@ -518,10 +520,10 @@ page 67513 "PCF NoViewRows Part"
     end;
 }
 
-page 67514 "PCF Stored Part"
+page 67514 "TP PCF Stored Part"
 {
     PageType = ListPart;
-    SourceTable = "PCF Row";
+    SourceTable = "TP PCF Row";
     SourceTableView = where("Show Line" = const(true));
     ApplicationArea = All;
 
@@ -559,7 +561,7 @@ page 67514 "PCF Stored Part"
     end;
 }
 
-page 67515 "PCF Find Host"
+page 67515 "TP PCF Find Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -568,12 +570,12 @@ page 67515 "PCF Find Host"
     {
         area(Content)
         {
-            part(Lines; "PCF Find Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF Find Part") { ApplicationArea = All; }
         }
     }
 }
 
-page 67516 "PCF NoView Host"
+page 67516 "TP PCF NoView Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -582,12 +584,12 @@ page 67516 "PCF NoView Host"
     {
         area(Content)
         {
-            part(Lines; "PCF NoView Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF NoView Part") { ApplicationArea = All; }
         }
     }
 }
 
-page 67517 "PCF FindView Host"
+page 67517 "TP PCF FindView Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -596,12 +598,12 @@ page 67517 "PCF FindView Host"
     {
         area(Content)
         {
-            part(Lines; "PCF FindView Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF FindView Part") { ApplicationArea = All; }
         }
     }
 }
 
-page 67518 "PCF NextView Host"
+page 67518 "TP PCF NextView Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -610,12 +612,12 @@ page 67518 "PCF NextView Host"
     {
         area(Content)
         {
-            part(Lines; "PCF NextView Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF NextView Part") { ApplicationArea = All; }
         }
     }
 }
 
-page 67519 "PCF FindOnly Host"
+page 67519 "TP PCF FindOnly Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -624,12 +626,12 @@ page 67519 "PCF FindOnly Host"
     {
         area(Content)
         {
-            part(Lines; "PCF FindOnly Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF FindOnly Part") { ApplicationArea = All; }
         }
     }
 }
 
-page 67520 "PCF NextOnly Host"
+page 67520 "TP PCF NextOnly Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -638,12 +640,12 @@ page 67520 "PCF NextOnly Host"
     {
         area(Content)
         {
-            part(Lines; "PCF NextOnly Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF NextOnly Part") { ApplicationArea = All; }
         }
     }
 }
 
-page 67521 "PCF ViewOnly Host"
+page 67521 "TP PCF ViewOnly Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -652,12 +654,12 @@ page 67521 "PCF ViewOnly Host"
     {
         area(Content)
         {
-            part(Lines; "PCF ViewOnly Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF ViewOnly Part") { ApplicationArea = All; }
         }
     }
 }
 
-page 67522 "PCF Rows Host"
+page 67522 "TP PCF Rows Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -666,12 +668,12 @@ page 67522 "PCF Rows Host"
     {
         area(Content)
         {
-            part(Lines; "PCF Rows Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF Rows Part") { ApplicationArea = All; }
         }
     }
 }
 
-page 67523 "PCF NoViewRows Host"
+page 67523 "TP PCF NoViewRows Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -680,12 +682,12 @@ page 67523 "PCF NoViewRows Host"
     {
         area(Content)
         {
-            part(Lines; "PCF NoViewRows Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF NoViewRows Part") { ApplicationArea = All; }
         }
     }
 }
 
-page 67524 "PCF Stored Host"
+page 67524 "TP PCF Stored Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -694,12 +696,12 @@ page 67524 "PCF Stored Host"
     {
         area(Content)
         {
-            part(Lines; "PCF Stored Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF Stored Part") { ApplicationArea = All; }
         }
     }
 }
 
-page 67525 "PCF Document Host"
+page 67525 "TP PCF Document Host"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -708,12 +710,12 @@ page 67525 "PCF Document Host"
     {
         area(Content)
         {
-            part(Lines; "PCF Find Part") { ApplicationArea = All; }
+            part(Lines; "TP PCF Find Part") { ApplicationArea = All; }
         }
     }
 }
 
-codeunit 67506 "PCF Part Clear Filter Tests"
+codeunit 67506 "TP PCF Part Clear Filter Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -725,7 +727,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Find_ClearedFilter_FirstIsFirstRow()
     // CLAIM: After the filter on the part is cleared, First() is on the first row, not the row the filter showed.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -749,7 +751,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Find_ClearedFilter_LastIsLastRow()
     // CLAIM: After the filter is cleared, Last() is on the last row.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -773,7 +775,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Find_ClearedFilter_NextMovesFromFirstRow()
     // CLAIM: After the filter on the middle row is cleared, Next() goes from the first row to the second.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -797,7 +799,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Find_ClearedFilter_PreviousAnswersNoOnFirstRow()
     // CLAIM: After the filter on the middle row is cleared, Previous() answers No and the part is on the first row.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -821,7 +823,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Find_NoFirstUnderFilter_ClearedFilter_FirstIsFirstRow()
     // CLAIM: Without a First() under the filter, First() after clearing it is on the first row.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -843,7 +845,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Find_SetValueUnderFilter_ClearedFilter_FirstIsFirstRow()
     // CLAIM: After a SetValue under the filter, First() after clearing it is on the first row.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -870,7 +872,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Find_FilteredToFirstRow_ClearedFilter_ReadsFromStart()
     // CLAIM: A part filtered to the first row reads from the start of the view again when the filter is cleared.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -891,10 +893,10 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     end;
 
     [Test]
-    procedure Find_FilterChangedKeepingRow_LandsOnFirstRow()
+    procedure Find_FilterChangedKeepingRow_FirstIsFirstRow()
     // CLAIM: A new filter that still holds the row the part is on leaves First() on the first row of the new view.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -918,7 +920,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Find_ClearedFilter_ReadShowsFirstRow_ThenFirst()
     // CLAIM: A read after the filter is cleared shows the first row, and First() stays there.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -942,7 +944,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Find_ClearedFilter_ReadShowsFirstRow()
     // CLAIM: A read after the filter is cleared, with no move, shows the first row.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -964,7 +966,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Find_SetValue_ClearedFilter_ReadShowsFirstRow()
     // CLAIM: After a SetValue, a read after the filter is cleared shows the first row.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -988,10 +990,10 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     end;
 
     [Test]
-    procedure Find_FilterChangedDroppingRow_LandsOnFirstRow()
+    procedure Find_FilterChangedDroppingRow_FirstIsFirstRow()
     // CLAIM: A new filter that does not hold the row the part is on leaves First() on the first row of the new view.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1012,10 +1014,10 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     end;
 
     [Test]
-    procedure Find_FilterToTwoRows_Read()
-    // CLAIM: the part after its filter changes.
+    procedure Find_FilterChangedKeepingRow_ReadShowsFirstRow()
+    // CLAIM: A read after a new filter that still holds the row shows the first row of the new view.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1027,14 +1029,17 @@ codeunit 67506 "PCF Part Clear Filter Tests"
         Host.Lines.Filter.SetFilter("Component No.", 'WHEEL|WASHER');
         Say(Observer, 'changed', Host.Lines."Component No.".Value());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('filtered', 'WASHER [F-:WASHER;N1=0:WASHER;]');
+        Observer.Expect('first', 'Yes WASHER []');
+        Observer.Expect('changed', 'WHEEL [F-:WHEEL;N1=1:WASHER;N1=0:WASHER;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Find_FilterToRowsWithoutCurrent_Read()
-    // CLAIM: the part after its filter changes.
+    procedure Find_FilterChangedDroppingRow_ReadShowsFirstRow()
+    // CLAIM: A read after a new filter that does not hold the row shows the first row of the new view.
     var
-        Host: TestPage "PCF Find Host";
+        Host: TestPage "TP PCF Find Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1046,14 +1051,17 @@ codeunit 67506 "PCF Part Clear Filter Tests"
         Host.Lines.Filter.SetFilter("Component No.", 'BIKE|WHEEL');
         Say(Observer, 'changed', Host.Lines."Component No.".Value());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('filtered', 'WASHER [F-:WASHER;N1=0:WASHER;]');
+        Observer.Expect('first', 'Yes WASHER []');
+        Observer.Expect('changed', 'BIKE [F-:BIKE;N1=1:WHEEL;N1=0:WHEEL;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Stored_ClearThenRead()
-    // CLAIM: the part after its filter changes.
+    procedure Stored_ClearedFilter_ReadShowsFirstRow()
+    // CLAIM: A part over a stored table shows the first row in a read after the filter is cleared.
     var
-        Host: TestPage "PCF Stored Host";
+        Host: TestPage "TP PCF Stored Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1065,14 +1073,17 @@ codeunit 67506 "PCF Part Clear Filter Tests"
         Host.Lines.Filter.SetFilter("Component No.", '');
         Say(Observer, 'changed', Host.Lines."Component No.".Value());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('filtered', 'WASHER [F-:WASHER;N1=0:WASHER;]');
+        Observer.Expect('first', 'Yes WASHER []');
+        Observer.Expect('changed', 'BIKE [F-:BIKE;N1=1:WHEEL;N1=1:WASHER;N1=0:WASHER;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Document_ClearThenRead()
-    // CLAIM: the part after its filter changes.
+    procedure Document_ClearedFilter_ReadShowsFirstRow()
+    // CLAIM: A part of a Document page shows the first row in a read after the filter is cleared.
     var
-        Host: TestPage "PCF Document Host";
+        Host: TestPage "TP PCF Document Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1084,14 +1095,17 @@ codeunit 67506 "PCF Part Clear Filter Tests"
         Host.Lines.Filter.SetFilter("Component No.", '');
         Say(Observer, 'changed', Host.Lines."Component No.".Value());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('filtered', 'WASHER [F-:WASHER;N1=0:WASHER;]');
+        Observer.Expect('first', 'Yes WASHER []');
+        Observer.Expect('changed', 'BIKE [F-:BIKE;N1=1:WHEEL;N1=1:WASHER;N1=0:WASHER;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ViewOnly_ClearThenRead()
-    // CLAIM: the part after its filter changes.
+    procedure ViewOnly_ClearedFilter_ReadShowsFirstRow()
+    // CLAIM: A part with a SourceTableView only shows the first row in a read after the filter is cleared.
     var
-        Host: TestPage "PCF ViewOnly Host";
+        Host: TestPage "TP PCF ViewOnly Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1103,14 +1117,17 @@ codeunit 67506 "PCF Part Clear Filter Tests"
         Host.Lines.Filter.SetFilter("Component No.", '');
         Say(Observer, 'changed', Host.Lines."Component No.".Value());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('filtered', 'WASHER []');
+        Observer.Expect('first', 'Yes WASHER []');
+        Observer.Expect('changed', 'BIKE []');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NoView_ClearThenRead()
-    // CLAIM: the part after its filter changes.
+    procedure NoView_ClearedFilter_ReadShowsFirstRow()
+    // CLAIM: A part without a SourceTableView shows the first row in a read after the filter is cleared.
     var
-        Host: TestPage "PCF NoView Host";
+        Host: TestPage "TP PCF NoView Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1122,14 +1139,17 @@ codeunit 67506 "PCF Part Clear Filter Tests"
         Host.Lines.Filter.SetFilter("Component No.", '');
         Say(Observer, 'changed', Host.Lines."Component No.".Value());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('filtered', 'WASHER [F-:WASHER;N1=0:WASHER;]');
+        Observer.Expect('first', 'Yes WASHER []');
+        Observer.Expect('changed', 'BIKE [F-:BIKE;N1=1:WHEEL;N1=1:WASHER;N1=0:WASHER;]');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PageItself_ClearThenRead()
-    // CLAIM: the part after its filter changes.
+    procedure PageItself_ClearedFilter_ReadShowsFirstRow()
+    // CLAIM: The part page opened as the page itself shows the first row in a read after the filter is cleared.
     var
-        Host: TestPage "PCF Find Part";
+        Host: TestPage "TP PCF Find Part";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1141,14 +1161,17 @@ codeunit 67506 "PCF Part Clear Filter Tests"
         Host.Filter.SetFilter("Component No.", '');
         Say(Observer, 'changed', Host."Component No.".Value());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('filtered', 'WASHER [F-:WASHER;N1=0:WASHER;]');
+        Observer.Expect('first', 'Yes WASHER []');
+        Observer.Expect('changed', 'BIKE [F-:BIKE;N1=1:WHEEL;N1=1:WASHER;N1=0:WASHER;]');
+        Observer.Verify();
     end;
 
     [Test]
     procedure NoView_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on a part without a SourceTableView is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF NoView Host";
+        Host: TestPage "TP PCF NoView Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1172,7 +1195,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure FindView_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on a part with OnFindRecord and no OnNextRecord is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF FindView Host";
+        Host: TestPage "TP PCF FindView Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1196,7 +1219,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure NextView_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on a part with OnNextRecord and no OnFindRecord is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF NextView Host";
+        Host: TestPage "TP PCF NextView Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1220,7 +1243,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure FindOnly_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on a part with OnFindRecord only is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF FindOnly Host";
+        Host: TestPage "TP PCF FindOnly Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1244,7 +1267,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure NextOnly_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on a part with OnNextRecord only is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF NextOnly Host";
+        Host: TestPage "TP PCF NextOnly Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1268,7 +1291,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure ViewOnly_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on a part with a SourceTableView only is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF ViewOnly Host";
+        Host: TestPage "TP PCF ViewOnly Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1292,7 +1315,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Rows_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on a part with row triggers is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF Rows Host";
+        Host: TestPage "TP PCF Rows Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1316,7 +1339,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure NoViewRows_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on a part with row triggers and no SourceTableView is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF NoViewRows Host";
+        Host: TestPage "TP PCF NoViewRows Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1340,7 +1363,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Stored_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on a part over a stored table is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF Stored Host";
+        Host: TestPage "TP PCF Stored Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1364,7 +1387,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure Document_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on a part of a Document page is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF Document Host";
+        Host: TestPage "TP PCF Document Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1388,7 +1411,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
     procedure PageItself_ClearedFilter_FirstIsFirstRow()
     // CLAIM: First() on the part page opened as the page itself is on the first row after the filter is cleared.
     var
-        Host: TestPage "PCF Find Part";
+        Host: TestPage "TP PCF Find Part";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
@@ -1415,7 +1438,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
 
     local procedure Initialize()
     var
-        Row: Record "PCF Row";
+        Row: Record "TP PCF Row";
     begin
         Row.DeleteAll();
         AddRow(1, 'BIKE');
@@ -1426,7 +1449,7 @@ codeunit 67506 "PCF Part Clear Filter Tests"
 
     local procedure AddRow(LineNo: Integer; ComponentNo: Code[20])
     var
-        Row: Record "PCF Row";
+        Row: Record "TP PCF Row";
     begin
         Row.Init();
         Row."Line No." := LineNo;
