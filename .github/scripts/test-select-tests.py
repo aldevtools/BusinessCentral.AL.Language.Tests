@@ -120,6 +120,7 @@ def make(changes, base_files=None, ms_names=None):
         names = os.path.join(repo + '-names.txt')
         if ms_names is not Ellipsis:
             Path(names).write_text(ms_names)
+    make.repo = repo
     return st.select(st.Git(repo), base, 'HEAD', ms_names_file=names)
 
 
@@ -977,6 +978,30 @@ def dependency_cases():
 
 
 
+def session_cases():
+    """A test codeunit may read what an earlier one left in the session (issue 3261): the earlier ones of its file, and the
+    ones a `// select-tests: needs` line names, run too, also through several steps. 50004x: one file; 50043: marked."""
+    def tc(cid, extra=''):
+        return ('codeunit %d "Step %d"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n%s    begin end;\n}\n'
+                % (cid, cid, extra))
+    base = dict(BASE_FILES)
+    base['tests/main/Steps.al'] = tc(50040) + tc(50041) + tc(50042, '    var H: Codeunit "Probe Helper";\n')
+    base['tests/main/Far.al'] = '// select-tests: needs 50042\n' + tc(50043, '    var C: Record "Far Rec";\n')
+    base['tests/main/FarRec.al'] = 'table 50044 "Far Rec"\n{\n    fields { field(1; "No."; Integer) { } }\n}\n'
+    base['tests/main/Further.al'] = '// select-tests: needs 50043\n' + tc(50045)
+    r = make({'tests/main/FarRec.al': base['tests/main/FarRec.al'] + '// changed\n'}, base)
+    check('session: a marked codeunit brings the named one and what that one needs, through several steps',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50040, 50041, 50042, 50043], r['reasons'] or ids(r, 'tests/main'))
+    g = st.Git(make.repo)
+    for text, want in (('50042', [50040, 50041, 50042]), ('50045', [50040, 50041, 50042, 50043, 50045]), ('50040', [50040])):
+        r = st.given(g, 'HEAD', json.dumps({'tests/main': text}))
+        got = [c['id'] for c in r['apps']['tests/main']['codeunits'] if not c.get('sentinel')]
+        check('session: given %s runs %s' % (text, want), got == want, got)
+    r = st.given(g, 'HEAD', '{"tests/onprem":"60010"}')
+    entry = r['apps']['tests/main']
+    check('session: the sentinel is a codeunit that needs no earlier one', len(entry['codeunits']) == 1, entry)
+
+
 def real_repo_case(jobs):
     """On the real tree a new test file selects only itself. A change that makes every pull request a full run (a new test
     app or job the selection cannot handle) fails here, in its own pull request."""
@@ -999,6 +1024,29 @@ def real_repo_case(jobs):
     r = st.select(st.Git(repo), 'HEAD', head)
     check('real repo: a new test file runs alone, no full run', r['mode'] == 'subset' and ids(r, app) == [cid]
           and all(e['sentinel'] for a, e in r['apps'].items() if a != app), r['reasons'] or {a: ids(r, a)[:5] for a in r['apps']})
+
+
+def real_session_cases():
+    """The codeunits of the real tree that read what an earlier one left, and every `// select-tests: needs` line."""
+    repo = str(HERE.parent.parent)
+    g = st.Git(repo)
+    for app, want in (('tests/al-language-login-session', [81795, 81796, 81797]), ('tests/al-language', [96122, 96123])):
+        r = st.given(g, 'HEAD', json.dumps({app: str(want[-1])}))
+        got = [c['id'] for c in r['apps'].get(app, {}).get('codeunits', []) if not c.get('sentinel')]
+        check('real repo: selecting %d also selects %s' % (want[-1], want[:-1]), got == want, got or r['reasons'])
+    files = [f for f in g.files('HEAD') if f.startswith('tests/') and f.endswith('.al')
+             and not st.MUST_NOT_COMPILE.match(f)]
+    texts = g.read('HEAD', files)
+    tests ={int(o.id): f for f in files for o in st.parse_al(f, texts[f]) if o.subtype == 'test' and o.tests and o.id}
+    bad = []
+    for f in files:
+        here = [i for i, x in tests.items() if x == f]
+        for d in st.marked_needs(texts[f]) if 'select-tests:' in texts[f] else ():
+            if not here or d >= min(here) or d not in tests or tests[d].split('/')[1] != f.split('/')[1]:
+                bad.append((f, d))
+        if 'select-tests:' in texts[f] and not st.marked_needs(texts[f]):
+            bad.append((f, 'line not readable'))
+    check('real repo: every select-tests line names lower test codeunits of its app', not bad, bad)
 
 
 def header_cases():
@@ -1080,6 +1128,7 @@ def main():
     check_only_cases()
     prepare_wiring_cases()
     given_cases()
+    session_cases()
     reason_kinds()
     reuse_cases(fixture_cases())
 
@@ -1247,6 +1296,7 @@ def main():
     ws_edit_cases()
     dependency_cases()
     real_repo_case(real)
+    real_session_cases()
 
     if FAILED:
         print('%d failed: %s' % (len(FAILED), ', '.join(FAILED)))
