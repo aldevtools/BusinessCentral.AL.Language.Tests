@@ -4,10 +4,10 @@
 // Probe: al-runner issue 12635. A host field's OnValidate takes the rows away from a FactBox's Provider part and calls that
 //   part's CurrPage.Update. What the linked FactBox runs and shows.
 // Result (BC 27.5, 28.5 and 29.0, identical): an Update of the part that then finds no row makes the part read again (OnFindRecord `=>`, then
-//   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Taking a part's rows away without an Update reads nothing and the FactBox stays. A part left without a row that gets rows back without an Update: on a Card host, showing them (part with OnFindRecord) or removing the filter (part without) reads nothing and First() answers No until a following Update(false) shows the rows; inserting a row (part without OnFindRecord) makes the FactBox read it and First() answers Yes.
+//   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Taking a part's rows away without an Update reads nothing and the FactBox stays. A part with no row at the open that gets one inserted makes the FactBox read it. A part left without a row that gets rows back without an Update: showing them (part with OnFindRecord) or removing the filter (part without) reads nothing and First() answers No until a following Update(false) shows the rows; inserting one or two rows (part without OnFindRecord) makes the FactBox read it and First() answers Yes.
 // After Update(false) (and Update(true) for one row), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
 // The reads at the open are not asserted: the host fills the part before its first read, which al-runner issue 12634 measures.
-// Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that gets rows back through a second Update after Update(true), on a Document host or over a stored table, and a part without OnFindRecord getting them back directly by that Update; a part that keeps rows and has row triggers; rows returning without an Update on a Document host, over a stored table or after Update(true); a row inserted into a part with OnFindRecord; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
+// Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that keeps rows and has row triggers; a row inserted without an Update into an emptied part with OnFindRecord; rows returning without an Update after it on a stored part with OnFindRecord; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; a stored part with OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
 //   and Document; a host opened with OpenView or run by a handler; a Provider part that allows insert.
 // BC versions: 27.5+
 
@@ -1179,7 +1179,8 @@ codeunit 68171 "FPE Provider Empty Tests"
     end;
 
     [Test]
-    procedure Document_HideThenShow()
+    procedure UpdateFalse_DocumentHostProviderGetsItsRowsBack_FactBoxGroupShows()
+    // CLAIM: a Document host reads rows that are back like a Card host.
     var
         Page: TestPage "FPE Document";
         Shown: Boolean;
@@ -1208,11 +1209,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
+        Observer.Expect('set1', 'L.find(=><)=true:10000;L.next(1)=0;L.next(-1)=0;B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Document_HideShowOnly_First()
+    procedure NoUpdate_DocumentHostProviderRowsReturn_FirstAnswersNo()
+    // CLAIM: on a Document host, showing the rows without an Update leaves First() answering No and runs nothing.
     var
         Page: TestPage "FPE Document";
         Shown: Boolean;
@@ -1241,11 +1250,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
+        Observer.Expect('set1', '');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Stored_FilterUnfilter_First()
+    procedure NoUpdate_StoredProviderFilterRemoved_FirstAnswersNo()
+    // CLAIM: the same over a stored table when the filter is removed.
     var
         Page: TestPage "FPE Stored Card";
         Shown: Boolean;
@@ -1274,11 +1291,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'B.curr:0[];');
+        Observer.Expect('set1', '');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Stored_FilterUnfilter_UpdFalse()
+    procedure UpdateFalse_StoredProviderGetsItsRowsBack_FactBoxGroupShows()
+    // CLAIM: a following Update(false) of the stored part shows the row and the FactBox reads it.
     var
         Page: TestPage "FPE Stored Card";
         Shown: Boolean;
@@ -1310,11 +1335,20 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'B.curr:0[];');
+        Observer.Expect('set1', '');
+        Observer.Expect('set2', 'B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure UpdTrue_HideShowOnly_First()
+    procedure NoUpdate_RowsReturnAfterUpdateTrue_FirstAnswersNo()
+    // CLAIM: after Update(true) took the rows away, showing them without an Update leaves First() answering No.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -1343,11 +1377,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
+        Observer.Expect('set1', '');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure UpdTrue_HideThenShow()
+    procedure UpdateFalse_ProviderGetsItsRowsBackAfterUpdateTrue_FactBoxGroupShows()
+    // CLAIM: after Update(true) took the rows away, Update(false) reads them when they are back.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -1376,11 +1418,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
+        Observer.Expect('set1', 'L.find(=><)=true:10000;L.next(1)=0;L.next(-1)=0;B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_FilterUnfilter_UpdFalse()
+    procedure UpdateFalse_ProviderWithoutFindGetsItsRowsBack_FactBoxGroupShows()
+    // CLAIM: Update(false) right after the filter is removed shows the row of a part without OnFindRecord.
     var
         Page: TestPage "FPE Plain Card";
         Shown: Boolean;
@@ -1412,11 +1462,20 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'B.curr:0[];');
+        Observer.Expect('set1', '');
+        Observer.Expect('set2', 'B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Plain_DeleteRefillTwo_First()
+    procedure NoUpdate_TwoRowsInsertedIntoAnEmptiedProvider_FirstAnswersYes()
+    // CLAIM: two rows inserted into an emptied part without an Update show: the FactBox reads the first and First() answers Yes.
     var
         Page: TestPage "FPE Plain Card";
         Shown: Boolean;
@@ -1445,11 +1504,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'B.curr:0[];');
+        Observer.Expect('set1', 'B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure HideUpdFalseTwice()
+    procedure UpdateFalse_ProviderStillWithoutRows_ReadsOnceAndStaysHidden()
+    // CLAIM: a second Update(false) of a part that still finds no row asks OnFindRecord(=><) once, runs nothing on the FactBox and leaves First() answering No.
     var
         Page: TestPage "FPE Card";
         Shown: Boolean;
@@ -1478,11 +1545,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
+        Observer.Expect('set1', 'L.find(=><)=false:0;');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EmptyAtOpen_Refill_First()
+    procedure NoUpdate_RowInsertedIntoAProviderEmptyAtOpen_FactBoxGroupShows()
+    // CLAIM: a part without a row at the open gets one without an Update: the FactBox reads it, its group shows and First() answers Yes.
     var
         Page: TestPage "FPE Empty Plain Card";
         Shown: Boolean;
@@ -1508,11 +1583,19 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'B.curr:0[];');
+        Observer.Expect('openbox', 'false ');
+        Observer.Expect('set0', 'B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure EmptyAtOpen_RefillUpdFalse()
+    procedure UpdateFalse_RowInsertedIntoAProviderEmptyAtOpen_FactBoxRunsNothingMore()
+    // CLAIM: an Update(false) after that insert runs nothing more on the FactBox, which stays.
     var
         Page: TestPage "FPE Empty Plain Card";
         Shown: Boolean;
@@ -1541,11 +1624,50 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'B.curr:0[];');
+        Observer.Expect('openbox', 'false ');
+        Observer.Expect('set0', 'B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('set1', '');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyAtOpen_Find_Refill_First()
+    var
+        Page: TestPage "FPE Empty Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_RefillOnly_FPEEmptyCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
         Observer.Finish();
     end;
 
     [Test]
-    procedure EmptyAtOpen_Find_RefillUpdFalse()
+    procedure UpdateFalse_RowInsertedIntoAFindProviderEmptyAtOpen_FactBoxGroupShows()
+    // CLAIM: a part with OnFindRecord without a row at the open reads the inserted row with OnFindRecord(=) before the FactBox does, and Update(false) reads it again.
     var
         Page: TestPage "FPE Empty Card";
         Shown: Boolean;
@@ -1574,7 +1696,15 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=><)=false:0;B.curr:0[];');
+        Observer.Expect('openbox', 'false ');
+        Observer.Expect('set0', 'L.find(=)=true:10000;B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('set1', 'L.find(=>)=true:10000;L.next(1)=0;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
@@ -1868,12 +1998,6 @@ codeunit 68171 "FPE Provider Empty Tests"
     end;
 
     [TryFunction]
-    local procedure TrySet_UpdFalse_FPEEmptyCard(var Page: TestPage "FPE Empty Card")
-    begin
-        Page.UpdFalse.SetValue(true);
-    end;
-
-    [TryFunction]
     local procedure TryFirst_FPEEmptyCard(var Page: TestPage "FPE Empty Card"; var Shown: Boolean)
     begin
         Shown := Page.Lines.First();
@@ -1883,5 +2007,11 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TryVisible_FPEEmptyCard(var Page: TestPage "FPE Empty Card"; var Shown: Boolean)
     begin
         Shown := Page.Details.Shown.Visible();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_UpdFalse_FPEEmptyCard(var Page: TestPage "FPE Empty Card")
+    begin
+        Page.UpdFalse.SetValue(true);
     end;
 }

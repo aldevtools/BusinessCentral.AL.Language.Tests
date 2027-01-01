@@ -1517,82 +1517,6 @@ page 68262 "FPE Empty Card"
         {
             group(General)
             {
-                field(HideUpdFalse; HideUpdFalse)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Hide(true);
-                        CurrPage.Lines.Page.Update(false);
-                    end;
-                }
-                field(HideUpdTrue; HideUpdTrue)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Hide(true);
-                        CurrPage.Lines.Page.Update(true);
-                    end;
-                }
-                field(HideOnly; HideOnly)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Hide(true);
-                    end;
-                }
-                field(ShowUpdFalse; ShowUpdFalse)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Hide(false);
-                        CurrPage.Lines.Page.Update(false);
-                    end;
-                }
-                field(ShowOnly; ShowOnly)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Hide(false);
-                    end;
-                }
-                field(MoreRows; MoreRows)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.More();
-                    end;
-                }
-                field(TwoRows; TwoRows)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.OneMore();
-                    end;
-                }
-                field(FourRows; FourRows)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.More();
-                        CurrPage.Lines.Page.Fourth();
-                    end;
-                }
                 field(UpdFalse; UpdFalse)
                 {
                     ApplicationArea = All;
@@ -1602,44 +1526,6 @@ page 68262 "FPE Empty Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
-                field(UpdTrue; UpdTrue)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Update(true);
-                    end;
-                }
-                field(FilterUpdFalse; FilterUpdFalse)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.FilterOut();
-                        CurrPage.Lines.Page.Update(false);
-                    end;
-                }
-                field(DeleteUpdFalse; DeleteUpdFalse)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Empty();
-                        CurrPage.Lines.Page.Update(false);
-                    end;
-                }
-                field(UnfilterOnly; UnfilterOnly)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Unfilter();
-                    end;
-                }
                 field(RefillOnly; RefillOnly)
                 {
                     ApplicationArea = All;
@@ -1647,16 +1533,6 @@ page 68262 "FPE Empty Card"
                     trigger OnValidate()
                     begin
                         CurrPage.Lines.Page.Refill();
-                    end;
-                }
-                field(RefillTwoOnly; RefillTwoOnly)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Refill();
-                        CurrPage.Lines.Page.OneMore();
                     end;
                 }
             }
@@ -1674,21 +1550,8 @@ page 68262 "FPE Empty Card"
     }
 
     var
-        HideUpdFalse: Boolean;
-        HideUpdTrue: Boolean;
-        HideOnly: Boolean;
-        ShowUpdFalse: Boolean;
-        ShowOnly: Boolean;
-        MoreRows: Boolean;
-        TwoRows: Boolean;
-        FourRows: Boolean;
         UpdFalse: Boolean;
-        UpdTrue: Boolean;
-        FilterUpdFalse: Boolean;
-        DeleteUpdFalse: Boolean;
-        UnfilterOnly: Boolean;
         RefillOnly: Boolean;
-        RefillTwoOnly: Boolean;
 }
 
 page 68263 "FPE Empty Plain Card"
@@ -1713,44 +1576,6 @@ page 68263 "FPE Empty Plain Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
-                field(UpdTrue; UpdTrue)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Update(true);
-                    end;
-                }
-                field(FilterUpdFalse; FilterUpdFalse)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.FilterOut();
-                        CurrPage.Lines.Page.Update(false);
-                    end;
-                }
-                field(DeleteUpdFalse; DeleteUpdFalse)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Empty();
-                        CurrPage.Lines.Page.Update(false);
-                    end;
-                }
-                field(UnfilterOnly; UnfilterOnly)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Unfilter();
-                    end;
-                }
                 field(RefillOnly; RefillOnly)
                 {
                     ApplicationArea = All;
@@ -1758,16 +1583,6 @@ page 68263 "FPE Empty Plain Card"
                     trigger OnValidate()
                     begin
                         CurrPage.Lines.Page.Refill();
-                    end;
-                }
-                field(RefillTwoOnly; RefillTwoOnly)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        CurrPage.Lines.Page.Refill();
-                        CurrPage.Lines.Page.OneMore();
                     end;
                 }
             }
@@ -1786,10 +1601,5 @@ page 68263 "FPE Empty Plain Card"
 
     var
         UpdFalse: Boolean;
-        UpdTrue: Boolean;
-        FilterUpdFalse: Boolean;
-        DeleteUpdFalse: Boolean;
-        UnfilterOnly: Boolean;
         RefillOnly: Boolean;
-        RefillTwoOnly: Boolean;
 }
