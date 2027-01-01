@@ -58,4 +58,14 @@ codeunit 99639 "SWN Cells"
         if Actual <> 'DB:RecordChanged The changes to the SWN Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\PK=''A''' then
             Error('expected DB:RecordChanged but got [%1]', Actual);
     end;
+
+    // The error Stale() gets inside a TransactionModel None test: its first Modify has no transaction.
+    procedure VerifyNoTransaction()
+    var
+        Actual: Text;
+    begin
+        Actual := GetLastErrorCode() + ' ' + GetLastErrorText();
+        if Actual <> 'DB:BWTMissing A transaction must be started before changes can be made to the database.' then
+            Error('expected DB:BWTMissing but got [%1]', Actual);
+    end;
 }

@@ -28,6 +28,7 @@ codeunit 99640 "SWN Disabled Tests"
     procedure D2_None()
     begin
         asserterror Cells.Stale();
+        Cells.VerifyNoTransaction();
     end;
 
     [Test]
@@ -62,6 +63,7 @@ codeunit 99641 "SWN Default Perm Tests"
     procedure P2_None()
     begin
         asserterror Cells.Stale();
+        Cells.VerifyNoTransaction();
     end;
 
     [Test]
@@ -93,6 +95,7 @@ codeunit 99642 "SWN Default Model Tests"
     procedure M2_None()
     begin
         asserterror Cells.Stale();
+        Cells.VerifyNoTransaction();
     end;
 
     [Test]
