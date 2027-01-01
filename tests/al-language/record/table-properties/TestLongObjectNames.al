@@ -4,11 +4,15 @@
 // BC versions: 27.5+
 //
 // Pins what AllObj and AllObjWithCaption hold for an enum, enumextension or permissionsetextension whose name is longer than 30
-// characters: "Object Name" and "Object Caption" are both the first 30 characters, also when the enum declares a Caption.
-// Two enums with the same first 30 characters are two rows with the same text. A controladdin and an interface have no row.
-// CDS tables, the other kind with a long name, are in TestCdsLongTableNames.al: there "Object Caption" is not cut.
+// characters. "Object Name" is the first 30 characters on every version. "Object Caption" is also the first 30 characters on
+// BC 27 and BC 28, and the full name from BC 29 on. It is never the Caption that the enum declares.
+// Two enums with the same first 30 characters are two rows with the same "Object Name"; from BC 29 on their captions differ.
+// A controladdin has no row. An interface has no row on BC 27 and BC 28. From BC 29 on it has one row of type Interface in both
+// tables, with the name cut and the caption full, as for an enum. The object id of that row is a number that the platform gives.
+// CDS tables, the other kind with a long name, are in TestCdsLongTableNames.al: there "Object Caption" is not cut on any version.
 //
-// Not measured: a Caption on a short enum name; non-ASCII names; objects of another app than the reader.
+// Not measured here: a Caption on a short enum name; non-ASCII names; objects of another app than the reader; how the platform
+// makes the object id of an interface row.
 
 codeunit 70561 "Test Long Object Names"
 {
@@ -66,8 +70,13 @@ codeunit 70561 "Test Long Object Names"
         Two.Get(Two."Object Type"::Enum, 70351);
         Assert.AreEqual(Cut, One."Object Name", 'first name');
         Assert.AreEqual(Cut, Two."Object Name", 'second name');
+#if BC29PLUS
+        Assert.AreEqual('VTLS Shared Prefix ABCDEFGHIJ K One', One."Object Caption", 'first caption');
+        Assert.AreEqual('VTLS Shared Prefix ABCDEFGHIJ K Two', Two."Object Caption", 'second caption');
+#else
         Assert.AreEqual(Cut, One."Object Caption", 'first caption');
         Assert.AreEqual(Cut, Two."Object Caption", 'second caption');
+#endif
 
         AllObj.SetRange("Object Name", Cut);
         Assert.AreEqual(2, AllObj.Count(), 'cut name');
@@ -85,12 +94,23 @@ codeunit 70561 "Test Long Object Names"
     begin
         AllObj.SetFilter("Object Name", 'VTLA ABCDEFGHIJ*');
         Assert.AreEqual(0, AllObj.Count(), 'controladdin AllObj');
-        AllObj.SetFilter("Object Name", 'VTLI ABCDEFGHIJ*');
-        Assert.AreEqual(0, AllObj.Count(), 'interface AllObj');
         AllObjWithCaption.SetFilter("Object Name", 'VTLA ABCDEFGHIJ*');
         Assert.AreEqual(0, AllObjWithCaption.Count(), 'controladdin AllObjWithCaption');
+
+        AllObj.SetFilter("Object Name", 'VTLI ABCDEFGHIJ*');
         AllObjWithCaption.SetFilter("Object Name", 'VTLI ABCDEFGHIJ*');
+#if BC29PLUS
+        Assert.AreEqual(1, AllObj.Count(), 'interface AllObj');
+        Assert.AreEqual(1, AllObjWithCaption.Count(), 'interface AllObjWithCaption');
+        AllObj.FindFirst();
+        Assert.AreEqual(28, AllObj."Object Type", 'interface type number');
+        Assert.AreEqual('Interface', Format(AllObj."Object Type"), 'interface type text');
+        VerifyRow(AllObj."Object Type"::Interface, AllObj."Object ID", 'VTLI ABCDEFGHIJ KLMNOPQRSTUVWXYZ abc', '');
+        VerifyFilters('VTLI ABCDEFGHIJ KLMNOPQRSTUVWXYZ abc');
+#else
+        Assert.AreEqual(0, AllObj.Count(), 'interface AllObj');
         Assert.AreEqual(0, AllObjWithCaption.Count(), 'interface AllObjWithCaption');
+#endif
     end;
 
     local procedure VerifyRow(ObjectType: Integer; Id: Integer; FullName: Text; Subtype: Text)
@@ -102,7 +122,11 @@ codeunit 70561 "Test Long Object Names"
         Assert.AreEqual(CopyStr(FullName, 1, 30), AllObj."Object Name", 'AllObj name ' + FullName);
         WithCaption.Get(ObjectType, Id);
         Assert.AreEqual(CopyStr(FullName, 1, 30), WithCaption."Object Name", 'name ' + FullName);
+#if BC29PLUS
+        Assert.AreEqual(FullName, WithCaption."Object Caption", 'caption ' + FullName);
+#else
         Assert.AreEqual(CopyStr(FullName, 1, 30), WithCaption."Object Caption", 'caption ' + FullName);
+#endif
         Assert.AreEqual(Subtype, WithCaption."Object Subtype", 'subtype ' + FullName);
     end;
 
@@ -129,10 +153,17 @@ codeunit 70561 "Test Long Object Names"
         WithCaption.SetFilter("Object Name", '%1', FullName);
         Assert.AreEqual(0, WithCaption.Count(), 'name full ' + FullName);
         WithCaption.Reset();
+#if BC29PLUS
+        WithCaption.SetRange("Object Caption", Cut);
+        Assert.AreEqual(0, WithCaption.Count(), 'caption cut ' + FullName);
+        WithCaption.SetRange("Object Caption", FullName);
+        Assert.AreEqual(1, WithCaption.Count(), 'caption full ' + FullName);
+#else
         WithCaption.SetRange("Object Caption", Cut);
         Assert.AreEqual(1, WithCaption.Count(), 'caption cut ' + FullName);
         WithCaption.SetRange("Object Caption", FullName);
         Assert.AreEqual(0, WithCaption.Count(), 'caption full ' + FullName);
+#endif
     end;
 
     local procedure Name99(): Text
