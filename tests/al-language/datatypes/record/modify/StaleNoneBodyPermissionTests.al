@@ -1,5 +1,6 @@
 // A stale write of a committed row right after a TransactionModel None test of the same codeunit, for the other
-// TestPermissions values (AL Runner issue 12735). BC raises DB:RecordChanged whatever the None test did.
+// TestPermissions values (AL Runner issue 12735). The CI runs these codeunits under the page runner (codeunit 130450), not on
+// the TestRunnerHub, and there BC raises DB:RecordChanged whatever the None test did. The route decides, not the value.
 codeunit 62124 "LT SWNB NonR Write Tests"
 {
     Subtype = Test;
