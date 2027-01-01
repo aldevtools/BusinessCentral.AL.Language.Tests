@@ -7,8 +7,10 @@
 // Contract tests for EventSubscriberInstance = Manual: a manual subscriber codeunit
 // receives events ONLY while an instance is bound via BindSubscription, the event is
 // dispatched to the BOUND INSTANCE (its instance state is visible to the binder), and
-// UnbindSubscription stops delivery. All assertions verified against a real BC 28.3
-// service tier before submission.
+// UnbindSubscription stops delivery. The assertions of Contracts 1-11 were verified against
+// a real BC 28.3 service tier before submission.
+// Contract 12 was measured before submission on Windows containers with BC 27.5 and 29.2,
+// not on the CI image.
 //
 // Contracts 8-9 pin the STATEMENT form of BindSubscription (result discarded, not
 // consumed as a Boolean) — see AL Runner issue #2393 — and the declaration-order
@@ -436,6 +438,164 @@ codeunit 60240 "Test Event Manual Binding"
     procedure EvtBindPageHandler(var BindPage: TestPage "EVT Bind Page")
     begin
         BindPage.OK().Invoke();
+    end;
+
+    // ── Contract 12: The Last Error After A Boolean-Form Bind Or Unbind ──────────────────
+    //
+    // In the cases below (bind: a codeunit with static subscribers, a codeunit without
+    // subscribers, an already bound instance; unbind: a codeunit with static subscribers),
+    // a BindSubscription or UnbindSubscription whose result is read returns false where the
+    // statement form raises, and leaves that error as the last error. The texts are compared
+    // with the statement form, so they hold in any language.
+
+    [Test]
+    procedure BindSubscription_ReturnForm_StaticSubscriber_SetsStatementFormError()
+    // CLAIM: For a codeunit with static subscribers and no EventSubscriberInstance = Manual, the Boolean form returns false and leaves the error code and text the statement form raises. BindSubscription_StaticSubscriber_ReturnsFalse reads the Boolean result only.
+    var
+        StaticSub: Codeunit "ALT Event Subscriber";
+        StatementText: Text;
+        Bound: Boolean;
+    begin
+        Initialize();
+        asserterror BindSubscription(StaticSub);
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code of the statement form');
+        StatementText := GetLastErrorText();
+        ClearLastError();
+        Assert.AreEqual('', GetLastErrorText(), 'control: no last error before the Boolean form');
+
+        Bound := BindSubscription(StaticSub);
+
+        Assert.IsFalse(Bound, 'the Boolean form returns false');
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code');
+        Assert.AreEqual(StatementText, GetLastErrorText(), 'the Boolean form leaves the text of the statement form');
+        Assert.IsTrue(StrPos(GetLastErrorText(), Format(Codeunit::"ALT Event Subscriber", 0, 9)) > 0, 'the text names the codeunit id');
+    end;
+
+    [Test]
+    procedure BindSubscription_ReturnForm_NonManualNoSubscribers_SetsStatementFormError()
+    // CLAIM: For a codeunit without subscribers and without EventSubscriberInstance = Manual, the Boolean form returns false and leaves the error code and text the statement form raises. BindSubscription_StaticSubscriber_ReturnsFalse reads the Boolean result only, of a codeunit that has subscribers.
+    var
+        Publisher: Codeunit "ALT Event Publisher";
+        StatementText: Text;
+        Bound: Boolean;
+    begin
+        Initialize();
+        asserterror BindSubscription(Publisher);
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code of the statement form');
+        StatementText := GetLastErrorText();
+        ClearLastError();
+        Assert.AreEqual('', GetLastErrorText(), 'control: no last error before the Boolean form');
+
+        Bound := BindSubscription(Publisher);
+
+        Assert.IsFalse(Bound, 'the Boolean form returns false');
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code');
+        Assert.AreEqual(StatementText, GetLastErrorText(), 'the Boolean form leaves the text of the statement form');
+        Assert.IsTrue(StrPos(GetLastErrorText(), Format(Codeunit::"ALT Event Publisher", 0, 9)) > 0, 'the text names the codeunit id');
+    end;
+
+    [Test]
+    procedure BindSubscription_ReturnForm_AlreadyBound_SetsStatementFormError()
+    // CLAIM: For an instance that is already bound, the Boolean form returns false and leaves the error code and text the statement form raises. BindSubscription_AlreadyBoundInstance_ReturnsFalse reads the result only; BindSubscription_StatementForm_AlreadyBoundInstance_Raises reads the statement form's text.
+    var
+        ManualSub: Codeunit "ALT Manual Event Sub";
+        StatementText: Text;
+        Bound: Boolean;
+    begin
+        Initialize();
+        Assert.IsTrue(BindSubscription(ManualSub), 'first bind');
+        asserterror BindSubscription(ManualSub);
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code of the statement form');
+        StatementText := GetLastErrorText();
+        ClearLastError();
+        Assert.AreEqual('', GetLastErrorText(), 'control: no last error before the Boolean form');
+
+        Bound := BindSubscription(ManualSub);
+
+        Assert.IsFalse(Bound, 'the Boolean form returns false');
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code');
+        Assert.AreEqual(StatementText, GetLastErrorText(), 'the Boolean form leaves the text of the statement form');
+        Assert.IsTrue(StrPos(GetLastErrorText(), Format(Codeunit::"ALT Manual Event Sub", 0, 9)) > 0, 'the text names the codeunit id');
+        UnbindSubscription(ManualSub);
+    end;
+
+    [Test]
+    procedure BindSubscription_ReturnForm_Failure_ReplacesEarlierLastError()
+    // CLAIM: A Boolean-form BindSubscription that returns false replaces the last error an earlier asserterror left. BindSubscription_StaticSubscriber_ReturnsFalse starts without an earlier error and reads the Boolean result only.
+    var
+        StaticSub: Codeunit "ALT Event Subscriber";
+        Bound: Boolean;
+    begin
+        Initialize();
+        asserterror Error('earlier error');
+        Assert.AreEqual('earlier error', GetLastErrorText(), 'control: the earlier error is the last error');
+
+        Bound := BindSubscription(StaticSub);
+
+        Assert.IsFalse(Bound, 'the Boolean form returns false');
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code');
+        Assert.IsTrue(StrPos(GetLastErrorText(), Format(Codeunit::"ALT Event Subscriber", 0, 9)) > 0, 'the binding error replaced the earlier text');
+    end;
+
+    [Test]
+    procedure BindSubscription_ReturnForm_Success_KeepsEarlierLastError()
+    // CLAIM: A Boolean-form BindSubscription that returns true leaves the last error an earlier asserterror left. ManualSubscriber_TwoBoundInstances_EachFiresOnce asserts the true result, not the last error.
+    var
+        ManualSub: Codeunit "ALT Manual Event Sub";
+        Bound: Boolean;
+    begin
+        Initialize();
+        asserterror Error('earlier error');
+
+        Bound := BindSubscription(ManualSub);
+
+        Assert.IsTrue(Bound, 'a first bind of a manual subscriber returns true');
+        Assert.AreEqual('earlier error', GetLastErrorText(), 'a successful bind does not touch the last error');
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'code of the earlier error');
+        UnbindSubscription(ManualSub);
+    end;
+
+    [Test]
+    procedure UnbindSubscription_StatementForm_StaticSubscriber_Raises()
+    // CLAIM: For a codeunit with static subscribers and no EventSubscriberInstance = Manual, a statement-form UnbindSubscription raises an EventBinding error with the text BindSubscription raises for it. UnbindSubscription_NeverBoundManualInstance_ReturnsTrue covers a manual instance; UnbindSubscription_NonManualCodeunit reads the Boolean result only.
+    var
+        StaticSub: Codeunit "ALT Event Subscriber";
+        BindText: Text;
+    begin
+        Initialize();
+        asserterror BindSubscription(StaticSub);
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code of the statement form');
+        BindText := GetLastErrorText();
+        ClearLastError();
+
+        asserterror UnbindSubscription(StaticSub);
+
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code');
+        Assert.AreEqual(BindText, GetLastErrorText(), 'the text of the statement-form BindSubscription error');
+        Assert.IsTrue(StrPos(GetLastErrorText(), Format(Codeunit::"ALT Event Subscriber", 0, 9)) > 0, 'the text names the codeunit id');
+    end;
+
+    [Test]
+    procedure UnbindSubscription_ReturnForm_StaticSubscriber_SetsStatementFormError()
+    // CLAIM: For a codeunit with static subscribers and no EventSubscriberInstance = Manual, the Boolean form of UnbindSubscription returns false and leaves the error code and text the statement form raises. UnbindSubscription_NonManualCodeunit and BindSubscription_Manual_Twice_And_Static_Errors read the Boolean result of that unbind, not the last error.
+    var
+        StaticSub: Codeunit "ALT Event Subscriber";
+        StatementText: Text;
+        Unbound: Boolean;
+    begin
+        Initialize();
+        asserterror UnbindSubscription(StaticSub);
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code of the statement form');
+        StatementText := GetLastErrorText();
+        ClearLastError();
+        Assert.AreEqual('', GetLastErrorText(), 'control: no last error before the Boolean form');
+
+        Unbound := UnbindSubscription(StaticSub);
+
+        Assert.IsFalse(Unbound, 'the Boolean form returns false');
+        Assert.AreEqual('EventBinding', GetLastErrorCode(), 'code');
+        Assert.AreEqual(StatementText, GetLastErrorText(), 'the Boolean form leaves the text of the statement form');
+        Assert.IsTrue(StrPos(GetLastErrorText(), Format(Codeunit::"ALT Event Subscriber", 0, 9)) > 0, 'the text names the codeunit id');
     end;
 }
 

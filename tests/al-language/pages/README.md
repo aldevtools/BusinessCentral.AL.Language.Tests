@@ -14,15 +14,16 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `../datatypes/page/data-type/`: page methods called without CurrPage (2 AL files).
 - `../datatypes/page/data-type/`, `../datatypes/testpage/data-type/`: client-only features seen in a test session (role centers, camera) (1 AL file).
 - `close-errors/`: where an error is raised when a page closes (OnQueryClosePage, OnClosePage, OnModifyRecord, table triggers, handlers, an unhandled Confirm) crossed with how the page closes and the page shape.
+- `control-trigger-row/`: what a page shows and saves after a drill-down, assist edit, lookup or action trigger changed its row, or did not, and which page properties decide it (18 AL files).
 - `controls/`: page controls and their properties (11 AL files).
 - `../objects/page/properties/visible/`: visibility of cues (1 AL file).
-- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (104 AL files).
+- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (27 AL files).
 - `delegated-validation/`: saving a new Document before variable validation delegates a stored-header lookup.
 - `../datatypes/page/update/`: a page that is open when its rows are deleted (1 AL file).
 - `../datatypes/testpage/data-type/`: moving through a page after its rows are deleted (1 AL file).
 - `../objects/page/triggers/onqueryclosepage/`: a page handler returns while OnQueryClosePage refuses the close (Run and RunModal, StandardDialog and Card, OK, Cancel and Close in the handler, a second Run) (1 AL file).
 - `../datatypes/dialog/error/`, `../datatypes/testpage/cancel/`: errors with an empty text in page actions and validation (2 AL files).
-- `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (3 AL files).
+- `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (5 AL files).
 - `../datatypes/testpage/visible/`, `../objects/page/properties/visible/`, `../datatypes/testpart/data-type/`: refreshing Visible and other expressions after a change (4 AL files).
 - `extensions/`: extension objects of this object type (85 AL files).
 - `filtered-card-close/`: unavailable-record messages after a trapped temporary Card leaves its view during an action.
@@ -51,7 +52,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `page-property-metadata/`: page properties read as metadata (search terms, captions, prompt modes) (2 AL files).
 - `../objects/page/properties/pagetype/`: page summary (1 AL file).
 - `pages-xmlports-upload-members/`: members of pages, xmlports, reports and Upload (7 AL files).
-- `parts/`: page parts and subpages (48 AL files).
+- `parts/`: page parts and subpages (52 AL files).
 - `../datatypes/testpage/new/` covers `New()`, relinking and nested validation on a trapped Card with multiple parts.
 - `properties/`: page properties (80 AL files).
 - `../datatypes/testpage/next/`: read-only repeaters (1 AL file).

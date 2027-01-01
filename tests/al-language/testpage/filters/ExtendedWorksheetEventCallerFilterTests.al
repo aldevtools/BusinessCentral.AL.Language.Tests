@@ -16,7 +16,7 @@
 //   Six rows, IsHist on rows 3 and 6. The cursor starts on row 3.
 //   Observed, each with the subscribers that ran since the previous one (Own, Ext): call (Called cells), open, set (SetFilter), get (GetFilter), id (the
 //   current row), ids (a walk from First).
-// Predicted, not measured yet: every host gives the values of host Plain, and no subscriber runs at SetFilter or in the walk after it.
+// Results (BC 27.5, 28.5 and 29.0 gave the same values): every host gives the values of host Plain, and no subscriber runs at SetFilter or in the walk after it.
 // Not measured: a manual subscriber, an event with IncludeSender, OpenView, another field type, a filter that applies (corpus PR 2923 has these for
 //   events of triggers).
 // BC versions: 27.5, 28.5, 29.0
