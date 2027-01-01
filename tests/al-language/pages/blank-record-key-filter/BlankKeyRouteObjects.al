@@ -176,7 +176,7 @@ table 97611 "BKO Arms"
     }
 }
 
-codeunit 97782 "BKO Log"
+codeunit 97785 "BKO Log"
 {
     SingleInstance = true;
 
