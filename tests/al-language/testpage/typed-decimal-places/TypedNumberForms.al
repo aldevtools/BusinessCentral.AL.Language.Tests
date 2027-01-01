@@ -261,36 +261,81 @@ codeunit 63213 "TP Typed Number Forms"
         InVariant('T02', '1.2,3', '1.2,3');
         InVariant('T02', '1 000', '1 000');
         InVariant('T02', '1.2.3', '1.2.3');
+#if BC28PLUS
         Observer.Expect('T02 $5|text', 'The value "$5" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 $5|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 $5|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 $5|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 $5', '0');
+#if BC28PLUS
         Observer.Expect('T02 5$|text', 'The value "5$" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 5$|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 5$|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 5$|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 5$', '0');
         Observer.Expect('T02 .5', '0.5');
         Observer.Expect('T02 1.', '1');
+#if BC28PLUS
         Observer.Expect('T02 .|text', 'The value "." can''t be evaluated into type Decimal.');
         Observer.Expect('T02 .|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 .|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 .|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 .', '0');
+#if BC28PLUS
         Observer.Expect('T02 -|text', 'The value "-" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 -|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 -|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 -|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 -', '0');
+#if BC28PLUS
         Observer.Expect('T02 +|text', 'The value "+" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 +|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 +|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 +|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 +', '0');
         Observer.Expect('T02 1,,2', '12');
+#if BC28PLUS
         Observer.Expect('T02 ,5|text', 'The value ",5" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 ,5|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 ,5|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 ,5|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 ,5', '0');
         Observer.Expect('T02 5,', '5');
+#if BC28PLUS
         Observer.Expect('T02 1.2,3|text', 'The value "1.2,3" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 1.2,3|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1.2,3|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 1.2,3|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1.2,3', '0');
+#if BC28PLUS
         Observer.Expect('T02 1 000|text', 'The value "1 000" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 1 000|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1 000|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 1 000|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1 000', '0');
+#if BC28PLUS
         Observer.Expect('T02 1.2.3|text', 'The value "1.2.3" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 1.2.3|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1.2.3|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 1.2.3|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1.2.3', '0');
         Observer.Verify();
     end;
@@ -318,30 +363,65 @@ codeunit 63213 "TP Typed Number Forms"
         Observer.Expect('T02  -1.234', '-1.23');
         Observer.Expect('T02 -1.234 ', '-1.23');
         Observer.Expect('T02 1.234 -', '-1.23');
+#if BC28PLUS
         Observer.Expect('T02 - 1|text', 'The value "- 1" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 - 1|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 - 1|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 - 1|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 - 1', '0');
+#if BC28PLUS
         Observer.Expect('T02 + 1|text', 'The value "+ 1" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 + 1|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 + 1|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 + 1|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 + 1', '0');
         Observer.Expect('T02 +1.234', '1.23');
         Observer.Expect('T02 1+', '1');
         Observer.Expect('T02 1.234+', '1.23');
         Observer.Expect('T02 -1,234.567', '-1,234.57');
+#if BC28PLUS
         Observer.Expect('T02 1E|text', 'The value "1E" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 1E|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1E|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 1E|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1E', '0');
+#if BC28PLUS
         Observer.Expect('T02 5%|text', 'The value "5%" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 5%|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 5%|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 5%|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 5%', '0');
+#if BC28PLUS
         Observer.Expect('T02 --5|text', 'The value "--5" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 --5|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 --5|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 --5|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 --5', '0');
+#if BC28PLUS
         Observer.Expect('T02 -5-|text', 'The value "-5-" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 -5-|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 -5-|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 -5-|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 -5-', '0');
+#if BC28PLUS
         Observer.Expect('T02  |text', 'The value " " can''t be evaluated into type Decimal.');
         Observer.Expect('T02  |code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02  |text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02  |code', 'NotSupportedType');
+#endif
         Observer.Expect('T02  ', '0');
         Observer.Verify();
     end;
@@ -789,19 +869,39 @@ codeunit 63213 "TP Typed Number Forms"
         InVariant('Whole', '5-', '5-');
         InVariant('Whole', ' 5', ' 5');
         InVariant('Whole', '1.0', '1.0');
+#if BC28PLUS
         Observer.Expect('Whole 1,234|text', 'The value "1,234" can''t be evaluated into type Integer.');
         Observer.Expect('Whole 1,234|code', 'Evaluate:Format');
+#else
+        Observer.Expect('Whole 1,234|text', 'The type NavInteger is unknown.');
+        Observer.Expect('Whole 1,234|code', 'NotSupportedType');
+#endif
         Observer.Expect('Whole 1,234', '0');
+#if BC28PLUS
         Observer.Expect('Whole 5,|text', 'The value "5," can''t be evaluated into type Integer.');
         Observer.Expect('Whole 5,|code', 'Evaluate:Format');
+#else
+        Observer.Expect('Whole 5,|text', 'The type NavInteger is unknown.');
+        Observer.Expect('Whole 5,|code', 'NotSupportedType');
+#endif
         Observer.Expect('Whole 5,', '0');
         Observer.Expect('Whole +5', '5');
+#if BC28PLUS
         Observer.Expect('Whole 5-|text', 'The value "5-" can''t be evaluated into type Integer.');
         Observer.Expect('Whole 5-|code', 'Evaluate:Format');
+#else
+        Observer.Expect('Whole 5-|text', 'The type NavInteger is unknown.');
+        Observer.Expect('Whole 5-|code', 'NotSupportedType');
+#endif
         Observer.Expect('Whole 5-', '0');
         Observer.Expect('Whole  5', '5');
+#if BC28PLUS
         Observer.Expect('Whole 1.0|text', 'The value "1.0" can''t be evaluated into type Integer.');
         Observer.Expect('Whole 1.0|code', 'Evaluate:Format');
+#else
+        Observer.Expect('Whole 1.0|text', 'The type NavInteger is unknown.');
+        Observer.Expect('Whole 1.0|code', 'NotSupportedType');
+#endif
         Observer.Expect('Whole 1.0', '0');
         Observer.Verify();
     end;
@@ -1063,15 +1163,30 @@ codeunit 63213 "TP Typed Number Forms"
         InVariant('Big', '5', '5');
         InVariant('Big', '5-', '5-');
         InVariant('Big', 'abc', 'abc');
+#if BC28PLUS
         Observer.Expect('Big 1,234|text', 'The value "1,234" can''t be evaluated into type BigInteger.');
         Observer.Expect('Big 1,234|code', 'Evaluate:Format');
+#else
+        Observer.Expect('Big 1,234|text', 'The type NavBigInteger is unknown.');
+        Observer.Expect('Big 1,234|code', 'NotSupportedType');
+#endif
         Observer.Expect('Big 1,234', '0');
         Observer.Expect('Big 5', '5');
+#if BC28PLUS
         Observer.Expect('Big 5-|text', 'The value "5-" can''t be evaluated into type BigInteger.');
         Observer.Expect('Big 5-|code', 'Evaluate:Format');
+#else
+        Observer.Expect('Big 5-|text', 'The type NavBigInteger is unknown.');
+        Observer.Expect('Big 5-|code', 'NotSupportedType');
+#endif
         Observer.Expect('Big 5-', '0');
+#if BC28PLUS
         Observer.Expect('Big abc|text', 'The value "abc" can''t be evaluated into type BigInteger.');
         Observer.Expect('Big abc|code', 'Evaluate:Format');
+#else
+        Observer.Expect('Big abc|text', 'The type NavBigInteger is unknown.');
+        Observer.Expect('Big abc|code', 'NotSupportedType');
+#endif
         Observer.Expect('Big abc', '0');
         Observer.Verify();
     end;
@@ -1082,11 +1197,21 @@ codeunit 63213 "TP Typed Number Forms"
     begin
         InVariant('Whole', 'abc', 'abc');
         InVariant('Whole', '(5)', '(5)');
+#if BC28PLUS
         Observer.Expect('Whole abc|text', 'The value "abc" can''t be evaluated into type Integer.');
         Observer.Expect('Whole abc|code', 'Evaluate:Format');
+#else
+        Observer.Expect('Whole abc|text', 'The type NavInteger is unknown.');
+        Observer.Expect('Whole abc|code', 'NotSupportedType');
+#endif
         Observer.Expect('Whole abc', '0');
+#if BC28PLUS
         Observer.Expect('Whole (5)|text', 'The value "(5)" can''t be evaluated into type Integer.');
         Observer.Expect('Whole (5)|code', 'Evaluate:Format');
+#else
+        Observer.Expect('Whole (5)|text', 'The type NavInteger is unknown.');
+        Observer.Expect('Whole (5)|code', 'NotSupportedType');
+#endif
         Observer.Expect('Whole (5)', '0');
         Observer.Verify();
     end;

@@ -1433,17 +1433,34 @@ codeunit 94345 "TP Typed Number Shapes"
         asserterror begin Pg.Big.SetValue(Vr); Error('ok'); end;
         Got('Big V[1,234]', Pg.Big.Value());
         Pg.Close();
+#if BC28PLUS
         Observer.Expect('T02 V[abc]', 'The value "abc" can''t be evaluated into type Decimal. {Evaluate:Format} ');
         Observer.Expect('T02 V[]', 'The value "" can''t be evaluated into type Decimal. {Evaluate:Format} ');
+#else
+        Observer.Expect('T02 V[abc]', 'The type NavDecimal is unknown. {NotSupportedType} ');
+        Observer.Expect('T02 V[]', 'The type NavDecimal is unknown. {NotSupportedType} ');
+#endif
         Observer.Expect('T02 V[1.234]', 'The row does not exist on the TestPage. {TestRowNotFound} ');
         Observer.Expect('T02 V[1.2]', 'The row does not exist on the TestPage. {TestRowNotFound} ');
+#if BC28PLUS
         Observer.Expect('T02 V[1+1]', 'The value "1+1" can''t be evaluated into type Decimal. {Evaluate:Format} ');
         Observer.Expect('Whole V[abc]', 'The value "abc" can''t be evaluated into type Integer. {Evaluate:Format} ');
         Observer.Expect('Whole V[1,234]', 'The value "1,234" can''t be evaluated into type Integer. {Evaluate:Format} ');
         Observer.Expect('Whole V[]', 'The value "" can''t be evaluated into type Integer. {Evaluate:Format} ');
+#else
+        Observer.Expect('T02 V[1+1]', 'The type NavDecimal is unknown. {NotSupportedType} ');
+        Observer.Expect('Whole V[abc]', 'The type NavInteger is unknown. {NotSupportedType} ');
+        Observer.Expect('Whole V[1,234]', 'The type NavInteger is unknown. {NotSupportedType} ');
+        Observer.Expect('Whole V[]', 'The type NavInteger is unknown. {NotSupportedType} ');
+#endif
         Observer.Expect('Whole V[5]', 'The row does not exist on the TestPage. {TestRowNotFound} ');
+#if BC28PLUS
         Observer.Expect('Big V[abc]', 'The value "abc" can''t be evaluated into type BigInteger. {Evaluate:Format} ');
         Observer.Expect('Big V[1,234]', 'The value "1,234" can''t be evaluated into type BigInteger. {Evaluate:Format} ');
+#else
+        Observer.Expect('Big V[abc]', 'The type NavBigInteger is unknown. {NotSupportedType} ');
+        Observer.Expect('Big V[1,234]', 'The type NavBigInteger is unknown. {NotSupportedType} ');
+#endif
         Observer.Verify();
     end;
 
@@ -1541,11 +1558,21 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('Whole T[abc]', 'Validation error for Field: Whole,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Whole''. The value "abc" can''t be evaluated into type Integer.'' {TestValidation} ');
         Observer.Expect('Whole T[1,234]', 'The row does not exist on the TestPage. {TestRowNotFound} ');
         Observer.Expect('Big T[abc]', 'Validation error for Field: Big,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Big''. The value "abc" can''t be evaluated into type BigInteger.'' {TestValidation} ');
+#if BC28PLUS
         Observer.Expect('VDec V[abc]', 'The value "abc" can''t be evaluated into type Decimal. {Evaluate:Format} 0.00');
         Observer.Expect('VDec V[]', 'The value "" can''t be evaluated into type Decimal. {Evaluate:Format} 0.00');
+#else
+        Observer.Expect('VDec V[abc]', 'The type NavDecimal is unknown. {NotSupportedType} 0.00');
+        Observer.Expect('VDec V[]', 'The type NavDecimal is unknown. {NotSupportedType} 0.00');
+#endif
         Observer.Expect('VDec V[1.234]', '1.23');
+#if BC28PLUS
         Observer.Expect('VInt V[abc]', 'The value "abc" can''t be evaluated into type Integer. {Evaluate:Format} 0');
         Observer.Expect('VInt V[1,234]', 'The value "1,234" can''t be evaluated into type Integer. {Evaluate:Format} 0');
+#else
+        Observer.Expect('VInt V[abc]', 'The type NavInteger is unknown. {NotSupportedType} 0');
+        Observer.Expect('VInt V[1,234]', 'The type NavInteger is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('VDec T[abc]', 'Validation error for Field: VDec,  Message = ''Your entry of ''abc'' is not an acceptable value for ''VDec''. ''abc'' is not a part of a valid decimal expression.'' {TestValidation} 0.00');
         Observer.Expect('VDec T[1.234]', 'Validation error for Field: VDec,  Message = ''Your entry of ''1.234'' is not an acceptable value for ''VDec''. The field can have a maximum of 2 decimal places.'' {TestValidation} 0.00');
         Observer.Expect('VInt T[abc]', 'Validation error for Field: VInt,  Message = ''Your entry of ''abc'' is not an acceptable value for ''VInt''. The value "abc" can''t be evaluated into type Integer.'' {TestValidation} 0');
@@ -1615,19 +1642,47 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Observe('n', Format(Pg.ValidationErrorCount()) + '/' + Format(Pg.VInt.ValidationErrorCount()));
         if Pg.ValidationErrorCount() > 0 then Observer.Observe('g', Pg.GetValidationError(1));
         Pg.Close();
+#if BC28PLUS
         Observer.Expect('T02 V[abc]', 'The value "abc" can''t be evaluated into type Decimal. {Evaluate:Format} 0');
+#else
+        Observer.Expect('T02 V[abc]', 'The type NavDecimal is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('T02 V[]', 'The value "" can''t be evaluated into type Decimal. {Evaluate:Format} 0');
+#else
+        Observer.Expect('T02 V[]', 'The type NavDecimal is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('Whole V[abc]', 'The value "abc" can''t be evaluated into type Integer. {Evaluate:Format} 0');
+#else
+        Observer.Expect('Whole V[abc]', 'The type NavInteger is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('Whole V[1,234]', 'The value "1,234" can''t be evaluated into type Integer. {Evaluate:Format} 0');
+#else
+        Observer.Expect('Whole V[1,234]', 'The type NavInteger is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('Big V[abc]', 'The value "abc" can''t be evaluated into type BigInteger. {Evaluate:Format} 0');
+#else
+        Observer.Expect('Big V[abc]', 'The type NavBigInteger is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('VDec V[abc]', 'The value "abc" can''t be evaluated into type Decimal. {Evaluate:Format} 0.00');
+#else
+        Observer.Expect('VDec V[abc]', 'The type NavDecimal is unknown. {NotSupportedType} 0.00');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('VInt V[abc]', 'The value "abc" can''t be evaluated into type Integer. {Evaluate:Format} 0');
+#else
+        Observer.Expect('VInt V[abc]', 'The type NavInteger is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
         Observer.Verify();
     end;
@@ -1751,9 +1806,17 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Observe('n', Format(Pg.ValidationErrorCount()) + '/' + Format(Pg.T02.ValidationErrorCount()));
         if Pg.ValidationErrorCount() > 0 then Observer.Observe('g', Pg.GetValidationError(1));
         Pg.Close();
+#if BC28PLUS
         Observer.Expect('T02 V[abc]', 'The value "abc" can''t be evaluated into type Decimal. {Evaluate:Format} ');
+#else
+        Observer.Expect('T02 V[abc]', 'The type NavDecimal is unknown. {NotSupportedType} ');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('Whole V[abc]', 'The value "abc" can''t be evaluated into type Integer. {Evaluate:Format} ');
+#else
+        Observer.Expect('Whole V[abc]', 'The type NavInteger is unknown. {NotSupportedType} ');
+#endif
         Observer.Expect('n', '0/0');
         Observer.Expect('T02 T[1.234]', 'The row does not exist on the TestPage. {TestRowNotFound} ');
         Observer.Expect('n', '0/0');
@@ -2255,9 +2318,15 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('Bound04 T[0.123]', 'Erreur de validation pour le champ : Bound04, Message = « The value must be greater than or equal to 1. Value: 0.123. (Sélectionnez Actualiser pour annuler les erreurs) » {TestValidation} 0');
         Observer.Expect('VBound T[20.5]', 'Erreur de validation pour le champ : VBound, Message = « The value must be less than or equal to 10. Value: 20.5. » {TestValidation} 0');
         Observer.Expect('Bound04 T[20]', 'Erreur de validation pour le champ : Bound04, Message = « The value must be less than or equal to 10. Value: 20. (Sélectionnez Actualiser pour annuler les erreurs) » {TestValidation} 0');
+#if BC28PLUS
         Observer.Expect('T02 V[abc]', 'La valeur « abc » ne peut pas être évaluée en type Decimal. {Evaluate:Format} 0');
         Observer.Expect('Whole V[abc]', 'La valeur « abc » ne peut pas être évaluée en type Integer. {Evaluate:Format} 0');
         Observer.Expect('VDec V[abc]', 'La valeur « abc » ne peut pas être évaluée en type Decimal. {Evaluate:Format} 0.00');
+#else
+        Observer.Expect('T02 V[abc]', 'Type NavDecimal inconnu. {NotSupportedType} 0');
+        Observer.Expect('Whole V[abc]', 'Type NavInteger inconnu. {NotSupportedType} 0');
+        Observer.Expect('VDec V[abc]', 'Type NavDecimal inconnu. {NotSupportedType} 0.00');
+#endif
         Observer.Expect('Bound04 D', 'Erreur de validation pour le champ : Bound04, Message = « The value must be greater than or equal to 1. Value: 0.123. (Sélectionnez Actualiser pour annuler les erreurs) » {TestValidation} 0');
         Observer.Expect('VBound D', 'Erreur de validation pour le champ : VBound, Message = « The value must be greater than or equal to 1. Value: 0.5. » {TestValidation} 0');
         Observer.Verify();
@@ -2386,9 +2455,15 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('Bound04 T[0.123]', 'Valideringsfejl for felt: Bound04, Meddelelse = ''The value must be greater than or equal to 1. Value: 0.123. (Vælg Opdater for at afvise fejl)'' {TestValidation} 0');
         Observer.Expect('VBound T[20.5]', 'Valideringsfejl for felt: VBound, Meddelelse = ''The value must be less than or equal to 10. Value: 20.5.'' {TestValidation} 0');
         Observer.Expect('Bound04 T[20]', 'Valideringsfejl for felt: Bound04, Meddelelse = ''The value must be less than or equal to 10. Value: 20. (Vælg Opdater for at afvise fejl)'' {TestValidation} 0');
+#if BC28PLUS
         Observer.Expect('T02 V[abc]', 'Værdien "abc" kan ikke evalueres til typen Decimal. {Evaluate:Format} 0');
         Observer.Expect('Whole V[abc]', 'Værdien "abc" kan ikke evalueres til typen Integer. {Evaluate:Format} 0');
         Observer.Expect('VDec V[abc]', 'Værdien "abc" kan ikke evalueres til typen Decimal. {Evaluate:Format} 0.00');
+#else
+        Observer.Expect('T02 V[abc]', 'Typen NavDecimal kendes ikke. {NotSupportedType} 0');
+        Observer.Expect('Whole V[abc]', 'Typen NavInteger kendes ikke. {NotSupportedType} 0');
+        Observer.Expect('VDec V[abc]', 'Typen NavDecimal kendes ikke. {NotSupportedType} 0.00');
+#endif
         Observer.Expect('Bound04 D', 'Valideringsfejl for felt: Bound04, Meddelelse = ''The value must be greater than or equal to 1. Value: 0.123. (Vælg Opdater for at afvise fejl)'' {TestValidation} 0');
         Observer.Expect('VBound D', 'Valideringsfejl for felt: VBound, Meddelelse = ''The value must be greater than or equal to 1. Value: 0.5.'' {TestValidation} 0');
         Observer.Verify();
@@ -2481,15 +2556,35 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Observe('n', Format(Pg.ValidationErrorCount()) + '/' + Format(Pg.Big.ValidationErrorCount()));
         if Pg.ValidationErrorCount() > 0 then Observer.Observe('g', Pg.GetValidationError(1));
         Pg.Close();
+#if BC28PLUS
         Observer.Expect('Whole V[]', 'The value "" can''t be evaluated into type Integer. {Evaluate:Format} 0');
+#else
+        Observer.Expect('Whole V[]', 'The type NavInteger is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('Big V[]', 'The value "" can''t be evaluated into type BigInteger. {Evaluate:Format} 0');
+#else
+        Observer.Expect('Big V[]', 'The type NavBigInteger is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('VInt V[]', 'The value "" can''t be evaluated into type Integer. {Evaluate:Format} 0');
+#else
+        Observer.Expect('VInt V[]', 'The type NavInteger is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('VDec V[]', 'The value "" can''t be evaluated into type Decimal. {Evaluate:Format} 0.00');
+#else
+        Observer.Expect('VDec V[]', 'The type NavDecimal is unknown. {NotSupportedType} 0.00');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('T02 V[]', 'The value "" can''t be evaluated into type Decimal. {Evaluate:Format} 0');
+#else
+        Observer.Expect('T02 V[]', 'The type NavDecimal is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
         Observer.Expect('Whole V[ ]', '32');
         Observer.Expect('n', '0/0');
@@ -2591,15 +2686,35 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Observe('n', Format(Pg.ValidationErrorCount()) + '/' + Format(Pg.Big.ValidationErrorCount()));
         if Pg.ValidationErrorCount() > 0 then Observer.Observe('g', Pg.GetValidationError(1));
         Pg.Close();
+#if BC28PLUS
         Observer.Expect('Whole V[]', 'The value "" can''t be evaluated into type Integer. {Evaluate:Format} ');
+#else
+        Observer.Expect('Whole V[]', 'The type NavInteger is unknown. {NotSupportedType} ');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('Big V[]', 'The value "" can''t be evaluated into type BigInteger. {Evaluate:Format} ');
+#else
+        Observer.Expect('Big V[]', 'The type NavBigInteger is unknown. {NotSupportedType} ');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('VInt V[]', 'The value "" can''t be evaluated into type Integer. {Evaluate:Format} 0');
+#else
+        Observer.Expect('VInt V[]', 'The type NavInteger is unknown. {NotSupportedType} 0');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('VDec V[]', 'The value "" can''t be evaluated into type Decimal. {Evaluate:Format} 0.00');
+#else
+        Observer.Expect('VDec V[]', 'The type NavDecimal is unknown. {NotSupportedType} 0.00');
+#endif
         Observer.Expect('n', '0/0');
+#if BC28PLUS
         Observer.Expect('T02 V[]', 'The value "" can''t be evaluated into type Decimal. {Evaluate:Format} ');
+#else
+        Observer.Expect('T02 V[]', 'The type NavDecimal is unknown. {NotSupportedType} ');
+#endif
         Observer.Expect('n', '0/0');
         Observer.Expect('Whole V[ ]', 'The row does not exist on the TestPage. {TestRowNotFound} ');
         Observer.Expect('n', '0/0');
@@ -2822,10 +2937,17 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('Bound04 T[0.123]', 'Erreur de validation pour le champ : Bound04, Message = « The value must be greater than or equal to 1. Value: 0.123. (Sélectionnez Actualiser pour annuler les erreurs) » {TestValidation} 0');
         Observer.Expect('Bound04 T[20]', 'Erreur de validation pour le champ : Bound04, Message = « The value must be less than or equal to 10. Value: 20. (Sélectionnez Actualiser pour annuler les erreurs) » {TestValidation} 0');
         Observer.Expect('Big T[abc]', 'Erreur de validation pour le champ : Big, Message = « Your entry of ''abc'' is not an acceptable value for ''Big''. La valeur « abc » ne peut pas être évaluée en type BigInteger. (Sélectionnez Actualiser pour annuler les erreurs) » {TestValidation} 0');
+#if BC28PLUS
         Observer.Expect('Big V[abc]', 'La valeur « abc » ne peut pas être évaluée en type BigInteger. {Evaluate:Format} 0');
         Observer.Expect('VInt V[abc]', 'La valeur « abc » ne peut pas être évaluée en type Integer. {Evaluate:Format} 0');
         Observer.Expect('Whole V[]', 'La valeur «  » ne peut pas être évaluée en type Integer. {Evaluate:Format} 0');
         Observer.Expect('T02 V[]', 'La valeur «  » ne peut pas être évaluée en type Decimal. {Evaluate:Format} 0');
+#else
+        Observer.Expect('Big V[abc]', 'Type NavBigInteger inconnu. {NotSupportedType} 0');
+        Observer.Expect('VInt V[abc]', 'Type NavInteger inconnu. {NotSupportedType} 0');
+        Observer.Expect('Whole V[]', 'Type NavInteger inconnu. {NotSupportedType} 0');
+        Observer.Expect('T02 V[]', 'Type NavDecimal inconnu. {NotSupportedType} 0');
+#endif
         Observer.Expect('VDec T[abc]', 'Erreur de validation pour le champ : VDec, Message = « Your entry of ''abc'' is not an acceptable value for ''VDec''. ''abc'' ne fait pas partie d''une expression décimale valide. » {TestValidation} 0.00');
         Observer.Expect('Big T[1,234]', '1234');
         Observer.Expect('Big T[1.0]', '1');
@@ -2873,8 +2995,13 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('T02 T[1.2]', 'La ligne n''existe pas sur la TestPage. {TestRowNotFound} ');
         Observer.Expect('Whole T[abc]', 'Erreur de validation pour le champ : Whole, Message = « Your entry of ''abc'' is not an acceptable value for ''Whole''. La valeur « abc » ne peut pas être évaluée en type Integer. » {TestValidation} ');
         Observer.Expect('Big T[abc]', 'Erreur de validation pour le champ : Big, Message = « Your entry of ''abc'' is not an acceptable value for ''Big''. La valeur « abc » ne peut pas être évaluée en type BigInteger. » {TestValidation} ');
+#if BC28PLUS
         Observer.Expect('T02 V[abc]', 'La valeur « abc » ne peut pas être évaluée en type Decimal. {Evaluate:Format} ');
         Observer.Expect('Whole V[abc]', 'La valeur « abc » ne peut pas être évaluée en type Integer. {Evaluate:Format} ');
+#else
+        Observer.Expect('T02 V[abc]', 'Type NavDecimal inconnu. {NotSupportedType} ');
+        Observer.Expect('Whole V[abc]', 'Type NavInteger inconnu. {NotSupportedType} ');
+#endif
         Observer.Verify();
     end;
 
@@ -3028,10 +3155,17 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('Bound04 T[0.123]', 'Valideringsfejl for felt: Bound04, Meddelelse = ''The value must be greater than or equal to 1. Value: 0.123. (Vælg Opdater for at afvise fejl)'' {TestValidation} 0');
         Observer.Expect('Bound04 T[20]', 'Valideringsfejl for felt: Bound04, Meddelelse = ''The value must be less than or equal to 10. Value: 20. (Vælg Opdater for at afvise fejl)'' {TestValidation} 0');
         Observer.Expect('Big T[abc]', 'Valideringsfejl for felt: Big, Meddelelse = ''Your entry of ''abc'' is not an acceptable value for ''Big''. Værdien "abc" kan ikke evalueres til typen BigInteger. (Vælg Opdater for at afvise fejl)'' {TestValidation} 0');
+#if BC28PLUS
         Observer.Expect('Big V[abc]', 'Værdien "abc" kan ikke evalueres til typen BigInteger. {Evaluate:Format} 0');
         Observer.Expect('VInt V[abc]', 'Værdien "abc" kan ikke evalueres til typen Integer. {Evaluate:Format} 0');
         Observer.Expect('Whole V[]', 'Værdien "" kan ikke evalueres til typen Integer. {Evaluate:Format} 0');
         Observer.Expect('T02 V[]', 'Værdien "" kan ikke evalueres til typen Decimal. {Evaluate:Format} 0');
+#else
+        Observer.Expect('Big V[abc]', 'Typen NavBigInteger kendes ikke. {NotSupportedType} 0');
+        Observer.Expect('VInt V[abc]', 'Typen NavInteger kendes ikke. {NotSupportedType} 0');
+        Observer.Expect('Whole V[]', 'Typen NavInteger kendes ikke. {NotSupportedType} 0');
+        Observer.Expect('T02 V[]', 'Typen NavDecimal kendes ikke. {NotSupportedType} 0');
+#endif
         Observer.Expect('VDec T[abc]', 'Valideringsfejl for felt: VDec, Meddelelse = ''Your entry of ''abc'' is not an acceptable value for ''VDec''. ''abc'' er ikke en del af et gyldigt decimaludtryk.'' {TestValidation} 0.00');
         Observer.Expect('Big T[1,234]', '1234');
         Observer.Expect('Big T[1.0]', '1');
@@ -3079,8 +3213,13 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('T02 T[1.2]', 'Rækken findes ikke på TestPage. {TestRowNotFound} ');
         Observer.Expect('Whole T[abc]', 'Valideringsfejl for felt: Whole, Meddelelse = ''Your entry of ''abc'' is not an acceptable value for ''Whole''. Værdien "abc" kan ikke evalueres til typen Integer.'' {TestValidation} ');
         Observer.Expect('Big T[abc]', 'Valideringsfejl for felt: Big, Meddelelse = ''Your entry of ''abc'' is not an acceptable value for ''Big''. Værdien "abc" kan ikke evalueres til typen BigInteger.'' {TestValidation} ');
+#if BC28PLUS
         Observer.Expect('T02 V[abc]', 'Værdien "abc" kan ikke evalueres til typen Decimal. {Evaluate:Format} ');
         Observer.Expect('Whole V[abc]', 'Værdien "abc" kan ikke evalueres til typen Integer. {Evaluate:Format} ');
+#else
+        Observer.Expect('T02 V[abc]', 'Typen NavDecimal kendes ikke. {NotSupportedType} ');
+        Observer.Expect('Whole V[abc]', 'Typen NavInteger kendes ikke. {NotSupportedType} ');
+#endif
         Observer.Verify();
     end;
 
@@ -3234,10 +3373,17 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('Bound04 T[0.123]', 'Überprüfungsfehler für das Feld ''Bound04''. Fehlermeldung: The value must be greater than or equal to 1. Value: 0.123. (Wählen Sie ''Aktualisieren'' aus, um Fehler zu verwerfen.) {TestValidation} 0');
         Observer.Expect('Bound04 T[20]', 'Überprüfungsfehler für das Feld ''Bound04''. Fehlermeldung: The value must be less than or equal to 10. Value: 20. (Wählen Sie ''Aktualisieren'' aus, um Fehler zu verwerfen.) {TestValidation} 0');
         Observer.Expect('Big T[abc]', 'Überprüfungsfehler für das Feld ''Big''. Fehlermeldung: Your entry of ''abc'' is not an acceptable value for ''Big''. Der Wert „abc“ kann nicht in Typ BigInteger ausgewertet werden. (Wählen Sie ''Aktualisieren'' aus, um Fehler zu verwerfen.) {TestValidation} 0');
+#if BC28PLUS
         Observer.Expect('Big V[abc]', 'Der Wert „abc“ kann nicht in Typ BigInteger ausgewertet werden. {Evaluate:Format} 0');
         Observer.Expect('VInt V[abc]', 'Der Wert „abc“ kann nicht in Typ Integer ausgewertet werden. {Evaluate:Format} 0');
         Observer.Expect('Whole V[]', 'Der Wert „“ kann nicht in Typ Integer ausgewertet werden. {Evaluate:Format} 0');
         Observer.Expect('T02 V[]', 'Der Wert „“ kann nicht in Typ Decimal ausgewertet werden. {Evaluate:Format} 0');
+#else
+        Observer.Expect('Big V[abc]', 'Typ NavBigInteger ist unbekannt. {NotSupportedType} 0');
+        Observer.Expect('VInt V[abc]', 'Typ NavInteger ist unbekannt. {NotSupportedType} 0');
+        Observer.Expect('Whole V[]', 'Typ NavInteger ist unbekannt. {NotSupportedType} 0');
+        Observer.Expect('T02 V[]', 'Typ NavDecimal ist unbekannt. {NotSupportedType} 0');
+#endif
         Observer.Expect('VDec T[abc]', 'Überprüfungsfehler für das Feld ''VDec''. Fehlermeldung: Your entry of ''abc'' is not an acceptable value for ''VDec''. ''abc'' ist kein Teil eines gültigen Dezimalausdrucks. {TestValidation} 0.00');
         Observer.Expect('Big T[1,234]', '1234');
         Observer.Expect('Big T[1.0]', '1');
@@ -3285,8 +3431,13 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('T02 T[1.2]', 'Die Zeile ist im TestPage-Element nicht vorhanden. {TestRowNotFound} ');
         Observer.Expect('Whole T[abc]', 'Überprüfungsfehler für das Feld ''Whole''. Fehlermeldung: Your entry of ''abc'' is not an acceptable value for ''Whole''. Der Wert „abc“ kann nicht in Typ Integer ausgewertet werden. {TestValidation} ');
         Observer.Expect('Big T[abc]', 'Überprüfungsfehler für das Feld ''Big''. Fehlermeldung: Your entry of ''abc'' is not an acceptable value for ''Big''. Der Wert „abc“ kann nicht in Typ BigInteger ausgewertet werden. {TestValidation} ');
+#if BC28PLUS
         Observer.Expect('T02 V[abc]', 'Der Wert „abc“ kann nicht in Typ Decimal ausgewertet werden. {Evaluate:Format} ');
         Observer.Expect('Whole V[abc]', 'Der Wert „abc“ kann nicht in Typ Integer ausgewertet werden. {Evaluate:Format} ');
+#else
+        Observer.Expect('T02 V[abc]', 'Typ NavDecimal ist unbekannt. {NotSupportedType} ');
+        Observer.Expect('Whole V[abc]', 'Typ NavInteger ist unbekannt. {NotSupportedType} ');
+#endif
         Observer.Verify();
     end;
 
@@ -3440,10 +3591,17 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('Bound04 T[0.123]', 'Validatiefout voor veld: Bound04, bericht = ''The value must be greater than or equal to 1. Value: 0.123. (Selecteer Vernieuwen om fouten te verwijderen)'' {TestValidation} 0');
         Observer.Expect('Bound04 T[20]', 'Validatiefout voor veld: Bound04, bericht = ''The value must be less than or equal to 10. Value: 20. (Selecteer Vernieuwen om fouten te verwijderen)'' {TestValidation} 0');
         Observer.Expect('Big T[abc]', 'Validatiefout voor veld: Big, bericht = ''Your entry of ''abc'' is not an acceptable value for ''Big''. De waarde "abc" kan niet worden geëvalueerd tot type BigInteger. (Selecteer Vernieuwen om fouten te verwijderen)'' {TestValidation} 0');
+#if BC28PLUS
         Observer.Expect('Big V[abc]', 'De waarde "abc" kan niet worden geëvalueerd tot type BigInteger. {Evaluate:Format} 0');
         Observer.Expect('VInt V[abc]', 'De waarde "abc" kan niet worden geëvalueerd tot type Integer. {Evaluate:Format} 0');
         Observer.Expect('Whole V[]', 'De waarde "" kan niet worden geëvalueerd tot type Integer. {Evaluate:Format} 0');
         Observer.Expect('T02 V[]', 'De waarde "" kan niet worden geëvalueerd tot type Decimal. {Evaluate:Format} 0');
+#else
+        Observer.Expect('Big V[abc]', 'Het type NavBigInteger is onbekend. {NotSupportedType} 0');
+        Observer.Expect('VInt V[abc]', 'Het type NavInteger is onbekend. {NotSupportedType} 0');
+        Observer.Expect('Whole V[]', 'Het type NavInteger is onbekend. {NotSupportedType} 0');
+        Observer.Expect('T02 V[]', 'Het type NavDecimal is onbekend. {NotSupportedType} 0');
+#endif
         Observer.Expect('VDec T[abc]', 'Validatiefout voor veld: VDec, bericht = ''Your entry of ''abc'' is not an acceptable value for ''VDec''. abc maakt geen deel uit van een geldige decimale expressie.'' {TestValidation} 0.00');
         Observer.Expect('Big T[1,234]', '1234');
         Observer.Expect('Big T[1.0]', '1');
@@ -3491,8 +3649,13 @@ codeunit 94345 "TP Typed Number Shapes"
         Observer.Expect('T02 T[1.2]', 'De rij bestaat niet op de TestPage. {TestRowNotFound} ');
         Observer.Expect('Whole T[abc]', 'Validatiefout voor veld: Whole, bericht = ''Your entry of ''abc'' is not an acceptable value for ''Whole''. De waarde "abc" kan niet worden geëvalueerd tot type Integer.'' {TestValidation} ');
         Observer.Expect('Big T[abc]', 'Validatiefout voor veld: Big, bericht = ''Your entry of ''abc'' is not an acceptable value for ''Big''. De waarde "abc" kan niet worden geëvalueerd tot type BigInteger.'' {TestValidation} ');
+#if BC28PLUS
         Observer.Expect('T02 V[abc]', 'De waarde "abc" kan niet worden geëvalueerd tot type Decimal. {Evaluate:Format} ');
         Observer.Expect('Whole V[abc]', 'De waarde "abc" kan niet worden geëvalueerd tot type Integer. {Evaluate:Format} ');
+#else
+        Observer.Expect('T02 V[abc]', 'Het type NavDecimal is onbekend. {NotSupportedType} ');
+        Observer.Expect('Whole V[abc]', 'Het type NavInteger is onbekend. {NotSupportedType} ');
+#endif
         Observer.Verify();
     end;
 

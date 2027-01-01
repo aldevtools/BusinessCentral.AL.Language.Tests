@@ -443,12 +443,22 @@ codeunit 63211 "TP Typed Decimal Entries"
         InVariant('T02', '- 1.234', '- 1.234');
         Observer.Expect('T02 -1.234', '-1.23 / -1.23');
         Observer.Expect('T02 1.234-', '-1.23 / -1.23');
+#if BC28PLUS
         Observer.Expect('T02 (1.234)|text', 'The value "(1.234)" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 (1.234)|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 (1.234)|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 (1.234)|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 (1.234)', '0 / 0');
         Observer.Expect('T02 +1.234', '1.23 / 1.23');
+#if BC28PLUS
         Observer.Expect('T02 - 1.234|text', 'The value "- 1.234" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 - 1.234|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 - 1.234|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 - 1.234|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 - 1.234', '0 / 0');
         Observer.Verify();
     end;
@@ -471,14 +481,29 @@ codeunit 63211 "TP Typed Decimal Entries"
         InVariant('T02', '1E3', '1E3');
         InVariant('T02', '1.2345E2', '1.2345E2');
         InVariant('T02', '1E-3', '1E-3');
+#if BC28PLUS
         Observer.Expect('T02 1E3|text', 'The value "1E3" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 1E3|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1E3|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 1E3|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1E3', '0 / 0');
+#if BC28PLUS
         Observer.Expect('T02 1.2345E2|text', 'The value "1.2345E2" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 1.2345E2|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1.2345E2|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 1.2345E2|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1.2345E2', '0 / 0');
+#if BC28PLUS
         Observer.Expect('T02 1E-3|text', 'The value "1E-3" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 1E-3|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1E-3|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 1E-3|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1E-3', '0 / 0');
         Observer.Verify();
     end;
@@ -495,8 +520,13 @@ codeunit 63211 "TP Typed Decimal Entries"
         Observer.Expect('T02  1.234', '1.23 / 1.23');
         Observer.Expect('T02 0.005', '0.01 / 0.01');
         Observer.Expect('T02 0.0049', '0 / 0');
+#if BC28PLUS
         Observer.Expect('T02 |text', 'The value "" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 |code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 |text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 |code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 ', '0 / 0');
         Observer.Verify();
     end;
@@ -508,17 +538,37 @@ codeunit 63211 "TP Typed Decimal Entries"
         InVariant('T02', '=1.5', '=1.5');
         InVariant('T02', '1.234abc', '1.234abc');
         InVariant('T02', '1.234.567', '1.234.567');
+#if BC28PLUS
         Observer.Expect('T02 1/3|text', 'The value "1/3" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 1/3|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1/3|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 1/3|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1/3', '0 / 0');
+#if BC28PLUS
         Observer.Expect('T02 =1.5|text', 'The value "=1.5" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 =1.5|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 =1.5|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 =1.5|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 =1.5', '0 / 0');
+#if BC28PLUS
         Observer.Expect('T02 1.234abc|text', 'The value "1.234abc" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 1.234abc|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1.234abc|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 1.234abc|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1.234abc', '0 / 0');
+#if BC28PLUS
         Observer.Expect('T02 1.234.567|text', 'The value "1.234.567" can''t be evaluated into type Decimal.');
         Observer.Expect('T02 1.234.567|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1.234.567|text', 'The type NavDecimal is unknown.');
+        Observer.Expect('T02 1.234.567|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1.234.567', '0 / 0');
         Observer.Verify();
     end;
@@ -554,18 +604,38 @@ codeunit 63211 "TP Typed Decimal Entries"
         InVariant('DurCtl', '1.2345 hours', '1.2345 hours');
         InVariant('DatCtl', '1.234', '1.234');
         InVariant('TxtCtl', '1.23456', '1.23456');
+#if BC28PLUS
         Observer.Expect('WholeCtl 1.5|text', 'The value "1.5" can''t be evaluated into type Integer.');
         Observer.Expect('WholeCtl 1.5|code', 'Evaluate:Format');
+#else
+        Observer.Expect('WholeCtl 1.5|text', 'The type NavInteger is unknown.');
+        Observer.Expect('WholeCtl 1.5|code', 'NotSupportedType');
+#endif
         Observer.Expect('WholeCtl 1.5', '0 / 0');
         Observer.Expect('WholeCtl 7', '7 / 7');
+#if BC28PLUS
         Observer.Expect('BigCtl 1.5|text', 'The value "1.5" can''t be evaluated into type BigInteger.');
         Observer.Expect('BigCtl 1.5|code', 'Evaluate:Format');
+#else
+        Observer.Expect('BigCtl 1.5|text', 'The type NavBigInteger is unknown.');
+        Observer.Expect('BigCtl 1.5|code', 'NotSupportedType');
+#endif
         Observer.Expect('BigCtl 1.5', '0 / 0');
+#if BC28PLUS
         Observer.Expect('DurCtl 1.2345 hours|text', 'The value "1.2345 hours" can''t be evaluated into type Duration.');
         Observer.Expect('DurCtl 1.2345 hours|code', 'Evaluate:Format');
+#else
+        Observer.Expect('DurCtl 1.2345 hours|text', 'The type NavDuration is unknown.');
+        Observer.Expect('DurCtl 1.2345 hours|code', 'NotSupportedType');
+#endif
         Observer.Expect('DurCtl 1.2345 hours', ' / P0DT0H0M0.0S');
+#if BC28PLUS
         Observer.Expect('DatCtl 1.234|text', 'The format of the Date ''1.234'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('DatCtl 1.234|code', 'Evaluate:Conversion');
+#else
+        Observer.Expect('DatCtl 1.234|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.DateTime.');
+        Observer.Expect('DatCtl 1.234|code', 'Conversion');
+#endif
         Observer.Expect('DatCtl 1.234', ' / ');
         Observer.Expect('TxtCtl 1.23456', '1.23456 / 1.23456');
         Observer.Verify();
@@ -711,8 +781,13 @@ codeunit 63211 "TP Typed Decimal Entries"
         Observer.Expect('T02 1,23', '123 / 123');
         Observer.Expect('T02 1.234', '1.23 / 1.23');
         Observer.Expect('T02 1.23', '1.23 / 1.23');
+#if BC28PLUS
         Observer.Expect('T02 1.234,5|text', 'Der Wert „1.234,5“ kann nicht in Typ Decimal ausgewertet werden.');
         Observer.Expect('T02 1.234,5|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1.234,5|text', 'Typ NavDecimal ist unbekannt.');
+        Observer.Expect('T02 1.234,5|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1.234,5', '0 / 0');
         Observer.Expect('VNone 1.234', '1.23 / ');
         Observer.Expect('T02 1.234 decimal', '1.23 / 1.23');
@@ -767,8 +842,13 @@ codeunit 63211 "TP Typed Decimal Entries"
         Observer.Expect('T02 1,23', '123 / 123');
         Observer.Expect('T02 1.234', '1.23 / 1.23');
         Observer.Expect('T02 1.23', '1.23 / 1.23');
+#if BC28PLUS
         Observer.Expect('T02 1.234,5|text', 'De waarde "1.234,5" kan niet worden geëvalueerd tot type Decimal.');
         Observer.Expect('T02 1.234,5|code', 'Evaluate:Format');
+#else
+        Observer.Expect('T02 1.234,5|text', 'Het type NavDecimal is onbekend.');
+        Observer.Expect('T02 1.234,5|code', 'NotSupportedType');
+#endif
         Observer.Expect('T02 1.234,5', '0 / 0');
         Observer.Expect('VNone 1.234', '1.23 / ');
         Observer.Expect('T02 1.234 decimal', '1.23 / 1.23');
