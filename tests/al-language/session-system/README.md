@@ -12,6 +12,8 @@ Session, Company, User, NavApp, IsolatedStorage, TaskScheduler, StartSession and
 - `navapp/`: what ModuleInfo answers for the links an app states in its manifest (1 AL file).
 - `session/`: Session, User and system functions (11 AL files).
 - `transaction-type/`: Database.CurrentTransactionType across a Commit, a test method, a rollback and an Update report, in the states beside the cells of the area folder (1 AL file).
+- `sessionsettings-row/`: what SessionSettings.Init answers when the User Personalization row changes, in the test session and in a started session (3 AL files).
+- `startsession-open-error/`: what the StartSession statement raises when the company open of the new session fails (2 AL files).
 - `system-application/`: System Application codeunits used from tests (2 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
