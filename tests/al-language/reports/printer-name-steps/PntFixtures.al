@@ -249,6 +249,54 @@ codeunit 52271 "PNT Runner"
                     Row.SetRange(No, 1);
                     Report.Run(R, false, false, Row);
                 end;
+            // 7, 8, 15: a live variable of another run holds a SetTableView while R runs (8: One, the type of 60150).
+            7:
+                begin
+                    Row.SetRange(No, 1);
+                    Two.SetTableView(Row);
+                    Report.Run(R, false);
+                end;
+            8:
+                begin
+                    Row.SetRange(No, 1);
+                    One.SetTableView(Row);
+                    Report.Run(R, false);
+                end;
+            15:
+                begin
+                    Two.SetTableView(Row);
+                    Report.Run(R, false);
+                end;
+            // 9, 10, 11: SetTableView on the variable that runs: filtered to row 1, unfiltered, filtered to no row.
+            9, 10, 11:
+                begin
+                    if Route = 9 then
+                        Row.SetRange(No, 1);
+                    if Route = 11 then
+                        Row.SetRange(No, 99);
+                    if R = Report::"PNT Word" then begin
+                        Word.SetTableView(Row);
+                        Word.UseRequestPage(false);
+                        Word.Run();
+                    end else begin
+                        One.SetTableView(Row);
+                        One.UseRequestPage(false);
+                        One.Run();
+                    end;
+                end;
+            12:
+                Report.Run(R, false, false, Row);
+            13:
+                begin
+                    Row.SetRange(No, 99);
+                    Report.Run(R, false, false, Row);
+                end;
+            14:
+                begin
+                    GlobalLanguage(1031);
+                    Report.Run(R, false);
+                    GlobalLanguage(1033);
+                end;
         end;
     end;
 }
