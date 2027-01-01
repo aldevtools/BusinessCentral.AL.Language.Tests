@@ -19,8 +19,10 @@
 //   after a block, First() and Last() read the current row and then from the edge.
 //   GoToRecord and GoToKey to a row above read the current row, then the rows above.
 // Not measured: a part, a modal page, a filtered or descending view, OnNextRecord.
-// Round 3 (al-runner issue 12770), the Call_* cells, observed only: Rec on row 1 of 21, 45 and 65, with and without 20
-//   Next() calls first, then a GoToKey, GoToRecord, action or property read and two moves.
+// Round 3 (al-runner issue 12770), the Call_* cells: Rec on row 1 of 21, 45 and 65, with and without 20 Next() calls first,
+//   then a GoToKey, GoToRecord, an action that does nothing or a read of the column's Visible, and two moves. The same on
+//   27.5, 28.5 and 29.0. GoTo to a row already read reads nothing; to a row not read it reads on in blocks until the row is
+//   read. The property read changes nothing. The action reads the list again from the current row. Each cell pins its rows.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
@@ -3706,7 +3708,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3722,7 +3728,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3739,7 +3749,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3act', 'R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|2|');
+        Observer.Expect('5move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3756,7 +3770,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '4move');
         MovePlain(P, 'Last', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3act', 'R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|21|R20..21;');
+        Observer.Expect('5move', '1|21|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3772,7 +3790,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3prop', '1|');
+        Observer.Expect('4move', '1|2|');
+        Observer.Expect('5move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3788,7 +3810,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|21|R19..21;');
+        Observer.Expect('4move', '0|21|');
+        Observer.Expect('5move', '0|21|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3804,7 +3830,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|21|R19..21;');
+        Observer.Expect('4move', '0|21|');
+        Observer.Expect('5move', '0|21|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3821,7 +3851,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..21;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3838,7 +3873,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..21;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3856,7 +3896,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..21;');
+        Observer.Expect('3act', 'R21;R21;R21..1;');
+        Observer.Expect('4move', '0|21|');
+        Observer.Expect('5move', '0|21|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3874,7 +3919,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '4move');
         MovePlain(P, 'Last', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..21;');
+        Observer.Expect('3act', 'R21;R21;R21..1;');
+        Observer.Expect('4move', '1|21|');
+        Observer.Expect('5move', '1|21|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3891,7 +3941,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..21;');
+        Observer.Expect('3prop', '1|');
+        Observer.Expect('4move', '0|21|');
+        Observer.Expect('5move', '0|21|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3907,7 +3962,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3923,7 +3982,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3940,7 +4003,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3act', 'R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|2|');
+        Observer.Expect('5move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3957,7 +4024,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '4move');
         MovePlain(P, 'Last', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3act', 'R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|45|R20..45;');
+        Observer.Expect('5move', '1|45|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3973,7 +4044,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3prop', '1|');
+        Observer.Expect('4move', '1|2|');
+        Observer.Expect('5move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3989,7 +4064,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|44|R19..40;R39..45;');
+        Observer.Expect('4move', '1|45|');
+        Observer.Expect('5move', '0|45|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4005,7 +4084,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|44|R19..40;R39..45;');
+        Observer.Expect('4move', '1|45|');
+        Observer.Expect('5move', '0|45|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4022,7 +4105,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4039,7 +4127,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4057,7 +4150,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3act', 'R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|22|');
+        Observer.Expect('5move', '1|23|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4075,7 +4173,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '4move');
         MovePlain(P, 'Last', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3act', 'R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '1|45|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4092,7 +4195,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3prop', '1|');
+        Observer.Expect('4move', '1|22|');
+        Observer.Expect('5move', '1|23|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4109,7 +4217,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3goto', '1|44|R39..45;');
+        Observer.Expect('4move', '1|45|');
+        Observer.Expect('5move', '0|45|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4126,7 +4239,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3goto', '1|44|R39..45;');
+        Observer.Expect('4move', '1|45|');
+        Observer.Expect('5move', '0|45|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4142,7 +4260,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4158,7 +4280,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4175,7 +4301,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3act', 'R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|2|');
+        Observer.Expect('5move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4192,7 +4322,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '4move');
         MovePlain(P, 'Last', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3act', 'R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|65|R20..65;');
+        Observer.Expect('5move', '1|65|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4208,7 +4342,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3prop', '1|');
+        Observer.Expect('4move', '1|2|');
+        Observer.Expect('5move', '1|3|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4224,7 +4362,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|64|R19..40;R39..60;R59..65;');
+        Observer.Expect('4move', '1|65|');
+        Observer.Expect('5move', '0|65|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4240,7 +4382,11 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|64|R19..40;R39..60;R59..65;');
+        Observer.Expect('4move', '1|65|');
+        Observer.Expect('5move', '0|65|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4257,7 +4403,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4274,7 +4425,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3goto', '1|10|');
+        Observer.Expect('4move', '1|11|');
+        Observer.Expect('5move', '1|12|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4292,7 +4448,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3act', 'R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|22|');
+        Observer.Expect('5move', '1|23|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4310,7 +4471,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Last', 1, '4move');
         MovePlain(P, 'Last', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3act', 'R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '1|65|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4327,7 +4493,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3prop', '1|');
+        Observer.Expect('4move', '1|22|');
+        Observer.Expect('5move', '1|23|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4344,7 +4515,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3goto', '1|64|R39..60;R59..65;');
+        Observer.Expect('4move', '1|65|');
+        Observer.Expect('5move', '0|65|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4361,7 +4537,12 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         MovePlain(P, 'Next', 1, '4move');
         MovePlain(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3goto', '1|64|R39..60;R59..65;');
+        Observer.Expect('4move', '1|65|');
+        Observer.Expect('5move', '0|65|');
+        Observer.Verify();
     end;
 
     [TryFunction]
