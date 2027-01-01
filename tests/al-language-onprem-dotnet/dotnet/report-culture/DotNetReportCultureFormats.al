@@ -15,7 +15,9 @@
 //   - With the property the request page's OnInit still has the session's culture, as OnInitReport does; OnOpenPage, the handler and OnClosePage
 //     have the region's.
 //   - Other formats and Parse follow the region too (RcFormats_MoreTexts_*).
-// Possible Linux suspect: the long date of de-DE in RcFormats_NoWrite, and RcFormats_MoreTexts_*.
+//   - A copy of the region's culture (Clone) can be changed, and a culture object that OnPreReport keeps gives the region's texts
+//     after the report too (RcFormats_Copy_*).
+// Possible Linux suspect: the long date of de-DE in RcFormats_NoWrite, RcFormats_MoreTexts_*, and AM/PM of en-GB in RcFormats_Copy_*.
 // Not covered: a write in OnPreDataItem, OnPostDataItem and OnPostReport, other regions and other formats.
 // BC versions: 27, 28, 29
 
@@ -43,6 +45,7 @@ codeunit 99440 "DOT RcFormats Log"
         WritePlace: Text;
         WriteKind: Text;
         SetterRegion: Text;
+        Kept: DotNet LtRfCulture;
 
     // `Kind` ('date' or 'number') is written at the first visit of `Place`; `Region` is set with CurrReport.FormatRegion at the start of OnPreReport.
     procedure Start(Place: Text; Kind: Text; Region: Text)
@@ -74,7 +77,11 @@ codeunit 99440 "DOT RcFormats Log"
     end;
 
     procedure At(Place: Text)
+    var
+        Culture: DotNet LtRfCulture;
     begin
+        if (Kinds = 'copy') and (Place in ['before', 'OnPreReport']) then
+            Kept := Culture.CurrentCulture;
         if (Place = WritePlace) and (WriteKind <> '') then begin
             if TryWrite(WriteKind = 'date') then
                 Place += ' written'
@@ -141,9 +148,34 @@ codeunit 99440 "DOT RcFormats Log"
             exit(Culture.CurrentCulture.Name + ' ' + Dn.ToString('d'));
         if Kinds = 'more' then
             exit(More());
+        if Kinds = 'copy' then
+            exit(Copied());
         if Kinds = 'number' then
             exit(Culture.CurrentCulture.Name + ' ' + Number.ToString('N1'));
         exit(Culture.CurrentCulture.Name + ' [' + Number.ToString('N1') + '] [' + Number.ToString() + '] [' + Dn.ToString() + '] [' + Dn.ToString('D') + ']');
+    end;
+
+    // A changed copy of the current culture, the culture itself after that, its AM/PM, and the culture object that was kept last.
+    local procedure Copied(): Text
+    var
+        Culture: DotNet LtRfCulture;
+        Copy: DotNet LtRfCulture;
+        DateFormat: DotNet LtRfDateFormat;
+        NumberFormat: DotNet LtRfNumberFormat;
+        Dn: DotNet LtRfDateTime;
+        Number: DotNet LtRfDouble;
+        Result: Text;
+    begin
+        Dn := Dn.DateTime(2023, 1, 15, 15, 4, 5);
+        Number := Number.Parse('1234.5', Culture.InvariantCulture);
+        Copy := Culture.CurrentCulture.Clone();
+        DateFormat := Copy.DateTimeFormat;
+        DateFormat.ShortDatePattern := 'yyyy_MM_dd';
+        NumberFormat := Copy.NumberFormat;
+        NumberFormat.NumberDecimalSeparator := '#';
+        Result := Copy.Name + ' [' + Dn.ToString('d', Copy) + '] [' + Dn.ToString('dddd', Copy) + '] [' + Number.ToString('N1', Copy) + ']';
+        Result += ' [' + Dn.ToString('d') + '] [' + Number.ToString() + '] [' + Dn.ToString('tt') + ']';
+        exit(Result + ' kept ' + Kept.Name + ' [' + Dn.ToString('d', Kept) + '] [' + Number.ToString(Kept) + ']');
     end;
 
     // Other standard and custom formats, and texts read back: 2023-01-15 15:04:05, 1234.5, `03/04/2023`, `1,234.5`.
@@ -674,6 +706,51 @@ codeunit 99441 "DOT RcFormats Tests"
         Report.Run(Report::"DOT RcFormats None", true);
         Obs.Observe('texts', L.Take());
         Obs.Expect('texts', 'OnInitReport, page OnInit, OnOpenPage, handler, OnClosePage: en-US [Sunday, January 15, 2023 3:04 PM] [Sunday, January 15, 2023 3:04:05 PM] [1/15/2023 3:04 PM] [1/15/2023 3:04:05 PM] [January 15] [January 2023] [Sun] [Jan] [15/01/2023] [15:04] [2023-01-15] [1,234] [1234.50] [1.23E+003] [1,234.50] [month 3] [1234.000] | OnPreReport, OnPreReport again: de-DE [Sonntag, 15. Januar 2023 15:04] [Sonntag, 15. Januar 2023 15:04:05] [15.01.2023 15:04] [15.01.2023 15:04:05] [15. Januar] [Januar 2023] [So] [Jan] [15.01.2023] [15:04] [2023-01-15] [1.234] [1234,50] [1,23E+003] [1.234,50] [month 4] [1.234] | OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport: en-US [Sunday, January 15, 2023 3:04 PM] [Sunday, January 15, 2023 3:04:05 PM] [1/15/2023 3:04 PM] [1/15/2023 3:04:05 PM] [January 15] [January 2023] [Sun] [Jan] [15/01/2023] [15:04] [2023-01-15] [1,234] [1234.50] [1.23E+003] [1,234.50] [month 3] [1234.000]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageHandlerDe')]
+    procedure RcFormats_Copy_PropertyDe()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start('', 'copy', '');
+        L.At('before');
+        Report.Run(Report::"DOT RcFormats De", true);
+        L.At('after');
+        Obs.Observe('texts', L.Take());
+        Obs.Expect('texts', 'before, OnInitReport, page OnInit: en-US [2023_01_15] [Sunday] [1,234#5] [1/15/2023] [1234.5] [PM] kept en-US [1/15/2023] [1234.5] | OnOpenPage, handler, OnClosePage: de-DE [2023_01_15] [Sonntag] [1.234#5] [15.01.2023] [1234,5] [PM] kept en-US [1/15/2023] [1234.5] | OnPreReport, OnPreReport again, OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport: de-DE [2023_01_15] [Sonntag] [1.234#5] [15.01.2023] [1234,5] [PM] kept de-DE [15.01.2023] [1234,5] | after: en-US [2023_01_15] [Sunday] [1,234#5] [1/15/2023] [1234.5] [PM] kept de-DE [15.01.2023] [1234,5]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageHandlerNone')]
+    procedure RcFormats_Copy_SetterEnGB()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start('', 'copy', 'en-GB');
+        L.At('before');
+        Report.Run(Report::"DOT RcFormats None", true);
+        L.At('after');
+        Obs.Observe('texts', L.Take());
+        Obs.Expect('texts', 'before, OnInitReport, page OnInit, OnOpenPage, handler, OnClosePage: en-US [2023_01_15] [Sunday] [1,234#5] [1/15/2023] [1234.5] [PM] kept en-US [1/15/2023] [1234.5] | OnPreReport, OnPreReport again: en-GB [2023_01_15] [Sunday] [1,234#5] [15/01/2023] [1234.5] [pm] kept en-GB [15/01/2023] [1234.5] | OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport, after: en-US [2023_01_15] [Sunday] [1,234#5] [1/15/2023] [1234.5] [PM] kept en-GB [15/01/2023] [1234.5]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageHandlerNone')]
+    procedure RcFormats_Copy_SetterDe()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start('', 'copy', 'de-DE');
+        L.At('before');
+        Report.Run(Report::"DOT RcFormats None", true);
+        L.At('after');
+        Obs.Observe('texts', L.Take());
+        Obs.Expect('texts', 'before, OnInitReport, page OnInit, OnOpenPage, handler, OnClosePage: en-US [2023_01_15] [Sunday] [1,234#5] [1/15/2023] [1234.5] [PM] kept en-US [1/15/2023] [1234.5] | OnPreReport, OnPreReport again: de-DE [2023_01_15] [Sonntag] [1.234#5] [15.01.2023] [1234,5] [PM] kept de-DE [15.01.2023] [1234,5] | OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport, after: en-US [2023_01_15] [Sunday] [1,234#5] [1/15/2023] [1234.5] [PM] kept de-DE [15.01.2023] [1234,5]');
         Obs.Verify();
     end;
 
