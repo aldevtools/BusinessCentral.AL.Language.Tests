@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL Start View Tests.
-table 99712 "QCL SV Row"
+table 99755 "QCL SV Row"
 {
     DataClassification = SystemMetadata;
 
@@ -15,7 +15,7 @@ table 99712 "QCL SV Row"
     }
 }
 
-table 99713 "QCL SV Child"
+table 99756 "QCL SV Child"
 {
     DataClassification = SystemMetadata;
 
@@ -31,7 +31,7 @@ table 99713 "QCL SV Child"
     }
 }
 
-codeunit 99725 "QCL SV State"
+codeunit 99776 "QCL SV State"
 {
     SingleInstance = true;
 
@@ -104,7 +104,7 @@ codeunit 99725 "QCL SV State"
     end;
 }
 
-report 99713 "QCL SV Items"
+report 99763 "QCL SV Items"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -201,7 +201,7 @@ report 99713 "QCL SV Items"
         Note: Text;
 }
 
-report 99714 "QCL SV Save"
+report 99764 "QCL SV Save"
 {
     UsageCategory = None;
 

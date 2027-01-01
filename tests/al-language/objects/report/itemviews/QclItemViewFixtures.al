@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL Item View Tests.
-table 99711 "QCL VI Row"
+table 99754 "QCL VI Row"
 {
     fields
     {
@@ -13,7 +13,7 @@ table 99711 "QCL VI Row"
     }
 }
 
-codeunit 99721 "QCL VI State"
+codeunit 99774 "QCL VI State"
 {
     SingleInstance = true;
 
@@ -74,7 +74,7 @@ codeunit 99721 "QCL VI State"
     end;
 }
 
-report 99711 "QCL VI Items"
+report 99761 "QCL VI Items"
 {
     ProcessingOnly = true;
 
@@ -230,7 +230,7 @@ report 99711 "QCL VI Items"
     end;
 }
 
-reportextension 99704 "QCL VI Items Ext" extends "QCL VI Items"
+reportextension 99754 "QCL VI Items Ext" extends "QCL VI Items"
 {
     dataset
     {
@@ -314,7 +314,7 @@ reportextension 99704 "QCL VI Items Ext" extends "QCL VI Items"
     end;
 }
 
-report 99712 "QCL VI Forms"
+report 99762 "QCL VI Forms"
 {
     dataset
     {

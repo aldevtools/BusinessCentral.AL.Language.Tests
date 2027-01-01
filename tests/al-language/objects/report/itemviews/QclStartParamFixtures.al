@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL Start Param Tests.
-table 99714 "QCL SP Row"
+table 99757 "QCL SP Row"
 {
     DataClassification = SystemMetadata;
 
@@ -15,7 +15,7 @@ table 99714 "QCL SP Row"
     }
 }
 
-codeunit 99728 "QCL SP State"
+codeunit 99778 "QCL SP State"
 {
     SingleInstance = true;
 
@@ -64,7 +64,7 @@ codeunit 99728 "QCL SP State"
     end;
 }
 
-report 99715 "QCL SP Items"
+report 99765 "QCL SP Items"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -127,7 +127,7 @@ report 99715 "QCL SP Items"
         State: Codeunit "QCL SP State";
 }
 
-report 99716 "QCL SP Save"
+report 99766 "QCL SP Save"
 {
     UsageCategory = None;
 
@@ -173,7 +173,7 @@ report 99716 "QCL SP Save"
         State: Codeunit "QCL SP State";
 }
 
-report 99717 "QCL SP Bare"
+report 99767 "QCL SP Bare"
 {
     ProcessingOnly = true;
     UsageCategory = None;

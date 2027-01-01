@@ -1,6 +1,6 @@
 // A request page that changes the format region, closed by a static RunRequestPage with OK, Cancel, and an error in the
 // close trigger. The log holds the region the triggers saw. BC 28.5 measured.
-codeunit 99720 "QCL Region Tests"
+codeunit 99773 "QCL Region Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14,7 +14,7 @@ codeunit 99720 "QCL Region Tests"
     [HandlerFunctions('OkHandler')]
     procedure Region_Static_Ok()
     begin
-        Want := 'Init 1,234.5;Open 1.234,5 de-DE;Validate 1.234,5;Handler 1.234,5;Query 1.234,5 de-DE;Close 1.234,5 de-DE;after 1,234.5;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VR Region" id="99709"><Options><Field name="Choice">x</Field></Options><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'Init 1,234.5;Open 1.234,5 de-DE;Validate 1.234,5;Handler 1.234,5;Query 1.234,5 de-DE;Close 1.234,5 de-DE;after 1,234.5;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VR Region" id="99759"><Options><Field name="Choice">x</Field></Options><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         Region('', true, 'static');
     end;
 

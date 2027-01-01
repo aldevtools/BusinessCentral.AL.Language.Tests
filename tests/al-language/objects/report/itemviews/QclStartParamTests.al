@@ -1,6 +1,6 @@
 // The same start views when the report is started with a parameters text that names one data item: the item the parameters
 // name and the items they do not name, with and without OnInitReport. BC 28.5 measured.
-codeunit 99729 "QCL Start Param Tests"
+codeunit 99779 "QCL Start Param Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -53,9 +53,9 @@ codeunit 99729 "QCL Start Param Tests"
             Rep.Change(After);
         case Form of
             'execute':
-                Rep.Execute(Parameters('QCL SP Items', 99715, Item));
+                Rep.Execute(Parameters('QCL SP Items', 99765, Item));
             'ok', 'leave':
-                Answer := Rep.RunRequestPage(Parameters('QCL SP Items', 99715, Item));
+                Answer := Rep.RunRequestPage(Parameters('QCL SP Items', 99765, Item));
         end;
         Assert.AreEqual(Want, StrSubstNo('%1|%2', State.Shown(), Answer), 'What BC did');
     end;
@@ -78,9 +78,9 @@ codeunit 99729 "QCL Start Param Tests"
             Rep.Change(After);
         case Form of
             'execute':
-                Rep.Execute(Parameters('QCL SP Bare', 99717, Item));
+                Rep.Execute(Parameters('QCL SP Bare', 99767, Item));
             'ok', 'leave':
-                Answer := Rep.RunRequestPage(Parameters('QCL SP Bare', 99717, Item));
+                Answer := Rep.RunRequestPage(Parameters('QCL SP Bare', 99767, Item));
         end;
         Assert.AreEqual(Want, StrSubstNo('%1|%2', State.Shown(), Answer), 'What BC did');
     end;
@@ -96,7 +96,7 @@ codeunit 99729 "QCL Start Param Tests"
         if Before <> '' then
             Rep.Change(Before);
         Blob.CreateOutStream(Out);
-        Rep.SaveAs(Parameters('QCL SP Save', 99716, Item), ReportFormat::Xml, Out);
+        Rep.SaveAs(Parameters('QCL SP Save', 99766, Item), ReportFormat::Xml, Out);
         Assert.AreEqual(Want, StrSubstNo('%1|', State.Shown()), 'What BC did');
     end;
 
@@ -118,7 +118,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Named_None_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field2=1(1));2;4;B VERSION(1) SORTING(Field1);|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field2=1(1));2;4;B VERSION(1) SORTING(Field1);|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'A', '', '', false, '');
     end;
 
@@ -126,7 +126,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Named_Range_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field2=1(1));2;4;B VERSION(1) SORTING(Field1);|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field2=1(1));2;4;B VERSION(1) SORTING(Field1);|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'A', '', 'range', false, '');
     end;
 
@@ -134,7 +134,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Named_Key_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field2=1(1));2;4;B VERSION(1) SORTING(Field1);|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field2=1(1));2;4;B VERSION(1) SORTING(Field1);|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'A', '', 'key', false, '');
     end;
 
@@ -142,7 +142,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('OkHandler')]
     procedure Named_Init_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field2=1(1));2;4;B VERSION(1) SORTING(Field1);|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Items" id="99715"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field2=1(1));2;4;B VERSION(1) SORTING(Field1);|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Items" id="99765"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'A', 'range', '', false, '');
     end;
 
@@ -150,7 +150,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Other_None_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1);1;2;3;4;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1);1;2;3;4;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'B', '', '', false, '');
     end;
 
@@ -158,7 +158,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Other_Range_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3));2;3;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3));2;3;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'B', '', 'range', false, '');
     end;
 
@@ -166,7 +166,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Other_Key_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field2);2;4;1;3;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><DataItems><DataItem name="A">VERSION(1) SORTING(Field2)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field2);2;4;1;3;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><DataItems><DataItem name="A">VERSION(1) SORTING(Field2)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'B', '', 'key', false, '');
     end;
 
@@ -174,7 +174,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('OkHandler')]
     procedure Other_Init_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3));2;3;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Items" id="99715"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3));2;3;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Items" id="99765"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'B', 'range', '', false, '');
     end;
 
@@ -182,7 +182,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('OkHandler')]
     procedure Other_InitKey_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field2);2;4;1;3;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Items" id="99715"><DataItems><DataItem name="A">VERSION(1) SORTING(Field2)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field2);2;4;1;3;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Items" id="99765"><DataItems><DataItem name="A">VERSION(1) SORTING(Field2)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'B', 'key', '', false, '');
     end;
 
@@ -190,7 +190,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Other_View_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1);1;2;3;4;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1);1;2;3;4;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'B', '', '', true, '');
     end;
 
@@ -198,7 +198,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Other_ViewRange_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3));2;3;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3));2;3;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'B', '', '', true, 'range');
     end;
 
@@ -206,7 +206,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Other_ViewReset_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1);1;2;3;4;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1);1;2;3;4;B VERSION(1) SORTING(Field1) WHERE(Field2=1(1));|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'B', '', '', true, 'reset');
     end;
 
@@ -214,7 +214,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Named_ViewRange_Leave()
     begin
-        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field2=1(1));2;4;B VERSION(1) SORTING(Field1);|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'page;A VERSION(1) SORTING(Field1) WHERE(Field2=1(1));2;4;B VERSION(1) SORTING(Field1);|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         StartReport('leave', 'A', '', '', true, 'range');
     end;
 
@@ -222,7 +222,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Named_Range_Ok()
     begin
-        Want := 'page;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><Options><Field name="Note" /></Options><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'page;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><Options><Field name="Note" /></Options><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         StartReport('ok', 'A', '', 'range', false, '');
     end;
 
@@ -230,7 +230,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Other_Range_Ok()
     begin
-        Want := 'page;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><Options><Field name="Note" /></Options><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><Options><Field name="Note" /></Options><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('ok', 'B', '', 'range', false, '');
     end;
 
@@ -238,7 +238,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Other_Key_Ok()
     begin
-        Want := 'page;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><Options><Field name="Note" /></Options><DataItems><DataItem name="A">VERSION(1) SORTING(Field2)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><Options><Field name="Note" /></Options><DataItems><DataItem name="A">VERSION(1) SORTING(Field2)</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('ok', 'B', '', 'key', false, '');
     end;
 
@@ -246,7 +246,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('OkHandler')]
     procedure Other_Init_Ok()
     begin
-        Want := 'page;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Items" id="99715"><Options><Field name="Note" /></Options><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Items" id="99765"><Options><Field name="Note" /></Options><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('ok', 'B', 'range', '', false, '');
     end;
 
@@ -254,7 +254,7 @@ codeunit 99729 "QCL Start Param Tests"
     [HandlerFunctions('BareHandler')]
     procedure Other_ViewRange_Ok()
     begin
-        Want := 'page;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99717"><Options><Field name="Note" /></Options><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
+        Want := 'page;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL SP Bare" id="99767"><Options><Field name="Note" /></Options><DataItems><DataItem name="A">VERSION(1) SORTING(Field1) WHERE(Field1=1(2..3))</DataItem><DataItem name="B">VERSION(1) SORTING(Field1) WHERE(Field2=1(1))</DataItem></DataItems></ReportParameters>';
         StartReport('ok', 'B', '', '', true, 'range');
     end;
 

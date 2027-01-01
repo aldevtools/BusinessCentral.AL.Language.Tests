@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL Kinds Tests.
-table 99702 "QCL VK Row"
+table 99752 "QCL VK Row"
 {
     fields
     {
@@ -13,7 +13,7 @@ table 99702 "QCL VK Row"
     }
 }
 
-codeunit 99704 "QCL VK State"
+codeunit 99759 "QCL VK State"
 {
     SingleInstance = true;
 
@@ -80,7 +80,7 @@ codeunit 99704 "QCL VK State"
     end;
 }
 
-report 99708 "QCL VK Kinds"
+report 99758 "QCL VK Kinds"
 {
     ProcessingOnly = true;
 
@@ -136,7 +136,7 @@ report 99708 "QCL VK Kinds"
         Choice: Text;
 }
 
-reportextension 99701 "QCL VK Kinds Ext" extends "QCL VK Kinds"
+reportextension 99751 "QCL VK Kinds Ext" extends "QCL VK Kinds"
 {
     dataset
     {

@@ -2,7 +2,7 @@
 // fields or on a property window, SaveAs, nested and extended data items, a view that a trigger set before the item starts,
 // and the same run with a permission set that does not grant the report. Each test compares the whole log that the triggers
 // wrote and the text the call returned. BC 28.5 measured.
-codeunit 99702 "QCL View Tests"
+codeunit 99756 "QCL View Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18,7 +18,7 @@ codeunit 99702 "QCL View Tests"
     [HandlerFunctions('Leave')]
     procedure Window_VarParams_SetFalse()
     begin
-        Want := 'Open Yes;Query Yes;Pre Yes;Item Yes;Rec1 Yes;Rec2 Yes;ItemEnd Yes;Post Yes;err=ran;count 1 window Yes;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Main" id="99700"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'Open Yes;Query Yes;Pre Yes;Item Yes;Rec1 Yes;Rec2 Yes;ItemEnd Yes;Post Yes;err=ran;count 1 window Yes;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Main" id="99750"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         Go('window', 'W-');
     end;
 
@@ -28,7 +28,7 @@ codeunit 99702 "QCL View Tests"
     var
         Text: Text;
     begin
-        Want := 'Query Yes;Pre Yes;Item Yes;Post Yes;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS No Page" id="99703"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'Query Yes;Pre Yes;Item Yes;Post Yes;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS No Page" id="99753"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         Start('');
         Text := Report.RunRequestPage(Report::"QCL VS No Page");
         Done(Text);
@@ -41,7 +41,7 @@ codeunit 99702 "QCL View Tests"
         Rep: Report "QCL VS No Page";
         Text: Text;
     begin
-        Want := 'Query Yes;Pre Yes;Item Yes;Post Yes;after Yes;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS No Page" id="99703"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'Query Yes;Pre Yes;Item Yes;Post Yes;after Yes;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS No Page" id="99753"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         Start('');
         Text := Rep.RunRequestPage();
         State.Log('after ' + Format(Rep.UseRequestPage()));
@@ -66,7 +66,7 @@ codeunit 99702 "QCL View Tests"
     [HandlerFunctions('LeaveNested')]
     procedure Nested_Params()
     begin
-        Want := 'Pre;Item k=Id f=;Rec1;Rec2;Parent1;Child k=Id f=;Child1;Parent2;Child k=Id f=;Child2;Post;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Nested" id="99704"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Parent">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Child">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'Pre;Item k=Id f=;Rec1;Rec2;Parent1;Child k=Id f=;Child1;Parent2;Child k=Id f=;Child2;Post;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Nested" id="99754"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Parent">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Child">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         Nested('');
     end;
 
@@ -74,7 +74,7 @@ codeunit 99702 "QCL View Tests"
     [HandlerFunctions('LeaveNested')]
     procedure Nested_Range_Item()
     begin
-        Want := 'Pre;Item k=Id f=;Rec1;Rec2;Parent1;Child k=Id f=;Child1;Parent2;Child k=Id f=;Child2;Post;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Nested" id="99704"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Parent">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Child">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'Pre;Item k=Id f=;Rec1;Rec2;Parent1;Child k=Id f=;Child1;Parent2;Child k=Id f=;Child2;Post;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Nested" id="99754"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Parent">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Child">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         Nested('range-item');
     end;
 
@@ -82,7 +82,7 @@ codeunit 99702 "QCL View Tests"
     [HandlerFunctions('LeaveNested')]
     procedure Nested_Range_Child()
     begin
-        Want := 'Pre;Item k=Id f=;Rec1;Rec2;Parent1;Child k=Id f=Name: A;Parent2;Child k=Id f=Name: A;Child2;Post;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Nested" id="99704"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Parent">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Child">VERSION(1) SORTING(Field1) WHERE(Field2=1(A))</DataItem></DataItems></ReportParameters>';
+        Want := 'Pre;Item k=Id f=;Rec1;Rec2;Parent1;Child k=Id f=Name: A;Parent2;Child k=Id f=Name: A;Child2;Post;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Nested" id="99754"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Parent">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Child">VERSION(1) SORTING(Field1) WHERE(Field2=1(A))</DataItem></DataItems></ReportParameters>';
         Nested('range-child');
     end;
 
@@ -90,7 +90,7 @@ codeunit 99702 "QCL View Tests"
     [HandlerFunctions('LeaveAdded')]
     procedure Added_Params()
     begin
-        Want := 'Pre;ExtPre;Rec1;AddedChild1;Rec2;AddedChild2;Post;ExtPost;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Added" id="99705"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem><DataItem name="AddedChild">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'Pre;ExtPre;Rec1;AddedChild1;Rec2;AddedChild2;Post;ExtPost;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Added" id="99755"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem><DataItem name="AddedChild">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         Added('');
     end;
 
@@ -100,7 +100,7 @@ codeunit 99702 "QCL View Tests"
     var
         Text: Text;
     begin
-        Want := 'Query 1.234,5;Pre 1.234,5 de-DE;Rec 1.234,5 de-DE;Rec 1.234,5 de-DE;Post 1.234,5 de-DE;after 1,234.5;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Region" id="99706"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'Query 1.234,5;Pre 1.234,5 de-DE;Rec 1.234,5 de-DE;Rec 1.234,5 de-DE;Post 1.234,5 de-DE;after 1,234.5;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VS Region" id="99756"><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         Start('');
         Text := Report.RunRequestPage(Report::"QCL VS Region");
         State.Log('after ' + Format(1234.5));
