@@ -12,7 +12,7 @@
 //   Each test asserts the whole log of triggers, rows read and stored values.
 // Measured on 28.5.
 
-table 98640 "RPM XS Doc"
+table 88190 "RPM XS Doc"
 {
     DataClassification = SystemMetadata;
     fields
@@ -31,7 +31,7 @@ table 98640 "RPM XS Doc"
     end;
 }
 
-table 98641 "RPM XS Row"
+table 88191 "RPM XS Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -51,7 +51,7 @@ table 98641 "RPM XS Row"
     end;
 }
 
-codeunit 98642 "RPM XS Log"
+codeunit 88192 "RPM XS Log"
 {
     SingleInstance = true;
 
@@ -94,7 +94,7 @@ codeunit 98642 "RPM XS Log"
     end;
 }
 
-page 98643 "RPM XS Part"
+page 88193 "RPM XS Part"
 {
     PageType = ListPart;
     ApplicationArea = All;
@@ -134,7 +134,7 @@ page 98643 "RPM XS Part"
         Log: Codeunit "RPM XS Log";
 }
 
-pageextension 98643 "RPM XS Part Ext" extends "RPM XS Part"
+pageextension 88193"RPM XS Part Ext" extends "RPM XS Part"
 {
     layout
     {
@@ -156,7 +156,7 @@ pageextension 98643 "RPM XS Part Ext" extends "RPM XS Part"
         XLog: Codeunit "RPM XS Log";
 }
 
-page 98644 "RPM XS Host"
+page 88194 "RPM XS Host"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -193,7 +193,7 @@ page 98644 "RPM XS Host"
         Log: Codeunit "RPM XS Log";
 }
 
-pageextension 98644 "RPM XS Host Ext" extends "RPM XS Host"
+pageextension 88194"RPM XS Host Ext" extends "RPM XS Host"
 {
     layout
     {
@@ -215,7 +215,7 @@ pageextension 98644 "RPM XS Host Ext" extends "RPM XS Host"
         XLog: Codeunit "RPM XS Log";
 }
 
-page 98645 "RPM XS Launcher"
+page 88195 "RPM XS Launcher"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -229,7 +229,7 @@ page 98645 "RPM XS Launcher"
     }
 }
 
-codeunit 98646 "RPM Part Save From Ext"
+codeunit 88196"RPM Part Save From Ext"
 {
     Subtype = Test;
     TestPermissions = Disabled;
