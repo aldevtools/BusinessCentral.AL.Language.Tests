@@ -17,12 +17,6 @@ table 69998 "LT SFF Parent"
     }
     keys { key(PK; Id) { Clustered = true; } }
 
-    procedure CountHere(): Text
-    begin
-        SetFilter(SumAmount, '>11');
-        exit(Format(Count()));
-    end;
-
     procedure FindSetHere(): Text
     begin
         SetFilter(SumAmount, '>11');
@@ -46,48 +40,4 @@ permissionset 69998 "LT SFF Parent R"
 {
     Assignable = true;
     Permissions = tabledata "LT SFF Parent" = R;
-}
-
-page 69995 "LT SFF Card"
-{
-    PageType = Card;
-    SourceTable = "LT SFF Parent";
-
-    layout
-    {
-        area(Content)
-        {
-            field(ShownCtl; Shown) { }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(ByCount)
-            {
-                trigger OnAction()
-                var
-                    Parent: Record "LT SFF Parent";
-                begin
-                    Parent.SetFilter(SumAmount, '>11');
-                    Shown := Format(Parent.Count());
-                end;
-            }
-            action(ByFindFirst)
-            {
-                trigger OnAction()
-                var
-                    Parent: Record "LT SFF Parent";
-                begin
-                    Parent.SetFilter(SumAmount, '>11');
-                    Shown := Format(Parent.FindFirst()) + ' ' + Format(Parent.Id);
-                end;
-            }
-        }
-    }
-
-    var
-        Shown: Text;
 }

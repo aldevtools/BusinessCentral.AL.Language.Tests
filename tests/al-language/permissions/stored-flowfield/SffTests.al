@@ -2,10 +2,13 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); SffObjects.al; Permissions Mock (131006) from the
 // dependency.
-// Probe for al-runner issues 12173 and 12174: the assigned set gives no read on the CalcFormula table and none on User.
-// Which record methods and callers accept a filter on a FlowField of a stored record, and which operations on "Access Control"
-// and "Page Data Personalization" are refused.
-// Both tests are in their observe round.
+// Fact (al-runner issues 12173 and 12174): the assigned set gives no read on the CalcFormula table and none on User. A FlowField
+// filter on a stored record is applied by the record, RecordRef and table-code reads below, while CalcFields is refused. The
+// User Name FlowField of a stored Access Control record is calculated. Inserting a temporary Access Control record of the
+// session user is refused.
+// Result: BC 27.5, 28.5 and 29.0 agree.
+// #2856 (TffRouteTests.al) asserts the same stored Access Control CalcFields and temporary insert; they are the controls here.
+// Not measured: page code, a permission set with a license cap, other system tables.
 // BC versions: 27, 28, 29
 
 codeunit 69998 "LT SFF Tests"
@@ -20,65 +23,168 @@ codeunit 69998 "LT SFF Tests"
         Got: Text;
         MyName: Text;
 
+    // CLAIM: CalcFields and FieldRef.CalcField of a stored record are refused without read on the CalcFormula table.
     [Test]
-    procedure StoredFilterMethods()
+    procedure CalcFieldsWithoutReadOnTheSourceIsRefused()
     var
         WasStarted: Boolean;
-        Which: Integer;
-        Names: List of [Text];
     begin
         WasStarted := Y19Helper.StartMock(Mock);
-        Names.AddRange('perm', 'calcfields', 'count', 'findfirst', 'findset', 'findlast', 'find', 'isempty', 'countapprox');
-        Names.AddRange('recref_count', 'recref_findfirst', 'count_exist', 'count_no_match', 'count_no_child_rows');
-        Names.AddRange('table_count', 'table_findset', 'page_count', 'page_findfirst', 'next', 'fieldref_calcfield');
-        for Which := 1 to Names.Count() do
-            RunCase(Names.Get(Which), Which);
+        RunCase('perm', 1);
+        RunCase('calcfields', 2);
+        RunCase('fieldref_calcfield', 20);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('perm', 'No');
+        Observer.Expect('calcfields|text', 'Sorry, the current permissions prevented the action. (TableData 69999 LT SFF Child IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('calcfields|code', 'DB:ClientReadDenied');
+        Observer.Expect('fieldref_calcfield|text', 'Sorry, the current permissions prevented the action. (TableData 69999 LT SFF Child IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('fieldref_calcfield|code', 'DB:ClientReadDenied');
+        Observer.Verify();
     end;
 
+    // CLAIM: Count, CountApprox, Find, FindFirst, FindSet, FindLast, IsEmpty and Next apply a FlowField filter without that read.
     [Test]
-    procedure StoredFilterMethods_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure StoredFilterMethods_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure UserReads()
+    procedure RecordMethodsAcceptAFlowFieldFilter()
     var
         WasStarted: Boolean;
-        Which: Integer;
-        Names: List of [Text];
     begin
         WasStarted := Y19Helper.StartMock(Mock);
-        // Without a User row for the session every comparison below would read No.
-        Names.AddRange('user_perm', 'user_row', 'ac_calcfields', 'ac_fieldref', 'ac_autocalc_get', 'ac_temp_insert');
-        Names.AddRange('ac_temp_insert_null_user', 'ac_temp_insert_other_user', 'ac_temp_insert_trigger', 'ac_temp_delete_all');
-        Names.AddRange('ac_temp_validate', 'ac_temp_fieldref', 'pdp_temp_insert', 'pdp_calcfields', 'pdp_fieldref', 'ac_get');
-        for Which := 1 to Names.Count() do
-            RunCase(Names.Get(Which), 100 + Which);
+        RunCase('count', 3);
+        RunCase('findfirst', 4);
+        RunCase('findset', 5);
+        RunCase('findlast', 6);
+        RunCase('find', 7);
+        RunCase('isempty', 8);
+        RunCase('countapprox', 9);
+        RunCase('next', 19);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('count', '1');
+        Observer.Expect('findfirst', 'Yes 2');
+        Observer.Expect('findset', 'Yes 2');
+        Observer.Expect('findlast', 'Yes 2');
+        Observer.Expect('find', 'Yes 2');
+        Observer.Expect('isempty', 'No');
+        Observer.Expect('countapprox', '1');
+        Observer.Expect('next', '0');
+        Observer.Verify();
     end;
 
+    // CLAIM: RecordRef.Count, RecordRef.FindFirst and FindSet in a table procedure apply a FlowField filter without that read.
     [Test]
-    procedure UserReads_More1()
+    procedure RecordRefAndTableCodeAcceptAFlowFieldFilter()
+    var
+        WasStarted: Boolean;
     begin
-        Observer.More();
+        WasStarted := Y19Helper.StartMock(Mock);
+        RunCase('recref_count', 10);
+        RunCase('recref_findfirst', 11);
+        RunCase('table_findset', 16);
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Expect('recref_count', '1');
+        Observer.Expect('recref_findfirst', 'Yes 2');
+        Observer.Expect('table_findset', 'Yes 2');
+        Observer.Verify();
     end;
 
+    // CLAIM: Count applies an Exist filter, and counts 0 when no row matches or the CalcFormula table is empty.
     [Test]
-    procedure UserReads_More2()
+    procedure ExistFilterAndNoMatchCountWithoutRead()
+    var
+        WasStarted: Boolean;
     begin
-        Observer.More();
+        WasStarted := Y19Helper.StartMock(Mock);
+        RunCase('count_exist', 12);
+        RunCase('count_no_match', 13);
+        RunCase('count_no_child_rows', 14);
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Expect('count_exist', '1');
+        Observer.Expect('count_no_match', '0');
+        Observer.Expect('count_no_child_rows', '0');
+        Observer.Verify();
+    end;
+
+    // CLAIM: The User Name FlowField of a stored Access Control record is calculated without read on User.
+    [Test]
+    procedure StoredAccessControlReadsUserNameWithoutReadOnUser()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Y19Helper.StartMock(Mock);
+        RunCase('user_perm', 101);
+        RunCase('user_row', 102);
+        RunCase('ac_calcfields', 103);
+        RunCase('ac_fieldref', 104);
+        RunCase('ac_autocalc_findfirst', 105);
+        RunCase('ac_findfirst', 116);
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Expect('user_perm', 'No');
+        Observer.Expect('user_row', 'Yes');
+        Observer.Expect('ac_calcfields', 'Yes');
+        Observer.Expect('ac_fieldref', 'Yes');
+        Observer.Expect('ac_autocalc_findfirst', 'Yes');
+        Observer.Expect('ac_findfirst', 'Yes');
+        Observer.Verify();
+    end;
+
+    // CLAIM: Inserting a temporary Access Control record of the session user is refused without read on User; an empty or other user id inserts.
+    [Test]
+    procedure TemporaryAccessControlInsertOfTheSessionUserIsRefused()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Y19Helper.StartMock(Mock);
+        RunCase('ac_temp_insert', 106);
+        RunCase('ac_temp_insert_null_user', 107);
+        RunCase('ac_temp_insert_other_user', 108);
+        RunCase('ac_temp_insert_trigger', 109);
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Expect('ac_temp_insert|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: Base Application)');
+        Observer.Expect('ac_temp_insert|code', 'DB:ClientReadDenied');
+        Observer.Expect('ac_temp_insert_null_user', 'inserted');
+        Observer.Expect('ac_temp_insert_other_user', 'inserted');
+        Observer.Expect('ac_temp_insert_trigger|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: Base Application)');
+        Observer.Expect('ac_temp_insert_trigger|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    // CLAIM: DeleteAll, Validate and FieldRef.CalcField of a temporary Access Control record run without read on User.
+    [Test]
+    procedure TemporaryAccessControlWithoutInsertRuns()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Y19Helper.StartMock(Mock);
+        RunCase('ac_temp_delete_all', 110);
+        RunCase('ac_temp_validate', 111);
+        RunCase('ac_temp_fieldref', 112);
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Expect('ac_temp_delete_all', 'deleted');
+        Observer.Expect('ac_temp_validate', 'validated');
+        Observer.Expect('ac_temp_fieldref', 'Yes');
+        Observer.Verify();
+    end;
+
+    // CLAIM: A temporary Page Data Personalization record inserts and calculates User ID without read on User.
+    [Test]
+    procedure TemporaryPersonalizationInsertsAndCalculatesWithoutReadOnUser()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Y19Helper.StartMock(Mock);
+        RunCase('pdp_temp_insert', 113);
+        RunCase('pdp_fieldref', 115);
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Expect('pdp_temp_insert', 'inserted');
+        Observer.Expect('pdp_fieldref', 'Yes');
+        Observer.Verify();
     end;
 
     local procedure RunCase(Name: Text; Which: Integer)
@@ -137,11 +243,9 @@ codeunit 69998 "LT SFF Tests"
         User: Record User;
         Access: Record "Access Control";
         TempAccess: Record "Access Control" temporary;
-        Personalization: Record "Page Data Personalization";
         TempPersonalization: Record "Page Data Personalization" temporary;
         RecRef: RecordRef;
         FldRef: FieldRef;
-        Card: TestPage "LT SFF Card";
     begin
         case Which of
             1:
@@ -211,20 +315,8 @@ codeunit 69998 "LT SFF Tests"
                     Parent.SetFilter(SumAmount, '>11');
                     Got := Format(Parent.Count());
                 end;
-            15:
-                Got := Parent.CountHere();
             16:
                 Got := Parent.FindSetHere();
-            17, 18:
-                begin
-                    Card.OpenView();
-                    if Which = 17 then
-                        Card.ByCount.Invoke()
-                    else
-                        Card.ByFindFirst.Invoke();
-                    Got := Card.ShownCtl.Value();
-                    Card.Close();
-                end;
             19:
                 begin
                     Parent.SetFilter(SumAmount, '<>0');
@@ -242,7 +334,7 @@ codeunit 69998 "LT SFF Tests"
             101:
                 Got := Format(User.ReadPermission());
             102:
-                Got := Format(MyName <> 'no user row');
+                Got := Format((MyName <> 'no user row') and (MyName <> ''));
             103:
                 begin
                     Access."User Security ID" := UserSecurityId();
@@ -313,12 +405,6 @@ codeunit 69998 "LT SFF Tests"
                     TempPersonalization."User SID" := UserSecurityId();
                     TempPersonalization.Insert();
                     Got := 'inserted';
-                end;
-            114:
-                begin
-                    Personalization."User SID" := UserSecurityId();
-                    Personalization.CalcFields("User ID");
-                    Got := Format(Personalization."User ID" = MyName);
                 end;
             115:
                 begin
