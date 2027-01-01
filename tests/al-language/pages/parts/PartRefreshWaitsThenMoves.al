@@ -48,13 +48,26 @@
 //   Not measured with these facts: a refill with the subscriber alone or the reads alone, both facts with the lines
 //   extension alone, the Allocated change with the lines extension alone or with reads, OpenEdit, the plain part, the host
 //   extension alone, a top-level list, First, Last and Next() onto the last row held.
-// Read cells (the last 21 tests, observe round, no values asserted yet): on the refill and update-only steps, one fact each
-//   against a control - Value and Editable read on the control then set; a read-only variable control read; Visible read on a
-//   shown added CardPart; the lines' event taken by a manual subscriber, bound before the page runs (M<day>) or not; two
-//   refills; the added actions read before and after the walk; the extensions' triggers at work (CO, CH(G), CH(A) from the
-//   CardPart); the host's SaveValues with a second opening that types another length. Three further cells hold several facts.
+// Read cells (the last 21 tests; BC 27.5, 28.5 and 29.0 answer the same), on a refill (PeriodLen set) and an update-only step
+//   (Again set), on pages of their own:
+//   - In every cell the part has read again when SetValue returns, and Previous() twice and Next() over the rows held answer
+//     without a trigger or an event.
+//   - Reading Value and Editable of a host control (the one then set or another, editable or read-only) and Visible of an
+//     added column or CardPart runs nothing and changes no later step. A read-only control answers Editable No, a shown
+//     CardPart Visible Yes, a hidden one No.
+//   - A manual subscriber runs once for each row read only while bound, after the page's OnAfterGetRecord and before the
+//     lines extension's; the moves over the rows held do not run it. Without its entries the cells equal the unbound ones.
+//   - The added CardPart opens also while hidden (CO). With the extensions' triggers at work the host calls it at the open and
+//     in the host control's OnAfterValidate; the reads and moves are the same.
+//   - A second refill reads the same rows as a single one; the lines record the cursor row of the first one (40, after the
+//     open 80) when it is asked.
+//   - Visible() of the actions the host extension adds raises TestActionNotFound, before the first move and after the walk,
+//     whether the variable behind it is false or true; the walk is not affected.
+//   - SaveValues: the second opening restores PeriodLen 2, the host's OnAfterGetRecord refills with it and the part reads
+//     from day 101; PeriodLen answers 2, typing 3 reads from day 103, and the moves answer days 100, 97, 100.
 //   Not measured with these facts: OpenEdit, the plain part, a top-level list, First, Last, Next() onto the last row held, a
-//   control add-in on the CardPart, Enum variable controls, a subscriber that moves the open's start row.
+//   control add-in on the CardPart, Enum variable controls, a subscriber that moves the open's start row, SaveValues with the
+//   other facts, an action's Visible that answers a value.
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
@@ -1437,8 +1450,8 @@ codeunit 77693 "PAG RFW Moves Tests"
     // The read cells below run on pages 78713 to 78715, copies of the host and lines above (PartRefreshReads.al): the refill
     // step is L<n> (SetValue of PeriodLen), the update-only step A (SetValue of Again). QP and QA read Value and Editable of
     // PeriodLen and of Again, QS Visible of the added CardPart, QV Visible of the added columns and Spare, Z Visible of the
-    // added actions. A cell that names a control differs from it by one fact. Four_, ReportedRun_ and ReportedStandard_ hold
-    // several facts at once; SavedValues_ at the end has a second opening.
+    // added actions (recorded as the error it raises). A cell that names a control differs from it by one fact. Four_,
+    // ReportedRun_ and ReportedStandard_ hold several facts at once; SavedValues_ at the end has a second opening.
 
     local procedure InitializeReads(NewScript: Text)
     begin
@@ -1553,502 +1566,328 @@ codeunit 77693 "PAG RFW Moves Tests"
         P.OK().Invoke();
     end;
 
-    // CLAIM: (observe round) baseline of the refill cells: nothing read, no subscriber bound. It is not a one-fact copy of
-    //  Both_RunModal_Refill_ThenPrevious, whose pages differ: this host adds a hidden CardPart (there a hidden ListPart) and
-    //  makes PeriodLen editable by an expression, these lines have a Spare column, which the extension hides instead of
-    //  Capacity, and an integration event that no bound subscriber takes, and the switches, not a constant, set the flags.
+    // CLAIM: with nothing read and no subscriber bound, the refill has read the part again when SetValue returns, and Previous()
+    //  twice and Next() answer days 99, 97, 99 with no trigger. The values equal Both_RunModal_Refill_ThenPrevious apart from
+    //  the CardPart open (CO), on pages that differ: a hidden CardPart, a Spare column, another event and switches for the
+    //  flags.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure Ctl_RunModal_Refill()
+    procedure Ctl_RunModal_Refill_MovesRunNoTrigger()
     begin
         InitializeReads('L2,P,P,N');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_L2', '101|1010|303|U(V/2):80;XA;R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('03_P', 'Yes|99|990|297|');
+        Observer.Expect('04_P', 'Yes|97|970|291|');
+        Observer.Expect('05_N', 'Yes|99|990|297|');
+        Observer.Expect('06_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Ctl_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Ctl_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Ctl_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) control of the update-only cells: nothing read, no subscriber bound.
+    // CLAIM: with nothing read and no subscriber bound, the update alone has read the part again when SetValue returns, and
+    //  Previous() twice and Next() answer days 99, 98, 99 with no trigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure Ctl_RunModal_UpdateOnly()
+    procedure Ctl_RunModal_UpdateOnly_MovesRunNoTrigger()
     begin
         InitializeReads('A,P,P,N');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_A', '100|1000|300|A(V):80;R100;XR100;F(=>)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('03_P', 'Yes|99|990|297|');
+        Observer.Expect('04_P', 'Yes|98|980|294|');
+        Observer.Expect('05_N', 'Yes|99|990|297|');
+        Observer.Expect('06_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Ctl_RunModal_UpdateOnly_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Ctl_RunModal_UpdateOnly_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Ctl_RunModal_UpdateOnly_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) Value and Editable read on PeriodLen, which is then set. Control: Ctl_RunModal_Refill.
+    // CLAIM: reading Value and Editable of PeriodLen, which is then set, runs nothing; every other step equals
+    //  Ctl_RunModal_Refill_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure ReadSetControl_RunModal_Refill()
+    procedure ReadSetControl_RunModal_Refill_ReadRunsNothing()
     begin
         InitializeReads('QP,L2,P,P,N');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QP', '0|Yes|');
+        Observer.Expect('03_L2', '101|1010|303|U(V/2):80;XA;R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|97|970|291|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure ReadSetControl_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReadSetControl_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReadSetControl_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) Value and Editable read on Again, which is then set. Control: Ctl_RunModal_UpdateOnly.
+    // CLAIM: reading Value and Editable of Again, which is then set, runs nothing; every other step equals
+    //  Ctl_RunModal_UpdateOnly_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure ReadSetControl_RunModal_UpdateOnly()
+    procedure ReadSetControl_RunModal_UpdateOnly_ReadRunsNothing()
     begin
         InitializeReads('QA,A,P,P,N');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QA', 'No|Yes|');
+        Observer.Expect('03_A', '100|1000|300|A(V):80;R100;XR100;F(=>)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|98|980|294|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure ReadSetControl_RunModal_UpdateOnly_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReadSetControl_RunModal_UpdateOnly_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReadSetControl_RunModal_UpdateOnly_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) Value and Editable read on Again, then PeriodLen set. Control of Locked_RunModal_Refill.
+    // CLAIM: reading Value and Editable of Again, another control than the one set, runs nothing; every other step equals
+    //  Ctl_RunModal_Refill_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure ReadOther_RunModal_Refill()
+    procedure ReadOther_RunModal_Refill_ReadRunsNothing()
     begin
         InitializeReads('QA,L2,P,P,N');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QA', 'No|Yes|');
+        Observer.Expect('03_L2', '101|1010|303|U(V/2):80;XA;R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|97|970|291|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure ReadOther_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReadOther_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReadOther_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) Value and Editable read on PeriodLen, then Again set. Control of Locked_RunModal_UpdateOnly.
+    // CLAIM: reading Value and Editable of PeriodLen, another control than the one set, runs nothing; every other step equals
+    //  Ctl_RunModal_UpdateOnly_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure ReadOther_RunModal_UpdateOnly()
+    procedure ReadOther_RunModal_UpdateOnly_ReadRunsNothing()
     begin
         InitializeReads('QP,A,P,P,N');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QP', '0|Yes|');
+        Observer.Expect('03_A', '100|1000|300|A(V):80;R100;XR100;F(=>)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|98|980|294|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure ReadOther_RunModal_UpdateOnly_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReadOther_RunModal_UpdateOnly_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReadOther_RunModal_UpdateOnly_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) Again is read-only and read before PeriodLen is set. Control: ReadOther_RunModal_Refill.
+    // CLAIM: a read-only Again answers Editable No, and every other step equals ReadOther_RunModal_Refill_ReadRunsNothing.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure Locked_RunModal_Refill()
+    procedure Locked_RunModal_Refill_EditableAnswersNo()
     begin
         InitializeReads('QA,L2,P,P,N');
         Switches.Set(true, false, false, false);
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QA', 'No|No|');
+        Observer.Expect('03_L2', '101|1010|303|U(V/2):80;XA;R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|97|970|291|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Locked_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Locked_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Locked_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) PeriodLen is read-only and read before Again is set. Control: ReadOther_RunModal_UpdateOnly.
+    // CLAIM: a read-only PeriodLen answers Editable No, and every other step equals ReadOther_RunModal_UpdateOnly_ReadRunsNothing.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure Locked_RunModal_UpdateOnly()
+    procedure Locked_RunModal_UpdateOnly_EditableAnswersNo()
     begin
         InitializeReads('QP,A,P,P,N');
         Switches.Set(false, true, false, false);
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QP', '0|No|');
+        Observer.Expect('03_A', '100|1000|300|A(V):80;R100;XR100;F(=>)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|98|980|294|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Locked_RunModal_UpdateOnly_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Locked_RunModal_UpdateOnly_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Locked_RunModal_UpdateOnly_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) Visible read on the hidden added CardPart. Control of PartShown_RunModal_Refill.
+    // CLAIM: Visible of the hidden added CardPart answers No and runs nothing; every other step equals
+    //  Ctl_RunModal_Refill_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure PartHidden_RunModal_Refill()
+    procedure PartHidden_RunModal_Refill_VisibleAnswersNo()
     begin
         InitializeReads('QS,L2,P,P,N');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QS', 'No|');
+        Observer.Expect('03_L2', '101|1010|303|U(V/2):80;XA;R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|97|970|291|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure PartHidden_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartHidden_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartHidden_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) Visible read on the hidden added CardPart. Control of PartShown_RunModal_UpdateOnly.
+    // CLAIM: Visible of the hidden added CardPart answers No and runs nothing; every other step equals
+    //  Ctl_RunModal_UpdateOnly_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure PartHidden_RunModal_UpdateOnly()
+    procedure PartHidden_RunModal_UpdateOnly_VisibleAnswersNo()
     begin
         InitializeReads('QS,A,P,P,N');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QS', 'No|');
+        Observer.Expect('03_A', '100|1000|300|A(V):80;R100;XR100;F(=>)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|98|980|294|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure PartHidden_RunModal_UpdateOnly_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartHidden_RunModal_UpdateOnly_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartHidden_RunModal_UpdateOnly_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) Visible read on the shown added CardPart. Control: PartHidden_RunModal_Refill.
+    // CLAIM: Visible of the shown added CardPart answers Yes, and every other step equals
+    //  PartHidden_RunModal_Refill_VisibleAnswersNo.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure PartShown_RunModal_Refill()
+    procedure PartShown_RunModal_Refill_VisibleAnswersYes()
     begin
         InitializeReads('QS,L2,P,P,N');
         Switches.Set(false, false, true, false);
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QS', 'Yes|');
+        Observer.Expect('03_L2', '101|1010|303|U(V/2):80;XA;R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|97|970|291|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure PartShown_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartShown_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartShown_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) Visible read on the shown added CardPart. Control: PartHidden_RunModal_UpdateOnly.
+    // CLAIM: Visible of the shown added CardPart answers Yes, and every other step equals
+    //  PartHidden_RunModal_UpdateOnly_VisibleAnswersNo.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure PartShown_RunModal_UpdateOnly()
+    procedure PartShown_RunModal_UpdateOnly_VisibleAnswersYes()
     begin
         InitializeReads('QS,A,P,P,N');
         Switches.Set(false, false, true, false);
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QS', 'Yes|');
+        Observer.Expect('03_A', '100|1000|300|A(V):80;R100;XR100;F(=>)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|98|980|294|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure PartShown_RunModal_UpdateOnly_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartShown_RunModal_UpdateOnly_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure PartShown_RunModal_UpdateOnly_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) the manual subscriber is bound before the page runs. Control: Ctl_RunModal_Refill.
+    // CLAIM: a bound manual subscriber runs once for each row read, after the page trigger and before the extension's, and not on
+    //  the moves; without its entries every step equals Ctl_RunModal_Refill_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure Bound_RunModal_Refill()
+    procedure Bound_RunModal_Refill_SubscriberRunsPerRowRead()
     var
         ManualSub: Codeunit "PAG RFR Manual Sub";
     begin
         InitializeReads('L2,P,P,N');
         BindSubscription(ManualSub);
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;M100;XR100;N(1)=1:101;R101;M101;XR101;N(1)=1:102;R102;M102;XR102;N(1)=1:103;R103;M103;XR103;N(1)=1:104;R104;M104;XR104;N(1)=1:105;R105;M105;XR105;N(1)=1:106;R106;M106;XR106;N(1)=1:107;R107;M107;XR107;N(1)=1:108;R108;M108;XR108;N(1)=1:109;R109;M109;XR109;N(1)=1:110;R110;M110;XR110;N(1)=1:111;R111;M111;XR111;N(1)=1:112;R112;M112;XR112;N(1)=1:113;R113;M113;XR113;N(1)=1:114;R114;M114;XR114;N(1)=1:115;R115;M115;XR115;N(1)=1:116;R116;M116;XR116;N(1)=1:117;R117;M117;XR117;N(1)=1:118;R118;M118;XR118;N(1)=1:119;R119;M119;XR119;R100;M100;XR100;N(-1)=-1:99;R99;M99;XR99;N(-1)=-1:98;R98;M98;XR98;N(-1)=-1:97;R97;M97;XR97;N(-1)=-1:96;R96;M96;XR96;N(-1)=-1:95;R95;M95;XR95;N(-1)=-1:94;R94;M94;XR94;N(-1)=-1:93;R93;M93;XR93;N(-1)=-1:92;R92;M92;XR92;N(-1)=-1:91;R91;M91;XR91;N(-1)=-1:90;R90;M90;XR90;N(-1)=-1:89;R89;M89;XR89;N(-1)=-1:88;R88;M88;XR88;N(-1)=-1:87;R87;M87;XR87;N(-1)=-1:86;R86;M86;XR86;N(-1)=-1:85;R85;M85;XR85;N(-1)=-1:84;R84;M84;XR84;N(-1)=-1:83;R83;M83;XR83;N(-1)=-1:82;R82;M82;XR82;N(-1)=-1:81;R81;M81;XR81;N(-1)=-1:80;R80;M80;XR80;');
+        Observer.Expect('02_L2', '101|1010|303|U(V/2):80;XA;R100;M100;XR100;F(=>)=Y:101;R101;M101;XR101;N(1)=1:103;R103;M103;XR103;N(1)=1:105;R105;M105;XR105;N(1)=1:107;R107;M107;XR107;N(1)=1:109;R109;M109;XR109;N(1)=1:111;R111;M111;XR111;N(1)=1:113;R113;M113;XR113;N(1)=1:115;R115;M115;XR115;N(1)=1:117;R117;M117;XR117;N(1)=1:119;R119;M119;XR119;N(1)=1:121;R121;M121;XR121;N(1)=1:123;R123;M123;XR123;N(1)=1:125;R125;M125;XR125;N(1)=1:127;R127;M127;XR127;N(1)=1:129;R129;M129;XR129;N(1)=1:131;R131;M131;XR131;N(1)=1:133;R133;M133;XR133;N(1)=1:135;R135;M135;XR135;N(1)=1:137;R137;M137;XR137;N(1)=1:139;R139;M139;XR139;R101;M101;XR101;N(-1)=-1:99;R99;M99;XR99;N(-1)=-1:97;R97;M97;XR97;N(-1)=-1:95;R95;M95;XR95;N(-1)=-1:93;R93;M93;XR93;N(-1)=-1:91;R91;M91;XR91;N(-1)=-1:89;R89;M89;XR89;N(-1)=-1:87;R87;M87;XR87;N(-1)=-1:85;R85;M85;XR85;N(-1)=-1:83;R83;M83;XR83;N(-1)=-1:81;R81;M81;XR81;N(-1)=-1:79;R79;M79;XR79;N(-1)=-1:77;R77;M77;XR77;N(-1)=-1:75;R75;M75;XR75;N(-1)=-1:73;R73;M73;XR73;N(-1)=-1:71;R71;M71;XR71;N(-1)=-1:69;R69;M69;XR69;N(-1)=-1:67;R67;M67;XR67;N(-1)=-1:65;R65;M65;XR65;N(-1)=-1:63;R63;M63;XR63;N(-1)=-1:61;R61;M61;XR61;');
+        Observer.Expect('03_P', 'Yes|99|990|297|');
+        Observer.Expect('04_P', 'Yes|97|970|291|');
+        Observer.Expect('05_N', 'Yes|99|990|297|');
+        Observer.Expect('06_closed', '|R99;M99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Bound_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Bound_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Bound_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) the manual subscriber is bound before the page runs. Control: Ctl_RunModal_UpdateOnly.
+    // CLAIM: a bound manual subscriber runs once for each row read, after the page trigger and before the extension's, and not on
+    //  the moves; without its entries every step equals Ctl_RunModal_UpdateOnly_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure Bound_RunModal_UpdateOnly()
+    procedure Bound_RunModal_UpdateOnly_SubscriberRunsPerRowRead()
     var
         ManualSub: Codeunit "PAG RFR Manual Sub";
     begin
         InitializeReads('A,P,P,N');
         BindSubscription(ManualSub);
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;M100;XR100;N(1)=1:101;R101;M101;XR101;N(1)=1:102;R102;M102;XR102;N(1)=1:103;R103;M103;XR103;N(1)=1:104;R104;M104;XR104;N(1)=1:105;R105;M105;XR105;N(1)=1:106;R106;M106;XR106;N(1)=1:107;R107;M107;XR107;N(1)=1:108;R108;M108;XR108;N(1)=1:109;R109;M109;XR109;N(1)=1:110;R110;M110;XR110;N(1)=1:111;R111;M111;XR111;N(1)=1:112;R112;M112;XR112;N(1)=1:113;R113;M113;XR113;N(1)=1:114;R114;M114;XR114;N(1)=1:115;R115;M115;XR115;N(1)=1:116;R116;M116;XR116;N(1)=1:117;R117;M117;XR117;N(1)=1:118;R118;M118;XR118;N(1)=1:119;R119;M119;XR119;R100;M100;XR100;N(-1)=-1:99;R99;M99;XR99;N(-1)=-1:98;R98;M98;XR98;N(-1)=-1:97;R97;M97;XR97;N(-1)=-1:96;R96;M96;XR96;N(-1)=-1:95;R95;M95;XR95;N(-1)=-1:94;R94;M94;XR94;N(-1)=-1:93;R93;M93;XR93;N(-1)=-1:92;R92;M92;XR92;N(-1)=-1:91;R91;M91;XR91;N(-1)=-1:90;R90;M90;XR90;N(-1)=-1:89;R89;M89;XR89;N(-1)=-1:88;R88;M88;XR88;N(-1)=-1:87;R87;M87;XR87;N(-1)=-1:86;R86;M86;XR86;N(-1)=-1:85;R85;M85;XR85;N(-1)=-1:84;R84;M84;XR84;N(-1)=-1:83;R83;M83;XR83;N(-1)=-1:82;R82;M82;XR82;N(-1)=-1:81;R81;M81;XR81;N(-1)=-1:80;R80;M80;XR80;');
+        Observer.Expect('02_A', '100|1000|300|A(V):80;R100;M100;XR100;F(=>)=Y:100;R100;M100;XR100;N(1)=1:101;R101;M101;XR101;N(1)=1:102;R102;M102;XR102;N(1)=1:103;R103;M103;XR103;N(1)=1:104;R104;M104;XR104;N(1)=1:105;R105;M105;XR105;N(1)=1:106;R106;M106;XR106;N(1)=1:107;R107;M107;XR107;N(1)=1:108;R108;M108;XR108;N(1)=1:109;R109;M109;XR109;N(1)=1:110;R110;M110;XR110;N(1)=1:111;R111;M111;XR111;N(1)=1:112;R112;M112;XR112;N(1)=1:113;R113;M113;XR113;N(1)=1:114;R114;M114;XR114;N(1)=1:115;R115;M115;XR115;N(1)=1:116;R116;M116;XR116;N(1)=1:117;R117;M117;XR117;N(1)=1:118;R118;M118;XR118;N(1)=1:119;R119;M119;XR119;R100;M100;XR100;N(-1)=-1:99;R99;M99;XR99;N(-1)=-1:98;R98;M98;XR98;N(-1)=-1:97;R97;M97;XR97;N(-1)=-1:96;R96;M96;XR96;N(-1)=-1:95;R95;M95;XR95;N(-1)=-1:94;R94;M94;XR94;N(-1)=-1:93;R93;M93;XR93;N(-1)=-1:92;R92;M92;XR92;N(-1)=-1:91;R91;M91;XR91;N(-1)=-1:90;R90;M90;XR90;N(-1)=-1:89;R89;M89;XR89;N(-1)=-1:88;R88;M88;XR88;N(-1)=-1:87;R87;M87;XR87;N(-1)=-1:86;R86;M86;XR86;N(-1)=-1:85;R85;M85;XR85;N(-1)=-1:84;R84;M84;XR84;N(-1)=-1:83;R83;M83;XR83;N(-1)=-1:82;R82;M82;XR82;N(-1)=-1:81;R81;M81;XR81;N(-1)=-1:80;R80;M80;XR80;');
+        Observer.Expect('03_P', 'Yes|99|990|297|');
+        Observer.Expect('04_P', 'Yes|98|980|294|');
+        Observer.Expect('05_N', 'Yes|99|990|297|');
+        Observer.Expect('06_closed', '|R99;M99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Bound_RunModal_UpdateOnly_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Bound_RunModal_UpdateOnly_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Bound_RunModal_UpdateOnly_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) PeriodLen set twice before the walk. Control: Ctl_RunModal_Refill.
+    // CLAIM: a refill to length 3 and then one to length 2 read the part again each time; the second reads and moves as
+    //  Ctl_RunModal_Refill_MovesRunNoTrigger, and only the cursor row the lines record when it is asked differs (40, there
+    //  80).
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure TwoRefills_RunModal_Refill()
+    procedure TwoRefills_RunModal_Refill_SecondReadsAsOne()
     begin
         InitializeReads('L3,L2,P,P,N');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_L3', '100|1000|300|U(V/3):80;XA;R100;XR100;F(=>)=Y:100;R100;XR100;N(1)=1:103;R103;XR103;N(1)=1:106;R106;XR106;N(1)=1:109;R109;XR109;N(1)=1:112;R112;XR112;N(1)=1:115;R115;XR115;N(1)=1:118;R118;XR118;N(1)=1:121;R121;XR121;N(1)=1:124;R124;XR124;N(1)=1:127;R127;XR127;N(1)=1:130;R130;XR130;N(1)=1:133;R133;XR133;N(1)=1:136;R136;XR136;N(1)=1:139;R139;XR139;N(1)=1:142;R142;XR142;N(1)=1:145;R145;XR145;N(1)=1:148;R148;XR148;N(1)=1:151;R151;XR151;N(1)=1:154;R154;XR154;N(1)=1:157;R157;XR157;R100;XR100;N(-1)=-1:97;R97;XR97;N(-1)=-1:94;R94;XR94;N(-1)=-1:91;R91;XR91;N(-1)=-1:88;R88;XR88;N(-1)=-1:85;R85;XR85;N(-1)=-1:82;R82;XR82;N(-1)=-1:79;R79;XR79;N(-1)=-1:76;R76;XR76;N(-1)=-1:73;R73;XR73;N(-1)=-1:70;R70;XR70;N(-1)=-1:67;R67;XR67;N(-1)=-1:64;R64;XR64;N(-1)=-1:61;R61;XR61;N(-1)=-1:58;R58;XR58;N(-1)=-1:55;R55;XR55;N(-1)=-1:52;R52;XR52;N(-1)=-1:49;R49;XR49;N(-1)=-1:46;R46;XR46;N(-1)=-1:43;R43;XR43;N(-1)=-1:40;R40;XR40;');
+        Observer.Expect('03_L2', '101|1010|303|U(V/2):40;XA;R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|97|970|291|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure TwoRefills_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure TwoRefills_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure TwoRefills_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) Visible of the added actions read before the first Previous() and again after the walk.
-    //  Control: Ctl_RunModal_Refill.
+    // CLAIM: Visible() of an action the host extension adds, hidden by its variable, raises TestActionNotFound before the first
+    //  move and after the walk; every other step equals Ctl_RunModal_Refill_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure ActionsRead_RunModal_Refill()
+    procedure ActionsRead_RunModal_Refill_VisibleRaisesActionNotFound()
     begin
         InitializeReads('L2,Z,P,P,N,Z');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_L2', '101|1010|303|U(V/2):80;XA;R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('Z|text', 'The action with ID = n is not found on the page.');
+        Observer.Expect('Z|code', 'TestActionNotFound');
+        Observer.Expect('03_P', 'Yes|99|990|297|');
+        Observer.Expect('04_P', 'Yes|97|970|291|');
+        Observer.Expect('05_N', 'Yes|99|990|297|');
+        Observer.Expect('Z|text', 'The action with ID = n is not found on the page.');
+        Observer.Expect('Z|code', 'TestActionNotFound');
+        Observer.Expect('06_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure ActionsRead_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ActionsRead_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ActionsRead_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) the extensions' triggers work: added columns shown, Spare hidden, and the CardPart
-    //  called. Control: PartShown_RunModal_Refill.
+    // CLAIM: with the extensions' triggers at work the host calls the CardPart at the open (CH(G)) and in PeriodLen's
+    //  OnAfterValidate (CH(A)); every other step equals PartShown_RunModal_Refill_VisibleAnswersYes.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure RunState_RunModal_Refill()
+    procedure RunState_RunModal_Refill_CardPartCalledAtOpenAndValidate()
     begin
         InitializeReads('QS,L2,P,P,N');
         Switches.Set(false, false, true, true);
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;CH(G);F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QS', 'Yes|');
+        Observer.Expect('03_L2', '101|1010|303|U(V/2):80;XA;CH(A);R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('04_P', 'Yes|99|990|297|');
+        Observer.Expect('05_P', 'Yes|97|970|291|');
+        Observer.Expect('06_N', 'Yes|99|990|297|');
+        Observer.Expect('07_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunState_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RunState_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RunState_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) the four facts together: the set control read, a read-only control read, the shown CardPart read, the subscriber bound.
+    // CLAIM: the set control read, a read-only control read, the shown CardPart read and the subscriber bound together: the reads
+    //  run nothing, the subscriber runs once per row read, and the moves answer days 99, 97, 99 with no trigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure Four_RunModal_Refill()
+    procedure Four_RunModal_Refill_ReadsRunNothing_MovesRunNoTrigger()
     var
         ManualSub: Codeunit "PAG RFR Manual Sub";
     begin
@@ -2056,31 +1895,24 @@ codeunit 77693 "PAG RFW Moves Tests"
         Switches.Set(true, false, true, false);
         BindSubscription(ManualSub);
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;M100;XR100;N(1)=1:101;R101;M101;XR101;N(1)=1:102;R102;M102;XR102;N(1)=1:103;R103;M103;XR103;N(1)=1:104;R104;M104;XR104;N(1)=1:105;R105;M105;XR105;N(1)=1:106;R106;M106;XR106;N(1)=1:107;R107;M107;XR107;N(1)=1:108;R108;M108;XR108;N(1)=1:109;R109;M109;XR109;N(1)=1:110;R110;M110;XR110;N(1)=1:111;R111;M111;XR111;N(1)=1:112;R112;M112;XR112;N(1)=1:113;R113;M113;XR113;N(1)=1:114;R114;M114;XR114;N(1)=1:115;R115;M115;XR115;N(1)=1:116;R116;M116;XR116;N(1)=1:117;R117;M117;XR117;N(1)=1:118;R118;M118;XR118;N(1)=1:119;R119;M119;XR119;R100;M100;XR100;N(-1)=-1:99;R99;M99;XR99;N(-1)=-1:98;R98;M98;XR98;N(-1)=-1:97;R97;M97;XR97;N(-1)=-1:96;R96;M96;XR96;N(-1)=-1:95;R95;M95;XR95;N(-1)=-1:94;R94;M94;XR94;N(-1)=-1:93;R93;M93;XR93;N(-1)=-1:92;R92;M92;XR92;N(-1)=-1:91;R91;M91;XR91;N(-1)=-1:90;R90;M90;XR90;N(-1)=-1:89;R89;M89;XR89;N(-1)=-1:88;R88;M88;XR88;N(-1)=-1:87;R87;M87;XR87;N(-1)=-1:86;R86;M86;XR86;N(-1)=-1:85;R85;M85;XR85;N(-1)=-1:84;R84;M84;XR84;N(-1)=-1:83;R83;M83;XR83;N(-1)=-1:82;R82;M82;XR82;N(-1)=-1:81;R81;M81;XR81;N(-1)=-1:80;R80;M80;XR80;');
+        Observer.Expect('02_QP', '0|Yes|');
+        Observer.Expect('03_QA', 'No|No|');
+        Observer.Expect('04_QS', 'Yes|');
+        Observer.Expect('05_L2', '101|1010|303|U(V/2):80;XA;R100;M100;XR100;F(=>)=Y:101;R101;M101;XR101;N(1)=1:103;R103;M103;XR103;N(1)=1:105;R105;M105;XR105;N(1)=1:107;R107;M107;XR107;N(1)=1:109;R109;M109;XR109;N(1)=1:111;R111;M111;XR111;N(1)=1:113;R113;M113;XR113;N(1)=1:115;R115;M115;XR115;N(1)=1:117;R117;M117;XR117;N(1)=1:119;R119;M119;XR119;N(1)=1:121;R121;M121;XR121;N(1)=1:123;R123;M123;XR123;N(1)=1:125;R125;M125;XR125;N(1)=1:127;R127;M127;XR127;N(1)=1:129;R129;M129;XR129;N(1)=1:131;R131;M131;XR131;N(1)=1:133;R133;M133;XR133;N(1)=1:135;R135;M135;XR135;N(1)=1:137;R137;M137;XR137;N(1)=1:139;R139;M139;XR139;R101;M101;XR101;N(-1)=-1:99;R99;M99;XR99;N(-1)=-1:97;R97;M97;XR97;N(-1)=-1:95;R95;M95;XR95;N(-1)=-1:93;R93;M93;XR93;N(-1)=-1:91;R91;M91;XR91;N(-1)=-1:89;R89;M89;XR89;N(-1)=-1:87;R87;M87;XR87;N(-1)=-1:85;R85;M85;XR85;N(-1)=-1:83;R83;M83;XR83;N(-1)=-1:81;R81;M81;XR81;N(-1)=-1:79;R79;M79;XR79;N(-1)=-1:77;R77;M77;XR77;N(-1)=-1:75;R75;M75;XR75;N(-1)=-1:73;R73;M73;XR73;N(-1)=-1:71;R71;M71;XR71;N(-1)=-1:69;R69;M69;XR69;N(-1)=-1:67;R67;M67;XR67;N(-1)=-1:65;R65;M65;XR65;N(-1)=-1:63;R63;M63;XR63;N(-1)=-1:61;R61;M61;XR61;');
+        Observer.Expect('06_P', 'Yes|99|990|297|');
+        Observer.Expect('07_P', 'Yes|97|970|291|');
+        Observer.Expect('08_N', 'Yes|99|990|297|');
+        Observer.Expect('09_closed', '|R99;M99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Four_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Four_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Four_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) the reported bound opening: read-only Again read, columns and CardPart read, extensions working, subscriber bound.
+    // CLAIM: a read-only Again read, the added columns and the CardPart read, the extensions at work and the subscriber bound: the
+    //  reads run nothing, the moves answer days 99, 97, 99 with no trigger, and Visible() of an added action raises
+    //  TestActionNotFound although its variable is true.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure ReportedRun_RunModal_Refill()
+    procedure ReportedRun_RunModal_Refill_MovesRunNoTrigger_ActionReadRaises()
     var
         ManualSub: Codeunit "PAG RFR Manual Sub";
     begin
@@ -2088,95 +1920,67 @@ codeunit 77693 "PAG RFW Moves Tests"
         Switches.Set(true, false, true, true);
         BindSubscription(ManualSub);
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;CH(G);F(=><)=Y:100;R100;M100;XR100;N(1)=1:101;R101;M101;XR101;N(1)=1:102;R102;M102;XR102;N(1)=1:103;R103;M103;XR103;N(1)=1:104;R104;M104;XR104;N(1)=1:105;R105;M105;XR105;N(1)=1:106;R106;M106;XR106;N(1)=1:107;R107;M107;XR107;N(1)=1:108;R108;M108;XR108;N(1)=1:109;R109;M109;XR109;N(1)=1:110;R110;M110;XR110;N(1)=1:111;R111;M111;XR111;N(1)=1:112;R112;M112;XR112;N(1)=1:113;R113;M113;XR113;N(1)=1:114;R114;M114;XR114;N(1)=1:115;R115;M115;XR115;N(1)=1:116;R116;M116;XR116;N(1)=1:117;R117;M117;XR117;N(1)=1:118;R118;M118;XR118;N(1)=1:119;R119;M119;XR119;R100;M100;XR100;N(-1)=-1:99;R99;M99;XR99;N(-1)=-1:98;R98;M98;XR98;N(-1)=-1:97;R97;M97;XR97;N(-1)=-1:96;R96;M96;XR96;N(-1)=-1:95;R95;M95;XR95;N(-1)=-1:94;R94;M94;XR94;N(-1)=-1:93;R93;M93;XR93;N(-1)=-1:92;R92;M92;XR92;N(-1)=-1:91;R91;M91;XR91;N(-1)=-1:90;R90;M90;XR90;N(-1)=-1:89;R89;M89;XR89;N(-1)=-1:88;R88;M88;XR88;N(-1)=-1:87;R87;M87;XR87;N(-1)=-1:86;R86;M86;XR86;N(-1)=-1:85;R85;M85;XR85;N(-1)=-1:84;R84;M84;XR84;N(-1)=-1:83;R83;M83;XR83;N(-1)=-1:82;R82;M82;XR82;N(-1)=-1:81;R81;M81;XR81;N(-1)=-1:80;R80;M80;XR80;');
+        Observer.Expect('02_QA', 'No|No|');
+        Observer.Expect('03_QV', 'Yes,Yes,No|');
+        Observer.Expect('04_QS', 'Yes|');
+        Observer.Expect('05_L2', '101|1010|303|U(V/2):80;XA;CH(A);R100;M100;XR100;F(=>)=Y:101;R101;M101;XR101;N(1)=1:103;R103;M103;XR103;N(1)=1:105;R105;M105;XR105;N(1)=1:107;R107;M107;XR107;N(1)=1:109;R109;M109;XR109;N(1)=1:111;R111;M111;XR111;N(1)=1:113;R113;M113;XR113;N(1)=1:115;R115;M115;XR115;N(1)=1:117;R117;M117;XR117;N(1)=1:119;R119;M119;XR119;N(1)=1:121;R121;M121;XR121;N(1)=1:123;R123;M123;XR123;N(1)=1:125;R125;M125;XR125;N(1)=1:127;R127;M127;XR127;N(1)=1:129;R129;M129;XR129;N(1)=1:131;R131;M131;XR131;N(1)=1:133;R133;M133;XR133;N(1)=1:135;R135;M135;XR135;N(1)=1:137;R137;M137;XR137;N(1)=1:139;R139;M139;XR139;R101;M101;XR101;N(-1)=-1:99;R99;M99;XR99;N(-1)=-1:97;R97;M97;XR97;N(-1)=-1:95;R95;M95;XR95;N(-1)=-1:93;R93;M93;XR93;N(-1)=-1:91;R91;M91;XR91;N(-1)=-1:89;R89;M89;XR89;N(-1)=-1:87;R87;M87;XR87;N(-1)=-1:85;R85;M85;XR85;N(-1)=-1:83;R83;M83;XR83;N(-1)=-1:81;R81;M81;XR81;N(-1)=-1:79;R79;M79;XR79;N(-1)=-1:77;R77;M77;XR77;N(-1)=-1:75;R75;M75;XR75;N(-1)=-1:73;R73;M73;XR73;N(-1)=-1:71;R71;M71;XR71;N(-1)=-1:69;R69;M69;XR69;N(-1)=-1:67;R67;M67;XR67;N(-1)=-1:65;R65;M65;XR65;N(-1)=-1:63;R63;M63;XR63;N(-1)=-1:61;R61;M61;XR61;');
+        Observer.Expect('06_P', 'Yes|99|990|297|');
+        Observer.Expect('07_P', 'Yes|97|970|291|');
+        Observer.Expect('08_N', 'Yes|99|990|297|');
+        Observer.Expect('Z|text', 'The action with ID = n is not found on the page.');
+        Observer.Expect('Z|code', 'TestActionNotFound');
+        Observer.Expect('09_closed', '|R99;M99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure ReportedRun_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReportedRun_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReportedRun_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) the reported standard opening: a control read then set, columns and CardPart read, a second refill, walk, actions read.
+    // CLAIM: a control read and then set, the columns and the CardPart read, a second refill and the walk: the moves answer days
+    //  99, 97, 99 with no trigger, and Visible() of an added action raises TestActionNotFound.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure ReportedStandard_RunModal_Refill()
+    procedure ReportedStandard_RunModal_Refill_MovesRunNoTrigger_ActionReadRaises()
     begin
         InitializeReads('QP,L3,QV,QS,L2,P,P,N,Z');
         RunModalHost(Page::"XA RFR Host");
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_QP', '0|Yes|');
+        Observer.Expect('03_L3', '100|1000|300|U(V/3):80;XA;R100;XR100;F(=>)=Y:100;R100;XR100;N(1)=1:103;R103;XR103;N(1)=1:106;R106;XR106;N(1)=1:109;R109;XR109;N(1)=1:112;R112;XR112;N(1)=1:115;R115;XR115;N(1)=1:118;R118;XR118;N(1)=1:121;R121;XR121;N(1)=1:124;R124;XR124;N(1)=1:127;R127;XR127;N(1)=1:130;R130;XR130;N(1)=1:133;R133;XR133;N(1)=1:136;R136;XR136;N(1)=1:139;R139;XR139;N(1)=1:142;R142;XR142;N(1)=1:145;R145;XR145;N(1)=1:148;R148;XR148;N(1)=1:151;R151;XR151;N(1)=1:154;R154;XR154;N(1)=1:157;R157;XR157;R100;XR100;N(-1)=-1:97;R97;XR97;N(-1)=-1:94;R94;XR94;N(-1)=-1:91;R91;XR91;N(-1)=-1:88;R88;XR88;N(-1)=-1:85;R85;XR85;N(-1)=-1:82;R82;XR82;N(-1)=-1:79;R79;XR79;N(-1)=-1:76;R76;XR76;N(-1)=-1:73;R73;XR73;N(-1)=-1:70;R70;XR70;N(-1)=-1:67;R67;XR67;N(-1)=-1:64;R64;XR64;N(-1)=-1:61;R61;XR61;N(-1)=-1:58;R58;XR58;N(-1)=-1:55;R55;XR55;N(-1)=-1:52;R52;XR52;N(-1)=-1:49;R49;XR49;N(-1)=-1:46;R46;XR46;N(-1)=-1:43;R43;XR43;N(-1)=-1:40;R40;XR40;');
+        Observer.Expect('04_QV', 'No,No,Yes|');
+        Observer.Expect('05_QS', 'No|');
+        Observer.Expect('06_L2', '101|1010|303|U(V/2):40;XA;R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('07_P', 'Yes|99|990|297|');
+        Observer.Expect('08_P', 'Yes|97|970|291|');
+        Observer.Expect('09_N', 'Yes|99|990|297|');
+        Observer.Expect('Z|text', 'The action with ID = n is not found on the page.');
+        Observer.Expect('Z|code', 'TestActionNotFound');
+        Observer.Expect('10_closed', '|R99;XR99;XC;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure ReportedStandard_RunModal_Refill_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReportedStandard_RunModal_Refill_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ReportedStandard_RunModal_Refill_More3()
-    begin
-        Observer.More();
-    end;
-
-    // CLAIM: (observe round) the host has SaveValues and is opened twice. The first opening types length 2 (control:
-    //  Ctl_RunModal_Refill); the second reads PeriodLen and then types 3, so a restored 2 and the typed 3 differ.
+    // CLAIM: on a host with SaveValues the second opening restores PeriodLen 2, which the host's OnAfterGetRecord refills with at
+    //  the open; typing 3 then reads from day 103, and the moves answer days 100, 97, 100 with no trigger. The first opening
+    //  equals Ctl_RunModal_Refill_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerSaved')]
-    procedure SavedValues_RunModal_Refill_Reopened()
+    procedure SavedValues_RunModal_Refill_Reopened_RestoredLengthAppliesAtOpen()
     begin
         InitializeReads('L2,P,P,N');
         RunModalHost(Page::"XA RFR Host S");
         Script := 'QP,L3,P,P,N';
         RunModalHost(Page::"XA RFR Host S");
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure SavedValues_RunModal_Refill_Reopened_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure SavedValues_RunModal_Refill_Reopened_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure SavedValues_RunModal_Refill_Reopened_More3()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure SavedValues_RunModal_Refill_Reopened_More4()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure SavedValues_RunModal_Refill_Reopened_More5()
-    begin
-        Observer.More();
+        Observer.Expect('01_open', '100|1000|300|XO;O;XRO;CO;U(G/0):0;XG;F(=><)=Y:100;R100;XR100;N(1)=1:101;R101;XR101;N(1)=1:102;R102;XR102;N(1)=1:103;R103;XR103;N(1)=1:104;R104;XR104;N(1)=1:105;R105;XR105;N(1)=1:106;R106;XR106;N(1)=1:107;R107;XR107;N(1)=1:108;R108;XR108;N(1)=1:109;R109;XR109;N(1)=1:110;R110;XR110;N(1)=1:111;R111;XR111;N(1)=1:112;R112;XR112;N(1)=1:113;R113;XR113;N(1)=1:114;R114;XR114;N(1)=1:115;R115;XR115;N(1)=1:116;R116;XR116;N(1)=1:117;R117;XR117;N(1)=1:118;R118;XR118;N(1)=1:119;R119;XR119;R100;XR100;N(-1)=-1:99;R99;XR99;N(-1)=-1:98;R98;XR98;N(-1)=-1:97;R97;XR97;N(-1)=-1:96;R96;XR96;N(-1)=-1:95;R95;XR95;N(-1)=-1:94;R94;XR94;N(-1)=-1:93;R93;XR93;N(-1)=-1:92;R92;XR92;N(-1)=-1:91;R91;XR91;N(-1)=-1:90;R90;XR90;N(-1)=-1:89;R89;XR89;N(-1)=-1:88;R88;XR88;N(-1)=-1:87;R87;XR87;N(-1)=-1:86;R86;XR86;N(-1)=-1:85;R85;XR85;N(-1)=-1:84;R84;XR84;N(-1)=-1:83;R83;XR83;N(-1)=-1:82;R82;XR82;N(-1)=-1:81;R81;XR81;N(-1)=-1:80;R80;XR80;');
+        Observer.Expect('02_L2', '101|1010|303|U(V/2):80;XA;R100;XR100;F(=>)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('03_P', 'Yes|99|990|297|');
+        Observer.Expect('04_P', 'Yes|97|970|291|');
+        Observer.Expect('05_N', 'Yes|99|990|297|');
+        Observer.Expect('06_closed', '|R99;XR99;XC;');
+        Observer.Expect('07_open', '101|1010|303|XO;O;XRO;CO;U(G/2):0;XG;F(=><)=Y:101;R101;XR101;N(1)=1:103;R103;XR103;N(1)=1:105;R105;XR105;N(1)=1:107;R107;XR107;N(1)=1:109;R109;XR109;N(1)=1:111;R111;XR111;N(1)=1:113;R113;XR113;N(1)=1:115;R115;XR115;N(1)=1:117;R117;XR117;N(1)=1:119;R119;XR119;N(1)=1:121;R121;XR121;N(1)=1:123;R123;XR123;N(1)=1:125;R125;XR125;N(1)=1:127;R127;XR127;N(1)=1:129;R129;XR129;N(1)=1:131;R131;XR131;N(1)=1:133;R133;XR133;N(1)=1:135;R135;XR135;N(1)=1:137;R137;XR137;N(1)=1:139;R139;XR139;R101;XR101;N(-1)=-1:99;R99;XR99;N(-1)=-1:97;R97;XR97;N(-1)=-1:95;R95;XR95;N(-1)=-1:93;R93;XR93;N(-1)=-1:91;R91;XR91;N(-1)=-1:89;R89;XR89;N(-1)=-1:87;R87;XR87;N(-1)=-1:85;R85;XR85;N(-1)=-1:83;R83;XR83;N(-1)=-1:81;R81;XR81;N(-1)=-1:79;R79;XR79;N(-1)=-1:77;R77;XR77;N(-1)=-1:75;R75;XR75;N(-1)=-1:73;R73;XR73;N(-1)=-1:71;R71;XR71;N(-1)=-1:69;R69;XR69;N(-1)=-1:67;R67;XR67;N(-1)=-1:65;R65;XR65;N(-1)=-1:63;R63;XR63;N(-1)=-1:61;R61;XR61;');
+        Observer.Expect('08_QP', '2|Yes|');
+        Observer.Expect('09_L3', '103|1030|309|U(V/3):61;XA;R101;XR101;F(=>)=Y:103;R103;XR103;N(1)=1:106;R106;XR106;N(1)=1:109;R109;XR109;N(1)=1:112;R112;XR112;N(1)=1:115;R115;XR115;N(1)=1:118;R118;XR118;N(1)=1:121;R121;XR121;N(1)=1:124;R124;XR124;N(1)=1:127;R127;XR127;N(1)=1:130;R130;XR130;N(1)=1:133;R133;XR133;N(1)=1:136;R136;XR136;N(1)=1:139;R139;XR139;N(1)=1:142;R142;XR142;N(1)=1:145;R145;XR145;N(1)=1:148;R148;XR148;N(1)=1:151;R151;XR151;N(1)=1:154;R154;XR154;N(1)=1:157;R157;XR157;N(1)=1:160;R160;XR160;R103;XR103;N(-1)=-1:100;R100;XR100;N(-1)=-1:97;R97;XR97;N(-1)=-1:94;R94;XR94;N(-1)=-1:91;R91;XR91;N(-1)=-1:88;R88;XR88;N(-1)=-1:85;R85;XR85;N(-1)=-1:82;R82;XR82;N(-1)=-1:79;R79;XR79;N(-1)=-1:76;R76;XR76;N(-1)=-1:73;R73;XR73;N(-1)=-1:70;R70;XR70;N(-1)=-1:67;R67;XR67;N(-1)=-1:64;R64;XR64;N(-1)=-1:61;R61;XR61;N(-1)=-1:58;R58;XR58;N(-1)=-1:55;R55;XR55;N(-1)=-1:52;R52;XR52;N(-1)=-1:49;R49;XR49;N(-1)=-1:46;R46;XR46;N(-1)=-1:43;R43;XR43;');
+        Observer.Expect('10_P', 'Yes|100|1000|300|');
+        Observer.Expect('11_P', 'Yes|97|970|291|');
+        Observer.Expect('12_N', 'Yes|100|1000|300|');
+        Observer.Expect('13_closed', '|R100;XR100;XC;');
+        Observer.Verify();
     end;
 }
