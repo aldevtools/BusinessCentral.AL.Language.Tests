@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (69160)
 // Probe (AL Runner issue 10157, part of 8002): a chain of NumberSequence.Next over the tests of one test codeunit, with no Commit()
 //   in any test, on a COMPANY-SPECIFIC sequence (the overloads without CompanySpecific, as No. Series' "Sequence" implementation
-//   calls them; session-system/TestNumberSequence.al pins that they make a company-specific sequence). Corpus PR 1749 measures
+//   calls them; datatypes/numbersequence/data-type/TestNumberSequence.al pins that they make a company-specific sequence). Corpus PR 1749 measures
 //   such chains only for sequences with CompanySpecific = false (its cell C1); its company-specific cells D1 and D2 change the
 //   sequence only in test a. Neighbours: SeqCarry.al and SeqOverloads.al (this folder).
 // Shape: codeunit "LT SQCC Setup" (the lowest id of this file) makes every sequence in its OnRun and commits, so each cell's
@@ -94,7 +94,7 @@ codeunit 82871 "LT SQCC Log"
 
 codeunit 82872 "LT SQCC Seq"
 {
-    // Def = true: the overloads without CompanySpecific (a company-specific sequence, session-system/TestNumberSequence.al);
+    // Def = true: the overloads without CompanySpecific (a company-specific sequence, datatypes/numbersequence/data-type/TestNumberSequence.al);
     // false: the overloads with CompanySpecific = false (a sequence of every company), the control.
     procedure Make(Name: Text; Def: Boolean; Seed: BigInteger; Inc: Integer)
     begin

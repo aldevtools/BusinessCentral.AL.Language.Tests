@@ -6,7 +6,8 @@
 // Probe (outside issue al-runner 8061): next to UsAppLogo.al, the Logo (Media) of the Published Application row of an app whose
 //   logo is a JPEG: has it a value, which Media columns (Mime Type, Height, Width), are the bytes the file unchanged; and does the
 //   login's registration of fixture E's assisted setup (Guided Experience GetExtensionLogo + Icon.ImportStream) run without an error.
-// Values: what BC 27.5, 28.5 and 29.0 produced; the Media Mime Type is image/png on 27.5 and 28.5 and image/jpeg on 29.0 (#if BC29PLUS).
+// Values: what BC 27.5, 28.5 and 29.0 produced. The Media Mime Type is image/jpeg on every version, as on Windows BC
+//   27.5.54899.60106 and 28.5.54976.59776 (corpus pull request 2282, comment of 2026-12-22).
 // BC versions: 27, 28, 29
 codeunit 98012 "LT US App Logo Jpeg"
 {
@@ -108,11 +109,7 @@ codeunit 98012 "LT US App Logo Jpeg"
         Observer.Expect('media id null', 'No');
         Observer.Expect('same media id on second FindFirst', 'Yes');
         Observer.Expect('media row found', 'Yes');
-#if BC29PLUS
         Observer.Expect('columns', 'ID=<guid null=No>;Description=;Content=<blob>;Mime Type=image/jpeg;Height=8;Width=8;Company Name=;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=;Creating User=;');
-#else
-        Observer.Expect('columns', 'ID=<guid null=No>;Description=;Content=<blob>;Mime Type=image/png;Height=8;Width=8;Company Name=;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=;Creating User=;');
-#endif
         Observer.Expect('content has value', 'Yes');
         Observer.Expect('length', '307');
         Observer.Expect('equals file', 'Yes');

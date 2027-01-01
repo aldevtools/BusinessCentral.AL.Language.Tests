@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 // Scope: in-scope
-// Probe (al-runner issue 8239; test: tests/al-language/events/platform-triggers/TiXbLoginFlagTests.al): a second dependency app (XApp B, not the
+// Probe (al-runner issue 8239; test: tests/al-language/events/eventsubscriber/TiXbLoginFlagTests.al): a second dependency app (XApp B, not the
 //   app under test, not Microsoft) has its own SingleInstance codeunit with one Boolean global; its "System Initialization".OnAfterLogin
 //   subscriber sets it to true. Which value does the first test of the main app read?
 // Install code is not used here (check-install-triggers.py).

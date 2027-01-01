@@ -5,7 +5,7 @@
 // nothing, one that only reads, and one that only presses OK or Cancel, on Report.RunRequestPage and on Report.Run.
 // Fixtures used: "Probe Observer" (_fixtures/ProbeObserver.Codeunit.al); SH Trace (codeunit 53001)
 // Probe: written against al-runner issues 6960 (a field bound to Arr[1].Name, an element of an array of records) and 6996 (an empty
-// RequestPageHandler for Report.RunRequestPage). Not covered elsewhere: reports/extensions/W3RpExtRequestPage.al pins report
+// RequestPageHandler for Report.RunRequestPage). Not covered elsewhere: datatypes/report/data-type/W3RpExtRequestPage.al pins report
 // extension controls on variables; reports/TestReportRequestPageSourceTableCompiledContracts.al pins that a SourceTable field is not
 // in the text; reports/request-page/Y42RequestLeftOpen.al pins a handler that reads, or sets and returns, on other report shapes.
 // Bindings on the request page of "R6960 Bind": a plain Code variable, a field of a global record variable, a field of the first

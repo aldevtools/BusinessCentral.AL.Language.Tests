@@ -1,4 +1,4 @@
-// Install code of cross-app fixture A for al-runner issue 9123 (tests: tests/al-language/install-upgrade/IcInstallCanCreateTaskTests.al).
+// Install code of cross-app fixture A for al-runner issue 9123 (tests: tests/al-language/datatypes/taskscheduler/cancreatetask/IcInstallCanCreateTaskTests.al).
 // The Subtype = Install codeunit reads TaskScheduler.CanCreateTask() in OnInstallAppPerCompany (once per company) and OnInstallAppPerDatabase, beside
 // Session.GetExecutionContext(), Session.GetCurrentModuleExecutionContext() and Session.CurrentExecutionMode(). Then it does what install code
 // of Microsoft's apps does: `if CanCreateTask then CreateTask(<codeunit>, 0) else Codeunit.Run(<codeunit>)`. The codeunit is "LT IC XA Seen"
