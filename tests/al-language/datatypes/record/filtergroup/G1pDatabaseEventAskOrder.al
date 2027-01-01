@@ -176,7 +176,7 @@ table 93869 "LT G1P A07"
     end;
 }
 
-table 93877 "LT G1P A08"
+table 93888 "LT G1P A08"
 {
     DataClassification = SystemMetadata;
 
@@ -199,7 +199,7 @@ table 93877 "LT G1P A08"
     end;
 }
 
-table 93878 "LT G1P A09"
+table 93897 "LT G1P A09"
 {
     DataClassification = SystemMetadata;
 
