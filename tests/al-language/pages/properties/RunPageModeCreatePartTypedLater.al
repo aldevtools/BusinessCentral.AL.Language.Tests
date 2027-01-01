@@ -8,8 +8,10 @@
 //   S = a second part call after Value; P = Previous or a filter as the first call; H = Memo or Sell typed, then a part call;
 //   X = a raise on SetValue of Sell (X page extension, T table subscriber, P page subscriber; N = page without a part).
 //   D = Document content part, F = Document FactBox, L = List FactBox.
-// Measured on 28.5.
-// Not measured: CardPart, temporary table, RunModal, New followed by typing on a part line, SetValue in a FactBox followed by Next.
+// Stored-line cells (a value set on a stored part line, then a move, Close, an action or a header SetValue): V = after Value;
+//   W = after Memo was typed; U_F_SV* = after Sell was typed; X_F, X_L = two moves, and a second call after the move or the action.
+// Measured on 28.5. The cells named O, U, T, S, P, H and X_N, X_X, X_T, X_P ran without the header action HA of the F and L pages.
+// Not measured: CardPart, temporary table, RunModal, New followed by typing on a part line.
 
 table 94429 "RPM PT Host"
 {
@@ -229,6 +231,14 @@ page 94500 "RPM PT F"
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(HA) { ApplicationArea = All; trigger OnAction() begin Log.Doc('hact', Rec); end; }
+        }
+    }
+
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
         Rec."Sell-to No." := 'H1';
@@ -261,6 +271,14 @@ page 94501 "RPM PT L"
         area(FactBoxes)
         {
             part(Lines; "RPM PT Lines") { ApplicationArea = All; SubPageLink = CK = field("Sell-to No."); }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HA) { ApplicationArea = All; trigger OnAction() begin Log.Doc('hact', Rec); end; }
         }
     }
 
@@ -692,6 +710,11 @@ codeunit 94432 "RPM Create Part Typed Later"
                     T.Sell.SetValue('H2');
                     Log.Add('typed H2');
                 end;
+            'HA':
+                begin
+                    T.HA.Invoke();
+                    Log.Add('hinvoked');
+                end;
         end;
     end;
 
@@ -730,7 +753,66 @@ codeunit 94432 "RPM Create Part Typed Later"
                     T.Lines.Act.Invoke();
                     Log.Add('invoked');
                 end;
+            'HA':
+                begin
+                    T.HA.Invoke();
+                    Log.Add('hinvoked');
+                end;
         end;
+    end;
+
+    // The cells on a stored part line: the steps, then the part value, Close and the stored rows.
+    local procedure Stored(Host: Text; Steps: Text; Expected: Text)
+    var
+        H: TestPage "RPM PT H";
+        F: TestPage "RPM PT F";
+        L: TestPage "RPM PT L";
+        Step: Text;
+    begin
+        Log.Reset('');
+        Seed();
+        asserterror begin
+            H.OpenEdit();
+            case Host of
+                'F':
+                    begin
+                        F.Trap();
+                        H.AF.Invoke();
+                    end;
+                'L':
+                    begin
+                        L.Trap();
+                        H.AL.Invoke();
+                    end;
+            end;
+            Log.Reset('');
+            foreach Step in Steps.Split(' ') do
+                case Host of
+                    'F':
+                        StepF(F, Step);
+                    'L':
+                        StepL(L, Step);
+                end;
+            Log.Add('TAIL');
+            case Host of
+                'F':
+                    begin
+                        StepF(F, 'VAL');
+                        F.Close();
+                    end;
+                'L':
+                    begin
+                        StepL(L, 'VAL');
+                        L.Close();
+                    end;
+            end;
+            H.Close();
+            Log.Add('CLOSED');
+            Log.Rows();
+            Error('PTSTOP');
+        end;
+        Log.Add('END=' + GetLastErrorText());
+        Assert.AreEqual(Expected, Log.Get(), 'log');
     end;
 
     // A raise on SetValue of Sell (no OnValidate of its own): X page extension, T table subscriber, P page subscriber.
@@ -934,4 +1016,36 @@ codeunit 94432 "RPM Create Part Typed Later"
     [Test] procedure X_T_W() begin Raises('T', 'HM VAL', 'raise T|E=Validation error for Field: Sell,  Message = ''PT boom T''|raise T|typed m|ins[,,m]|raise T|v=b|CLOSED|row[,,m]|END=PTSTOP|'); end;
     [Test] procedure X_P_R() begin Raises('P', 'VAL HR', 'raise P|E=Validation error for Field: Sell,  Message = ''PT boom P''|v=b|sell= memo=|CLOSED|END=PTSTOP|'); end;
     [Test] procedure X_P_W() begin Raises('P', 'HM VAL', 'raise P|E=Validation error for Field: Sell,  Message = ''PT boom P''|raise P|typed m|ins[,,m]|raise P|v=b|CLOSED|row[,,m]|END=PTSTOP|'); end;
+
+    // SetValue on a stored part line of a Create host (SV), then moves, Close, the part action, a host action, a host SetValue.
+    [Test] procedure V_F_NX() begin Stored('F', 'VAL SV NX', 'v=a1|ins[,H1,]|set|g a2|g a2|c a2|next=Yes|TAIL|v=a2|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_F_NXPR() begin Stored('F', 'VAL SV NX VAL PR', 'v=a1|ins[,H1,]|set|g a2|g a2|c a2|next=Yes|v=a2|g a1|g a1|c a1|prev=Yes|TAIL|v=a1|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_F_PR() begin Stored('F', 'VAL SV PR', 'v=a1|ins[,H1,]|set|prev=No|TAIL|v=s|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_F_NPR() begin Stored('F', 'VAL NX SV PR', 'v=a1|g a2|g a2|c a2|next=Yes|ins[,H1,]|set|g a1|g a1|c a1|prev=Yes|TAIL|v=a1|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_F_LA() begin Stored('F', 'VAL SV LA', 'v=a1|ins[,H1,]|set|g a2|g a2|c a2|last=Yes|TAIL|v=a2|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_F_GK() begin Stored('F', 'VAL SV GK', 'v=a1|ins[,H1,]|set|g a2|g a2|c a2|goto=Yes|TAIL|v=a2|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_F_FI() begin Stored('F', 'VAL NX SV FI', 'v=a1|g a2|g a2|c a2|next=Yes|ins[,H1,]|set|g a1|g a1|c a1|first=Yes|TAIL|v=a1|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_F_AC() begin Stored('F', 'VAL SV AC', 'v=a1|ins[,H1,]|set|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_F_HA() begin Stored('F', 'VAL SV HA', 'v=a1|ins[,H1,]|set|l.mod s|hact[,H1,]|cur[,H1,]|g s|g a2|g s|g s|c s|hinvoked|TAIL|v=s|CLOSED|row[,H1,]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_F_SS() begin Stored('F', 'VAL SV SV', 'v=a1|ins[,H1,]|set|set|TAIL|v=s|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_L_NX() begin Stored('L', 'VAL SV NX', 'v=a1|ins[,H1,]|set|g a2|g a2|c a2|next=Yes|TAIL|v=a2|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_L_NPR() begin Stored('L', 'VAL NX SV PR', 'v=a1|g a2|g a2|c a2|next=Yes|ins[,H1,]|set|g a1|g a1|c a1|prev=Yes|TAIL|v=a1|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_L_AC() begin Stored('L', 'VAL SV AC', 'v=a1|ins[,H1,]|set|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure V_L_HA() begin Stored('L', 'VAL SV HA', 'v=a1|ins[,H1,]|set|l.mod s|hact[,H1,]|cur[,H1,]|g s|g a2|g s|g s|c s|hinvoked|TAIL|v=s|CLOSED|row[,H1,]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure W_F_NX() begin Stored('F', 'HM SV NX', 'ins[,H1,]|typed m|mod[,H1,m]|set|g a2|g a2|c a2|next=Yes|TAIL|v=a2|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure W_F_PR() begin Stored('F', 'HM SV PR', 'ins[,H1,]|typed m|mod[,H1,m]|set|prev=No|TAIL|v=s|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure W_F_AC() begin Stored('F', 'HM SV AC', 'ins[,H1,]|typed m|mod[,H1,m]|set|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure W_F_HA() begin Stored('F', 'HM SV HA', 'ins[,H1,]|typed m|mod[,H1,m]|set|l.mod s|hact[,H1,m]|cur[,H1,m]|g s|g a2|g s|g s|c s|hinvoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure U_F_SVNX() begin Stored('F', 'HS SV NX', 'g c|g c|c c|typed H2|ins[,H2,]|set|next=No|TAIL|v=s|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure U_F_SVAC() begin Stored('F', 'HS SV AC', 'g c|g c|c c|typed H2|ins[,H2,]|set|l.mod s|g s|act s|g s|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H2,]|b|a1|a2|s|END=PTSTOP|'); end;
+    [Test] procedure X_F_NN() begin Stored('F', 'VAL NX NX', 'v=a1|g a2|g a2|c a2|next=Yes|next=No|TAIL|v=a2|CLOSED|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure X_L_NN() begin Stored('L', 'VAL NX NX', 'v=a1|g a2|g a2|c a2|next=Yes|next=No|TAIL|v=a2|CLOSED|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure X_F_UN() begin Stored('F', 'HS NX', 'g c|g c|c c|typed H2|next=No|TAIL|v=c|ins[,H2,]|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure X_F_NNAC() begin Stored('F', 'VAL NX SV NX AC', 'v=a1|g a2|g a2|c a2|next=Yes|ins[,H1,]|set|next=No|l.mod s|g s|act s|g s|g s|g a1|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,]|b|a1|s|c|END=PTSTOP|'); end;
+    [Test] procedure X_F_PRAC() begin Stored('F', 'VAL SV PR AC', 'v=a1|ins[,H1,]|set|prev=No|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure X_F_FIAC() begin Stored('F', 'VAL SV FI AC', 'v=a1|ins[,H1,]|set|first=Yes|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure X_F_NXAC() begin Stored('F', 'VAL SV NX AC', 'v=a1|ins[,H1,]|set|g a2|g a2|c a2|next=Yes|g a2|act a2|g a2|g a2|g a1|g a2|g a2|c a2|invoked|TAIL|v=a2|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure X_F_ACPR() begin Stored('F', 'VAL SV AC PR', 'v=a1|ins[,H1,]|set|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|prev=No|TAIL|v=s|CLOSED|row[,H1,]|b|s|a2|c|END=PTSTOP|'); end;
+    [Test] procedure X_F_HM() begin Stored('F', 'VAL SV HM', 'v=a1|ins[,H1,]|set|typed m|TAIL|v=s|mod[,H1,m]|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
+    [Test] procedure X_F_HMAC() begin Stored('F', 'VAL SV HM AC', 'v=a1|ins[,H1,]|set|typed m|mod[,H1,m]|l.mod s|g s|act s|g s|g s|g a2|g s|g s|c s|invoked|TAIL|v=s|CLOSED|row[,H1,m]|b|s|a2|c|END=PTSTOP|'); end;
 }
