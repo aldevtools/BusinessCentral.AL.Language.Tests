@@ -116,7 +116,7 @@ codeunit 94125 "LT SW Model Tests"
     procedure M13_AutoCommit_AfterNoneTest_Written()
     begin
         // CLAIM: TransactionModel AutoCommit, run right after a TransactionModel None test: BC 28 and later accept the stale
-        // write and store n=11 in row A, BC 27 raises DB:RecordChanged.
+        // write and store n=11 in row A, BC 27 raises DB:RecordChanged. The CI runs the codeunit on the TestRunnerHub from BC 28 on.
         asserterror Cells.Source('get');
 #if BC28PLUS
         Assert.ExpectedError('DONE n=11');

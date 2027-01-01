@@ -5,7 +5,8 @@
 // Probe: al-runner issue 12735. A test seeds and commits row A, a TransactionModel None test runs, and the test after it makes a
 // stale write (Get into B, Modify by another variable, Modify of B). Each codeunit flips one fact of the first pair. The method
 // order is part of the cells. The values are the ones BC produced on BC 28.5. BC 27.5 differs in D3 and M3, where it raises
-// DB:RecordChanged; those two tests hold both values.
+// DB:RecordChanged; those two tests hold both values. The cause is the test route, not TestPermissions: the CI runs a codeunit
+// with TestPermissions = Disabled on the TestRunnerHub from BC 28 on, and every other codeunit under the page runner.
 // BC versions: 27+
 
 // TestPermissions = Disabled, the None test reads and writes, the cell is AutoCommit.
