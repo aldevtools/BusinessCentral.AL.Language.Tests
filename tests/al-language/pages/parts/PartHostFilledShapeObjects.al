@@ -293,6 +293,12 @@ page 65078 "PHF Own Lines"
     end;
 
     procedure Fill()
+    begin
+        FillMarked('');
+    end;
+
+    // Mark goes into Note, so that the row reads of this part show in a log next to another part's.
+    procedure FillMarked(Mark: Text)
     var
         Log: Codeunit "PHF Log";
         LineNo: Integer;
@@ -303,6 +309,7 @@ page 65078 "PHF Own Lines"
                 Rec."Host No." := 'H2'
             else
                 Rec."Host No." := 'H1';
+            Rec.Note := CopyStr(Mark, 1, MaxStrLen(Rec.Note));
             if not Rec.Insert() then
                 Rec.Modify();
         end;
@@ -401,7 +408,7 @@ page 65081 "PHF Provider Card"
         Log.Add('H.R');
         if Log.FillsAt('HostGetRecord') then begin
             CurrPage.Lines.Page.Fill();
-            CurrPage.Child.Page.Fill();
+            CurrPage.Child.Page.FillMarked('c');
         end;
     end;
 }
