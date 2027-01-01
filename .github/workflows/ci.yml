@@ -123,11 +123,18 @@ jobs:
           fi
           echo "discovered ${#suites[@]} suite(s):"
           printf '  %s\n' "${suites[@]}"
+          # Four at a time (the runner has four cores); two suites take two minutes each. A suite's output is printed when all are done.
+          out=$(mktemp -d); export out
+          printf '%s\0' "${suites[@]}" | xargs -0 -P 4 -I{} bash -c 'python3 "$1" > "$out/$(basename "$1").log" 2>&1; echo $? > "$out/$(basename "$1").rc"' _ {}
+          failed=0
           for s in "${suites[@]}"; do
-            echo "::group::$s"
-            python3 "$s"
+            rc=$(cat "$out/$(basename "$s").rc" 2>/dev/null || echo none)   # no file: the suite did not run
+            echo "::group::$s (exit code $rc)"
+            cat "$out/$(basename "$s").log" || true
             echo "::endgroup::"
+            [ "$rc" = 0 ] || { echo "::error::$s failed (exit code $rc)"; failed=1; }
           done
+          exit "$failed"
 
   # Runs cited in lines this pull request adds, and in its body, must be green runs of the PR branch (.github/scripts/check-cited-runs.py).
   cited-runs-green:
@@ -193,7 +200,7 @@ jobs:
     # merge -- neither PR's own CI can see the other. Branch protection's "require branches to be up to date" used to
     # catch that as a side effect, by forcing the second PR to be rebased onto the first and recompiled. This checks it
     # directly, so that setting is no longer load-bearing and corpus PRs need not be serialized.
-    # This is the required check "Object IDs must be unique and in range". The cross-PR step takes about 6 minutes, so
+    # This is the required check "Object IDs must be unique and in range". The cross-PR step takes minutes, so
     # it runs here in parallel with `prepare` instead of in front of it: a collision still fails the run and the
     # required check, and it is the legs' own AL0297 that would otherwise spend the matrix on it. `prepare` does not
     # need this job. It waits for object-ids-local only so that one required check reports both, and it fails when
@@ -322,8 +329,10 @@ jobs:
       # reports success without starting BC. {} (the step failed): each leg runs its codeunit_range as one shard.
       shards: ${{ steps.skip.outputs.shards || steps.shards.outputs.shards || '{}' }}
       # 'true' when the push changes only comment text or .md files since an earlier head of this pull request whose BC
-      # checks were green (step skip): every leg then has no shard. The web-service job reads it too.
+      # checks were green (step skip): every leg then has no shard.
       skip_tests: ${{ steps.skip.outputs.skip }}
+      # 'false' when the web-service legs have nothing to run (step webservice). Anything else, also no value, runs them.
+      webservice: ${{ steps.webservice.outputs.run }}
       # The seed files of the slim al-language app of a pull request (base64 JSON), or '' for the full app (.github/scripts/slim-app.py).
       slim_seeds: ${{ steps.slim.outputs.slim_seeds_b64 }}
       # The job `base` (publish once, CONTRIBUTING.md): its matrix, whether it runs, and the app dirs it publishes (.github/scripts/ci-base.py).
@@ -490,16 +499,19 @@ jobs:
       # Slim app (CONTRIBUTING.md, "Slim app in pull requests"). Publishing al-language is most of a leg's time, so a pull request
       # whose selection is a subset run builds the same app without the .al files its test codeunits cannot reach. A full run
       # (master, schedule, dispatch, bump, label full-run), a change to a CI file, app.json, a shared fixture or a file with a
-      # global effect, and any failure of this step build the full app. The leg falls back to the full app when the slim run fails.
+      # global effect, and any failure of this step build the full app. The leg falls back to the full app when the slim run fails for more than failed tests (bc-leg.yml, slim_check).
       # The side apps (OnPrem, OnPrem DotNet, Test Libraries, Try Writes, Install Session, Login Session, Implied Application,
       # Subscriber Order, de-DE) depend
       # on al-language for a few objects each, and used to publish all of it. They get the slim app: the files that declare what they
       # name, plus everything slim-app.json keeps always. A side app with a test that reads a listing of the whole app takes the full
-      # app, and every leg falls back to it when its slim run fails (bc-leg.yml). The step runs in every event, also on master.
+      # app, and every leg falls back to it when its slim run fails for more than failed tests (bc-leg.yml). The step runs in every event, also on master; outside
+      # a pull request it asks what reads a listing per file, the wider rule, because that run checks the slim runs of pull requests.
       - id: slim_side
         name: Plan the slim al-language of the side apps
         continue-on-error: true
-        run: python3 .github/scripts/slim-app.py side --apps "tests/al-language-onprem,tests/al-language-onprem-dotnet,tests/al-language-testlibraries,tests/al-language-install-session,tests/al-language-login-session,tests/al-language-login-narrowed,tests/al-language-implied-app,tests/al-language-subord-app,tests/al-language-de-de" --github
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 .github/scripts/slim-app.py side --event "$EVENT" --apps "tests/al-language-onprem,tests/al-language-onprem-dotnet,tests/al-language-testlibraries,tests/al-language-install-session,tests/al-language-login-session,tests/al-language-login-narrowed,tests/al-language-implied-app,tests/al-language-subord-app,tests/al-language-de-de" --github
 
       - id: slim
         name: Plan the slim app
@@ -543,12 +555,31 @@ jobs:
         if: ${{ steps.skip.outputs.skip == 'true' }}
         run: echo "The BC legs of this run reported success without starting BC (step skip)."
 
+      # The web-service legs (job test-webservice) run in every run but a pull request that touches none of their files. Decided here, so
+      # that the job starts no runner when it has no work. A failed step leaves no value, and the legs run.
+      - id: webservice
+        name: Does the change touch the web-service apps?
+        continue-on-error: true
+        env:
+          EVENT: ${{ github.event_name }}
+          SKIP_TESTS: ${{ steps.skip.outputs.skip }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$SKIP_TESTS" = "true" ]; then echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          if grep -qE '^(tests/al-language-webservice-|tests/al-language-isolation-probe/|\.github/scripts/run-webservice-tests\.sh$|\.github/workflows/ci\.yml$)' "$RUNNER_TEMP/changed.txt"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "The change touches no web-service test app: the web-service legs do not start." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       # Publish once: the versions that need the base database (a leg that uses it has a shard to run), and the apps the base
-      # publishes. No base in a pull request with a slim app: its legs publish the slim app themselves. A failed step leaves no
-      # base, and every leg publishes its own apps, as before this job existed.
+      # publishes. No base in a pull request with a slim app: its legs publish the slim app themselves. A failed step fails this
+      # job: without the plan every leg would publish the full app itself (45 shards of about 70 minutes).
       - id: base
         name: Plan the base database
-        continue-on-error: true
         env:
           MATRIX: ${{ steps.set.outputs.matrix }}
           SHARDS: ${{ steps.skip.outputs.shards || steps.shards.outputs.shards }}
@@ -615,6 +646,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -636,17 +671,19 @@ jobs:
       pre_compile_script:     bash .github/scripts/add-swap.sh
       # Temporary, only until al-language is split into several main apps: the pull request that lands the last step of the split
       # sets publish_timeout back to 5400 s and timeout_minutes back to 140, here and in bc-leg.yml (its comment has the numbers).
-      timeout_minutes:        200
+      timeout_minutes:        240
       # The same limit per test codeunit as the shards (bc-leg.yml, shard_slim). No tests run in this job today.
       codeunit_timeout_minutes: 20
-      publish_timeout:        "9000"
+      publish_timeout:        "10800"
       rdlc_renderer:          true
       rdlc_trust_layouts:     true
 
   test:
     name: BC ${{ matrix.bc_version }}
     needs: [prepare, base]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    # Runs whatever the result of the job base. When the base of any version failed, no leg that needs it starts a shard and its check
+    # fails at once (bc-leg.yml, base_result): "Re-run failed jobs" runs the failed base again and then every leg of every version
+    # again (all of them need the job base), so shards run before that would run twice.
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -659,10 +696,13 @@ jobs:
       contents: read
       actions: write
     with:
-      # Publish once: the database of the job base (every app of its list, al-language last, is in it), or '' to publish them here.
+      leg: test
+      # Publish once: the database of the job base (every app of its list, al-language last, is in it). '' only when no base was
+      # planned (a pull request with a slim app). A base that failed never means "publish them here": see base_result in bc-leg.yml.
       # bc-linux skips al-language.app in the test run too (skip_publish_app_ids, PR 288): a restored al-language.app is not
       # byte-equal to this shard's own build, and publishing it again took 581 s and ended in HTTP 100.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -717,6 +757,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -749,8 +793,8 @@ jobs:
       # 41193457271, against 2757 s on 29.0 and 2332 s on 28.5, which run most codeunits on the hub), and the same step
       # varies from 1885 s to 3465 s between runs for about the same number of codeunits. Setup before the tests now takes
       # 24 to 41 minutes per shard (master run 49085348360, PR run 49042860087; publish alone 21 to 23). Do not raise this
-      # limit when a shard nears it: measure the shards again with ci-shards.py measure --max-minutes 30 (CONTRIBUTING.md,
-      # "Shards in CI"), which adds shards until each one fits.
+      # limit when a shard nears it: measure the shards again with ci-shards.py measure-units and measure (CONTRIBUTING.md,
+      # "Shards in CI") and add shards.
       timeout_minutes:      100
       # Each test phase (hub, websocket) has its own limit, the runner's --timeout (bc-linux input
       # test_timeout_minutes, default 30). The BC 28.5 hub phase reached the 30-minute limit in run 39322214364
@@ -807,6 +851,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-onprem
       # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
       compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem']) }}
@@ -887,6 +932,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -923,6 +972,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-onprem-dotnet
       # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
       compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem-dotnet']) }}
@@ -966,6 +1016,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1020,6 +1074,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-testlibraries
       # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
       compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-testlibraries']) }}
@@ -1072,6 +1127,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1112,6 +1171,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-trywrite-allowed
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-trywrite-allowed']) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
@@ -1153,6 +1213,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1258,6 +1322,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-geturl ${{ matrix.set.name }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.leg.bc_version][matrix.set.app]) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.leg.bc_version }}
@@ -1304,6 +1369,8 @@ jobs:
   test-webservice:
     name: BC WebService ${{ matrix.bc_version }}
     needs: prepare
+    # Skipped when the change touches none of its files (job prepare, step webservice). Not a required check.
+    if: ${{ needs.prepare.outputs.webservice != 'false' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -1315,32 +1382,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - id: affected
-        name: Does the change touch the web-service apps?
-        env:
-          EVENT: ${{ github.event_name }}
-          SKIP_TESTS: ${{ needs.prepare.outputs.skip_tests }}
-        run: |
-          if [ "$EVENT" != "pull_request" ]; then echo "run=1" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if [ "$SKIP_TESTS" = "true" ]; then echo "The push changes only comments since a green head (job prepare, step skip): no BC container started." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
-          if git diff --name-only HEAD^1 HEAD | grep -qE '^(tests/al-language-webservice-|tests/al-language-isolation-probe/|\.github/scripts/run-webservice-tests\.sh$|\.github/workflows/ci\.yml$)'; then
-            echo "run=1" >> "$GITHUB_OUTPUT"
-          else
-            echo "The change touches no web-service test app: no BC container started." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
       # bc-linux at the commit bc-leg.yml pins (bc_linux_ref there), with the same runner image as the legs above
-      - if: ${{ steps.affected.outputs.run == '1' }}
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
           ref: eaa2775cdd95cde60aa817e6d20569b59eb65b39
           path: bc-linux
-      - if: ${{ steps.affected.outputs.run == '1' }}
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - if: ${{ steps.affected.outputs.run == '1' }}
-        name: Run the web-service tests
+      - name: Run the web-service tests
         env:
           BCL: ${{ github.workspace }}/bc-linux
           WORK: ${{ runner.temp }}/ws-work
@@ -1355,6 +1406,7 @@ jobs:
           JUNIT_OUT: ${{ runner.temp }}/junit-webservice.xml
           WS_TEST_APPS: |
             tests/al-language-webservice-probe 97880..97899
+            tests/al-language-isolation-probe 66844..66872
             tests/al-language-webservice-geturl 97410..97419
             tests/al-language-isolation-probe 64404..64499|64504..64598|93111..93159 61300
             tests/al-language-isolation-probe 65509..65517|65519|65521..65523 61300
@@ -1417,8 +1469,41 @@ jobs:
             tests/al-language-isolation-probe 64847 61300
             tests/al-language-isolation-probe 64848 61300
             tests/al-language-isolation-probe 64849 61300
+            tests/al-language-isolation-probe 56332..56340 61300
+            tests/al-language-isolation-probe 56341..56345 61300
+            tests/al-language-isolation-probe 56346..56347 61300
+            tests/al-language-isolation-probe 56348..56349 61300
+            tests/al-language-isolation-probe 56350..56355 61300
+            tests/al-language-isolation-probe 56366..56371 61300
+            tests/al-language-isolation-probe 56372 61300
+            tests/al-language-isolation-probe 56373 61300
+            tests/al-language-isolation-probe 56374 61300
+            tests/al-language-isolation-probe 56375 61300
+            tests/al-language-isolation-probe 59815..59818 61300
+            tests/al-language-isolation-probe 59819..59820 61300
+            tests/al-language-isolation-probe 59821 61300
+            tests/al-language-isolation-probe 59822 61300
+            tests/al-language-isolation-probe 59823..59824 61300
+            tests/al-language-isolation-probe 59825 61300
+            tests/al-language-isolation-probe 59826..59827 61300
+            tests/al-language-isolation-probe 59828 61300
+            tests/al-language-isolation-probe 59829 61300
+            tests/al-language-isolation-probe 52656..52659 61300
+            tests/al-language-isolation-probe 52660 61300
+            tests/al-language-isolation-probe 52661 61300
+            tests/al-language-isolation-probe 52662 61300
+            tests/al-language-isolation-probe 52663 61300
+            tests/al-language-isolation-probe 52664..52665 61300
+            tests/al-language-isolation-probe 52666 61300
+            tests/al-language-isolation-probe 52667 61300
+            tests/al-language-isolation-probe 52668 61300
+            tests/al-language-isolation-probe 52669 61300
+            tests/al-language-isolation-probe 52670 61300
+            tests/al-language-isolation-probe 52671..52672 61300
+            tests/al-language-isolation-probe 52673 61300
+            tests/al-language-isolation-probe 52674 61300
         run: bash .github/scripts/run-webservice-tests.sh
-      - if: ${{ always() && steps.affected.outputs.run == '1' }}
+      - if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: junit-webservice-${{ matrix.bc_version }}
@@ -1440,7 +1525,7 @@ jobs:
   test-install-session:
     name: BC Install Session ${{ matrix.bc_version }}
     needs: [prepare, base]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1450,8 +1535,10 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-install-session
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1498,6 +1585,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1516,13 +1607,14 @@ jobs:
   # The test app tests/al-language-login-session, in a job of its own: the login and setup-ask probe (al-runner issue 9977).
   # Its fixture apps tests/al-language-login-a to -f hold global OnAfterLogin and GetDatabaseTableTriggerSetup subscribers that
   # change every session of the job (rows keyed by session, WorkDate, IsolatedStorage, SingleInstance state), so only this job
-  # publishes them. Objects in 80861..80934 (fixtures 80861..80917, test app 80918..80934).
+  # publishes them. Objects in 80861..80934 (fixtures 80861..80917, test app 80918..80934), in 81430..81449 (fixture a
+  # 81430..81438, test app 81440..81449), and in 81783..81797 (fixture a 81783..81794, test app 81795..81797).
   #
   # Not a required status check: its checks are named "BC Login Session <ver> / test".
   test-login-session:
     name: BC Login Session ${{ matrix.bc_version }}
     needs: [prepare, base]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1532,8 +1624,10 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-login-session
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1579,6 +1673,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1590,7 +1688,7 @@ jobs:
         tests/al-language-login-e
         tests/al-language-login-f
       test_app_dirs:        "tests/al-language-login-session"
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-session'] || '80918..80934' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-session'] || '80918..80934|81440..81449|81795..81797' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
@@ -1615,6 +1713,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-login-upgrade-tags
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-upgrade-tags']) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
@@ -1657,7 +1756,7 @@ jobs:
   test-implied-app:
     name: BC Implied App ${{ matrix.bc_version }}
     needs: [prepare, base]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1667,8 +1766,10 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-implied-app
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1715,6 +1816,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1758,7 +1863,7 @@ jobs:
   test-login-narrowed:
     name: BC Login Narrowed ${{ matrix.bc_version }}
     needs: [prepare, base]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1768,8 +1873,10 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-login-narrowed
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1815,6 +1922,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1840,7 +1951,7 @@ jobs:
   test-subscriber-order:
     name: BC Subscriber Order ${{ matrix.bc_version }}
     needs: [prepare, base]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1850,8 +1961,10 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-subscriber-order
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -1898,6 +2011,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1950,6 +2067,7 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-subscriber-cells
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-subcell-test']) }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
@@ -2005,7 +2123,7 @@ jobs:
   test-de-de:
     name: BC de-DE ${{ matrix.bc_version }}
     needs: [prepare, base]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -2015,8 +2133,10 @@ jobs:
       contents: read
       actions: write
     with:
+      leg: test-de-de
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
@@ -2063,6 +2183,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -2084,7 +2208,7 @@ jobs:
   base-cleanup:
     name: Delete the base databases
     needs: [base, test, test-install-session, test-login-session, test-login-narrowed, test-implied-app, test-subscriber-order, test-de-de]
-    if: ${{ !cancelled() && needs.base.result == 'success' && needs.test.result == 'success' && needs.test-install-session.result == 'success' && needs.test-login-session.result == 'success' && needs.test-login-narrowed.result == 'success' && needs.test-implied-app.result == 'success' && needs.test-subscriber-order.result == 'success' && needs.test-de-de.result == 'success' }}
+    if: ${{ !cancelled() && needs.base.result == 'success' && contains(fromJson('["success","skipped"]'), needs.test.result) && contains(fromJson('["success","skipped"]'), needs.test-install-session.result) && contains(fromJson('["success","skipped"]'), needs.test-login-session.result) && contains(fromJson('["success","skipped"]'), needs.test-login-narrowed.result) && contains(fromJson('["success","skipped"]'), needs.test-implied-app.result) && contains(fromJson('["success","skipped"]'), needs.test-subscriber-order.result) && contains(fromJson('["success","skipped"]'), needs.test-de-de.result) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

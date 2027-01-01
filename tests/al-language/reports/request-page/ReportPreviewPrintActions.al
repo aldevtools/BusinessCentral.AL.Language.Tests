@@ -749,6 +749,11 @@ report 89663 "RPT ReqPreview SaveValues"
         Bodies.Add(Where + ' preview=' + Format(CurrReport.Preview()));
     end;
 
+    procedure SetNum(NewNum: Integer)
+    begin
+        Num := NewNum;
+    end;
+
     procedure NoteColumn(): Integer
     begin
         Note('column');
@@ -1352,6 +1357,7 @@ codeunit 89686 "RPT ReqPreview Start"
     var
         Row: Record "W3 Row";
         Triggers: Report "RPT ReqPreview Triggers";
+        SaveValues: Report "RPT ReqPreview SaveValues";
     begin
         case Rec.Text1 of
             'Run':
@@ -1367,6 +1373,37 @@ codeunit 89686 "RPT ReqPreview Start"
                 Report.RunModal(Rec.ReportId);
             'RunModal true':
                 Report.RunModal(Rec.ReportId, true);
+            'RunModal true, false, Rec':
+                begin
+                    Row.SetRange(Id, 2);
+                    Report.RunModal(Rec.ReportId, true, false, Row);
+                end;
+            'SaveValues Run':
+                SaveValues.Run();
+            'SaveValues RunModal':
+                SaveValues.RunModal();
+            'SaveValues view, Run':
+                begin
+                    Row.SetRange(Id, 2);
+                    SaveValues.SetTableView(Row);
+                    SaveValues.Run();
+                end;
+            'SaveValues view, RunModal':
+                begin
+                    Row.SetRange(Id, 2);
+                    SaveValues.SetTableView(Row);
+                    SaveValues.RunModal();
+                end;
+            'SaveValues global, Run':
+                begin
+                    SaveValues.SetNum(5);
+                    SaveValues.Run();
+                end;
+            'SaveValues global, RunModal':
+                begin
+                    SaveValues.SetNum(5);
+                    SaveValues.RunModal();
+                end;
             'Variable Run':
                 Triggers.Run();
             'Variable RunModal':

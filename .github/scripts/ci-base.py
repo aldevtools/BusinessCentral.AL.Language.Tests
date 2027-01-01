@@ -3,7 +3,7 @@
 
     ci-base.py plan  --ci-yml FILE --versions MATRIX_JSON --shards SHARDS_JSON --slim-seeds B64 [--github]
     ci-base.py ids   --dirs "DIR\\nDIR..." [--repo DIR] [--github]
-    ci-base.py check --ci-yml FILE
+    ci-base.py check --ci-yml FILE --leg-yml FILE
 
 The job `base` of ci.yml lists the apps it publishes (app_dirs, then test_app_dirs: the publish order). A job that passes
 `base_database` to bc-leg.yml restores that database and publishes only the apps it lists after them, so its own list
@@ -15,7 +15,8 @@ plan   prints the matrix of the job `base` ({"include": [...]}, the versions whe
 ids    prints the app ids (lower case, comma separated) of the given app dirs: bc-linux's skip_publish_app_ids.
 check  fails when a job that uses the base does not start with the base's list, or tests an app of the base list that is not
        its last app (bc-linux skips that test app's publish, so it must come after everything it depends on). Also fails when a
-       job compiles the main app without need or next to BC (check_compile).
+       job compiles the main app without need or next to BC (check_compile), or when a leg could publish the base apps itself
+       because the base database is missing (check_no_fallback).
 """
 import argparse
 import json
@@ -26,6 +27,13 @@ import sys
 BASE_JOB = 'base'
 # The apps of the base are compiled before they are published, so its artifact also helps when its publish failed.
 COMPILED_APPS = "${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}"
+# The database of the base: always asked for when a base was planned, whatever became of it. The leg gets the result of the job next to it.
+BASE_DATABASE = "${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}"
+BASE_RESULT = "${{ needs.base.result }}"
+# What the full-run shards of bc-leg.yml wait for: no base in the plan, or a base that exists and the ids of its apps.
+SHARD_NEEDS_BASE = "(inputs.base_database == '' || (inputs.base_result == 'success' && needs.base_plan.result == 'success'))"
+# Minutes a publishing job has on top of its publish limit: setup and compile took up to 20, the tests of OnPrem up to 10 (runs of 2026-12-27 to 12-31).
+ROOM_AFTER_PUBLISH = 45
 # Inputs that go into a compile: with another value every app has another key and is compiled again.
 SAME_IN_BASE = ('bc_version', 'bc_country', 'preprocessor_symbols', 'al_tool_version', 'runtime_version', 'bc_artifact_url')
 
@@ -144,6 +152,32 @@ def check_compile(ci_text):
     return errors
 
 
+def check_no_fallback(ci_text, leg_text):
+    """NO FALLBACK: without its base database a leg fails and starts no shard; it never publishes the base apps itself (CONTRIBUTING.md,
+    "Publish once"). And every job that publishes the main app has time for it."""
+    all_jobs, leg_jobs = jobs(ci_text), jobs(leg_text)
+    errors = []
+    for name, text in sorted(users(all_jobs).items()):
+        for key, want in (('base_database', BASE_DATABASE), ('base_result', BASE_RESULT)):
+            if value(text, key) != want:
+                errors.append('job %s must pass %s: %s' % (name, key, want))
+    m = re.search(r'^ {6}- id: base\n((?: {8}.*\n|\n)+)', all_jobs.get('prepare', ''), re.M)
+    if not m:
+        errors.append('job prepare has no step with the id base')
+    elif re.search(r'^ {8}continue-on-error:', m.group(1), re.M):
+        errors.append('job prepare: the step base must not continue on error, a failed plan would leave every leg to publish the base apps')
+    cond = re.search(r'^ {4}if: (.*)$', leg_jobs.get('shard', ''), re.M)
+    if not cond or ' && %s ' % SHARD_NEEDS_BASE not in cond.group(1):
+        errors.append('bc-leg.yml: the `if` of job shard must contain && %s' % SHARD_NEEDS_BASE)
+    base = all_jobs.get(BASE_JOB, '')
+    defaults = {k: v for k, v in re.findall(r'^ {6}(timeout_minutes|publish_timeout): .*default: "?(\d+)"?', leg_text, re.M)}
+    for where, get in (('job %s' % BASE_JOB, lambda k: value(base, k)), ('bc-leg.yml', lambda k: defaults.get(k, ''))):
+        limit, publish = get('timeout_minutes'), get('publish_timeout')
+        if not limit or not publish or int(limit) * 60 < int(publish) + ROOM_AFTER_PUBLISH * 60:
+            errors.append('%s: timeout_minutes (%s) must be publish_timeout (%s s) plus %d minutes or more' % (where, limit, publish, ROOM_AFTER_PUBLISH))
+    return errors
+
+
 def ids(dirs, repo='.'):
     out = []
     for d in dirs:
@@ -176,6 +210,7 @@ def main(argv=None):
     b.add_argument('--github', action='store_true')
     c = sub.add_parser('check')
     c.add_argument('--ci-yml', required=True)
+    c.add_argument('--leg-yml', required=True)
     args = p.parse_args(argv)
     if args.cmd == 'plan':
         with open(args.ci_yml, encoding='utf-8') as f:
@@ -185,7 +220,8 @@ def main(argv=None):
     else:
         with open(args.ci_yml, encoding='utf-8') as f:
             text = f.read()
-        errors = check(text) + check_compile(text)
+        with open(args.leg_yml, encoding='utf-8') as f:
+            errors = check(text) + check_compile(text) + check_no_fallback(text, f.read())
         for e in errors:
             print('FAIL %s' % e)
         return 1 if errors else 0

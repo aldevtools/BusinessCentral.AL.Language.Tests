@@ -320,6 +320,7 @@ codeunit 93376 "LT IX Axes"
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
+        Helper.ClearRecordLinks();
     end;
 
     local procedure Seed(CallName: Text; Rows: Integer)
