@@ -4,7 +4,7 @@
 // Probe: al-runner issue 12635. A host field's OnValidate takes the rows away from a FactBox's Provider part and calls that
 //   part's CurrPage.Update. What the linked FactBox runs and shows.
 // Result (BC 27.5, 28.5 and 29.0, identical): an Update of the part that then finds no row makes the part read again (OnFindRecord `=>`, then
-//   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Taking a part's rows away without an Update reads nothing and the FactBox stays. A part with no row at the open that gets one inserted makes the FactBox read it. A part left without a row that gets rows back without an Update: showing them (part with OnFindRecord) or removing the filter (part without) reads nothing and First() answers No until a following Update(false) shows the rows; inserting one or two rows (part without OnFindRecord) makes the FactBox read it and First() answers Yes.
+//   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Taking a part's rows away without an Update reads nothing and the FactBox stays. A part with no row at the open that gets one inserted (shown by its OnFindRecord where it has one) makes the FactBox read it. A part left without a row that gets rows back without an Update: showing them (part with OnFindRecord) or removing the filter (part without) reads nothing and First() answers No until a following Update(false) shows the rows; inserting one or two rows (part without OnFindRecord) makes the FactBox read it and First() answers Yes. Of two rows inserted in key order with Rec on the second into an emptied part without OnFindRecord, without an Update, the part stands on the first. A row inserted into a part empty at the open whose OnFindRecord answers no is asked OnFindRecord(=), nothing follows and First() answers No.
 // After Update(false) (and Update(true) for one row), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
 // Where the host fills the part before its first read, the reads at the open are not asserted; al-runner issue 12634 measures them.
 // Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that keeps rows and has row triggers; a row inserted without an Update into an emptied part with OnFindRecord; a part without OnFindRecord getting rows back directly by the Update of the trigger that brings them back; rows returning after Update(true) on a Document host, on a stored part or on a part without OnFindRecord; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; a stored part with OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
@@ -1748,6 +1748,94 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure NoUpdate_TwoRowsInsertedWithRecOnTheSecond_StandsOnTheFirstRow()
+    // CLAIM: two rows inserted into an emptied part without an Update, with Rec left on the second: the part stands on the first row, which the FactBox reads.
+    var
+        Page: TestPage "FPE Plain Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_DeleteUpdFalse_FPEPlainCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_RefillTwoStayOnly_FPEPlainCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Observer.Observe('line0', Page.Lines."Line No.".Value());
+        Shown := false;
+        if not TryFirst_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Observer.Observe('line', Page.Lines."Line No.".Value() + ' ' + Log.Take());
+        Shown := false;
+        if not TryNextRow_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('next');
+        Observer.Observe('next', Format(Shown, 0, 9) + ' ' + Page.Lines."Line No.".Value() + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'B.curr:0[];');
+        Observer.Expect('set1', 'B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('line0', '10000');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('line', '10000 ');
+        Observer.Expect('next', 'true 20000 B.find(-):10000[20000];B.row:20000[20000];B.curr:20000[20000];');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NoUpdate_RowInsertedIntoAFindProviderThatHidesIt_FactBoxStaysHidden()
+    // CLAIM: a row inserted into a part empty at the open whose OnFindRecord answers no: it is asked OnFindRecord(=), nothing follows, and First() answers No.
+    var
+        Page: TestPage "FPE Empty Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideRefillOnly_FPEEmptyCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'L.find(=><)=false:0;B.curr:0[];');
+        Observer.Expect('openbox', 'false ');
+        Observer.Expect('set0', 'L.find(=)=false:10000;');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
     local procedure Initialize()
     var
         Host: Record "FPE Host";
@@ -2054,6 +2142,18 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TrySet_UpdFalse_FPEEmptyCard(var Page: TestPage "FPE Empty Card")
     begin
         Page.UpdFalse.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_RefillTwoStayOnly_FPEPlainCard(var Page: TestPage "FPE Plain Card")
+    begin
+        Page.RefillTwoStayOnly.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_HideRefillOnly_FPEEmptyCard(var Page: TestPage "FPE Empty Card")
+    begin
+        Page.HideRefillOnly.SetValue(true);
     end;
 
     [TryFunction]
