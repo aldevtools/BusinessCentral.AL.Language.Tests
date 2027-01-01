@@ -1,0 +1,483 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-passing-parameters
+// Scope: OnPrem app, because a Cloud app may not call a procedure with Scope('OnPrem') (AL0296).
+// Fixtures used: Probe Observer (codeunit 69160)
+// local object: the attribute Scope('OnPrem') on the procedures that hand on or get a record by value is under test.
+// Probe (al-runner issue 10765): the view of a record handed by value when a procedure of the call has Scope('OnPrem'). The other
+//   attributes are in tests/al-language/language/methods/general/ByValueCallFacts.al. Each test of a table hands the record with a
+//   filter, and on a declared secondary key without a filter. The attribute is on:
+//   - the procedure of another table (Buffer.Proc(Entry)), the codeunit's or the third table's procedure that calls it;
+//   - the procedure, or its caller, of Proc(Local) within one table and within one table extension;
+//   - a list page's own local procedure that gets Rec; the table's procedure of Rec.Proc(Rec) from a worksheet, or the page's
+//     procedure that calls it.
+// Facts (observed on a local BC 28.5): in every cell the callee's record has the view of a fresh record (no filter, the primary
+//   key, ascending, filter group 0, every row) and the field values of the caller's record.
+
+table 98360 "BVJ Entry"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; "Item Code"; Code[20]) { }
+        field(3; "Company Name"; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+        key(ByItem; "Item Code") { }
+    }
+
+    // Shape 1: a filter. Shape 2: a declared secondary key, no filter. Both stand on entry 1.
+    procedure Prepare(var E: Record "BVJ Entry"; Shape: Integer)
+    begin
+        if Shape = 1 then
+            E.SetRange("Item Code", 'A')
+        else
+            E.SetCurrentKey("Item Code");
+        E.Get(1);
+    end;
+
+    procedure Facts(var E: Record "BVJ Entry"): Text
+    begin
+        exit('id=' + Format(E."Entry No.") + ' f={' + E.GetFilters() + '} n=' + Format(E.Count()) + ' key=' + E.CurrentKey()
+            + ' asc=' + Format(E.Ascending()) + ' grp=' + Format(E.FilterGroup()));
+    end;
+
+    [Scope('OnPrem')]
+    local procedure CalleeScope(E: Record "BVJ Entry"): Text
+    begin
+        exit(Facts(E));
+    end;
+
+    procedure ToCalleeScope(Shape: Integer): Text
+    var
+        E: Record "BVJ Entry";
+    begin
+        Prepare(E, Shape);
+        exit(CalleeScope(E));
+    end;
+
+    [Scope('OnPrem')]
+    procedure CallerScope(Shape: Integer): Text
+    var
+        E: Record "BVJ Entry";
+    begin
+        Prepare(E, Shape);
+        exit(Plain(E));
+    end;
+
+    local procedure Plain(E: Record "BVJ Entry"): Text
+    begin
+        exit(Facts(E));
+    end;
+
+    [Scope('OnPrem')]
+    procedure RowScope(E: Record "BVJ Entry"): Text
+    begin
+        exit(Facts(E));
+    end;
+
+    procedure RowPlain(E: Record "BVJ Entry"): Text
+    begin
+        exit(Facts(E));
+    end;
+}
+
+tableextension 98361 "BVJ Entry Ext" extends "BVJ Entry"
+{
+    [Scope('OnPrem')]
+    local procedure CalleeScopeX(E: Record "BVJ Entry"): Text
+    begin
+        exit(Facts(E));
+    end;
+
+    procedure ToCalleeScopeX(Shape: Integer): Text
+    var
+        E: Record "BVJ Entry";
+    begin
+        Prepare(E, Shape);
+        exit(CalleeScopeX(E));
+    end;
+
+    [Scope('OnPrem')]
+    procedure CallerScopeX(Shape: Integer): Text
+    var
+        E: Record "BVJ Entry";
+    begin
+        Prepare(E, Shape);
+        exit(PlainX(E));
+    end;
+
+    local procedure PlainX(E: Record "BVJ Entry"): Text
+    begin
+        exit(Facts(E));
+    end;
+}
+
+table 98362 "BVJ Buffer"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Line No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "Line No.") { Clustered = true; }
+    }
+
+    [Scope('OnPrem')]
+    procedure OfScope(E: Record "BVJ Entry"): Text
+    begin
+        exit(E.Facts(E));
+    end;
+
+    procedure OfPlain(E: Record "BVJ Entry"): Text
+    begin
+        exit(E.Facts(E));
+    end;
+}
+
+table 98363 "BVJ Third"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Line No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "Line No.") { Clustered = true; }
+    }
+
+    [Scope('OnPrem')]
+    procedure FromScope(Shape: Integer): Text
+    var
+        E: Record "BVJ Entry";
+        Buffer: Record "BVJ Buffer";
+    begin
+        E.Prepare(E, Shape);
+        exit(Buffer.OfPlain(E));
+    end;
+}
+
+codeunit 98364 "BVJ Caller"
+{
+    [Scope('OnPrem')]
+    procedure FromScope(Shape: Integer): Text
+    var
+        E: Record "BVJ Entry";
+        Buffer: Record "BVJ Buffer";
+    begin
+        E.Prepare(E, Shape);
+        exit(Buffer.OfPlain(E));
+    end;
+}
+
+// What the triggers read, and the shape and mode they take.
+codeunit 98365 "BVJ Log"
+{
+    SingleInstance = true;
+
+    var
+        Log: Text;
+        Shape: Integer;
+        Mode: Text;
+
+    procedure Arm(NewShape: Integer; NewMode: Text)
+    begin
+        Log := '';
+        Shape := NewShape;
+        Mode := NewMode;
+    end;
+
+    procedure GetShape(): Integer
+    begin
+        exit(Shape);
+    end;
+
+    procedure GetMode(): Text
+    begin
+        exit(Mode);
+    end;
+
+    procedure Add(Value: Text)
+    begin
+        Log := Value;
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Log;
+        Log := '';
+        exit(Result);
+    end;
+}
+
+page 98366 "BVJ List"
+{
+    PageType = List;
+    SourceTable = "BVJ Entry";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Entry No."; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "BVJ Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        if Rec."Entry No." <> 1 then
+            exit;
+        case Log.GetMode() of
+            'Scope':
+                Log.Add(OwnScope(Rec));
+        end;
+    end;
+
+    [Scope('OnPrem')]
+    local procedure OwnScope(E: Record "BVJ Entry"): Text
+    begin
+        exit(E.Facts(E));
+    end;
+}
+
+page 98367 "BVJ Worksheet"
+{
+    PageType = Worksheet;
+    SourceTable = "BVJ Entry";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Entry No."; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "BVJ Log";
+
+    trigger OnOpenPage()
+    begin
+        Rec.FilterGroup(2);
+        Rec.SetRange("Entry No.", 1);
+        Rec.FilterGroup(0);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        case Log.GetMode() of
+            'Scope':
+                Log.Add(Rec.RowScope(Rec));
+            'ViaScope':
+                ViaScope();
+        end;
+    end;
+
+    [Scope('OnPrem')]
+    local procedure ViaScope()
+    begin
+        Log.Add(Rec.RowPlain(Rec));
+    end;
+}
+
+codeunit 98374 "BVJ By Value Call Facts"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Log: Codeunit "BVJ Log";
+
+    local procedure Initialize()
+    var
+        E: Record "BVJ Entry";
+        Third: Record "BVJ Third";
+        i: Integer;
+    begin
+        E.DeleteAll();
+        Third.DeleteAll();
+        for i := 1 to 4 do begin
+            E."Entry No." := i;
+            E."Item Code" := CopyStr('AABB', i, 1);
+            E."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(E."Company Name"));
+            E.Insert();
+        end;
+        Log.Arm(1, '');
+    end;
+
+    [Test]
+    procedure ByValueScope_OtherTable_CalleeScope()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVJ Entry";
+        Buffer: Record "BVJ Buffer";
+    begin
+        Initialize();
+        E.Prepare(E, 1);
+        Observer.Observe('filter', Buffer.OfScope(E));
+        Clear(E);
+        E.Prepare(E, 2);
+        Observer.Observe('second key', Buffer.OfScope(E));
+        Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('second key', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueScope_OtherTable_CodeunitCallerScope()
+    var
+        Observer: Codeunit "Probe Observer";
+        Caller: Codeunit "BVJ Caller";
+    begin
+        Initialize();
+        Observer.Observe('filter', Caller.FromScope(1));
+        Observer.Observe('second key', Caller.FromScope(2));
+        Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('second key', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueScope_OtherTable_ThirdTableCallerScope()
+    var
+        Observer: Codeunit "Probe Observer";
+        Third: Record "BVJ Third";
+    begin
+        Initialize();
+        Observer.Observe('filter', Third.FromScope(1));
+        Observer.Observe('second key', Third.FromScope(2));
+        Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('second key', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueScope_Table_CalleeScope()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVJ Entry";
+    begin
+        Initialize();
+        Observer.Observe('filter', E.ToCalleeScope(1));
+        Observer.Observe('second key', E.ToCalleeScope(2));
+        Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('second key', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueScope_Table_CallerScope()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVJ Entry";
+    begin
+        Initialize();
+        Observer.Observe('filter', E.CallerScope(1));
+        Observer.Observe('second key', E.CallerScope(2));
+        Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('second key', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueScope_TableExt_CalleeScope()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVJ Entry";
+    begin
+        Initialize();
+        Observer.Observe('filter', E.ToCalleeScopeX(1));
+        Observer.Observe('second key', E.ToCalleeScopeX(2));
+        Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('second key', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueScope_TableExt_CallerScope()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVJ Entry";
+    begin
+        Initialize();
+        Observer.Observe('filter', E.CallerScopeX(1));
+        Observer.Observe('second key', E.CallerScopeX(2));
+        Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('second key', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueScope_List_OwnProcedureScope()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVJ Entry";
+        List: TestPage "BVJ List";
+    begin
+        Initialize();
+        E.SetCurrentKey("Item Code");
+        E.SetRange("Entry No.", 1, 2);
+        Log.Arm(1, 'Scope');
+        List.Trap();
+        Page.Run(Page::"BVJ List", E);
+        Observer.Observe('filter', Log.Take());
+        List.Close();
+        Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueScope_Worksheet_RowProcedureScope()
+    var
+        Observer: Codeunit "Probe Observer";
+        Worksheet: TestPage "BVJ Worksheet";
+    begin
+        Initialize();
+        Log.Arm(1, 'Scope');
+        Worksheet.OpenEdit();
+        Observer.Observe('group 2 filter', Log.Take());
+        Worksheet.Close();
+        Observer.Expect('group 2 filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueScope_Worksheet_ViaProcedureScope()
+    var
+        Observer: Codeunit "Probe Observer";
+        Worksheet: TestPage "BVJ Worksheet";
+    begin
+        Initialize();
+        Log.Arm(1, 'ViaScope');
+        Worksheet.OpenEdit();
+        Observer.Observe('group 2 filter', Log.Take());
+        Worksheet.Close();
+        Observer.Expect('group 2 filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+}
