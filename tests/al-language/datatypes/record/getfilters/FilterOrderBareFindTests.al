@@ -60,7 +60,11 @@ codeunit 88904 "GFS Bare Find Form Tests"
         Clear(Observer);
         BareCells('EB,PK', false, 'Id: 55, Early Bare: 7');
         BareCells('EB,ST,PK,FF', false, 'Id: 55, Stored Code: S, Day Filter: 1, Early Bare: 7');
+#if BC29PLUS
+        BareCells('EB,ID', false, 'System ID: ' + GuidTok + ', Early Bare: 7');
+#else
         BareCells('EB,ID', false, 'Early Bare: 7, System ID: ' + GuidTok);
+#endif
         Observer.Verify();
     end;
 
@@ -179,20 +183,33 @@ codeunit 88904 "GFS Bare Find Form Tests"
         end;
     end;
 
+    // SystemId: last on 27.5 and 28.5, directly after the stored fields on 29.0.
     local procedure AllClasses(SetOrder: Text; Seed: Boolean; Marked: Boolean)
     begin
         Extended(SetOrder, Seed, Marked,
+#if BC29PLUS
+            'Name: N, GFS Stored: S, System ID: ' + GuidTok + ', Date Filter: 01/01/26, GFS Filter: 1, Capacity: 3, No. of Resources Assigned: 4, GFS Count: 2',
+            'Name=FILTER(N),GFS Stored=FILTER(S),System ID=FILTER(' + GuidTok + '),Date Filter=FILTER(2026-01-01),GFS Filter=FILTER(1),Capacity=FILTER(3),No. of Resources Assigned=FILTER(4),GFS Count=FILTER(2)',
+            'Field2=1(N),Field88904=1(S),Field2000000000=1(' + GuidTok + '),Field22=1(2026-01-01),Field88905=1(1),Field23=1(3),Field36=1(4),Field88906=1(2)');
+#else
             'Name: N, GFS Stored: S, Date Filter: 01/01/26, GFS Filter: 1, Capacity: 3, No. of Resources Assigned: 4, GFS Count: 2, System ID: ' + GuidTok,
             'Name=FILTER(N),GFS Stored=FILTER(S),Date Filter=FILTER(2026-01-01),GFS Filter=FILTER(1),Capacity=FILTER(3),No. of Resources Assigned=FILTER(4),GFS Count=FILTER(2),System ID=FILTER(' + GuidTok + ')',
             'Field2=1(N),Field88904=1(S),Field22=1(2026-01-01),Field88905=1(1),Field23=1(3),Field36=1(4),Field88906=1(2),Field2000000000=1(' + GuidTok + ')');
+#endif
     end;
 
     local procedure AllAndBare(Seed: Boolean; Marked: Boolean)
     begin
         Extended('ID,EB,EC,EF,ES,BS,BR,BC,BD', Seed, Marked,
+#if BC29PLUS
+            'Name: N, GFS Stored: S, System ID: ' + GuidTok + ', Date Filter: 01/01/26, GFS Filter: 1, Capacity: 3, No. of Resources Assigned: 4, GFS Count: 2, GFS Bare: 7',
+            'Name=FILTER(N),GFS Stored=FILTER(S),System ID=FILTER(' + GuidTok + '),Date Filter=FILTER(2026-01-01),GFS Filter=FILTER(1),Capacity=FILTER(3),No. of Resources Assigned=FILTER(4),GFS Count=FILTER(2),GFS Bare=FILTER(7)',
+            'Field2=1(N),Field88904=1(S),Field2000000000=1(' + GuidTok + '),Field22=1(2026-01-01),Field88905=1(1),Field23=1(3),Field36=1(4),Field88906=1(2),Field88907=1(7)');
+#else
             'Name: N, GFS Stored: S, Date Filter: 01/01/26, GFS Filter: 1, Capacity: 3, No. of Resources Assigned: 4, GFS Count: 2, GFS Bare: 7, System ID: ' + GuidTok,
             'Name=FILTER(N),GFS Stored=FILTER(S),Date Filter=FILTER(2026-01-01),GFS Filter=FILTER(1),Capacity=FILTER(3),No. of Resources Assigned=FILTER(4),GFS Count=FILTER(2),GFS Bare=FILTER(7),System ID=FILTER(' + GuidTok + ')',
             'Field2=1(N),Field88904=1(S),Field22=1(2026-01-01),Field88905=1(1),Field23=1(3),Field36=1(4),Field88906=1(2),Field88907=1(7),Field2000000000=1(' + GuidTok + ')');
+#endif
     end;
 
     local procedure Extended(SetOrder: Text; Seed: Boolean; Marked: Boolean; Filters: Text; Names: Text; Numbers: Text)
