@@ -98,7 +98,7 @@ def problems(cites, run_info, on_branch, unchanged_since, latest_green):
 
 
 def git(*args):
-    return subprocess.run(['git', *args], capture_output=True, text=True)
+    return subprocess.run(['git', *args], capture_output=True, text=True, errors='replace')
 
 
 def code_unchanged(old_sha, new_sha, path):
