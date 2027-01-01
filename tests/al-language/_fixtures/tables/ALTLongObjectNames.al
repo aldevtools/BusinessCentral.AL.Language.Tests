@@ -1,6 +1,6 @@
 // Fixtures for record/table-properties/TestLongObjectNames.al.
 // The object kinds other than a CDS table for which the compiler accepts a name of more than 30 characters and that have a row in
-// AllObj: enum, enumextension, permissionsetextension. controladdin and interface also accept one and have no row.
+// AllObj: enum, enumextension, permissionsetextension, and interface from BC 29 on. A controladdin also accepts one and has no row.
 enum 70348 "VTL30 ABCDEFGHIJ KLMNOPQRSTUVW"
 {
     value(0; A) { }
