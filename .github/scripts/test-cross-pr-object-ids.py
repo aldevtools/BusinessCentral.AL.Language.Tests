@@ -140,9 +140,9 @@ def run_check(root: Path, refs: dict, pr_number: str,
     """
     prs = [{"number": n, "sha": "0" * 40, "title": f"branch {r}",
             "author": "t", "draft": False, "ref": r} for n, r in refs.items()]
-    saved_open, saved_fetch = xpr.open_prs, xpr.fetch_pr
+    saved_open, saved_fetch = xpr.open_prs, xpr.fetch_prs
     xpr.open_prs = lambda repo: prs
-    xpr.fetch_pr = lambda repo, number, sha: refs[number]
+    xpr.fetch_prs = lambda prs: refs
     cwd = os.getcwd()
     try:
         os.chdir(root)
@@ -163,7 +163,7 @@ def run_check(root: Path, refs: dict, pr_number: str,
         return code, buf.getvalue()
     finally:
         os.chdir(cwd)
-        xpr.open_prs, xpr.fetch_pr = saved_open, saved_fetch
+        xpr.open_prs, xpr.fetch_prs = saved_open, saved_fetch
 
 
 def main() -> int:

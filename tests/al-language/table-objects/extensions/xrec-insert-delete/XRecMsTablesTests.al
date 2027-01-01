@@ -4868,7 +4868,7 @@ codeunit 54200 "LT XSM Tests"
     //   last one (0 rows with OpenEdit: the host goes to country XPS, whose part shows the row XPA, and then to XPT without rows); typed: the key only, the key
     //   and Name, or two new rows after each other (part Var: Name, or Name and Name 2, because its OnInsertRecord sets the key); opened by the test (OpenEdit) or by Page.RunModal.
     //   The parts Update and Save have the cells that type Name only: without it they are the part Delayed.
-    //   Where SetValue of Name raises (names *_NameRaises), only the error text of that step is observed.
+    //   Where SetValue of Name raises (names *_NameRaises), only error texts are observed.
     // Observed: the log lines (l1, l2, ...) with a line #new, #key, #name, #name2, #close after each step, so the step that inserts is visible; the stored
     //   rows (Code|Name|Name 2). PAGE lines: Code|Name|Country/Region Code of Rec and xRec.
     // Not measured: whether insert triggers ran before SetValue of Name raises, a part without SubPageLink, a link field in the primary key, a part of a list or worksheet host, a temporary part, AutoSplitKey, Rec.Insert(true) called by code of the
@@ -4884,7 +4884,7 @@ codeunit 54200 "LT XSM Tests"
     //   - The link field "Country/Region Code" is not in the primary key and no part sets PopulateAllFields: it is blank on the new row (PAGE.IR), so the
     //     new row is outside the link of the part. Typing Name after the key in the parts Plain, New and Trig raises for that reason, and in part Var
     //     Name 2 goes to another row than Name (0 rows: a second new row; 2 rows: XPT2).
-    //     The caught error rolls the new row back. When Page.RunModal opened the host, Page.RunModal then raises that Location XPT5 does not exist.
+    //     When Page.RunModal opened the host (measured for the part Plain), Page.RunModal then raises that Location XPT5 does not exist.
 
     local procedure StartXpt(TwoRows: Boolean)
     var
