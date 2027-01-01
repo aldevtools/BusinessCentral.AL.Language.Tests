@@ -63,28 +63,7 @@
 //   Asserted from those readings on every version.
 // BC versions: 27, 28, 29
 
-// local object: the own table the narrow sets grant, so a set grants something besides the system tables.
-table 75490 "MD SysTblVal Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-// local object: the narrow set: the own table only.
-permissionset 75491 "MD SysTblVal Narrow"
-{
-    Assignable = true;
-    Permissions = tabledata "MD SysTblVal Row" = R;
-}
+// The own table "MD SysTblVal Row" and the narrow set "MD SysTblVal Narrow" are in SystemTableValuesNarrowSetObjects.al.
 
 // local object: Read on every system table of this file, and the own table.
 permissionset 75492 "MD SysTblVal Grant"

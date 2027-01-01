@@ -37,6 +37,7 @@ ALWAYS KEPT (a global effect, or one the scan cannot place; each has a reason in
   * a file with an object the scan cannot read,
   * the paths of `always_prefixes` (the shared fixtures).
 A file of `reviewed_reads` (path, hash of its text, reason) does not force the full path for what it reads.
+A number of `reviewed_numbers` (file of a side app, numbers, reason) is no object id and seeds nothing.
 
 THE FULL PATH (mode full, the leg publishes the whole app, as master does) is taken when any of these holds:
   the selection is not a subset run; a changed file is outside the app (unless the selection ignores it, only the jobs of
@@ -469,7 +470,8 @@ def side_plan(root, config, side_app, tree=None, whole_files=False):
     app (the same rule as for a pull request: such a test would see another app). whole_files: the wider form (reached)."""
     tree = tree or Tree(read_app(root, config['app']))
     side = Tree(read_app(root, side_app))
-    start = [x for o in side.objs for t in o.tokens for x in tree.by_key.get(t, ())]
+    no_id = {path: set(e['numbers']) for path, e in config.get('reviewed_numbers', {}).items()}  # a size or a count, no object id
+    start = [x for o in side.objs for t in o.tokens - no_id.get(o.path, set()) for x in tree.by_key.get(t, ())]
     seeds = {x.path for x in start}
     always = always_paths(tree, config)
     reasons = []
