@@ -10,7 +10,7 @@
 //   standalone. An empty or unknown encoding name is read from Text and refused from a stream.
 // BC versions: 27, 28, 29
 
-codeunit 77318"XDL Declaration Tests"
+codeunit 77318 "XDL Declaration Tests"
 {
     Subtype = Test;
 
