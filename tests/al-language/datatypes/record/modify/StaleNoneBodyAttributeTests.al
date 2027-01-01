@@ -1,9 +1,11 @@
 // A stale write of a committed row right after a TransactionModel None test (AL Runner issue 12735). The test route decides.
-// On BC 28 and later the CI runs a test codeunit with TestPermissions = Disabled and no handlers on BC's TestRunnerHub.
-// There BC takes a stale write in the test right after a refused write or LockTable of the same table. No case here has a
-// test between the two: what such a test does can change the result. Every other codeunit, and every codeunit on BC 27,
-// runs under the page runner (codeunit 130450), where BC raises. A [TestPermissions] on a method changes nothing, and after
-// a lock level or FindSet(true) BC raises on both routes. The method order is part of every cell.
+// On BC 28 and later the CI runs a test codeunit on BC's TestRunnerHub when it has no handlers and every test has
+// TestPermissions = Disabled. There BC takes a stale write in the test right after a refused write or LockTable of the same
+// table. No case here has a test between the two: what such a test does can change the result. Every other codeunit, and
+// every codeunit on BC 27, runs under the page runner (codeunit 130450), where BC raises. A method with another
+// [TestPermissions] moves its whole codeunit to the page runner, so LT SWNA Disabled Tests raises on every version and
+// says nothing about the attribute on the hub. After a lock level or FindSet(true) BC raises on both routes.
+// The method order is part of every cell.
 codeunit 62135 "LT SWNA Steps"
 {
     var
@@ -63,9 +65,9 @@ codeunit 62136 "LT SWNA Disabled Tests"
     end;
 
     [Test]
-    procedure S01_Accepted()
+    procedure S01_Raised()
     begin
-        Steps.ExpectAcceptedFrom28();
+        Cells.ExpectRaised(1);
     end;
 
     [Test]
@@ -80,9 +82,9 @@ codeunit 62136 "LT SWNA Disabled Tests"
 
     [Test]
     [TestPermissions(TestPermissions::Restrictive)]
-    procedure S02_StaleRestrictive_Accepted()
+    procedure S02_StaleRestrictive_Raised()
     begin
-        Steps.ExpectAcceptedFrom28();
+        Cells.ExpectRaised(1);
     end;
 
     [Test]
@@ -98,9 +100,25 @@ codeunit 62136 "LT SWNA Disabled Tests"
 
     [Test]
     [TestPermissions(TestPermissions::NonRestrictive)]
-    procedure S03_BothNonRestrictive_Accepted()
+    procedure S03_BothNonRestrictive_Raised()
     begin
-        Steps.ExpectAcceptedFrom28();
+        Cells.ExpectRaised(1);
+    end;
+}
+
+codeunit 62141 "LT SWNA LockTable Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cells: Codeunit "LT SWNB Cells";
+        Steps: Codeunit "LT SWNA Steps";
+
+    [Test]
+    procedure M00_Seed()
+    begin
+        Cells.Seed();
     end;
 
     [Test]
