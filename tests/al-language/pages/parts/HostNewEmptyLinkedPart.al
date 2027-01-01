@@ -1318,6 +1318,29 @@ codeunit 85299 "HNE Tests"
     end;
 
     [Test]
+    procedure HostNew_Call_ViewRowNoLine_HostActionAroundNew_PartRecBlankAfterNew()
+    // CLAIM: on a host opened for view whose part shows no line, the part holds the link value before New() and a blank record after it.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        Initialize(true, 0);
+        P.OpenView();
+        Step('open', 'p.O;C:H1;' + Round('H1', ''), 1, 0);
+        P.DumpAct.Invoke();
+        Step('before', 'proc:h=H1,l=0,d=,k=,a=0,f=false;C:H1;' + Round('H1', ''), 1, 0);
+        P.New();
+        Step('new', 'N:;C:;', 1, 0);
+        P.DumpAct.Invoke();
+        Step('proc', Round('', '') + Blank('proc'), 1, 0);
+        P.Lines.DumpAct.Invoke();
+        Step('act', Blank('act') + Round('', ''), 1, 0);
+        P.DumpAct.Invoke();
+        Step('proc2', Blank('proc'), 1, 0);
+        P.Close();
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure HostNew_LinkValidate_OpenNewNew_Key_Line()
     // CLAIM: with OnValidate on the part's link field, the key after New() runs it 4 times, and the first value in a part line stores the host and runs it twice more.
     var
