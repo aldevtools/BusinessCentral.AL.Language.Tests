@@ -7,7 +7,7 @@
 //   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Taking a part's rows away without an Update reads nothing and the FactBox stays. A part with no row at the open that gets one inserted makes the FactBox read it. A part left without a row that gets rows back without an Update: showing them (part with OnFindRecord) or removing the filter (part without) reads nothing and First() answers No until a following Update(false) shows the rows; inserting one or two rows (part without OnFindRecord) makes the FactBox read it and First() answers Yes.
 // After Update(false) (and Update(true) for one row), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
 // The reads at the open are not asserted: the host fills the part before its first read, which al-runner issue 12634 measures.
-// Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that keeps rows and has row triggers; a row inserted without an Update into an emptied part with OnFindRecord; rows returning without an Update after it on a stored part with OnFindRecord; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; a stored part with OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
+// Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that keeps rows and has row triggers; a row inserted without an Update into an emptied part with OnFindRecord; a part without OnFindRecord getting rows back directly by the Update of the trigger that brings them back; rows returning after Update(true) on a Document host, on a stored part or on a part without OnFindRecord; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; a stored part with OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
 //   and Document; a host opened with OpenView or run by a handler; a Provider part that allows insert.
 // BC versions: 27.5+
 
@@ -1557,7 +1557,7 @@ codeunit 68171 "FPE Provider Empty Tests"
 
     [Test]
     procedure NoUpdate_RowInsertedIntoAProviderEmptyAtOpen_FactBoxGroupShows()
-    // CLAIM: a part without a row at the open gets one without an Update: the FactBox reads it, its group shows and First() answers Yes.
+    // CLAIM: a part without OnFindRecord and without a row at the open gets one without an Update: the FactBox reads it, its group shows and First() answers Yes.
     var
         Page: TestPage "FPE Empty Plain Card";
         Shown: Boolean;
