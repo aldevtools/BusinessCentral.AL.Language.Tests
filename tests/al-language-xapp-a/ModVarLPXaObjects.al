@@ -368,3 +368,151 @@ page 78825 "XA ModVarLP Bare ListPlus"
     protected var
         ViewBy: Enum "XA ModVarPT Period";
 }
+
+// The pages of ModVarLP again, for the cells whose extensions add AutoFormatType columns and chart CardParts (a page takes one
+// pageextension per app).
+page 78826 "XA ModVarCP Lines"
+{
+    Caption = 'XA ModVarCP Lines';
+    DeleteAllowed = false;
+    Editable = false;
+    InsertAllowed = false;
+    LinksAllowed = false;
+    PageType = ListPart;
+    SaveValues = true;
+    SourceTable = "XA ModVarLP Line";
+    SourceTableTemporary = true;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                ShowCaption = false;
+                field("Line No."; Rec."Line No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Line No.';
+                    ToolTip = 'The line.';
+                }
+                field(Capacity; Rec.Capacity)
+                {
+                    ApplicationArea = All;
+                    AutoFormatType = 0;
+                    Caption = 'Capacity';
+                    DecimalPlaces = 0 : 5;
+                    ToolTip = 'The capacity of the line.';
+
+                    trigger OnDrillDown()
+                    begin
+                        Log.AddPart('lines.Capacity.OnDrillDown');
+                    end;
+                }
+                field(Allocated; Rec."Allocated Qty.")
+                {
+                    ApplicationArea = All;
+                    AutoFormatType = 0;
+                    Caption = 'Allocated Qty.';
+                    DecimalPlaces = 0 : 5;
+                    ToolTip = 'The allocated quantity of the line.';
+
+                    trigger OnDrillDown()
+                    begin
+                        Log.AddPart('lines.Allocated.OnDrillDown');
+                    end;
+                }
+                field(Available; Rec.Available)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Available';
+                    DecimalPlaces = 0 : 5;
+                    ToolTip = 'What is left of the capacity.';
+                }
+                field(Load; Rec.Load)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Load';
+                    DecimalPlaces = 0 : 5;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.AddPart('lines.OnOpenPage');
+        Rec.FillLines();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Log.AddPart('lines.OnFindRecord(' + Which + ')');
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        Log.AddPart('lines.OnNextRecord(' + Format(Steps) + ')');
+        exit(Rec.Next(Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.AddPart('lines.OnAfterGetRecord(' + Format(Rec."Line No.") + ')');
+        Rec.Load := Rec."Allocated Qty." * 100 div Rec.Capacity;
+    end;
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+}
+
+page 78827 "XA ModVarCP ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "XA ModVarPT Row";
+    UsageCategory = None;
+    Caption = 'XA ModVarCP ListPlus';
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(ViewBy; ViewBy)
+                {
+                    ApplicationArea = All;
+                    Caption = 'View by';
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.ViewBy(' + Format(ViewBy) + ')');
+                    end;
+                }
+                field(ViewAs; ViewAs)
+                {
+                    ApplicationArea = All;
+                    Caption = 'View as';
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.ViewAs(' + Format(ViewAs) + ')');
+                    end;
+                }
+            }
+            part(Lines; "XA ModVarCP Lines")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+
+    protected var
+        ViewBy: Enum "XA ModVarPT Period";
+        ViewAs: Enum "XA ModVarPT Period";
+}

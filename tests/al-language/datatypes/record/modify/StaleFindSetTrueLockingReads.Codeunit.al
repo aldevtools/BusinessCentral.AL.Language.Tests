@@ -5,8 +5,8 @@
 // Probe (al-runner issues 6924 and 12180): FindSet(true) in the open transaction, beside reads under a locking ReadIsolation, before a write
 //   through a stale record buffer. Does the FindSet(true) change whether BC writes the row or raises DB:RecordChanged?
 //   One partner test does this: it takes numbers from another table under UpdLock, does a FindSet(true), and writes another row of the table.
-// Result: the values are predicted from the rule that a locking read changes nothing (RECStaleMxOps.Codeunit.al, StaleMx_*); the CI run is
-//   the first measurement.
+// Result: measured by the CI of corpus PR 3018 on 27.5, 28.5 and 29.0, the same on all three. Every value is the one predicted from the
+//   rule that a locking read changes nothing (RECStaleMxOps.Codeunit.al, StaleMx_*).
 // The way of measuring is the one of RECStaleMxOps.Codeunit.al: a cell builds a buffer (its own Insert and Modify of row 6), another variable
 //   makes it stale before the last Commit, the open transaction does the steps, and then the cell writes through the stale buffer.
 //   Observed: 'ok' or 'error' with text and code, and the stored row as Text|Integer|Decimal|Modify Count, then buf=<Modify Count of the buffer>.

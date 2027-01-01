@@ -208,13 +208,16 @@ def merge_checks():
     their_merged = (204, N, '2026-11-18T05:40:00Z', False, {OTHER: suite('60001')})
     earlier = (205, N, '2026-11-18T05:50:00Z', False, {OWN: suite('50001 attempt 1')})
 
-    def merged(arts, ok, ids, ids_result, attempt='1'):
+    def merged(arts, ok, ids, ids_result, attempt='1', red=''):
         env = {**merge_names('28.5', 'test-onprem'), 'TEST_APP_DIRS': 'tests/al-language-onprem', 'SHARDS': '[{"n":"1 of 1"}]',
-               'BC_ARTIFACT_URL': 'https://bcartifacts.example/sandbox/28.5.1.2/w1', 'SLIM_OK': ok, 'SLIM_IDS': ids,
+               'BC_ARTIFACT_URL': 'https://bcartifacts.example/sandbox/28.5.1.2/w1', 'SLIM_OK': ok, 'SLIM_RED': red, 'SLIM_IDS': ids,
                'SLIM_IDS_RESULT': ids_result, 'GITHUB_RUN_ATTEMPT': attempt, 'GITHUB_SHA': 'abc'}
         code, _, files, err = run(arts, {}, [N], extra=env, script=merge_step())
         return code, files, err
 
+    code, files, err = merged([slim], 'false', '', 'skipped', red='true')
+    check('merge: a red slim run is the result of the leg', code == 0 and files == {OWN: ['50001 slim']},
+          (code, files, err))
     code, files, err = merged([slim], 'false', '201', 'success')
     check('merge: slim result, full run died before its tests: nothing merged', code == 0 and files == {},
           (code, files, err))

@@ -38,8 +38,13 @@
 //   Static subscribers run right after the trigger they subscribe to, as often as it runs, and also when the page has no such trigger.
 //   The View and the Edit action of a list page without a row open no page: New() on the trapped page raises "The TestPage is not open."
 //   Key2: the second New() stores the first new host; both steps run the same triggers as the first time.
-// Not measured: a host with more than one part, a part with a SourceTableView, a temporary source table, a CardPart, a manually
-//   bound subscriber, a subscriber in another app, a page extension from another app, RunModal on another type than Document, a NavigatePage or StandardDialog host.
+// Further tests (HostNew_Call*, HostNew_PartProp*, HostNew_LinkValidate*; fixtures in HostNewEmptyLinkedPartCalls.al):
+//   the calls after New() (host action, part action, part read, part New(), a value in a part line, a host field), a part with a
+//   SourceTableView, without AutoSplitKey or DelayedInsert, temporary or with a disabled control, two parts, OnValidate on the link field.
+//   Observed on 28.5.
+// Not measured: a CardPart, a manually bound subscriber, a subscriber in another app, a page extension from another app, RunModal
+//   on another type than Document, a NavigatePage or StandardDialog host; for the calls after New(): subscribers and page extensions
+//   on the part (the further fixtures have none).
 // BC versions: 27.5, 28.5, 29.0
 
 table 85273 "HNE Host"
@@ -1010,11 +1015,15 @@ codeunit 85299 "HNE Tests"
         Host: Record "HNE Host";
         Line: Record "HNE Line";
         LineSub: Record "HNE Line Sub";
+        LineCall: Record "HNE Line Call";
+        LineVal: Record "HNE Line Val";
         LineNo: Integer;
     begin
         Host.DeleteAll();
         Line.DeleteAll();
         LineSub.DeleteAll();
+        LineCall.DeleteAll();
+        LineVal.DeleteAll();
         if StoredHost then begin
             Host."No." := 'H1';
             Host.Insert();
@@ -1033,8 +1042,693 @@ codeunit 85299 "HNE Tests"
         Host: Record "HNE Host";
         Line: Record "HNE Line";
         LineSub: Record "HNE Line Sub";
+        LineCall: Record "HNE Line Call";
+        LineVal: Record "HNE Line Val";
     begin
-        exit('[' + Log.Take() + '] hosts=' + Format(Host.Count()) + ' lines=' + Format(Line.Count() + LineSub.Count()));
+        exit('[' + Log.Take() + '] hosts=' + Format(Host.Count()) + ' lines=' +
+            Format(Line.Count() + LineSub.Count() + LineCall.Count() + LineVal.Count()));
+    end;
+
+    // Host H1 with one line in "HNE Line Call". Filled = the line also has Kind, Amount and Flag.
+    local procedure InitializeCall(Filled: Boolean)
+    var
+        LineCall: Record "HNE Line Call";
+    begin
+        Initialize(true, 0);
+        LineCall."Host No." := 'H1';
+        LineCall."Line No." := 10000;
+        LineCall.Descr := 'L1';
+        if Filled then begin
+            LineCall.Kind := 'B';
+            LineCall.Amount := 5;
+            LineCall.Flag := true;
+        end;
+        LineCall.Insert();
+        Log.Reset();
+    end;
+
+    local procedure Step(Name: Text; Trace: Text; Hosts: Integer; Lines: Integer)
+    begin
+        Observer.Observe(Name, State());
+        Observer.Expect(Name, '[' + Trace + '] hosts=' + Format(Hosts) + ' lines=' + Format(Lines));
+    end;
+
+    // One part round: OnNewRecord and OnAfterGetCurrRecord of the part, with its link value and the one of xRec.
+    local procedure Round(Link: Text; XLink: Text): Text
+    begin
+        exit('p.N:' + Link + '/x=' + XLink + ';p.C:' + Link + '/0;');
+    end;
+
+    // Three rounds; xRec of the second one has a blank link value.
+    local procedure Rounds(Link: Text; XLink: Text): Text
+    begin
+        exit(Round(Link, XLink) + Round(Link, '') + Round(Link, XLink));
+    end;
+
+    // The three rounds of a part that has OnAfterGetCurrRecord and no OnNewRecord.
+    local procedure CurrRounds(): Text
+    begin
+        exit('p.C:/0;p.C:/0;p.C:/0;');
+    end;
+
+    // What a part's or host's DumpAct logs for a blank Rec.
+    local procedure Blank(Tag: Text): Text
+    begin
+        exit(Tag + ':h=,l=0,d=,k=,a=0,f=false;');
+    end;
+
+    // The open of a Document, Card or ListPlus for edit on host H1 with one line.
+    local procedure OpenedRow(): Text
+    begin
+        exit('p.O;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;');
+    end;
+
+    local procedure ControlState(Value: Text; IsVisible: Boolean; IsEnabled: Boolean; IsEditable: Boolean): Text
+    begin
+        exit('<' + Value + '>' + Format(IsVisible, 0, 9) + Format(IsEnabled, 0, 9) + Format(IsEditable, 0, 9));
+    end;
+
+    [Test]
+    procedure HostNew_Call_OpenNewNew_ControlRead_RunsPart3Times()
+    // CLAIM: after OpenNew and New(), the first read of a control of the empty part stores the host and runs the part's two triggers 3 times each.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        Initialize(false, 0);
+        P.OpenNew();
+        P.New();
+        Step('new', 'p.O;N:;C:;' + Rounds('', '') + 'N:;C:;', 0, 0);
+        Observer.Observe('control', ControlState(P.Lines.DescrCtl.Value + '|' + P.Lines.KindCtl.Value + '|' + P.Lines.LineCtl.Value,
+            P.Lines.DescrCtl.Visible(), P.Lines.DescrCtl.Enabled(), P.Lines.DescrCtl.Editable()));
+        Observer.Expect('control', '<||0>truetruetrue');
+        Step('read', 'I:;' + Rounds('', ''), 1, 0);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_PartPropView_OpenNewNew_Key_KeyRunsPart6Times()
+    // CLAIM: a part with SourceTableView = where(const) on a Document opened with OpenNew: the key typed after New() runs the part's two triggers 6 times each.
+    var
+        P: TestPage "HNE Call View";
+    begin
+        Initialize(false, 0);
+        P.OpenNew();
+        Step('open', 'N:;C:;' + Rounds('', ''), 0, 0);
+        P.New();
+        Step('new', 'N:;C:;', 0, 0);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', '') + Rounds('', ''), 0, 0);
+        P.Close();
+        Step('close', 'I:N1;', 1, 0);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_PartPropSort_OpenNewNew_Key_KeyRunsPart6Times()
+    // CLAIM: a part with SourceTableView = sorting(...) order(descending): the key typed after New() runs the part's two triggers 6 times each.
+    var
+        P: TestPage "HNE Call Sort";
+    begin
+        Initialize(false, 0);
+        P.OpenNew();
+        Step('open', 'N:;C:;' + Rounds('', ''), 0, 0);
+        P.New();
+        Step('new', 'N:;C:;', 0, 0);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', '') + Rounds('', ''), 0, 0);
+        P.Close();
+        Step('close', 'I:N1;', 1, 0);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_PartPropNoSplit_OpenNewNew_Key_KeyRunsPart6Times()
+    // CLAIM: a part without AutoSplitKey: the key typed after New() runs the part's two triggers 6 times each.
+    var
+        P: TestPage "HNE Call NoSplit";
+    begin
+        Initialize(false, 0);
+        P.OpenNew();
+        Step('open', 'N:;C:;' + Rounds('', ''), 0, 0);
+        P.New();
+        Step('new', 'N:;C:;', 0, 0);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', '') + Rounds('', ''), 0, 0);
+        P.Close();
+        Step('close', 'I:N1;', 1, 0);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_PartPropNoDelay_OpenNewNew_Key_KeyRunsPart6Times()
+    // CLAIM: a part without DelayedInsert: the key typed after New() runs the part's two triggers 6 times each.
+    var
+        P: TestPage "HNE Call NoDelay";
+    begin
+        Initialize(false, 0);
+        P.OpenNew();
+        Step('open', 'N:;C:;' + Rounds('', ''), 0, 0);
+        P.New();
+        Step('new', 'N:;C:;', 0, 0);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', '') + Rounds('', ''), 0, 0);
+        P.Close();
+        Step('close', 'I:N1;', 1, 0);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_PartPropTemporary_OpenNewNew_Key_KeyRunsPart6Times()
+    // CLAIM: a part with SourceTableTemporary: the key typed after New() runs the part's two triggers 6 times each.
+    var
+        P: TestPage "HNE Call Temp";
+    begin
+        Initialize(false, 0);
+        P.OpenNew();
+        Step('open', 'N:;C:;' + Rounds('', ''), 0, 0);
+        P.New();
+        Step('new', 'N:;C:;', 0, 0);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', '') + Rounds('', ''), 0, 0);
+        P.Close();
+        Step('close', 'I:N1;', 1, 0);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_PartPropDisabled_OpenNewNew_Key_KeyRunsPart6Times()
+    // CLAIM: a part control with Enabled = false: the key typed after New() runs the part's two triggers 6 times each.
+    var
+        P: TestPage "HNE Call Disabled";
+    begin
+        Initialize(false, 0);
+        P.OpenNew();
+        Step('open', 'p.O;N:;C:;' + Rounds('', ''), 0, 0);
+        P.New();
+        Step('new', 'N:;C:;', 0, 0);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', '') + Rounds('', ''), 0, 0);
+        P.Close();
+        Step('close', 'I:N1;', 1, 0);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRowLine_EveryActionAndKey()
+    // CLAIM: on a stored host with a line, New() runs no part trigger; the host action runs 3 rounds and sees a blank part Rec, the part action stores the host and runs 3 rounds before and after it, and a key typed after that runs nothing.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(true);
+        P.OpenEdit();
+        Step('open', OpenedRow(), 1, 1);
+        P.DumpAct.Invoke();
+        Step('before', 'proc:h=H1,l=10000,d=L1,k=B,a=5,f=true;C:H1;p.R:H1/10000;p.R:H1/10000;p.C:H1/10000;', 1, 1);
+        P.New();
+        Step('new', 'N:;C:;', 1, 1);
+        P.DumpAct.Invoke();
+        Step('proc', Rounds('', 'H1') + Blank('proc'), 1, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act', 'I:;' + Rounds('', 'H1') + Blank('act') + Rounds('', 'H1'), 2, 1);
+        P.DumpAct.Invoke();
+        Step('proc2', Blank('proc') + 'C:;' + Rounds('', 'H1'), 2, 1);
+        Observer.Observe('control', ControlState(P.Lines.DescrCtl.Value + '|' + P.Lines.KindCtl.Value + '|' + P.Lines.LineCtl.Value,
+            P.Lines.DescrCtl.Visible(), P.Lines.DescrCtl.Enabled(), P.Lines.DescrCtl.Editable()));
+        Observer.Expect('control', '<||0>truetruetrue');
+        P.NoCtl.SetValue('N1');
+        Step('key', '', 2, 1);
+        P.DumpAct.Invoke();
+        Step('kproc', Blank('proc') + 'C:;' + Rounds('', 'H1'), 2, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('kact', Blank('act') + Rounds('', 'H1'), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_CallCurrOnly_EditRowLine_EveryActionAndKey()
+    // CLAIM: the same calls with a part that has OnAfterGetCurrRecord and no OnNewRecord run that trigger in the same places.
+    var
+        P: TestPage "HNE Call CurrOnly";
+    begin
+        InitializeCall(true);
+        P.OpenEdit();
+        Step('open', 'C:H1;p.C:H1/10000;', 1, 1);
+        P.DumpAct.Invoke();
+        Step('before', 'proc:h=H1,l=10000,d=L1,k=B,a=5,f=true;C:H1;p.C:H1/10000;', 1, 1);
+        P.New();
+        Step('new', 'N:;C:;', 1, 1);
+        P.DumpAct.Invoke();
+        Step('proc', CurrRounds() + Blank('proc'), 1, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act', 'I:;' + CurrRounds() + Blank('act') + CurrRounds(), 2, 1);
+        P.DumpAct.Invoke();
+        Step('proc2', Blank('proc') + 'C:;' + CurrRounds(), 2, 1);
+        Observer.Observe('control', ControlState(P.Lines.DescrCtl.Value + '|' + P.Lines.KindCtl.Value + '|' + P.Lines.LineCtl.Value,
+            P.Lines.DescrCtl.Visible(), P.Lines.DescrCtl.Enabled(), P.Lines.DescrCtl.Editable()));
+        Observer.Expect('control', '<||0>truetruetrue');
+        P.NoCtl.SetValue('N1');
+        Step('key', '', 2, 1);
+        P.DumpAct.Invoke();
+        Step('kproc', Blank('proc') + 'C:;' + CurrRounds(), 2, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('kact', Blank('act') + CurrRounds(), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_ViewRowLine_PartActionFirst_RunsRoundBeforeAndAfter()
+    // CLAIM: on a host opened for view, the part action after New() runs one round before and one after it, and the host stays unstored.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(true);
+        P.OpenView();
+        Step('open', OpenedRow(), 1, 1);
+        P.New();
+        Step('new', 'N:;C:;', 1, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act', Round('', '') + Blank('act') + Round('', ''), 1, 1);
+        P.DumpAct.Invoke();
+        Step('proc', Blank('proc'), 1, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_ViewRowNoLine_HostActionAroundNew_PartRecBlankAfterNew()
+    // CLAIM: on a host opened for view whose part shows no line, the part holds the link value before New() and a blank record after it.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        Initialize(true, 0);
+        P.OpenView();
+        Step('open', 'p.O;C:H1;' + Round('H1', ''), 1, 0);
+        P.DumpAct.Invoke();
+        Step('before', 'proc:h=H1,l=0,d=,k=,a=0,f=false;C:H1;' + Round('H1', ''), 1, 0);
+        P.New();
+        Step('new', 'N:;C:;', 1, 0);
+        P.DumpAct.Invoke();
+        Step('proc', Round('', '') + Blank('proc'), 1, 0);
+        P.Lines.DumpAct.Invoke();
+        Step('act', Blank('act') + Round('', ''), 1, 0);
+        P.DumpAct.Invoke();
+        Step('proc2', Blank('proc'), 1, 0);
+        P.Close();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_LinkValidate_OpenNewNew_Key_Line()
+    // CLAIM: with OnValidate on the part's link field, the key after New() runs it 4 times, and the first value in a part line stores the host and runs it twice more.
+    var
+        P: TestPage "HNE Call Val";
+        Validate: Text;
+    begin
+        Initialize(false, 0);
+        Validate := 't.V:/0//x=;';
+        P.OpenNew();
+        Step('open', 'N:;C:;' + Validate + Validate, 0, 0);
+        P.New();
+        Step('new', 'N:;C:;', 0, 0);
+        P.NoCtl.SetValue('N1');
+        Step('key', Validate + Validate + Validate + Validate, 0, 0);
+        P.Lines.DescrCtl.SetValue('x');
+        Step('line', 'I:N1;t.V:N1/0//x=;t.V:N1/0//x=;', 1, 0);
+        P.Close();
+        Step('close', 't.I:N1/10000;', 1, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_LinkValidate_EditRowNew_Key_Line()
+    // CLAIM: the same on a stored host opened with OpenEdit.
+    var
+        P: TestPage "HNE Call Val";
+        Validate: Text;
+    begin
+        Initialize(true, 0);
+        Validate := 't.V:/0//x=;';
+        P.OpenEdit();
+        Step('open', 'C:H1;t.V:H1/0//x=;t.V:H1/0//x=;', 1, 0);
+        P.New();
+        Step('new', 'N:;C:;', 1, 0);
+        P.NoCtl.SetValue('N1');
+        Step('key', Validate + Validate + Validate + Validate, 1, 0);
+        P.Lines.DescrCtl.SetValue('x');
+        Step('line', 'I:N1;t.V:N1/0//x=;t.V:N1/0//x=;', 2, 0);
+        P.Close();
+        Step('close', 't.I:N1/10000;', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_PartAction_StoresHost()
+    // CLAIM: the first part action after New() stores the host; the second one and the host action run 3 rounds after the action only.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act', 'I:;' + Rounds('', 'H1') + Blank('act') + Rounds('', 'H1'), 2, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act2', Blank('act') + Rounds('', 'H1'), 2, 1);
+        P.DumpAct.Invoke();
+        Step('proc', Blank('proc') + 'C:;' + Rounds('', 'H1'), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_HostActionTwice_RunsPartOnce()
+    // CLAIM: the first host action after New() runs the 3 rounds before it and the second one runs no trigger; the host stays unstored.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.DumpAct.Invoke();
+        Step('proc', Rounds('', 'H1') + Blank('proc'), 1, 1);
+        P.DumpAct.Invoke();
+        Step('proc2', Blank('proc'), 1, 1);
+        P.Close();
+        Step('close', '', 1, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_CallCard_EditRow_HostActionThenPartAction()
+    // CLAIM: on a Card the host action runs the rounds and the part action then stores the host, as on a Document.
+    var
+        P: TestPage "HNE Call Card";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.DumpAct.Invoke();
+        Step('proc', Rounds('', 'H1') + Blank('proc'), 1, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act', 'I:;' + Rounds('', 'H1') + Blank('act') + Rounds('', 'H1'), 2, 1);
+        P.DumpAct.Invoke();
+        Step('proc2', Blank('proc') + 'C:;' + Rounds('', 'H1'), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_CallCard_EditRow_PartActionFirst()
+    // CLAIM: on a Card the first part action after New() stores the host.
+    var
+        P: TestPage "HNE Call Card";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act', 'I:;' + Rounds('', 'H1') + Blank('act') + Rounds('', 'H1'), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_CallListPlus_EditRow_HostActionThenPartAction()
+    // CLAIM: a ListPlus host behaves as a Document for the host action and the part action after New().
+    var
+        P: TestPage "HNE Call ListPlus";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.DumpAct.Invoke();
+        Step('proc', Rounds('', 'H1') + Blank('proc'), 1, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act', 'I:;' + Rounds('', 'H1') + Blank('act') + Rounds('', 'H1'), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_HostActionThenPartRead()
+    // CLAIM: a read of a part control after the host action stores the host and runs the 3 rounds.
+    var
+        P: TestPage "HNE Call Document";
+        Value: Text;
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.DumpAct.Invoke();
+        Step('proc', Rounds('', 'H1') + Blank('proc'), 1, 1);
+        Value := P.Lines.DescrCtl.Value;
+        Step('read', 'I:;' + Rounds('', 'H1'), 2, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act', Blank('act') + Rounds('', 'H1'), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_PartReadBeforeNew_ReadAfterNewRunsNothing()
+    // CLAIM: when the part was read before New(), a read after New() runs no trigger and stores no host.
+    var
+        P: TestPage "HNE Call Document";
+        Value: Text;
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        Value := P.Lines.DescrCtl.Value;
+        Step('open', OpenedRow(), 1, 1);
+        P.New();
+        Step('new', 'N:;C:;', 1, 1);
+        Value := P.Lines.DescrCtl.Value;
+        Step('read', '', 1, 1);
+        P.Close();
+        Step('close', '', 1, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_Key_HostFieldStoresHost()
+    // CLAIM: the key after New() runs 6 rounds; the next value in a host field stores the host and runs 3 rounds with the new link value.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', 'H1') + Rounds('', 'H1'), 1, 1);
+        P.NameCtl.SetValue('X');
+        Step('name', 'I:N1;' + Rounds('N1', 'H1'), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_Key_PartActionStoresHost()
+    // CLAIM: after the key, the part action stores the host and runs 3 rounds before and after it, and sees the new link value.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', 'H1') + Rounds('', 'H1'), 1, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act', 'I:N1;' + Rounds('N1', 'H1') + 'act:h=N1,l=0,d=,k=,a=0,f=false;' + Rounds('N1', 'H1'), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_Key_PartReadStoresHost()
+    // CLAIM: after the key, a read of a part control stores the host and runs 3 rounds.
+    var
+        P: TestPage "HNE Call Document";
+        Value: Text;
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', 'H1') + Rounds('', 'H1'), 1, 1);
+        Value := P.Lines.DescrCtl.Value;
+        Step('read', 'I:N1;' + Rounds('N1', 'H1'), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_Key_PartLineValue()
+    // CLAIM: after the key, a value typed in a part line stores the host and runs 3 rounds; Close stores the line.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', 'H1') + Rounds('', 'H1'), 1, 1);
+        P.Lines.DescrCtl.SetValue('D');
+        Step('line', 'I:N1;' + Rounds('N1', 'H1'), 2, 1);
+        P.Close();
+        Step('close', '', 2, 2);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_Key_PartNewThenLine()
+    // CLAIM: after the key, New() on the part stores the host, runs 3 rounds and one more; the value typed then runs none.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', 'H1') + Rounds('', 'H1'), 1, 1);
+        P.Lines.New();
+        Step('lnew', 'I:N1;' + Rounds('N1', 'H1') + Round('N1', 'H1'), 2, 1);
+        P.Lines.DescrCtl.SetValue('D');
+        Step('line', '', 2, 1);
+        P.Close();
+        Step('close', '', 2, 2);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_CallTwoParts_EditRow_HostActionPartActions()
+    // CLAIM: with two linked parts each call runs the rounds of both, the first part before the second.
+    var
+        P: TestPage "HNE Call TwoParts";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'p.C:H1/10000;N:;C:;', 1, 1);
+        P.DumpAct.Invoke();
+        Step('proc', Rounds('', 'H1') + CurrRounds() + Blank('proc'), 1, 1);
+        P.Lines.DumpAct.Invoke();
+        Step('act', 'I:;' + Rounds('', 'H1') + CurrRounds() + Blank('act') + Rounds('', 'H1'), 2, 1);
+        P.Lines8.DumpAct.Invoke();
+        Step('act8', Blank('act') + CurrRounds(), 2, 1);
+        P.Close();
+        Step('close', '', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_CallTwoParts_EditRow_Key()
+    // CLAIM: with two linked parts the key runs 3 rounds of the first part, 3 of the second, and the same again.
+    var
+        P: TestPage "HNE Call TwoParts";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'p.C:H1/10000;N:;C:;', 1, 1);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', 'H1') + CurrRounds() + Rounds('', 'H1') + CurrRounds(), 1, 1);
+        P.Close();
+        Step('close', 'I:N1;', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_HostActionNewKey()
+    // CLAIM: after a host action, a second New() runs no part trigger and stores nothing, and the key typed then runs 6 rounds.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.DumpAct.Invoke();
+        Step('proc', Rounds('', 'H1') + Blank('proc'), 1, 1);
+        P.New();
+        Step('new2', 'N:;C:;', 1, 1);
+        P.NoCtl.SetValue('N1');
+        Step('key', Rounds('', 'H1') + Rounds('', 'H1'), 1, 1);
+        P.Close();
+        Step('close', 'I:N1;', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_EditRow_CloseOnly_RunsNothing()
+    // CLAIM: Close right after New() runs no trigger and stores no host.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(false);
+        P.OpenEdit();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.Close();
+        Step('close', '', 1, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_Call_ViewRow_HostFieldValue_RunsPart2Times()
+    // CLAIM: on a host opened for view, a value in a non-key host field after New() runs the part's two triggers twice; Close stores the host with a blank key.
+    var
+        P: TestPage "HNE Call Document";
+    begin
+        InitializeCall(false);
+        P.OpenView();
+        P.New();
+        Step('new', OpenedRow() + 'N:;C:;', 1, 1);
+        P.NameCtl.SetValue('X');
+        Step('name', Round('', '') + Round('', ''), 1, 1);
+        P.Close();
+        Step('close', 'I:;', 2, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostNew_CallNewOnly_EditRow_Key_RunsOnNewRecord6Times()
+    // CLAIM: a part with OnNewRecord and no OnAfterGetCurrRecord runs it 6 times at the key after New().
+    var
+        P: TestPage "HNE Call NewOnly";
+        Three: Text;
+    begin
+        InitializeCall(false);
+        Three := 'p.N:/x=H1;p.N:/x=;p.N:/x=H1;';
+        P.OpenEdit();
+        P.New();
+        Step('new', 'C:H1;N:;C:;', 1, 1);
+        P.NoCtl.SetValue('N1');
+        Step('key', Three + Three, 1, 1);
+        P.Close();
+        Step('close', 'I:N1;', 2, 1);
+        Observer.Verify();
     end;
 
     [ModalPageHandler]

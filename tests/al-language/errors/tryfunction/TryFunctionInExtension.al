@@ -153,6 +153,23 @@ tableextension 94606 "ERR TryExt Row Ext" extends "ERR TryExt Row"
         exit(Ok);
     end;
 
+    procedure AssignProtected(Value: Integer): Boolean
+    var
+        Ok: Boolean;
+    begin
+        Ok := TryProtected(Value);
+        exit(Ok);
+    end;
+
+    procedure AssignProtectedInWith(var Other: Record "ERR TryExt Row"): Boolean
+    var
+        Ok: Boolean;
+    begin
+        with Other do
+            Ok := TryProtectedInput();
+        exit(Ok);
+    end;
+
     [TryFunction]
     local procedure TryLocal(Value: Integer)
     begin
@@ -178,6 +195,27 @@ tableextension 94606 "ERR TryExt Row Ext" extends "ERR TryExt Row"
     begin
         if Value < 0 then
             Error('public %1', Value);
+    end;
+
+    [TryFunction]
+    protected procedure TryProtected(Value: Integer)
+    begin
+        if Value < 0 then
+            Error('protected %1', Value);
+    end;
+
+    [TryFunction]
+    protected procedure TryProtectedInput()
+    begin
+        if Input < 0 then
+            Error('protected input %1', Input);
+    end;
+
+    [TryFunction]
+    internal procedure TryInternalInput()
+    begin
+        if Input < 0 then
+            Error('internal input %1', Input);
     end;
 
     [TryFunction]
@@ -216,6 +254,40 @@ tableextension 94607 "ERR TryExt Row Second" extends "ERR TryExt Row"
         Ok: Boolean;
     begin
         Ok := TryPublic(Value);
+        exit(Ok);
+    end;
+
+    procedure AssignProtectedOfOtherExtension(Value: Integer): Boolean
+    var
+        Ok: Boolean;
+    begin
+        Ok := TryProtected(Value);
+        exit(Ok);
+    end;
+
+    procedure AssignInternalOfOtherExtension(Value: Integer): Boolean
+    var
+        Ok: Boolean;
+    begin
+        Ok := TryInternal(Value);
+        exit(Ok);
+    end;
+
+    procedure AssignProtectedOfOtherExtensionInWith(var Other: Record "ERR TryExt Row"): Boolean
+    var
+        Ok: Boolean;
+    begin
+        with Other do
+            Ok := TryProtectedInput();
+        exit(Ok);
+    end;
+
+    procedure AssignInternalOfOtherExtensionInWith(var Other: Record "ERR TryExt Row"): Boolean
+    var
+        Ok: Boolean;
+    begin
+        with Other do
+            Ok := TryInternalInput();
         exit(Ok);
     end;
 }
@@ -489,6 +561,82 @@ codeunit 94604 "ERR TryExt Tests"
         Assert.IsTrue(Row.AssignOfOtherExtension(1), 'success');
         Assert.IsFalse(Row.AssignOfOtherExtension(-1), 'failure');
         Assert.AreEqual('public -1', GetLastErrorText(), 'text');
+    end;
+
+    [Test]
+    procedure TableExt_ProtectedTry_Assigned_TrueAndFalse()
+    // CLAIM: a protected try function of the table extension gives its result to a Boolean.
+    var
+        Row: Record "ERR TryExt Row";
+    begin
+        Initialize();
+
+        Assert.IsTrue(Row.AssignProtected(1), 'success');
+        Assert.IsFalse(Row.AssignProtected(-1), 'failure');
+        Assert.AreEqual('protected -1', GetLastErrorText(), 'text');
+    end;
+
+    [Test]
+    procedure TableExt_ProtectedTryOfOtherExtension_Assigned_TrueAndFalse()
+    // CLAIM: a table extension assigns the result of a protected try function of another extension of the same table and app.
+    var
+        Row: Record "ERR TryExt Row";
+    begin
+        Initialize();
+
+        Assert.IsTrue(Row.AssignProtectedOfOtherExtension(1), 'success');
+        Assert.IsFalse(Row.AssignProtectedOfOtherExtension(-1), 'failure');
+        Assert.AreEqual('protected -1', GetLastErrorText(), 'text');
+    end;
+
+    [Test]
+    procedure TableExt_InternalTryOfOtherExtension_Assigned_TrueAndFalse()
+    // CLAIM: a table extension assigns the result of an internal try function of another extension of the same table and app.
+    var
+        Row: Record "ERR TryExt Row";
+    begin
+        Initialize();
+
+        Assert.IsTrue(Row.AssignInternalOfOtherExtension(1), 'success');
+        Assert.IsFalse(Row.AssignInternalOfOtherExtension(-1), 'failure');
+        Assert.AreEqual('internal -1', GetLastErrorText(), 'text');
+    end;
+
+    [Test]
+    procedure TableExt_ProtectedTry_AssignedInWith_UsesTheWithRecord()
+    // CLAIM: in a with statement the assigned protected try function runs on the record of the statement.
+    var
+        Row: Record "ERR TryExt Row";
+        Other: Record "ERR TryExt Row";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Other.Input := 1;
+
+        Assert.IsTrue(Row.AssignProtectedInWith(Other), 'success');
+        Other.Input := -1;
+        Assert.IsFalse(Row.AssignProtectedInWith(Other), 'failure');
+        Assert.AreEqual('protected input -1', GetLastErrorText(), 'text');
+    end;
+
+    [Test]
+    procedure TableExt_RestrictedTryOfOtherExtension_AssignedInWith_UsesTheWithRecord()
+    // CLAIM: the same for a protected and an internal try function of another extension.
+    var
+        Row: Record "ERR TryExt Row";
+        Other: Record "ERR TryExt Row";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Other.Input := 1;
+
+        Assert.IsTrue(Row.AssignProtectedOfOtherExtensionInWith(Other), 'protected success');
+        Assert.IsTrue(Row.AssignInternalOfOtherExtensionInWith(Other), 'internal success');
+        Other.Input := -1;
+        Assert.IsFalse(Row.AssignProtectedOfOtherExtensionInWith(Other), 'protected failure');
+        Assert.AreEqual('protected input -1', GetLastErrorText(), 'protected text');
+        Assert.IsFalse(Row.AssignInternalOfOtherExtensionInWith(Other), 'internal failure');
+        Assert.AreEqual('internal input -1', GetLastErrorText(), 'internal text');
     end;
 
     [Test]

@@ -5,10 +5,11 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 ## Topics
 
 - (area folder itself): 289 AL files that are about the area as a whole or were not given a topic yet.
-- `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (8 AL files).
+- `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s); where a Worksheet or List stands, and which read triggers run, after SetFilter with a dropped `=` text on a Boolean or Enum field (13 AL files).
 - `lifecycle/`: opening, closing and page variables (6 AL files).
 - `notifications-and-control-values/`: notification handlers, control values read as decimal or text, role center TestPage (3 AL files).
 - `../datatypes/testpage/new/`: writes between TestPage.New and SetValue, and when the new row is stored (1 AL file).
+- `new-header-control-setvalue/`: SetValue and Value after TestPage.New on a List or Worksheet header control bound to a page variable or a global record field (2 AL files).
 - `new-setvalue-insert/`: whether SetValue after TestPage.New inserts the new row, per host page type, part, route and typed field (1 AL file).
 - `parts/`: page parts and subpages (49 AL files).
 - `../datatypes/testpage/data-type/`: Value() of a text control (field, Text variable, MultiLine, RichContent) holding line breaks and markup, and the SetValue round trip (2 AL files).
@@ -21,6 +22,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `../datatypes/testfield/data-type/`: what TestPage field AsInteger(), AsDecimal(), AsBoolean(), AsDate(), AsTime() and AsDateTime() answer or raise per control type, value and binding (8 AL files).
 - `close-after-gotokey/`: what a list reads at Close after GoToKey went away and back to the row read last, with an action, a failed action, a write, a filter or a sort in between (2 AL files).
 - `close-after-move/`: CurrPage.Close() in a list action that leaves another row in Rec (control cells: actions that keep the shown row), per page type, read and close triggers, move and open route (4 AL files). Also code after the call, an error in `OnQueryClosePage`, `SourceTableView`, FlowFields and `Page.Run`.
+- `list-read-order/`: the rows a list reads for a TestPage on open, after a sort set by the test, after Last(), First() and GoToKey, on 2, 5, 19, 20 and 25 rows, around failing, SaveRecord and Update actions, and after a Page.RunModal; OnClosePage raising after a second OnQueryClosePage, and a page variable's RunModal after a second OnQueryClosePage (2 AL files).
 - `typed-date-text/`: texts typed into DateTime and Date controls: two-digit years, times, ISO dates, date words, refused texts (3 AL files).
 - `worksheet-refill/`: a Worksheet over a temporary table whose header field or action empties and refills its rows, from an empty page or with held rows gone, and what an action reads around its trigger, per page trigger, row count, open mode, Find and CurrPage.Update (5 AL files).
 
@@ -56,3 +58,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 - `../datatypes/testpage/openview/`: neutral public-API and page contracts reproduced from AL Runner reports.
 - `open-modes/`: what a page shows and allows per open mode (OpenNew, OpenEdit, OpenView, Run, RunPageMode), page type, page properties and `Editable` on the page variable; also a dialog over a view without a row or with `ModifyAllowed = false`, and a Page variable run modally twice; table tests, one `Assert` per row.
+- `typed-decimal-places/`: SetValue on a decimal control with more decimal places than the control takes, per format property, argument type, page type and language, and calculations, blanks, bounds and Integer controls (6 AL files). TypedNumberShapes: the field places by page type and source, the words under 1036, 1030, 1031 and 1043, the empty text in a Variant, and a missing value behind an operator.
