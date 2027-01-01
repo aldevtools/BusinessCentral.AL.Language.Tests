@@ -993,10 +993,6 @@ codeunit 94432 "RPM Create Part Typed Later"
         Assert.AreEqual(Expected, Log.Get(), 'log');
     end;
 
-    [Test] procedure X_N_X() begin RaisesNoPart('X', 'raise X|E=Validation error for Field: Sell,  Message = ''PT boom X''|sell= memo=|raise X|typed m|ins[,,m]|raise X|CLOSED|row[,,m]|END=PTSTOP|'); end;
-    [Test] procedure X_N_T() begin RaisesNoPart('T', 'raise T|E=Validation error for Field: Sell,  Message = ''PT boom T''|sell= memo=|raise T|typed m|ins[,,m]|raise T|CLOSED|row[,,m]|END=PTSTOP|'); end;
-    [Test] procedure X_N_P() begin RaisesNoPart('P', 'raise P|E=Validation error for Field: Sell,  Message = ''PT boom P''|sell= memo=|raise P|typed m|ins[,,m]|raise P|CLOSED|row[,,m]|END=PTSTOP|'); end;
-
     [Test] procedure O_D_HM() begin Swapped('D', 'HM', 'typed|ins[,H1,m]|v=a1|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
     [Test] procedure O_D_HS() begin Swapped('D', 'HS', 'ins[,H1,]|g c|g c|c c|typed|mod[,H2,]|v=c|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
     [Test] procedure O_F_HM() begin Swapped('F', 'HM', 'typed|v=a1|ins[,H1,m]|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
@@ -1074,13 +1070,6 @@ codeunit 94432 "RPM Create Part Typed Later"
     [Test] procedure H_F_AC() begin Go('F', 'HM AC', 'ins[,H1,]|typed m|mod[,H1,m]|g a1|act a1|g a1|g a1|g a2|g a1|g a1|c a1|invoked|TAIL|v=a1|first=Yes|v=a1|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
     [Test] procedure H_F_H2() begin Go('F', 'HS VAL', 'g c|g c|c c|typed H2|v=c|TAIL|v=c|first=Yes|v=c|ins[,H2,]|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
 
-    [Test] procedure X_X_R() begin Raises('X', 'VAL HR', 'raise X|E=Validation error for Field: Sell,  Message = ''PT boom X''|v=b|sell= memo=|CLOSED|END=PTSTOP|'); end;
-    [Test] procedure X_X_W() begin Raises('X', 'HM VAL', 'raise X|E=Validation error for Field: Sell,  Message = ''PT boom X''|raise X|typed m|ins[,,m]|raise X|v=b|CLOSED|row[,,m]|END=PTSTOP|'); end;
-    [Test] procedure X_T_R() begin Raises('T', 'VAL HR', 'raise T|E=Validation error for Field: Sell,  Message = ''PT boom T''|v=b|sell= memo=|CLOSED|END=PTSTOP|'); end;
-    [Test] procedure X_T_W() begin Raises('T', 'HM VAL', 'raise T|E=Validation error for Field: Sell,  Message = ''PT boom T''|raise T|typed m|ins[,,m]|raise T|v=b|CLOSED|row[,,m]|END=PTSTOP|'); end;
-    [Test] procedure X_P_R() begin Raises('P', 'VAL HR', 'raise P|E=Validation error for Field: Sell,  Message = ''PT boom P''|v=b|sell= memo=|CLOSED|END=PTSTOP|'); end;
-    [Test] procedure X_P_W() begin Raises('P', 'HM VAL', 'raise P|E=Validation error for Field: Sell,  Message = ''PT boom P''|raise P|typed m|ins[,,m]|raise P|v=b|CLOSED|row[,,m]|END=PTSTOP|'); end;
-
     // SetValue on a stored part line of a Create host (SV), then moves, Close, the part action, a host action, a host SetValue.
     [Test] procedure V_F_NX() begin Stored('F', 'VAL SV NX', 'v=a1|ins[,H1,]|set|g a2|g a2|c a2|next=Yes|TAIL|v=a2|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
     [Test] procedure V_F_NXPR() begin Stored('F', 'VAL SV NX VAL PR', 'v=a1|ins[,H1,]|set|g a2|g a2|c a2|next=Yes|v=a2|g a1|g a1|c a1|prev=Yes|TAIL|v=a1|CLOSED|row[,H1,]|b|a1|a2|c|END=PTSTOP|'); end;
@@ -1128,4 +1117,15 @@ codeunit 94432 "RPM Create Part Typed Later"
     [Test] procedure Z_R_A() begin Stored('FR', 'VAL HM HA', 'v=a1|typed m|mod[,H1,m]|hact[,H1,m]|cur[,H1,m]|g a1|g a2|g a1|g a1|c a1|hinvoked|TAIL|v=a1|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
     [Test] procedure Z_R_C() begin Stored('FR', 'VAL HS HA', 'v=a1|g c|g c|c c|typed H2|mod[,H2,]|hact[,H2,]|cur[,H2,]|g c|g c|c c|hinvoked|TAIL|v=c|CLOSED|row[,H2,]|b|a1|a2|c|END=PTSTOP|'); end;
     [Test] procedure Q_D_A() begin StoredDoc('HM HA', 'ins[,H1,]|did HM|mod[,H1,m]|hact[,H1,m]|cur[,H1,m]|g a1|g a2|g a1|g a1|c a1|did HA|TAIL|v=a1|CLOSED|row[,H1,m]|b|a1|a2|c|END=PTSTOP|'); end;
+
+    // The tests that raise while a value is typed stay last: run before the stored-line tests that type into the header, they made BC's test client end in a NullReferenceException.
+    [Test] procedure X_N_X() begin RaisesNoPart('X', 'raise X|E=Validation error for Field: Sell,  Message = ''PT boom X''|sell= memo=|raise X|typed m|ins[,,m]|raise X|CLOSED|row[,,m]|END=PTSTOP|'); end;
+    [Test] procedure X_N_T() begin RaisesNoPart('T', 'raise T|E=Validation error for Field: Sell,  Message = ''PT boom T''|sell= memo=|raise T|typed m|ins[,,m]|raise T|CLOSED|row[,,m]|END=PTSTOP|'); end;
+    [Test] procedure X_N_P() begin RaisesNoPart('P', 'raise P|E=Validation error for Field: Sell,  Message = ''PT boom P''|sell= memo=|raise P|typed m|ins[,,m]|raise P|CLOSED|row[,,m]|END=PTSTOP|'); end;
+    [Test] procedure X_X_R() begin Raises('X', 'VAL HR', 'raise X|E=Validation error for Field: Sell,  Message = ''PT boom X''|v=b|sell= memo=|CLOSED|END=PTSTOP|'); end;
+    [Test] procedure X_X_W() begin Raises('X', 'HM VAL', 'raise X|E=Validation error for Field: Sell,  Message = ''PT boom X''|raise X|typed m|ins[,,m]|raise X|v=b|CLOSED|row[,,m]|END=PTSTOP|'); end;
+    [Test] procedure X_T_R() begin Raises('T', 'VAL HR', 'raise T|E=Validation error for Field: Sell,  Message = ''PT boom T''|v=b|sell= memo=|CLOSED|END=PTSTOP|'); end;
+    [Test] procedure X_T_W() begin Raises('T', 'HM VAL', 'raise T|E=Validation error for Field: Sell,  Message = ''PT boom T''|raise T|typed m|ins[,,m]|raise T|v=b|CLOSED|row[,,m]|END=PTSTOP|'); end;
+    [Test] procedure X_P_R() begin Raises('P', 'VAL HR', 'raise P|E=Validation error for Field: Sell,  Message = ''PT boom P''|v=b|sell= memo=|CLOSED|END=PTSTOP|'); end;
+    [Test] procedure X_P_W() begin Raises('P', 'HM VAL', 'raise P|E=Validation error for Field: Sell,  Message = ''PT boom P''|raise P|typed m|ins[,,m]|raise P|v=b|CLOSED|row[,,m]|END=PTSTOP|'); end;
 }
