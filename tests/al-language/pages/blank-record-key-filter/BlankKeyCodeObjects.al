@@ -320,7 +320,7 @@ codeunit 87788 "BKN Fails"
     end;
 }
 
-page 87780 "BKN Codes"
+page 87790 "BKN Codes"
 {
     PageType = List;
     SourceTable = "BKN Line";
@@ -353,7 +353,7 @@ page 87780 "BKN Codes"
     end;
 }
 
-page 87781 "BKN Cap"
+page 87791 "BKN Cap"
 {
     PageType = List;
     Caption = 'Shown Caption';
@@ -379,7 +379,7 @@ page 87781 "BKN Cap"
     end;
 }
 
-page 87782 "BKN Cap ENU"
+page 87792 "BKN Cap ENU"
 {
     PageType = List;
     CaptionML = ENU = 'English Caption';
@@ -405,7 +405,7 @@ page 87782 "BKN Cap ENU"
     end;
 }
 
-page 87783 "BKN Cap Two"
+page 87793 "BKN Cap Two"
 {
     PageType = List;
     CaptionML = DEU = 'Deutscher Titel', ENU = 'English Title';
@@ -431,7 +431,7 @@ page 87783 "BKN Cap Two"
     end;
 }
 
-page 87784 "BKN Cap DEU"
+page 87794 "BKN Cap DEU"
 {
     PageType = List;
     CaptionML = DEU = 'Nur Deutsch';
@@ -457,7 +457,7 @@ page 87784 "BKN Cap DEU"
     end;
 }
 
-page 87785 "BKN Plain List"
+page 87795 "BKN Plain List"
 {
     PageType = List;
     SourceTable = "BKN Plain";
@@ -490,7 +490,7 @@ page 87785 "BKN Plain List"
     end;
 }
 
-page 87786 "BKN Where List"
+page 87796 "BKN Where List"
 {
     PageType = List;
     SourceTable = "BKN Where";
@@ -523,7 +523,7 @@ page 87786 "BKN Where List"
     end;
 }
 
-page 87787 "BKN Alias List"
+page 87797 "BKN Alias List"
 {
     PageType = List;
     SourceTable = "BKN Alias";
@@ -556,7 +556,7 @@ page 87787 "BKN Alias List"
     end;
 }
 
-page 87788 "BKN Arm List"
+page 87798 "BKN Arm List"
 {
     PageType = List;
     SourceTable = "BKN Arm";
@@ -590,7 +590,7 @@ page 87788 "BKN Arm List"
 }
 
 // No trigger but OnQueryClosePage.
-page 87789 "BKN Plain Close"
+page 87799 "BKN Plain Close"
 {
     PageType = List;
     SourceTable = "BKN Plain";
