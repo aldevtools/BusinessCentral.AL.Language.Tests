@@ -6,6 +6,8 @@
 // local object: the Enum variable controls and the control add-in on the added CardPart are what the cells measure.
 // BC versions: 27-29
 
+using System.Integration;
+
 enum 78713 "XA RFR Len"
 {
     value(0; Zero) { Caption = 'Zero days'; }

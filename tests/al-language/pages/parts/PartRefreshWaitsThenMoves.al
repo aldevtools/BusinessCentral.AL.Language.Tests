@@ -2106,13 +2106,13 @@ codeunit 77693 "PAG RFW Moves Tests"
         P.OK().Invoke();
     end;
 
-    local procedure CurrentBoth(var P: TestPage "XA RFR Host EA"): Text
+    local procedure CurrentEnumAddin(var P: TestPage "XA RFR Host EA"): Text
     begin
         exit(P.Lines."Day No.".Value() + '|' + P.Lines.Capacity.Value() + '|' + P.Lines.Allocated.Value());
     end;
 
     [TryFunction]
-    local procedure TryBoth(var P: TestPage "XA RFR Host EA"; Op: Text; var Value: Text)
+    local procedure TryEnumAddin(var P: TestPage "XA RFR Host EA"; Op: Text; var Value: Text)
     var
         Result: Boolean;
     begin
@@ -2128,35 +2128,35 @@ codeunit 77693 "PAG RFW Moves Tests"
             'P':
                 begin
                     Result := P.Lines.Previous();
-                    Value := Format(Result) + '|' + CurrentBoth(P);
+                    Value := Format(Result) + '|' + CurrentEnumAddin(P);
                 end;
             'N':
                 begin
                     Result := P.Lines.Next();
-                    Value := Format(Result) + '|' + CurrentBoth(P);
+                    Value := Format(Result) + '|' + CurrentEnumAddin(P);
                 end;
             'A':
                 begin
                     P.Again.SetValue("XA RFR Flag"::Asked);
-                    Value := CurrentBoth(P);
+                    Value := CurrentEnumAddin(P);
                 end;
             'L2':
                 begin
                     P.PeriodLen.SetValue("XA RFR Len"::Two);
-                    Value := CurrentBoth(P);
+                    Value := CurrentEnumAddin(P);
                 end;
         end;
     end;
 
     [ModalPageHandler]
-    procedure HandlerBoth(var P: TestPage "XA RFR Host EA")
+    procedure HandlerEnumAddin(var P: TestPage "XA RFR Host EA")
     var
         Op: Text;
         Value: Text;
     begin
-        Step('open', CurrentBoth(P));
+        Step('open', CurrentEnumAddin(P));
         foreach Op in Script.Split(',') do begin
-            if TryBoth(P, Op, Value) then
+            if TryEnumAddin(P, Op, Value) then
                 Step(Op, Value)
             else
                 Observer.ObserveError(Op);
@@ -2459,7 +2459,7 @@ codeunit 77693 "PAG RFW Moves Tests"
     // CLAIM: (observe round) both facts on the script and switches of
     //  ReportedRun_RunModal_Refill_MovesRunNoTrigger_NoOnActionOrRunObjectActionNotOnPage.
     [Test]
-    [HandlerFunctions('HandlerBoth')]
+    [HandlerFunctions('HandlerEnumAddin')]
     procedure EnumAddin_RunModal_Refill_ReportedScript()
     var
         ManualSub: Codeunit "PAG RFR Manual Sub";
