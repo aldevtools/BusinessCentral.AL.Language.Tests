@@ -9,7 +9,7 @@
 // Not asserted: the years 2000 to 2025.
 // BC versions: 27, 28, 29
 
-codeunit 79707 "LT ZY Time Zone Offsets"
+codeunit 79766 "LT ZY Time Zone Offsets"
 {
     Subtype = Test;
     TestPermissions = Disabled;
