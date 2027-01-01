@@ -1764,6 +1764,7 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TrySet_RefillTwoStayOnly_FPEPlainCard(Page) then
             Observer.ObserveError('set1');
         Observer.Observe('set1', Log.Take());
+        Observer.Observe('line0', Page.Lines."Line No.".Value());
         Shown := false;
         if not TryFirst_FPEPlainCard(Page, Shown) then
             Observer.ObserveError('first');
