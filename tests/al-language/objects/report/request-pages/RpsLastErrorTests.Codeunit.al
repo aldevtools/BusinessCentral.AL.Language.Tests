@@ -3,15 +3,151 @@
 // Probe: every expected string below is what a local BC 28.5 tier answered. BC 27.5 and 29.0 are checked by the corpus CI matrix.
 // Facts: GetLastErrorCode and GetLastErrorText read inside the request page handler, before the invoke, after a refused or allowed
 // OK or Cancel, after a second invoke, and after the run. OnQueryClosePage answers true, false, raises, or false then true.
-// Fixtures used: RpsFixtures.al (reports 83184-83185, codeunit 83172)
+// Fixtures used: RpsFixtures.al (reports 83101-83102, codeunit 83080)
 
-codeunit 83175 "RPS Last Error Tests"
+codeunit 83104 "RPS Last Error Tests"
 {
     Subtype = Test;
 
     var
         Assert: Codeunit Assert;
         Log: Codeunit "RPS Log E";
+
+    [Test]
+    [HandlerFunctions('HM,HT')]
+    procedure TempRows1_NoEarlierError_OK()
+    begin
+        Check(1, 1, 1, 0, 'H |;qOK;c;inv1 |;RUN;after |; => ok');
+        Check(1, 1, 2, 0, 'H |;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+        Check(1, 1, 3, 0, 'H |;qOK;msg boom;inv1 Dialog|boom;qCancel;msg boom;RUN;after Dialog|boom; => ok');
+        Check(1, 1, 4, 0, 'H |;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qOK;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HM,HT')]
+    procedure TempRows1_NoEarlierError_Cancel()
+    begin
+        Check(1, 2, 1, 0, 'H |;qCancel;c;inv1 |;after |; => ok');
+        Check(1, 2, 2, 0, 'H |;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+        Check(1, 2, 3, 0, 'H |;qCancel;msg boom;inv1 Dialog|boom;qCancel;msg boom;RUN;after Dialog|boom; => ok');
+        Check(1, 2, 4, 0, 'H |;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HT')]
+    procedure TempRows1_NoEarlierError_OKThenCancel()
+    begin
+        Check(1, 3, 4, 0, 'H |;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HT')]
+    procedure TempRows1_NoEarlierError_CancelThenOK()
+    begin
+        Check(1, 4, 4, 0, 'H |;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qOK;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HM,HT')]
+    procedure TempRows1_EarlierError_OK()
+    begin
+        Check(1, 1, 1, 1, 'H Dialog|earlier;qOK;c;inv1 Dialog|earlier;RUN;after Dialog|earlier; => ok');
+        Check(1, 1, 2, 1, 'H Dialog|earlier;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+        Check(1, 1, 3, 1, 'H Dialog|earlier;qOK;msg boom;inv1 Dialog|boom;qCancel;msg boom;RUN;after Dialog|boom; => ok');
+        Check(1, 1, 4, 1, 'H Dialog|earlier;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qOK;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HM,HT')]
+    procedure TempRows1_EarlierError_Cancel()
+    begin
+        Check(1, 2, 1, 1, 'H Dialog|earlier;qCancel;c;inv1 Dialog|earlier;after Dialog|earlier; => ok');
+        Check(1, 2, 2, 1, 'H Dialog|earlier;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+        Check(1, 2, 3, 1, 'H Dialog|earlier;qCancel;msg boom;inv1 Dialog|boom;qCancel;msg boom;RUN;after Dialog|boom; => ok');
+        Check(1, 2, 4, 1, 'H Dialog|earlier;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HT')]
+    procedure TempRows1_EarlierError_OKThenCancel()
+    begin
+        Check(1, 3, 4, 1, 'H Dialog|earlier;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HT')]
+    procedure TempRows1_EarlierError_CancelThenOK()
+    begin
+        Check(1, 4, 4, 1, 'H Dialog|earlier;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qOK;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HM,HS')]
+    procedure StoredRows1_NoEarlierError_OK()
+    begin
+        Check(2, 1, 1, 0, 'H |;qOK;c;inv1 |;RUN;after |; => ok');
+        Check(2, 1, 2, 0, 'H |;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+        Check(2, 1, 3, 0, 'H |;qOK;msg boom;inv1 Dialog|boom;qCancel;msg boom;RUN;after Dialog|boom; => ok');
+        Check(2, 1, 4, 0, 'H |;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qOK;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HM,HS')]
+    procedure StoredRows1_NoEarlierError_Cancel()
+    begin
+        Check(2, 2, 1, 0, 'H |;qCancel;c;inv1 |;after |; => ok');
+        Check(2, 2, 2, 0, 'H |;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+        Check(2, 2, 3, 0, 'H |;qCancel;msg boom;inv1 Dialog|boom;qCancel;msg boom;RUN;after Dialog|boom; => ok');
+        Check(2, 2, 4, 0, 'H |;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HS')]
+    procedure StoredRows1_NoEarlierError_OKThenCancel()
+    begin
+        Check(2, 3, 4, 0, 'H |;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HS')]
+    procedure StoredRows1_NoEarlierError_CancelThenOK()
+    begin
+        Check(2, 4, 4, 0, 'H |;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qOK;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HM,HS')]
+    procedure StoredRows1_EarlierError_OK()
+    begin
+        Check(2, 1, 1, 1, 'H Dialog|earlier;qOK;c;inv1 Dialog|earlier;RUN;after Dialog|earlier; => ok');
+        Check(2, 1, 2, 1, 'H Dialog|earlier;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+        Check(2, 1, 3, 1, 'H Dialog|earlier;qOK;msg boom;inv1 Dialog|boom;qCancel;msg boom;RUN;after Dialog|boom; => ok');
+        Check(2, 1, 4, 1, 'H Dialog|earlier;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qOK;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HM,HS')]
+    procedure StoredRows1_EarlierError_Cancel()
+    begin
+        Check(2, 2, 1, 1, 'H Dialog|earlier;qCancel;c;inv1 Dialog|earlier;after Dialog|earlier; => ok');
+        Check(2, 2, 2, 1, 'H Dialog|earlier;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+        Check(2, 2, 3, 1, 'H Dialog|earlier;qCancel;msg boom;inv1 Dialog|boom;qCancel;msg boom;RUN;after Dialog|boom; => ok');
+        Check(2, 2, 4, 1, 'H Dialog|earlier;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HS')]
+    procedure StoredRows1_EarlierError_OKThenCancel()
+    begin
+        Check(2, 3, 4, 1, 'H Dialog|earlier;qOK;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qCancel;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
+
+    [Test]
+    [HandlerFunctions('HS')]
+    procedure StoredRows1_EarlierError_CancelThenOK()
+    begin
+        Check(2, 4, 4, 1, 'H Dialog|earlier;qCancel;inv1 FormCloseNotAllowed|The page cannot be closed at this time.;qOK;c;inv2 FormCloseNotAllowed|The page cannot be closed at this time.;RUN;after FormCloseNotAllowed|The page cannot be closed at this time.; => ok');
+    end;
 
     local procedure Check(Rep: Integer; EndKind: Integer; Ans: Integer; Before: Integer; Expected: Text)
     begin
@@ -35,7 +171,7 @@ codeunit 83175 "RPS Last Error Tests"
         Log.Reset(Ans, EndKind, Before);
         ClearLastError();
         asserterror begin
-            Report.Run(83183 + Rep);
+            Report.Run(83100 + Rep);
             Log.Lec('after');
             Error('NOERR');
         end;

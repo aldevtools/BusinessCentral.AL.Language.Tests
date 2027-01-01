@@ -4,9 +4,9 @@
 // Facts: on a request page with SourceTable, what a value typed into Rec leaves in the temporary buffer or the table, and what
 // the controls show on a page without a row, before and after a SetValue.
 // Handler actions: 2 set Descr, 3 set Code, 10 read, 11 read and set the variables, 12 read and a caught SetValue on Rec.
-// Fixtures used: RpsFixtures.al (reports 83181-83183, codeunit 83171)
+// Fixtures used: RpsFixtures.al (reports 83098-83100, codeunit 83079)
 
-codeunit 83174 "RPS Typed Tests"
+codeunit 83082 "RPS Typed Tests"
 {
     Subtype = Test;
 
@@ -323,9 +323,9 @@ codeunit 83174 "RPS Typed Tests"
         ClearLastError();
         asserterror begin
             if Modal then
-                Log.Add('ret ' + Format(Report.RunRequestPage(83180 + Rep) <> ''))
+                Log.Add('ret ' + Format(Report.RunRequestPage(83097 + Rep) <> ''))
             else
-                Report.Run(83180 + Rep);
+                Report.Run(83097 + Rep);
             if GetLastErrorCode() <> '' then
                 Log.Add('lec ' + GetLastErrorCode());
             Error('NOERR');

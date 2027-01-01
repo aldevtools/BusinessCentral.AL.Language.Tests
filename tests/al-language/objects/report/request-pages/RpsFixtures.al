@@ -1,6 +1,6 @@
 // Fixtures of the "RPS" tests: reports whose requestpage has a SourceTable. One log codeunit per test codeunit.
 
-table 83170 "RPS Row"
+table 83078 "RPS Row"
 {
     fields
     {
@@ -14,7 +14,7 @@ table 83170 "RPS Row"
     }
 }
 
-table 83171 "RPS Data"
+table 83079 "RPS Data"
 {
     fields
     {
@@ -27,7 +27,7 @@ table 83171 "RPS Data"
     }
 }
 
-codeunit 83170 "RPS Log A"
+codeunit 83078 "RPS Log A"
 {
     SingleInstance = true;
 
@@ -147,7 +147,7 @@ codeunit 83170 "RPS Log A"
     end;
 }
 
-codeunit 83171 "RPS Log B"
+codeunit 83079 "RPS Log B"
 {
     SingleInstance = true;
 
@@ -259,7 +259,7 @@ codeunit 83171 "RPS Log B"
     end;
 }
 
-codeunit 83172 "RPS Log E"
+codeunit 83080 "RPS Log E"
 {
     SingleInstance = true;
 
@@ -337,7 +337,7 @@ codeunit 83172 "RPS Log E"
     end;
 }
 
-report 83170 "RPS TQ"
+report 83087 "RPS TQ"
 {
     ProcessingOnly = true;
 
@@ -393,7 +393,7 @@ report 83170 "RPS TQ"
         G: Text;
 }
 
-report 83171 "RPS TN"
+report 83088 "RPS TN"
 {
     ProcessingOnly = true;
 
@@ -444,7 +444,7 @@ report 83171 "RPS TN"
         G: Text;
 }
 
-report 83172 "RPS SQ"
+report 83089 "RPS SQ"
 {
     ProcessingOnly = true;
 
@@ -499,7 +499,7 @@ report 83172 "RPS SQ"
         G: Text;
 }
 
-report 83173 "RPS SN"
+report 83090 "RPS SN"
 {
     ProcessingOnly = true;
 
@@ -549,7 +549,7 @@ report 83173 "RPS SN"
         G: Text;
 }
 
-report 83174 "RPS DQ"
+report 83091 "RPS DQ"
 {
     ProcessingOnly = true;
 
@@ -609,7 +609,7 @@ report 83174 "RPS DQ"
         G: Text;
 }
 
-report 83175 "RPS DN"
+report 83092 "RPS DN"
 {
     ProcessingOnly = true;
 
@@ -664,7 +664,7 @@ report 83175 "RPS DN"
         G: Text;
 }
 
-report 83176 "RPS VQ"
+report 83093 "RPS VQ"
 {
     ProcessingOnly = true;
 
@@ -714,7 +714,7 @@ report 83176 "RPS VQ"
         G: Text;
 }
 
-report 83177 "RPS VS"
+report 83094 "RPS VS"
 {
     ProcessingOnly = true;
 
@@ -763,7 +763,7 @@ report 83177 "RPS VS"
         G: Text;
 }
 
-report 83178 "RPS AT"
+report 83095 "RPS AT"
 {
     ProcessingOnly = true;
 
@@ -817,7 +817,7 @@ report 83178 "RPS AT"
         G: Text;
 }
 
-report 83179 "RPS AS"
+report 83096 "RPS AS"
 {
     ProcessingOnly = true;
 
@@ -870,7 +870,7 @@ report 83179 "RPS AS"
         G: Text;
 }
 
-report 83180 "RPS TY"
+report 83097 "RPS TY"
 {
     ProcessingOnly = true;
 
@@ -937,7 +937,7 @@ report 83180 "RPS TY"
         Cd: Code[10];
 }
 
-report 83181 "RPS Typed Temp"
+report 83098 "RPS Typed Temp"
 {
     ProcessingOnly = true;
 
@@ -987,7 +987,7 @@ report 83181 "RPS Typed Temp"
         G: Text;
 }
 
-report 83182 "RPS Typed Stored"
+report 83099 "RPS Typed Stored"
 {
     ProcessingOnly = true;
 
@@ -1038,7 +1038,7 @@ report 83182 "RPS Typed Stored"
 
 // No variable of the requestpage section: the review's HIGH 1.
 
-report 83183 "RPS Typed NoVar"
+report 83100 "RPS Typed NoVar"
 {
     ProcessingOnly = true;
 
@@ -1082,7 +1082,7 @@ report 83183 "RPS Typed NoVar"
         G: Text;
 }
 
-report 83184 "RPS Lec Temp"
+report 83101 "RPS Lec Temp"
 {
     ProcessingOnly = true;
 
@@ -1124,7 +1124,7 @@ report 83184 "RPS Lec Temp"
         Log: Codeunit "RPS Log E";
 }
 
-report 83185 "RPS Lec Stored"
+report 83102 "RPS Lec Stored"
 {
     ProcessingOnly = true;
 

@@ -6,9 +6,9 @@
 // Log tokens: o OnOpenPage, H handler, ret-h the OK or Cancel invoke returned, q<action> OnQueryClosePage, c OnClosePage,
 // RUN OnPreReport, state Code/Descr/variable/n<Rec.Count>/db<stored rows>, lec last error code after the run.
 // Answers: 0 no OnQueryClosePage, 1 true, 2 false, 3 Error, 4 false then true, 5 Modify and false, 6 Modify and true.
-// Fixtures used: RpsFixtures.al (reports 83170-83180, codeunit 83170)
+// Fixtures used: RpsFixtures.al (reports 83087-83097, codeunit 83078)
 
-codeunit 83173 "RPS Matrix Tests"
+codeunit 83081 "RPS Matrix Tests"
 {
     Subtype = Test;
 
@@ -3308,7 +3308,7 @@ codeunit 83173 "RPS Matrix Tests"
 
     local procedure RepId(Rep: Integer): Integer
     begin
-        exit(83169 + Rep);
+        exit(83086 + Rep);
     end;
 
     local procedure Seed(Rep: Integer; Rows: Integer)
