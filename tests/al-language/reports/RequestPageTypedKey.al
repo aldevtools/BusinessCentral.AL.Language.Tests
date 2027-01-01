@@ -7,10 +7,10 @@
 // - A taken key renames nothing and raises nothing. DB:RecordExists is the last error before OnQueryClosePage runs and the page
 //   closes. At OK, Rec keeps the typed key; at Cancel, Rec goes back to the row. asserterror and TryFunction see no error.
 // - A handler that leaves a page with no row after a TestRowNotFound, of this page or of another, closes it with Cancel.
-// Fixtures used: self-contained table 97960, codeunit 97961 (log), reports 97962 to 97965, page 97967; Probe Observer
+// Fixtures used: self-contained table 96792, codeunit 96793 (log), reports 96794 to 96797, page 96798; Probe Observer
 // BC versions: 28.5
 
-table 97960 "LT RpKey Row"
+table 96792 "LT RpKey Row"
 {
     DataClassification = SystemMetadata;
 
@@ -26,7 +26,7 @@ table 97960 "LT RpKey Row"
     }
 }
 
-codeunit 97961 "LT RpKey Log"
+codeunit 96793 "LT RpKey Log"
 {
     SingleInstance = true;
 
@@ -120,7 +120,7 @@ codeunit 97961 "LT RpKey Log"
 }
 
 // Temporary source with OnAfterGetRecord and OnAfterGetCurrRecord.
-report 97962 "LT RpKey Temp"
+report 96794 "LT RpKey Temp"
 {
     ProcessingOnly = true;
 
@@ -174,7 +174,7 @@ report 97962 "LT RpKey Temp"
 }
 
 // Stored source with the same triggers.
-report 97963 "LT RpKey Stored"
+report 96795 "LT RpKey Stored"
 {
     ProcessingOnly = true;
 
@@ -222,7 +222,7 @@ report 97963 "LT RpKey Stored"
 }
 
 // Temporary source with OnModifyRecord.
-report 97964 "LT RpKey Modify"
+report 96796 "LT RpKey Modify"
 {
     ProcessingOnly = true;
 
@@ -270,7 +270,7 @@ report 97964 "LT RpKey Modify"
 }
 
 // Temporary source without record triggers.
-report 97965 "LT RpKey Plain"
+report 96797 "LT RpKey Plain"
 {
     ProcessingOnly = true;
 
@@ -313,7 +313,7 @@ report 97965 "LT RpKey Plain"
         Log: Codeunit "LT RpKey Log";
 }
 
-page 97967 "LT RpKey List"
+page 96798 "LT RpKey List"
 {
     PageType = List;
     SourceTable = "LT RpKey Row";
@@ -330,7 +330,7 @@ page 97967 "LT RpKey List"
     }
 }
 
-codeunit 97966 "LT RpKey Tests"
+codeunit 96799 "LT RpKey Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
