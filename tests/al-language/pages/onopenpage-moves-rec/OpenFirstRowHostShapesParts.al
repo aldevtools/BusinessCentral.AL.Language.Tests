@@ -14,7 +14,7 @@ table 80870 "LT PHS Row"
     }
 }
 
-codeunit 80921 "LT PHS Log"
+codeunit 80944 "LT PHS Log"
 {
     SingleInstance = true;
 
