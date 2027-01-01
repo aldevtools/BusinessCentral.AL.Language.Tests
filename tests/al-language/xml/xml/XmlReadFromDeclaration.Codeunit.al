@@ -3,14 +3,14 @@
 //   unknown attributes, version and encoding values, and declarations that WriteTo wrote from XmlDeclaration.Create.
 // Forms: 1 Text, 2 InStream (UTF-8 bytes), 3 Text with XmlReadOptions, 4 InStream with XmlReadOptions; each with its return value
 //   used and as a statement.
-// Fixtures used: Temp Blob; self-contained codeunit 77087.
+// Fixtures used: Temp Blob; self-contained codeunit 77318.
 // Probe: written for al-runner issue 12872, observed on BC 28.5. Every literal asserted below is what BC produced.
 // Results: a refused read gives 'The following exception was encountered when processing XML data: ''<what> Line L, position P.'' at
 //   line L and position P.' with code Xml:Xml, and the target keeps its document. Only 'yes' and 'no' are accepted for
 //   standalone. An empty or unknown encoding name is read from Text and refused from a stream.
 // BC versions: 27, 28, 29
 
-codeunit 77087"XDL Declaration Tests"
+codeunit 77318"XDL Declaration Tests"
 {
     Subtype = Test;
 
