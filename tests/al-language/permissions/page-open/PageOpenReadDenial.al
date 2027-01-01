@@ -7,10 +7,13 @@
 // - With the asserterror above the procedure that opens the page (also two calls above, a procedure of another codeunit, OnRun
 //   through Codeunit.Run) it is "Page <caption> has to close.", FormAbort:Permission, and no close trigger runs.
 // - RunModal, its result used or not, gives the denial text with ClientPageAbort:FormAbort in either place.
-// - A page procedure run on the variable before Run (changing nothing, or filtering Rec) changes neither answer, on a List or a Card.
+// - A page procedure run on the variable before Run, on a List or a Card: one that changes nothing or calls SetFilter on Rec
+//   changes neither answer. After one that sets a page global that OnAfterGetRecord reads, calls SetRange or filters in a filter
+//   group, sorts or marks Rec, writes a row (with and without Commit) or binds a manual subscriber, the open from a called
+//   procedure still gives "has to close".
 // - Page.RunModal without a variable, and RunModal of a Card variable, give ClientPageAbort:FormAbort too.
 // Not measured: a TryFunction or a Codeunit.Run whose result is used as the catcher, OpenNew, a page handler, a record handed to the page, another
-// trigger, page type or page extension.
+// trigger, page type or page extension, and those last procedure states with the asserterror in the opening frame.
 // BC versions: 27, 28, 29
 
 codeunit 89128 "PERM PageOpen Read Denial"
@@ -742,7 +745,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that sets a page global that OnAfterGetRecord reads, then Run of a List from a called procedure.
+    // CLAIM: a page procedure that sets a page global that OnAfterGetRecord reads, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure ListProcedureAfterSetFlag()
     var
@@ -751,12 +754,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsAfterSetFlag(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that sets a range on Rec, then Run of a List from a called procedure.
+    // CLAIM: a page procedure that sets a range on Rec, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure ListProcedureAfterRange()
     var
@@ -765,12 +768,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsAfterRange(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that filters Rec in another filter group, then Run of a List from a called procedure.
+    // CLAIM: a page procedure that filters Rec in another filter group, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure ListProcedureAfterGroup()
     var
@@ -779,12 +782,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsAfterGroup(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that sorts Rec descending, then Run of a List from a called procedure.
+    // CLAIM: a page procedure that sorts Rec descending, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure ListProcedureAfterSort()
     var
@@ -793,12 +796,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsAfterSort(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that marks a row and filters on the mark, then Run of a List from a called procedure.
+    // CLAIM: a page procedure that marks a row and filters on the mark, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure ListProcedureAfterMark()
     var
@@ -807,12 +810,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsAfterMark(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that writes a row, then Run of a List from a called procedure.
+    // CLAIM: a page procedure that writes a row, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure ListProcedureAfterWrite()
     var
@@ -821,12 +824,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsAfterWrite(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that writes a row and commits, then Run of a List from a called procedure.
+    // CLAIM: a page procedure that writes a row and commits, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure ListProcedureAfterWriteCommit()
     var
@@ -835,12 +838,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsAfterWriteCommit(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that binds a manual subscriber, then Run of a List from a called procedure.
+    // CLAIM: a page procedure that binds a manual subscriber, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure ListProcedureAfterBind()
     var
@@ -849,12 +852,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsAfterBind(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that sets a page global that OnAfterGetRecord reads, then Run of a Card from a called procedure.
+    // CLAIM: a page procedure that sets a page global that OnAfterGetRecord reads, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure CardProcedureAfterSetFlag()
     var
@@ -863,12 +866,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsCardAfterSetFlag(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that sets a range on Rec, then Run of a Card from a called procedure.
+    // CLAIM: a page procedure that sets a range on Rec, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure CardProcedureAfterRange()
     var
@@ -877,12 +880,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsCardAfterRange(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that filters Rec in another filter group, then Run of a Card from a called procedure.
+    // CLAIM: a page procedure that filters Rec in another filter group, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure CardProcedureAfterGroup()
     var
@@ -891,12 +894,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsCardAfterGroup(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that sorts Rec descending, then Run of a Card from a called procedure.
+    // CLAIM: a page procedure that sorts Rec descending, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure CardProcedureAfterSort()
     var
@@ -905,12 +908,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsCardAfterSort(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that marks a row and filters on the mark, then Run of a Card from a called procedure.
+    // CLAIM: a page procedure that marks a row and filters on the mark, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure CardProcedureAfterMark()
     var
@@ -919,12 +922,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsCardAfterMark(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that writes a row, then Run of a Card from a called procedure.
+    // CLAIM: a page procedure that writes a row, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure CardProcedureAfterWrite()
     var
@@ -933,12 +936,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsCardAfterWrite(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that writes a row and commits, then Run of a Card from a called procedure.
+    // CLAIM: a page procedure that writes a row and commits, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure CardProcedureAfterWriteCommit()
     var
@@ -947,12 +950,12 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsCardAfterWriteCommit(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
 
-    // CLAIM: a page procedure that binds a manual subscriber, then Run of a Card from a called procedure.
+    // CLAIM: a page procedure that binds a manual subscriber, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
     [Test]
     procedure CardProcedureAfterBind()
     var
@@ -961,7 +964,7 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Initialize(1, 'PERM PO READ');
         asserterror RunProcsCardAfterBind(Opened);
         Finally();
-        Observer.Expect('open', '');
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
