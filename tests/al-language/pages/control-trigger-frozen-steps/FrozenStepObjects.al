@@ -1,6 +1,6 @@
 // Fixtures of FrozenStepTests.al. Every page has a temporary source table with rows 1..4 (Status n1..n4) and
 // ModifyAllowed = false. The log keeps the trace of triggers and answers, and the rows of the page's temporary table.
-table 97670 "LT FZS Row"
+table 93770 "LT FZS Row"
 {
     fields
     {
@@ -27,7 +27,7 @@ table 97670 "LT FZS Row"
     end;
 }
 
-codeunit 97670 "LT FZS Log"
+codeunit 93770 "LT FZS Log"
 {
     SingleInstance = true;
 
@@ -140,7 +140,7 @@ codeunit 97670 "LT FZS Log"
     end;
 }
 
-page 97670 "LT FZS CardGet"
+page 93770 "LT FZS CardGet"
 {
     PageType = Card;
     SourceTable = "LT FZS Row";
@@ -175,7 +175,7 @@ page 97670 "LT FZS CardGet"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-page 97671 "LT FZS CardInsert"
+page 93771 "LT FZS CardInsert"
 {
     PageType = Card;
     SourceTable = "LT FZS Row";
@@ -209,7 +209,7 @@ page 97671 "LT FZS CardInsert"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-page 97672 "LT FZS ListGet"
+page 93772 "LT FZS ListGet"
 {
     PageType = List;
     SourceTable = "LT FZS Row";
@@ -246,7 +246,7 @@ page 97672 "LT FZS ListGet"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-page 97673 "LT FZS ListPlain"
+page 93773 "LT FZS ListPlain"
 {
     PageType = List;
     SourceTable = "LT FZS Row";
