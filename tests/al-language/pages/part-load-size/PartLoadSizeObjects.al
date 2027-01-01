@@ -109,6 +109,12 @@ codeunit 60869 "PLS Data"
 {
     // D1 holds the even numbers around 200, D2 the odd numbers around 201. Above1/Below1 = rows above/below that line.
     procedure Make(Above1: Integer; Below1: Integer; Above2: Integer; Below2: Integer)
+    begin
+        MakeAt(200, Above1, Below1, Above2, Below2);
+    end;
+
+    // The same around Centre and Centre + 1.
+    procedure MakeAt(Centre: Integer; Above1: Integer; Below1: Integer; Above2: Integer; Below2: Integer)
     var
         Doc: Record "PLS Doc";
         Line: Record "PLS Line";
@@ -123,9 +129,9 @@ codeunit 60869 "PLS Data"
         Doc."Link Code" := 'D2';
         Doc.Insert();
         for i := -Above1 to Below1 do
-            Add('D1', 200 + 2 * i);
+            Add('D1', Centre + 2 * i);
         for i := -Above2 to Below2 do
-            Add('D2', 201 + 2 * i);
+            Add('D2', Centre + 1 + 2 * i);
         Commit();
     end;
 

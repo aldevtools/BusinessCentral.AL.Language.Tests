@@ -94,6 +94,16 @@ page 60982 "PLS Host RC"
                     Rec.Modify();
                 end;
             }
+            action(Back)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."Link Code" := 'D1';
+                    Rec.Modify();
+                end;
+            }
             action(Fail)
             {
                 ApplicationArea = All;

@@ -9,7 +9,11 @@
 // Cells: O first open, S action that succeeds, X it changes the link, H host moves to another header,
 // F first move after a failed action, G the same with the link changed and committed, N New() on the host,
 // C an action inserts a line before the held one, BR/BRC Last/Next/First after a failed action that
-// changed the link (without/with OnAfterGetCurrRecord).
+// changed the link (without/with OnAfterGetCurrRecord). L_ and B_ the part went to its last line first (B_ and
+// back to the held one) before the link changed.
+// <Steps>_<Above1>_<Below1>_200_<Below2> and HXWV_<Above1>_<Below1>_<Above2>_<Below2>: one letter is one step, and
+// the lines are around 700. Above1/Below1 = lines above/below line 700 under the first header; the second view has
+// 200 (HXWV: Above2) lines above line 701 and Below2 below it. Grid_D<n>: n lines from the landed line downward.
 // Measured on the 28 series. Not measured: temporary parts, OnFindRecord/OnNextRecord parts, const links,
 // a sorting other than the primary key, the web client.
 
@@ -41,7 +45,12 @@ codeunit 60864 "PLS Load Size"
     end;
 
     // The error text is cut at 2,048 characters: "rX rX cX" is written mX, and a run of them mA..B.
-    local procedure Compact(Source: Text) Result: Text
+    local procedure Compact(Source: Text): Text
+    begin
+        exit(CompactRange(Source, 99, 302));
+    end;
+
+    local procedure CompactRange(Source: Text; FromNo: Integer; ToNo: Integer) Result: Text
     var
         Token: Text;
         FirstNo: Integer;
@@ -49,7 +58,7 @@ codeunit 60864 "PLS Load Size"
         No: Integer;
         i: Integer;
     begin
-        for i := 99 to 302 do
+        for i := FromNo to ToNo do
             Source := Source.Replace(StrSubstNo('r%1 r%1 c%1', i), 'm' + Format(i));
         foreach Token in Source.Split(' ') do
             if (StrLen(Token) > 1) and (CopyStr(Token, 1, 1) = 'm') and Evaluate(No, CopyStr(Token, 2)) then begin
@@ -913,4 +922,404 @@ codeunit 60864 "PLS Load Size"
 
     [Test]
     procedure S_D18_A41() begin Same('S', 18, 41, 'r200..234 r200..160 r200 r160..118 m200 =200'); end;
+
+    [Test]
+    procedure H_D20_A0() begin Same('H', 20, 0, 'r201..239 m201 =201'); end;
+
+    // L: the part goes to its last line. B: and back to the held line. Then the action changes the link.
+    local procedure FromLast(Kind: Text[1]; Above1: Integer; Below1: Integer; Held: Integer; Above2: Integer; Below2: Integer; Expected: Text)
+    begin
+        Start(Above1, Below1, Above2, Below2);
+        Hold(Held);
+        Host.Lines.Last();
+        if Kind = 'B' then begin
+            Host.Lines.GoToKey(Held);
+            Shown('back');
+        end else
+            Shown('last');
+        Host.Chg.Invoke();
+        Shown('load');
+        WalkBoth();
+        Finish(Expected);
+    end;
+
+    [Test]
+    procedure L_20_0_D5_A50()
+    begin
+        FromLast('L', 20, 0, 160, 50, 4,
+            '|open:r160..198 m160 =160|goto: =160|last:r198..200 c0 m200 =200|load:r201..209 r201..161 r201 r161..101 m201 =201|next:moves=5 =0|prev:moves=55 =101');
+    end;
+
+    [Test]
+    procedure B_50_50_D5_A50()
+    begin
+        FromLast('B', 50, 50, 200, 50, 4,
+            '|open:r100..138 m100 =100|goto:m102 m104..136 r138..178 m138..176 r178..218 m178..200 =200|back:r218..300 c0 m300 m100..200 =200|load:r201..209 r201..161 r201 r161..101 m201 =201|next:moves=5 =0|prev:moves=55 =101');
+    end;
+
+    [Test]
+    procedure B_50_9_D10_A50()
+    begin
+        FromLast('B', 50, 9, 200, 50, 9,
+            '|open:r100..138 m100 =100|goto:m102 m104..136 r138..178 m138..176 r178..218 m178..200 =200|back:r218 c0 m218 m100..200 =200|load:r201..219 r201..161 r201 r161..101 m201 =201|next:moves=10 =0|prev:moves=60 =101');
+    end;
+
+    // One letter of Steps is one step; the lines are around 700. H: GoToKey(700) of the part. L, F, N, P: Last, First,
+    // Next, Previous of the part. X, K: an action sets the link to D2, to D1. S: an action that changes nothing.
+    // 1, 2: the host goes to D1, to D2. W, V: Next to the blank line, Previous to the first line (BlankRun only).
+    local procedure Step(Name: Text[1])
+    begin
+        case Name of
+            'H':
+                Host.Lines.GoToKey(700);
+            'L':
+                Host.Lines.Last();
+            'F':
+                Host.Lines.First();
+            'N':
+                Host.Lines.Next();
+            'P':
+                Host.Lines.Previous();
+            'X':
+                Host.Chg.Invoke();
+            'K':
+                Host.Back.Invoke();
+            'S':
+                Host.Ok.Invoke();
+            '1':
+                Host.GoToKey('D1');
+            '2':
+                Host.GoToKey('D2');
+        end;
+    end;
+
+    local procedure OpenAt700(Above1: Integer; Below1: Integer; Above2: Integer; Below2: Integer)
+    var
+        Data: Codeunit "PLS Data";
+    begin
+        Data.MakeAt(700, Above1, Below1, Above2, Below2);
+        Out := '';
+        Clear(Host);
+        Log.Reset();
+        Host.OpenEdit();
+    end;
+
+    local procedure StepRun(Steps: Text; Above1: Integer; Below1: Integer; Above2: Integer; Below2: Integer; Expected: Text)
+    var
+        i: Integer;
+    begin
+        OpenAt700(Above1, Below1, Above2, Below2);
+        Shown('O');
+        for i := 1 to StrLen(Steps) do begin
+            Step(CopyStr(Steps, i, 1));
+            Shown(CopyStr(Steps, i, 1));
+        end;
+        Host.Close();
+        Assert.AreEqual(Expected, CompactRange(Out, 290, 830), 'rows the part read');
+    end;
+
+    // One move at a time. Written: each move that reads more than the line shown.
+    local procedure BlankWalk(Forward: Boolean) Extra: Text
+    var
+        Moved: Boolean;
+        Reads: Text;
+        Row: Text;
+        n: Integer;
+    begin
+        repeat
+            if Forward then
+                Moved := Host.Lines.Next()
+            else
+                Moved := Host.Lines.Previous();
+            Reads := Log.Take();
+            Row := Host.Lines."Line No.".Value();
+            if Moved then
+                n += 1;
+            if not Plain(Reads, Row) then
+                Extra += ' [' + Format(n) + ' at ' + Row + ': ' + Reads + ']';
+        until (not Moved) or (Forward and (Row in ['', '0'])) or (n > 150);
+        Extra += ' n' + Format(n);
+    end;
+
+    // The part goes to line 700, then the steps. Each step is written with its reads and the line shown after it.
+    local procedure BlankRun(Steps: Text; Above1: Integer; Below1: Integer; Above2: Integer; Below2: Integer; Expected: Text)
+    var
+        Name: Text[1];
+        Walked: Text;
+        Compacted: Text;
+        i: Integer;
+        No: Integer;
+    begin
+        OpenAt700(Above1, Below1, Above2, Below2);
+        Log.Take();
+        for i := 1 to StrLen(Steps) do begin
+            Name := CopyStr(Steps, i, 1);
+            Walked := '';
+            case Name of
+                'W':
+                    Walked := BlankWalk(true);
+                'V':
+                    Walked := BlankWalk(false);
+                else
+                    Step(Name);
+            end;
+            if Name = 'H' then
+                Log.Take()
+            else
+                Out += '|' + Name + ':' + Log.Take() + Walked + ' =' + Host.Lines."Line No.".Value();
+        end;
+        Host.Close();
+        // "rX rX cX" is written mX; a run of them stays as it is.
+        Compacted := Out;
+        for No := 290 to 1200 do
+            Compacted := Compacted.Replace(StrSubstNo('r%1 r%1 c%1', No), 'm' + Format(No));
+        Assert.AreEqual(Expected, Compacted, 'rows the part read');
+    end;
+
+    // The part stands on line 200 with Above1 lines above it. An action links it to a view with 50 lines above the
+    // landed line and Down lines from it downward. Then Next to the blank line and Previous to the first line. P[] holds
+    // the reads of the Previous that does not move: it is empty when the page above was already read.
+    local procedure GridCell(Above1: Integer; Down: Integer) Result: Text
+    var
+        Data: Codeunit "PLS Data";
+        Moves: Integer;
+    begin
+        Data.Make(Above1, 0, 50, Down - 1);
+        Clear(Host);
+        Log.Reset();
+        Host.OpenEdit();
+        Host.Lines.GoToKey(200);
+        Log.Take();
+        Host.Chg.Invoke();
+        Log.Take();
+        while Host.Lines.Next() do begin
+            Moves += 1;
+            Log.Take();
+        end;
+        Result := 'N[' + Log.Take() + ']';
+        while Host.Lines.Previous() do begin
+            Moves += 1;
+            Log.Take();
+        end;
+        Result += 'P[' + Log.Take() + '] m' + Format(Moves);
+        Host.Close();
+    end;
+
+    // Above1 = 1..20 lines above. Neighbors with the same result are written once: |first-last:result.
+    local procedure Grid(Down: Integer; Expected: Text)
+    var
+        Result: Text;
+        Previous: Text;
+        Written: Text;
+        Above1: Integer;
+        First: Integer;
+    begin
+        First := 1;
+        for Above1 := 1 to 20 do begin
+            Result := GridCell(Above1, Down);
+            if (Above1 > 1) and (Result <> Previous) then begin
+                Written += GridRange(First, Above1 - 1) + Previous;
+                First := Above1;
+            end;
+            Previous := Result;
+        end;
+        Written += GridRange(First, 20) + Previous;
+        Assert.AreEqual(Expected, Written, 'reads at the blank line by the lines above');
+    end;
+
+    local procedure GridRange(First: Integer; Last: Integer): Text
+    begin
+        if First = Last then
+            exit('|' + Format(First) + ':');
+        exit('|' + Format(First) + '-' + Format(Last) + ':');
+    end;
+
+    [Test]
+    procedure Grid_D1() begin Grid(1, '|1-20:N[]P[] m52'); end;
+
+    [Test]
+    procedure Grid_D2() begin Grid(2, '|1-20:N[]P[] m54'); end;
+
+    [Test]
+    procedure Grid_D3() begin Grid(3, '|1-20:N[]P[] m56'); end;
+
+    [Test]
+    procedure Grid_D4() begin Grid(4, '|1-18:N[]P[] m58|19:N[]P[r119..101] m48|20:N[]P[] m58'); end;
+
+    [Test]
+    procedure Grid_D5() begin Grid(5, '|1-17:N[]P[] m60|18-19:N[]P[r119..101] m50|20:N[]P[] m60'); end;
+
+    [Test]
+    procedure Grid_D6() begin Grid(6, '|1-16:N[]P[] m62|17-19:N[]P[r119..101] m52|20:N[]P[] m62'); end;
+
+    [Test]
+    procedure Grid_D7() begin Grid(7, '|1-15:N[]P[] m64|16-19:N[]P[r119..101] m54|20:N[]P[] m64'); end;
+
+    [Test]
+    procedure Grid_D8() begin Grid(8, '|1-14:N[]P[] m66|15-19:N[]P[r119..101] m56|20:N[]P[] m66'); end;
+
+    [Test]
+    procedure Grid_D9() begin Grid(9, '|1-13:N[]P[] m68|14-19:N[]P[r119..101] m58|20:N[]P[] m68'); end;
+
+    [Test]
+    procedure Grid_D10() begin Grid(10, '|1-12:N[]P[] m70|13-19:N[]P[r119..101] m60|20:N[]P[] m70'); end;
+
+    [Test]
+    procedure Grid_D11() begin Grid(11, '|1-11:N[]P[] m72|12-19:N[]P[r119..101] m62|20:N[]P[] m72'); end;
+
+    [Test]
+    procedure Grid_D12() begin Grid(12, '|1-10:N[]P[] m74|11-19:N[]P[r119..101] m64|20:N[]P[] m74'); end;
+
+    [Test]
+    procedure Grid_D13() begin Grid(13, '|1-9:N[]P[] m76|10-19:N[]P[r119..101] m66|20:N[]P[] m76'); end;
+
+    [Test]
+    procedure Grid_D14() begin Grid(14, '|1-8:N[]P[] m78|9-19:N[]P[r119..101] m68|20:N[]P[] m78'); end;
+
+    [Test]
+    procedure Grid_D15() begin Grid(15, '|1-7:N[]P[] m80|8-19:N[]P[r119..101] m70|20:N[]P[] m80'); end;
+
+    [Test]
+    procedure Grid_D16() begin Grid(16, '|1-6:N[]P[] m82|7-19:N[]P[r119..101] m72|20:N[]P[] m82'); end;
+
+    [Test]
+    procedure Grid_D17() begin Grid(17, '|1-5:N[]P[] m84|6-19:N[]P[r119..101] m74|20:N[]P[] m84'); end;
+
+    [Test]
+    procedure Grid_D18() begin Grid(18, '|1-4:N[]P[] m86|5-19:N[]P[r119..101] m76|20:N[]P[] m86'); end;
+
+    [Test]
+    procedure Grid_D19() begin Grid(19, '|1-3:N[]P[] m88|4-19:N[]P[r119..101] m78|20:N[]P[] m88'); end;
+
+    [Test]
+    procedure Grid_D20() begin Grid(20, '|1-2:N[]P[] m90|3-19:N[]P[r119..101] m80|20:N[]P[] m90'); end;
+
+    [Test]
+    procedure Grid_D21() begin Grid(21, '|1:N[]P[] m92|2-19:N[]P[r119..101] m82|20:N[]P[] m92'); end;
+
+    [Test]
+    procedure H2S_50_50_200_0()
+    begin
+        StepRun('H2S', 50, 50, 200, 0,
+            '|O:r600..638 m600 =600|H:m602 m604..636 r638..678 m638..676 r678..718 m678..700 =700|2:r701..661 m701 =701|S:r701..661 r701 r661..621 r701 r621..581 m701 =701');
+    end;
+
+    [Test]
+    procedure H2S_50_50_200_4()
+    begin
+        StepRun('H2S', 50, 50, 200, 4,
+            '|O:r600..638 m600 =600|H:m602 m604..636 r638..678 m638..676 r678..718 m678..700 =700|2:r701..709 r701..661 m701 =701|S:r701..709 r701..661 r701 r661..581 m701 =701');
+    end;
+
+    [Test]
+    procedure H2S_9_0_200_50()
+    begin
+        StepRun('H2S', 9, 0, 200, 50,
+            '|O:r682..700 m682 =682|H:m684 m686..700 =700|2:r701..739 r701..661 m701 =701|S:r701..739 r701..661 r701 r661..581 m701 =701');
+    end;
+
+    [Test]
+    procedure HLHX_20_40_200_4()
+    begin
+        StepRun('HLHX', 20, 40, 200, 4,
+            '|O:r660..698 m660 =660|H:m662 m664..696 r698..738 m698..700 =700|L:r738..780 c0 m780 =780|H:m660 m662..700 =700|X:r701..709 r701..661 r701 r661..581 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_150_0_200_4()
+    begin
+        StepRun('HX', 150, 0, 200, 4,
+            '|O:r400..438 m400 =400|H:m402 m404..436 r438..478 m438..476 r478..518 m478..516 r518..558 m518..556 r558..598 m558..596 r598..638 m598..636 r638..678 m638..676 r678..700 m678..700 =700|X:r701..709 r701..661 r701 r661..581 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_19_0_200_4()
+    begin
+        StepRun('HX', 19, 0, 200, 4,
+            '|O:r662..700 m662 =662|H:m664 m666..700 =700|X:r701..709 r701..661 r701 r661..621 m701 =701');
+    end;
+
+    [Test]
+    procedure HXKS_50_50_200_4()
+    begin
+        StepRun('HXKS', 50, 50, 200, 4,
+            '|O:r600..638 m600 =600|H:m602 m604..636 r638..678 m638..676 r678..718 m678..700 =700|X:r701..709 r701..661 m701 =701|K:r702..740 r702..662 r702 r662..600 m702 =702|S:r702..740 r702..662 r702 r662..600 m702 =702');
+    end;
+
+    [Test]
+    procedure HXNS_19_0_200_14()
+    begin
+        StepRun('HXNS', 19, 0, 200, 14,
+            '|O:r662..700 m662 =662|H:m664 m666..700 =700|X:r701..729 r701..661 r701 r661..621 m701 =701|N:m703 =703|S:r703..729 r703..663 r703 r663..583 m703 =703');
+    end;
+
+    [Test]
+    procedure HXS_20_0_200_50()
+    begin
+        StepRun('HXS', 20, 0, 200, 50,
+            '|O:r660..698 m660 =660|H:m662 m664..696 r698..700 m698..700 =700|X:r701..739 r701..661 r701 r661..581 m701 =701|S:r701..739 r701..661 r701 r661..581 m701 =701');
+    end;
+
+    [Test]
+    procedure LFNX_30_0_200_4()
+    begin
+        StepRun('LFNX', 30, 0, 200, 4,
+            '|O:r640..678 m640 =640|L:r678..700 c0 m700 =700|F:m640 =640|N:m642 =642|X:r643..681 r643..603 r643 r603..563 r643 r681..709 m643 =643');
+    end;
+
+    [Test]
+    procedure HXWV_17_0_50_4()
+    begin
+        BlankRun('HXWV', 17, 0, 50, 4,
+            '|X:r701..709 r701..661 r701 r661..621 m701 =701|W: [5 at 0: c0 r621..601] n5 =0|V: n55 =601');
+    end;
+
+    [Test]
+    procedure HXWV_18_0_50_4()
+    begin
+        BlankRun('HXWV', 18, 0, 50, 4,
+            '|X:r701..709 r701..661 r701 r661..621 m701 =701|W: n5 =0|V: [45 at 621: r619..601] n45 =621');
+    end;
+
+    [Test]
+    procedure HXWV_1_0_50_20()
+    begin
+        BlankRun('HXWV', 1, 0, 50, 20,
+            '|X:r701..739 r701..661 r701 r661..621 r701 r739..741 m701 =701|W: [21 at 0: c0 r621..601] n21 =0|V: n71 =601');
+    end;
+
+    [Test]
+    procedure HXWV_17_0_90_0()
+    begin
+        BlankRun('HXWV', 17, 0, 90, 0,
+            '|X:r701..661 r701 r661..621 r701 r621..581 m701 =701|W: [1 at 0: c0 r581..541] n1 =0|V: [81 at 541: r539..521] n81 =541');
+    end;
+
+    [Test]
+    procedure HXWV_20_0_90_2()
+    begin
+        BlankRun('HXWV', 20, 0, 90, 2,
+            '|X:r701..705 r701..661 r701 r661..621 r701 r621..581 m701 =701|W: n3 =0|V: [63 at 581: r579..541] n63 =581');
+    end;
+
+    [Test]
+    procedure HXLWV_9_0_50_4()
+    begin
+        BlankRun('HXLWV', 9, 0, 50, 4,
+            '|X:r701..709 r701..661 r701 r661..621 m701 =701|L:c0 r621..601 m709 =709|W: n1 =0|V: n55 =601');
+    end;
+
+    [Test]
+    procedure HXWPWV_9_0_90_4()
+    begin
+        BlankRun('HXWPWV', 9, 0, 90, 4,
+            '|X:r701..709 r701..661 r701 r661..621 m701 =701|W: [5 at 0: c0 r621..581] n5 =0|P:m709 =709|W: n1 =0|V: [65 at 581: r579..541] n65 =581');
+    end;
+
+    [Test]
+    procedure HXWPSWV_9_0_90_4()
+    begin
+        BlankRun('HXWPSWV', 9, 0, 90, 4,
+            '|X:r701..709 r701..661 r701 r661..621 m701 =701|W: [5 at 0: c0 r621..581] n5 =0|P:m709 =709|S:r709..669 r709 r669..629 r709 r629..589 m709 =709|W: n1 =0|V: [61 at 589: r587..549] n61 =589');
+    end;
 }
