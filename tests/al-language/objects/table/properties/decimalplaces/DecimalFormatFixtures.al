@@ -1,6 +1,6 @@
 // Tables, table extension and page for the Decimal format tests of this folder (DecimalFormat*.Codeunit.al).
 // Generated from the probe app the cells were measured with; object ids are the only change.
-table 88420 "FFD Row"
+table 95050 "FFD Row"
 {
     DataClassification = SystemMetadata;
 
@@ -29,16 +29,16 @@ table 88420 "FFD Row"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-tableextension 88420 "FFD Row Ext" extends "FFD Row"
+tableextension 95050 "FFD Row Ext" extends "FFD Row"
 {
     fields
     {
-        field(88420; X3Min; Decimal) { DecimalPlaces = 3 :; }
-        field(88421; XA1Cur; Decimal) { AutoFormatType = 1; AutoFormatExpression = 'FFD'; }
+        field(95050; X3Min; Decimal) { DecimalPlaces = 3 :; }
+        field(95051; XA1Cur; Decimal) { AutoFormatType = 1; AutoFormatExpression = 'FFD'; }
     }
 }
 
-page 88420 "FFD Card"
+page 95050 "FFD Card"
 {
     PageType = Card;
     SourceTable = "FFD Row";
@@ -69,7 +69,7 @@ page 88420 "FFD Card"
     }
 }
 
-table 88421 "FFE Row"
+table 95051 "FFE Row"
 {
     DataClassification = SystemMetadata;
 

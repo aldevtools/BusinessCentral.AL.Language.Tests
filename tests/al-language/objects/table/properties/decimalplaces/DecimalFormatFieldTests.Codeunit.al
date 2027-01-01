@@ -12,7 +12,7 @@
 //   Not measured: other languages, negative values for the fields of table "FFD Row", a currency with other decimal places,
 //   General Ledger Setup other than the W1 default, RecordRef values of table "FFE Row", page display of table "FFE Row".
 // BC versions: 27, 28, 29 by CI
-codeunit 88420 "FFD Field Format Tests"
+codeunit 95050 "FFD Field Format Tests"
 {
     Subtype = Test;
 
