@@ -86,7 +86,7 @@ table 93874"BKF Head"
     }
 }
 
-table 93875"BKF Err Val"
+table 93877"BKF Err Val"
 {
     fields
     {
@@ -108,7 +108,7 @@ table 93875"BKF Err Val"
     }
 }
 
-table 93876"BKF Two"
+table 93878"BKF Two"
 {
     fields
     {

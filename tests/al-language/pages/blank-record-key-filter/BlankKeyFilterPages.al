@@ -1,5 +1,5 @@
 // local object: the pages of the blank-record key filter probe, and the subscriber of "BKF Err"
-page 93880"BKF QC"
+page 93870"BKF QC"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -16,7 +16,7 @@ page 93880"BKF QC"
     end;
 }
 
-page 93881"BKF CL"
+page 93871"BKF CL"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -31,7 +31,7 @@ page 93881"BKF CL"
     end;
 }
 
-page 93882"BKF OP"
+page 93872"BKF OP"
 {
     PageType = List;
     SourceTable = "BKF Line";
