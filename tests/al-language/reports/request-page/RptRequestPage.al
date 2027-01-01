@@ -1,34 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-request-page
 // Scope: in-scope
-// Fixtures used: tables and helper of RptFixtures.al; SingleInstance log 73840 is used only by test codeunit 73850
+// Fixtures used: tables and helper of RptFixtures.al; SingleInstance log 73840 is used only by test codeunit 73850; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // TestRequestPage members (fields: Value, SetValue, AssertEquals, Visible, Editable, Enabled, Caption; data item filters SetFilter / GetFilter;
 // actions OK, Cancel, Preview, Print, Schedule and a custom action), request page default values and triggers,
 // Report.Run / RunRequestPage / Execute / SaveAs with a [RequestPageHandler], a missing handler, a handler of another report,
 // the return value of RunRequestPage, UseRequestPage(false).
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 73840 "LT RpT Request Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 73841 "LT RpT Request"
 {
@@ -183,7 +161,7 @@ report 73841 "LT RpT Request"
         DynVal: Integer;
         DynEditable: Boolean;
         DynVisible: Boolean;
-        L: Codeunit "LT RpT Request Log";
+        L: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -228,7 +206,7 @@ report 73842 "LT RpT Request Other"
 
     var
         OtherVal: Integer;
-        L: Codeunit "LT RpT Request Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -257,7 +235,7 @@ report 73843 "LT RpT Request Skipped"
 
     var
         SkippedVal: Integer;
-        L: Codeunit "LT RpT Request Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -271,7 +249,7 @@ codeunit 73850 "LT RpT Request Page"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT RpT Request Log";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT RpT Helper";
         PxMode: Text;
 
@@ -296,6 +274,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT RpT Request");
         Observer.ObserveError('af299');
@@ -329,6 +308,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Request");
         Observer.Observe('log', L.Take());
@@ -355,6 +335,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Request");
         Observer.Observe('log', L.Take());
@@ -405,6 +386,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT RpT Request");
         Observer.ObserveError('af415');
@@ -445,6 +427,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT RpT Request");
         Observer.ObserveError('af464');
@@ -470,6 +453,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Request");
         Observer.Observe('log', L.Take());
@@ -500,6 +484,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Request");
         Observer.Observe('log', L.Take());
@@ -540,6 +525,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Request");
         Observer.Observe('log', L.Take());
@@ -562,6 +548,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Request");
         Observer.Observe('log', L.Take());
@@ -584,6 +571,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Request");
         Observer.Observe('log', L.Take());
@@ -661,6 +649,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT RpT Request");
         Observer.ObserveError('af684');
@@ -686,6 +675,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT RpT Request");
         Observer.ObserveError('run');
@@ -708,6 +698,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT RpT Request");
         Observer.ObserveError('run');
@@ -730,6 +721,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT RpT Request");
         Observer.ObserveError('run');
@@ -752,6 +744,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Request");
         Observer.Observe('log', L.Take());
@@ -771,6 +764,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT RpT Request");
         Observer.ObserveError('run');
@@ -787,6 +781,7 @@ codeunit 73850 "LT RpT Request Page"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        L.Reset();
         Seed();
         asserterror Params := Report.RunRequestPage(Report::"LT RpT Request");
         Observer.ObserveError('run request page');
@@ -803,6 +798,7 @@ codeunit 73850 "LT RpT Request Page"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RpT Request";
     begin
+        L.Reset();
         Seed();
         asserterror Rpt.RunModal();
         Observer.ObserveError('run modal');
@@ -817,6 +813,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT RpT Request");
         Observer.ObserveError('mismatch');
@@ -844,6 +841,7 @@ codeunit 73850 "LT RpT Request Page"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        L.Reset();
         Seed();
         Params := Report.RunRequestPage(Report::"LT RpT Request");
         Observer.Observe('log', L.Take());
@@ -864,6 +862,7 @@ codeunit 73850 "LT RpT Request Page"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        L.Reset();
         Seed();
         Params := Report.RunRequestPage(Report::"LT RpT Request");
         Observer.Observe('log', L.Take());
@@ -880,6 +879,7 @@ codeunit 73850 "LT RpT Request Page"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        L.Reset();
         Seed();
         Params := Report.RunRequestPage(Report::"LT RpT Request");
         Observer.Observe('page log', L.Take());
@@ -901,6 +901,7 @@ codeunit 73850 "LT RpT Request Page"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Params := Report.RunRequestPage(Report::"LT RpT Request");
         L.Take();
@@ -917,6 +918,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Execute(Report::"LT RpT Request", '');
         Observer.Observe('log', L.Take());
@@ -931,6 +933,7 @@ codeunit 73850 "LT RpT Request Page"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Helper.Save(Report::"LT RpT Request", '', Xml);
         Observer.Observe('saved', Format(Ok));
@@ -945,6 +948,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Request Skipped");
         Observer.Observe('log', L.Take());
@@ -959,6 +963,7 @@ codeunit 73850 "LT RpT Request Page"
         Shown: Report "LT RpT Request";
         Skipped: Report "LT RpT Request Skipped";
     begin
+        L.Reset();
         Observer.Observe('default true', Format(Shown.UseRequestPage()));
         Observer.Observe('declared false', Format(Skipped.UseRequestPage()));
         Shown.UseRequestPage(false);
@@ -978,6 +983,7 @@ codeunit 73850 "LT RpT Request Page"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RpT Request";
     begin
+        L.Reset();
         Seed();
         Rpt.UseRequestPage(false);
         Rpt.Run();
@@ -993,6 +999,7 @@ codeunit 73850 "LT RpT Request Page"
         Rpt: Report "LT RpT Request";
         Params: Text;
     begin
+        L.Reset();
         Seed();
         Rpt.UseRequestPage(false);
         Rpt.RunModal();
@@ -1015,6 +1022,7 @@ codeunit 73850 "LT RpT Request Page"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RpT Request Skipped";
     begin
+        L.Reset();
         Seed();
         Rpt.UseRequestPage(true);
         asserterror Rpt.Run();
@@ -1033,6 +1041,7 @@ codeunit 73850 "LT RpT Request Page"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RpT Request Skipped";
     begin
+        L.Reset();
         Seed();
         Rpt.UseRequestPage(true);
         Rpt.Run();
@@ -1056,6 +1065,7 @@ codeunit 73850 "LT RpT Request Page"
         Rpt: Report "LT RpT Request";
         Row: Record "LT RpT Row";
     begin
+        L.Reset();
         Seed();
         Row.SetRange(Id, 2, 3);
         Rpt.SetTableView(Row);
@@ -1080,6 +1090,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT PX Rp Source");
         Observer.ObserveError('err');
@@ -1104,6 +1115,7 @@ codeunit 73850 "LT RpT Request Page"
         Observer: Codeunit "Probe Observer";
         Child: Record "LT RpT Child";
     begin
+        L.Reset();
         Seed();
         Child.DeleteAll();
         Child.Id := 1;
@@ -1134,6 +1146,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror Report.Run(Report::"LT PX Rp ExtBase");
         Observer.ObserveError('err');
@@ -1170,6 +1183,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         asserterror PxRunCloseMode(3);
         Observer.ObserveError('err');
@@ -1194,6 +1208,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         PxMode := 'set_ok';
         Report.Run(Report::"LT PX Rp SaveValues");
@@ -1244,6 +1259,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         PxMode := 'apply';
         asserterror Report.Run(Report::"LT RI Rp Refused");
@@ -1265,6 +1281,7 @@ codeunit 73850 "LT RpT Request Page"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         PxMode := 'int';
         asserterror Report.Run(Report::"LT RI Rp Refused");

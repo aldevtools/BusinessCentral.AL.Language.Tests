@@ -7,20 +7,6 @@
 //   Each step records whether it raised (and the error text) and the rows read.
 // BC versions: 27, 28, 29 by CI
 
-query 73583 "LT QL Rows"
-{
-    QueryType = Normal;
-
-    elements
-    {
-        dataitem(Row; "ALT Shape 15")
-        {
-            column(Id; Id) { }
-            column(Grp; Grp) { }
-        }
-    }
-}
-
 codeunit 73584 "LT Query Closed After Last Row"
 {
     Subtype = Test;
@@ -28,7 +14,7 @@ codeunit 73584 "LT Query Closed After Last Row"
 
     var
         Obs: Codeunit "Probe Observer";
-        Q: Query "LT QL Rows";
+        Q: Query "QRY Reopen Rows";
         Rows: Text;
 
     local procedure Seed()

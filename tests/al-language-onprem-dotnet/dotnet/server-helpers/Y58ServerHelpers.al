@@ -194,7 +194,11 @@ codeunit 61459 "LT Y58 PasswordGenerator"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ObserveShape(Observer, '16/10', 16, 10, 200);
+        // The output is random. With at least 10 of 16 characters not alphanumeric, at most 6 are letters or digits, drawn from 62.
+        // One password then has no lower case letter with chance (36/62)^6 = 0.038 or more (the same for upper case), so 600 calls
+        // see none with chance (1 - 0.038)^600 = about 7E-11. 200 calls saw none about 1 run in 2,500 (run 49855188104). The chance
+        // that no password of 600 lacks a digit, or that one of the 25 symbols never shows, is far smaller still.
+        ObserveShape(Observer, '16/10', 16, 10, 600);
         Observer.Expect('16/10 every length as asked', 'Yes');
         Observer.Expect('16/10 consecutive calls differ', 'Yes');
         Observer.Expect('16/10 fewest non-alphanumerics >= asked', 'Yes');

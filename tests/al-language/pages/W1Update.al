@@ -1,28 +1,6 @@
 // Probes: md:134 (SourceTableTemporary page), md:135 (CurrPage.Update outside SetValue/action; a list that loses its only row),
 // md:136 (re-read after CurrPage.Update and unsaved edits), md:137 (CurrPage.Editable outside OnOpenPage), md:150 (buffer left by OnAfterGetRecord).
 
-codeunit 69245 "W1 Upd Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 69273 "W1 Upd Card"
 {
     PageType = Card;
@@ -82,7 +60,7 @@ page 69273 "W1 Upd Card"
     }
 
     var
-        Log: Codeunit "W1 Upd Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnAfterGetRecord()
     begin
@@ -112,7 +90,7 @@ page 69274 "W1 Upd Open Card"
     }
 
     var
-        Log: Codeunit "W1 Upd Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -149,7 +127,7 @@ page 69275 "W1 Upd Agcr Card"
     }
 
     var
-        Log: Codeunit "W1 Upd Log";
+        Log: Codeunit "SH Trace";
         UpdatedOnce: Boolean;
 
     trigger OnAfterGetRecord()
@@ -222,7 +200,7 @@ page 69276 "W1 Upd List"
     }
 
     var
-        Log: Codeunit "W1 Upd Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnAfterGetRecord()
     begin
@@ -358,7 +336,7 @@ page 69279 "W1 Buffer List"
     }
 
     var
-        Log: Codeunit "W1 Upd Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnAfterGetRecord()
     begin
@@ -416,7 +394,7 @@ page 69320 "W1 Temp List"
     }
 
     var
-        Log: Codeunit "W1 Upd Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -463,7 +441,7 @@ codeunit 69304 "W1 Update Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "W1 Upd Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed(Count: Integer)
     var
@@ -489,6 +467,7 @@ codeunit 69304 "W1 Update Tests"
         Pg: TestPage "W1 Upd Open Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Pg.OpenEdit();
         Observer.Observe('open_log', Log.Take());
@@ -503,6 +482,7 @@ codeunit 69304 "W1 Update Tests"
         Pg: TestPage "W1 Upd Agcr Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Pg.OpenEdit();
         Observer.Observe('open_log', Log.Take());
@@ -520,6 +500,7 @@ codeunit 69304 "W1 Update Tests"
         Pg: TestPage "W1 Upd List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(1);
         Pg.OpenView();
         Observer.Observe('open_log', Log.Take());
@@ -545,6 +526,7 @@ codeunit 69304 "W1 Update Tests"
         Pg: TestPage "W1 Upd List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(1);
         Pg.OpenView();
         Log.Take();
@@ -565,6 +547,7 @@ codeunit 69304 "W1 Update Tests"
         Pg: TestPage "W1 Upd List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Pg.OpenView();
         Log.Take();
@@ -590,6 +573,7 @@ codeunit 69304 "W1 Update Tests"
         Row: Record "W1 Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Pg.OpenEdit();
         Pg.Name.SetValue('dirty');
@@ -613,6 +597,7 @@ codeunit 69304 "W1 Update Tests"
         Row: Record "W1 Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Pg.OpenEdit();
         Pg.Name.SetValue('dirty');
@@ -636,6 +621,7 @@ codeunit 69304 "W1 Update Tests"
         Row: Record "W1 Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Pg.OpenEdit();
         Pg.Name.SetValue('dirty');
@@ -659,6 +645,7 @@ codeunit 69304 "W1 Update Tests"
         Row: Record "W1 Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         Pg.OpenEdit();
         Pg.GoToKey(2);
@@ -692,6 +679,7 @@ codeunit 69304 "W1 Update Tests"
         Pg: TestPage "W1 Edit Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Pg.OpenEdit();
         ObserveEditable(Observer, Pg, 'open');
@@ -733,6 +721,7 @@ codeunit 69304 "W1 Update Tests"
         Pg: TestPage "W1 Edit Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Pg.OpenEdit();
         Pg.ArmAgcr.Invoke();
@@ -757,6 +746,7 @@ codeunit 69304 "W1 Update Tests"
         Pg: TestPage "W1 Edit Ro Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Pg.OpenEdit();
         Observer.Observe('open|page', Format(Pg.Editable()));
@@ -782,6 +772,7 @@ codeunit 69304 "W1 Update Tests"
         Pg: TestPage "W1 Buffer List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(4);
         Pg.OpenView();
         Observer.Observe('open_log', Log.Take());
@@ -814,6 +805,7 @@ codeunit 69304 "W1 Update Tests"
         Row: Record "W1 Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(4);
         Pg.OpenView();
         Log.Take();
@@ -852,6 +844,7 @@ codeunit 69304 "W1 Update Tests"
         Observer: Codeunit "Probe Observer";
         Walk: Text;
     begin
+        Log.Reset();
         Stored.DeleteAll();
         Log.Take();
         Pg.OpenEdit();
@@ -888,6 +881,7 @@ codeunit 69304 "W1 Update Tests"
         Stored: Record "W1 Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Stored.DeleteAll();
         Pg.OpenEdit();
         Log.Take();

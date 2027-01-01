@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-creating-handler-methods
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (LT Y17 PH *)
+// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (LT Y17 PH *); SH Trace (codeunit 53001)
 // Probe (gap cycle 1, G13): a Page-typed PageHandler (var Pg: Page X) for Page.Run(Id, Rec) with a stored record (the Contact.CreateSalesQuote
 //   shape: GetRecord, empty handler, page procedure, Close), and for a Page variable set up with procedures and SetRecord, then Run (the
 //   Navigate shape): which page triggers run around the handler, what GetRecord hands, whether the handler's instance is the variable.
@@ -25,31 +25,9 @@ table 91806 "LT Y17 PH Row"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT Y17 PH Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.OnModify:' + Rec.Code + '/' + Rec.Note);
-    end;
-}
-
-codeunit 91809 "LT Y17 PH Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
     end;
 }
 
@@ -71,7 +49,7 @@ page 91807 "LT Y17 PH Card"
     }
 
     var
-        Log: Codeunit "LT Y17 PH Log";
+        Log: Codeunit "SH Trace";
         Tag: Text;
 
     trigger OnOpenPage()
@@ -138,7 +116,7 @@ page 91808 "LT Y17 PH List"
     }
 
     var
-        Log: Codeunit "LT Y17 PH Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -167,7 +145,7 @@ codeunit 91810 "LT Y17 PH Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y17 PH Log";
+        Log: Codeunit "SH Trace";
         Runs: Integer;
 
     local procedure Seed()
@@ -220,6 +198,7 @@ codeunit 91810 "LT Y17 PH Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT Y17 PH Row";
     begin
+        Log.Reset();
         Seed();
         R.Get('B');
         Page.Run(Page::"LT Y17 PH Card", R);
@@ -251,6 +230,7 @@ codeunit 91810 "LT Y17 PH Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT Y17 PH Row";
     begin
+        Log.Reset();
         Seed();
         R.Get('B');
         Page.Run(Page::"LT Y17 PH Card", R);
@@ -275,6 +255,7 @@ codeunit 91810 "LT Y17 PH Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT Y17 PH Row";
     begin
+        Log.Reset();
         Seed();
         R.Get('B');
         Page.Run(Page::"LT Y17 PH Card", R);
@@ -303,6 +284,7 @@ codeunit 91810 "LT Y17 PH Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT Y17 PH Row";
     begin
+        Log.Reset();
         Seed();
         R.Get('B');
         Page.Run(Page::"LT Y17 PH Card", R);
@@ -327,6 +309,7 @@ codeunit 91810 "LT Y17 PH Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT Y17 PH Row";
     begin
+        Log.Reset();
         Seed();
         R.SetRange(Code, 'B', 'C');
         R.FindLast();
@@ -354,6 +337,7 @@ codeunit 91810 "LT Y17 PH Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT Y17 PH Row";
     begin
+        Log.Reset();
         Seed();
         R.Init();
         R.Code := 'NEW';
@@ -382,6 +366,7 @@ codeunit 91810 "LT Y17 PH Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT Y17 PH Row";
     begin
+        Log.Reset();
         Seed();
         R.Get('B');
         Page.Run(Page::"LT Y17 PH Card", R, R.FieldNo(Note));
@@ -399,6 +384,7 @@ codeunit 91810 "LT Y17 PH Tests"
         R: Record "LT Y17 PH Row";
         Pg: Page "LT Y17 PH Card";
     begin
+        Log.Reset();
         Seed();
         R.Get('B');
         Pg.SetTag('pre');
@@ -429,6 +415,7 @@ codeunit 91810 "LT Y17 PH Tests"
         R: Record "LT Y17 PH Row";
         Pg: Page "LT Y17 PH Card";
     begin
+        Log.Reset();
         Seed();
         R.SetRange(Code, 'C');
         Pg.SetTag('pre');
@@ -450,6 +437,7 @@ codeunit 91810 "LT Y17 PH Tests"
         R: Record "LT Y17 PH Row";
         Pg: Page "LT Y17 PH Card";
     begin
+        Log.Reset();
         Seed();
         R.Get('B');
         Pg.SetTag('pre');

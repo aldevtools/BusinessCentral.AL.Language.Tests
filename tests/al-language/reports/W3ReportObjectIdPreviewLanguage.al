@@ -3,28 +3,6 @@
 // Writer QV: report 87470 "LT QV Preview Rpt" (AL Runner issue 5666), CurrReport.Preview per start mode, layout ./QvPreviewLayout.rdl (generated).
 // The report ids in observed texts are replaced by <id>.
 
-codeunit 67756 "W3 ObjId Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 67757 "W3 ObjId Cap"
 {
     ProcessingOnly = true;
@@ -39,7 +17,7 @@ report 67757 "W3 ObjId Cap"
     }
 
     var
-        L: Codeunit "W3 ObjId Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -60,7 +38,7 @@ report 67758 "W3 ObjId NoCap"
     }
 
     var
-        L: Codeunit "W3 ObjId Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -97,7 +75,7 @@ report 67759 "W3 ObjId Save"
 
     var
         CtlVal: Integer;
-        L: Codeunit "W3 ObjId Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -136,7 +114,7 @@ report 67760 "W3 Lang Rpt"
         DtVar: DateTime;
         BoolVar: Boolean;
         ModeValue: Text;
-        L: Codeunit "W3 ObjId Log";
+        L: Codeunit "SH Trace";
 
     procedure SetMode(NewMode: Text)
     begin
@@ -271,7 +249,7 @@ report 87800 "LT RB Fmt Rpt"
         DtVar: DateTime;
         BoolVar: Boolean;
         FmtVar: Text;
-        L: Codeunit "W3 ObjId Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -339,7 +317,7 @@ report 87470 "LT QV Preview Rpt"
 
     var
         CtlVal: Integer;
-        L: Codeunit "W3 ObjId Log";
+        L: Codeunit "SH Trace";
 
     local procedure LogPreview(Where: Text)
     begin
@@ -374,7 +352,7 @@ codeunit 67761 "W3 ObjId Probe"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "W3 ObjId Log";
+        L: Codeunit "SH Trace";
         Dataset: Codeunit "W3 Dataset";
         Runner: Codeunit "W3 Runner";
         QvRpAction: Text;
@@ -424,6 +402,7 @@ codeunit 67761 "W3 ObjId Probe"
         Cap: Report "W3 ObjId Cap";
         NoCap: Report "W3 ObjId NoCap";
     begin
+        L.Reset();
         Observer.Observe('Cap names', Mask(Cap.ObjectId(true)));
         Observer.Observe('Cap ids', Mask(Cap.ObjectId(false)));
         Observer.Observe('NoCap names', Mask(NoCap.ObjectId(true)));
@@ -441,6 +420,7 @@ codeunit 67761 "W3 ObjId Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"W3 ObjId Cap");
         Report.Run(Report::"W3 ObjId NoCap");
@@ -459,6 +439,7 @@ codeunit 67761 "W3 ObjId Probe"
         OldLanguage: Integer;
         Ok: Boolean;
     begin
+        L.Reset();
         OldLanguage := GlobalLanguage();
         Ok := TrySetGlobalLanguage(1031);
         Observer.Observe('set 1031 ok', Format(Ok));
@@ -486,6 +467,7 @@ codeunit 67761 "W3 ObjId Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"W3 ObjId Cap");
         Observer.Observe('log', Mask(L.Take()));
@@ -498,6 +480,7 @@ codeunit 67761 "W3 ObjId Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.RunModal(Report::"W3 ObjId Cap");
         Observer.Observe('log', Mask(L.Take()));
@@ -510,6 +493,7 @@ codeunit 67761 "W3 ObjId Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Execute(Report::"W3 ObjId Cap", '');
         Observer.Observe('log', Mask(L.Take()));
@@ -523,6 +507,7 @@ codeunit 67761 "W3 ObjId Probe"
         Observer: Codeunit "Probe Observer";
         Xml: Text;
     begin
+        L.Reset();
         Seed();
         Observer.Observe('saved', Format(Dataset.Save(Report::"W3 ObjId Save", '', Xml)));
         Observer.Observe('log', Mask(L.Take()));
@@ -539,6 +524,7 @@ codeunit 67761 "W3 ObjId Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 ObjId Save", 0, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -586,6 +572,7 @@ codeunit 67761 "W3 ObjId Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         LangRun('', Observer);
         Observer.Expect('log', 'language before set equals GlobalLanguage=Yes region=[];');
         Observer.Expect('columns', '<Column name="Id">1</Column>|<Column name="DecC" decimalformatter="#,##0.00">1234.5</Column>|<Column name="DateC">12/25/2024</Column>|<Column name="DtC">12/25/2024 2:30:05 PM</Column>|<Column name="BoolC">True</Column>|');
@@ -599,6 +586,7 @@ codeunit 67761 "W3 ObjId Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         LangRun('lang', Observer);
         Observer.Expect('log', 'language before set equals GlobalLanguage=Yes region=[];language after set=1031 Format changed=Ja;');
         Observer.Expect('columns', '<Column name="Id">1</Column>|<Column name="DecC" decimalformatter="#,##0.00">1234.5</Column>|<Column name="DateC">12/25/2024</Column>|<Column name="DtC">12/25/2024 2:30:05 PM</Column>|<Column name="BoolC">True</Column>|');
@@ -612,6 +600,7 @@ codeunit 67761 "W3 ObjId Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         LangRun('region', Observer);
         Observer.Expect('log', 'language before set equals GlobalLanguage=Yes region=[];region after set=[de-DE] Format changed=Yes;');
         Observer.Expect('columns', '<Column name="Id">1</Column>|<Column name="DecC" decimalformatter="#,##0.00">1234,5</Column>|<Column name="DateC">25.12.2024</Column>|<Column name="DtC">25.12.2024 14:30:05</Column>|<Column name="BoolC">True</Column>|');
@@ -625,6 +614,7 @@ codeunit 67761 "W3 ObjId Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         LangRun('both', Observer);
         Observer.Expect('log', 'language before set equals GlobalLanguage=Yes region=[];both set language=1031 region=[de-DE];');
         Observer.Expect('columns', '<Column name="Id">1</Column>|<Column name="DecC" decimalformatter="#,##0.00">1234,5</Column>|<Column name="DateC">25.12.2024</Column>|<Column name="DtC">25.12.2024 14:30:05</Column>|<Column name="BoolC">True</Column>|');
@@ -638,6 +628,7 @@ codeunit 67761 "W3 ObjId Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         LangRun('rejects', Observer);
         Observer.Expect('log', 'language before set equals GlobalLanguage=Yes region=[];Language 0 error=Invalid language ID supplied: 0. code=Argument;Language -1 accepted, reads 1033;Language 65536 error=An unsupported language was selected (''65536'' - ''Requested culture is not supported by the current platform''). code=ReportLanguageNotFound;Language 1 error=An unsupported language was selected (''1'' - ''Requested culture is not supported by the current platform''). code=ReportLanguageNotFound;language after the rejects=1033;');
         Observer.Expect('columns', '<Column name="Id">1</Column>|<Column name="DecC" decimalformatter="#,##0.00">1234.5</Column>|<Column name="DateC">12/25/2024</Column>|<Column name="DtC">12/25/2024 2:30:05 PM</Column>|<Column name="BoolC">True</Column>|');
@@ -651,6 +642,7 @@ codeunit 67761 "W3 ObjId Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         LangRun('regions', Observer);
         Observer.Expect('log', 'language before set equals GlobalLanguage=Yes region=[];region xx-YY error=An unsupported language was selected (''xx-YY'' - ''Requested culture is not supported by the current platform''). code=ReportFormatCultureNotFound;region de error=An unsupported language was selected (''de'' - ''Requested culture is not supported by the current platform''). code=ReportFormatCultureNotFound;region empty error=Invalid language ID supplied: 0. code=Argument;region fr-FR accepted, reads [fr-FR];');
         Observer.Expect('columns', '<Column name="Id">1</Column>|<Column name="DecC" decimalformatter="#,##0.00">1234,5</Column>|<Column name="DateC">25/12/2024</Column>|<Column name="DtC">25/12/2024 14:30:05</Column>|<Column name="BoolC">True</Column>|');
@@ -684,6 +676,7 @@ codeunit 67761 "W3 ObjId Probe"
         Line: Text;
         Xml: Text;
     begin
+        L.Reset();
         Seed();
         TempBlob.CreateOutStream(OutS);
         ClearLastError();
@@ -711,6 +704,7 @@ codeunit 67761 "W3 ObjId Probe"
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
+        L.Reset();
         Seed();
         TempBlob.CreateOutStream(OutS);
         ClearLastError();
@@ -732,6 +726,7 @@ codeunit 67761 "W3 ObjId Probe"
         Observer: Codeunit "Probe Observer";
         Result: Text;
     begin
+        L.Reset();
         Seed();
         Observer.Observe('ok', Format(Runner.Exec(Report::"LT QV Preview Rpt", 5, '', Result)));
         Observer.ObserveError('error');
@@ -750,6 +745,7 @@ codeunit 67761 "W3 ObjId Probe"
         Observer: Codeunit "Probe Observer";
         Result: Text;
     begin
+        L.Reset();
         Seed();
         QvRpAction := 'ok';
         Observer.Observe('ok', Format(Runner.Exec(Report::"LT QV Preview Rpt", 2, '', Result)));
@@ -771,6 +767,7 @@ codeunit 67761 "W3 ObjId Probe"
         Observer: Codeunit "Probe Observer";
         Result: Text;
     begin
+        L.Reset();
         Seed();
         QvRpAction := 'preview';
         Observer.Observe('ok', Format(Runner.Exec(Report::"LT QV Preview Rpt", 0, '', Result)));
@@ -790,6 +787,7 @@ codeunit 67761 "W3 ObjId Probe"
         Observer: Codeunit "Probe Observer";
         Result: Text;
     begin
+        L.Reset();
         Seed();
         QvRpAction := 'print';
         Observer.Observe('ok', Format(Runner.Exec(Report::"LT QV Preview Rpt", 0, '', Result)));
@@ -856,6 +854,7 @@ codeunit 67761 "W3 ObjId Probe"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RB Fmt Rpt";
     begin
+        L.Reset();
         Seed();
         RbRun(Rpt, Observer);
         Observer.Expect('saved', 'true');
@@ -873,6 +872,7 @@ codeunit 67761 "W3 ObjId Probe"
         Rpt: Report "LT RB Fmt Rpt";
         OldLanguage: Integer;
     begin
+        L.Reset();
         Seed();
         OldLanguage := GlobalLanguage();
         Observer.Observe('set 1031 ok', Format(TrySetGlobalLanguage(1031), 0, 9));
@@ -895,6 +895,7 @@ codeunit 67761 "W3 ObjId Probe"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RB Fmt Rpt";
     begin
+        L.Reset();
         Seed();
         Rpt.Language := 1031;
         Observer.Observe('read before run', Format(Rpt.Language));
@@ -914,6 +915,7 @@ codeunit 67761 "W3 ObjId Probe"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT RB Fmt Rpt";
     begin
+        L.Reset();
         Seed();
         Rpt.FormatRegion := 'de-DE';
         Observer.Observe('read before run', Rpt.FormatRegion);

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-settableview-method
 // Scope: in-scope
-// Fixtures used: none (own objects below; log 91844 is used only by test codeunit 91849)
+// Fixtures used: none (own objects below; log 91844 is used only by test codeunit 91849); SH Trace (codeunit 53001)
 // Probe: gap cycle 1, G10 (corpus writer Y17). Objects for Y17ExtSetTableViewTests.al: a processing-only report RB (Req over H > Base over BL)
 // and a reportextension RX that adds, after Base, an item XH over PH (linked to Req) with a nested XL over PL (the Get Source Documents /
 // Serv. Get Source Documents shape). A top-level added item does not compile (AL0680): tests/must-not-compile/cases/2340.
@@ -44,28 +44,6 @@ table 91843 "LT Y17 Ext BL"
         field(2; "Line No."; Integer) { }
     }
     keys { key(PK; "No.", "Line No.") { Clustered = true; } }
-}
-
-codeunit 91844 "LT Y17 Ext Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 91845 "LT Y17 Ext RB"
@@ -115,7 +93,7 @@ report 91845 "LT Y17 Ext RB"
     end;
 
     var
-        Log: Codeunit "LT Y17 Ext Log";
+        Log: Codeunit "SH Trace";
 }
 
 reportextension 91846 "LT Y17 Ext RX" extends "LT Y17 Ext RB"
@@ -158,5 +136,5 @@ reportextension 91846 "LT Y17 Ext RX" extends "LT Y17 Ext RB"
     }
 
     var
-        XLog: Codeunit "LT Y17 Ext Log";
+        XLog: Codeunit "SH Trace";
 }

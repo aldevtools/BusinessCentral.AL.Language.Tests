@@ -1,27 +1,5 @@
 // Fixture of AeReportHandler.al: a copy of report 73841 and of log 73840 (lt-report-requestpage) so that no SingleInstance log is shared between test codeunits.
 
-codeunit 78214 "LT AE Log H"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 78215 "LT AE Request H"
 {
     ProcessingOnly = true;
@@ -175,7 +153,7 @@ report 78215 "LT AE Request H"
         DynVal: Integer;
         DynEditable: Boolean;
         DynVisible: Boolean;
-        L: Codeunit "LT AE Log H";
+        L: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -221,7 +199,7 @@ report 78218 "LT AE Request Skipped H"
 
     var
         SkippedVal: Integer;
-        L: Codeunit "LT AE Log H";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin

@@ -17,28 +17,6 @@ page 69266 "W1 No Actions Card 2"
     }
 }
 
-codeunit 69243 "W1 Promoted Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 pageextension 69267 "W1 No Actions Ext 2" extends "W1 No Actions Card 2"
 {
     actions
@@ -51,7 +29,7 @@ pageextension 69267 "W1 No Actions Ext 2" extends "W1 No Actions Card 2"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W1 Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('PromoA');
                 end;
@@ -62,7 +40,7 @@ pageextension 69267 "W1 No Actions Ext 2" extends "W1 No Actions Card 2"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W1 Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('PromoB');
                 end;
@@ -73,7 +51,7 @@ pageextension 69267 "W1 No Actions Ext 2" extends "W1 No Actions Card 2"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W1 Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('PromoC');
                 end;
@@ -109,7 +87,7 @@ codeunit 69301 "W1 Promoted Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "W1 Promoted Log";
+        Log: Codeunit "SH Trace";
 
     local procedure SeedRows()
     var
@@ -127,6 +105,7 @@ codeunit 69301 "W1 Promoted Tests"
         Pg: TestPage "W1 No Actions Card 2";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SeedRows();
         Log.Take();
         Pg.OpenEdit();

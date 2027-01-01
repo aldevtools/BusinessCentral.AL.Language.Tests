@@ -185,6 +185,19 @@ tableextension 54213 "LT XSM Location Ext" extends "Location"
                 Chain.FromValidate(Rec);
             end;
         }
+        field(54201; "LT XSM Chain X"; Integer)
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "XA XSM Log";
+                Chain: Codeunit "LT XSM Chain";
+            begin
+                Log.Add('chain3 V r=' + Show() + ' x=' + ShowX() + ' xi=' + xRec.Code + '|' + xRec.Name + '|' + Format(xRec."LT XSM Chain X") + ' ri=' + Format(Rec."LT XSM Chain X"));
+                Chain.FromValidate(Rec);
+            end;
+        }
     }
 
     trigger OnBeforeInsert()
@@ -222,13 +235,16 @@ tableextension 54213 "LT XSM Location Ext" extends "Location"
     local procedure ChainStep()
     var
         Log: Codeunit "XA XSM Log";
+        XsmMode: Codeunit "XA XSM Mode";
         Chain: Codeunit "LT XSM Chain";
     begin
-        case Log.GetMode() of
+        case XsmMode.GetMode() of
             'chain1':
                 Chain.FromTrigger(Rec);
             'chain2':
                 Validate("LT XSM Chain", 1);
+            'chain3':
+                Validate("LT XSM Chain X", 1);
         end;
     end;
 
@@ -535,10 +551,11 @@ codeunit 54201 "LT XSM Poster"
     trigger OnRun()
     var
         Log: Codeunit "XA XSM Log";
+        XsmMode: Codeunit "XA XSM Mode";
         Loc: Record Location;
         SH: Record "Sales Header";
     begin
-        case Log.GetMode() of
+        case XsmMode.GetMode() of
             'inslo':
                 begin
                     Loc.Init();

@@ -5,21 +5,6 @@
 // Fixtures used: tables and helper of P105Fix.al; self-contained report 72263 and test codeunit 72264; RISKY: layout member
 // Facts: Report.WordLayout on a variable and with the report id for a report without a Word layout: result and stream state; unknown id
 
-report 72263 "LT P105 LytWord Rep"
-{
-    ProcessingOnly = true;
-    UseRequestPage = false;
-
-    dataset
-    {
-        dataitem(Row; "LT P105 Row")
-        {
-            column(Id; Id) { }
-            column(Name; Name) { }
-        }
-    }
-}
-
 codeunit 72264 "LT P105 LytWord Tests"
 {
     Subtype = Test;
@@ -31,7 +16,7 @@ codeunit 72264 "LT P105 LytWord Tests"
     [TryFunction]
     local procedure TryInst(var R: Text)
     var
-        Rpt: Report "LT P105 LytWord Rep";
+        Rpt: Report "LT P105 LytDef Rep";
         InStr: InStream;
         Ok: Boolean;
     begin
@@ -45,7 +30,7 @@ codeunit 72264 "LT P105 LytWord Tests"
         InStr: InStream;
         Ok: Boolean;
     begin
-        Ok := Report.WordLayout(Report::"LT P105 LytWord Rep", InStr);
+        Ok := Report.WordLayout(Report::"LT P105 LytDef Rep", InStr);
         R := Format(Ok) + ' eos=' + Format(InStr.EOS);
     end;
 

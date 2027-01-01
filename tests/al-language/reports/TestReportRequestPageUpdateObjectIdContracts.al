@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-objectid-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/requestpage/requestpage-update-method
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); shared table 50000 "ALT Shape 00", codeunit 69121 (log), report 69122, codeunit 69123 (tests)
+// Fixtures used: shared Assert (60021); shared table 50000 "ALT Shape 00", codeunit 69121 (log), report 69122, codeunit 69123 (tests); SH Trace (codeunit 53001)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
 //
@@ -12,28 +12,6 @@
 //    'Q1 caption'; the name when there is no caption was not measured).
 //  - CurrReport.Preview() is false in a report run by Report.Run (with and without the request page) and RunModal.
 // BC versions: 27.5
-
-codeunit 69121 "Probe RPU Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
 
 report 69122 "Probe RPU Report"
 {
@@ -71,7 +49,7 @@ report 69122 "Probe RPU Report"
     var
         Source: Integer;
         Derived: Integer;
-        RpuLog: Codeunit "Probe RPU Log";
+        RpuLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -87,7 +65,7 @@ codeunit 69123 "Probe Report RPU"
 
     var
         Assert: Codeunit Assert;
-        RpuLog: Codeunit "Probe RPU Log";
+        RpuLog: Codeunit "SH Trace";
         Seen: Text;
 
     [RequestPageHandler]
@@ -102,6 +80,7 @@ codeunit 69123 "Probe Report RPU"
     [HandlerFunctions('SetSourceHandler')]
     procedure RequestPageUpdate_RefreshesTheOtherControls()
     begin
+        RpuLog.Reset();
         RpuLog.Take();
 
         Report.Run(Report::"Probe RPU Report");
@@ -115,6 +94,7 @@ codeunit 69123 "Probe Report RPU"
     var
         RpuReport: Report "Probe RPU Report";
     begin
+        RpuLog.Reset();
         RpuLog.Take();
         RpuReport.UseRequestPage(false);
         RpuReport.Run();

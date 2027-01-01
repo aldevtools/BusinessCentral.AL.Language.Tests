@@ -1,25 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-layout-custom
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 70825, 70826, 70835, 70882-70884; layout files ./ReportMergerLayoutA.rlblayout and ./ReportMergerLayoutB.rlblayout of the app root (the same convention as handlers/TestReportLayoutByNameReport.al)
+// Fixtures used: Probe Observer (69160); own objects 72526, 70826, 70835, 70882-70884; layout files ./ReportMergerLayoutA.rlblayout and ./ReportMergerLayoutB.rlblayout of the app root (the same convention as handlers/TestReportLayoutByNameReport.al)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // every OnCustomDocumentMergerEx call, and the helper that turns a call into observable text.
 // Masking (the same for every test file of this topic): in the flattened ObjectPayload every value whose key path contains user, company, tenant, session,
 // environment, correlation, timestamp or guid is written as <masked>; a value shaped like a GUID is written as <guid>; a value shaped like an ISO date time is
 // written as <datetime>. The keys themselves are never masked. Line breaks of XmlData and LayoutData are written as <NL>.
 // BC versions: 29 (the final facts get added later)
-
-table 70825 "LT RptMrg Blob"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 enum 70882 "LT RptMrg Kind"
 {
@@ -189,7 +176,7 @@ codeunit 70835 "LT RptMrg Helper"
 
     procedure Describe(var InS: InStream; var TextOut: Text; var Info: Text)
     var
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         InB: InStream;
         InT: InStream;
@@ -236,7 +223,7 @@ codeunit 70835 "LT RptMrg Helper"
         end;
     end;
 
-    procedure ReadAll(var Tmp: Record "LT RptMrg Blob" temporary): Text
+    procedure ReadAll(var Tmp: Record "LT PnE Stream Rec" temporary): Text
     var
         InT: InStream;
         Line: Text;
@@ -368,7 +355,7 @@ codeunit 70835 "LT RptMrg Helper"
     procedure TrySaveAs(Fmt: ReportFormat; RequestXml: Text; var Output: Text; var Saved: Boolean)
     var
         Rep: Report "LT RptMrg Report";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Output := '';
@@ -384,7 +371,7 @@ codeunit 70835 "LT RptMrg Helper"
     procedure TrySaveAsNoDefault(Fmt: ReportFormat; var Output: Text; var Saved: Boolean)
     var
         Rep: Report "LT RptMrg NoDefault";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Output := '';

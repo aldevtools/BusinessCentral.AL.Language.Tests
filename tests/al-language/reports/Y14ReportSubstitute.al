@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-runrequestpage-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained reports 91650-91651, codeunits 91652-91654
+// Fixtures used: Probe Observer (codeunit 69160); self-contained reports 91650-91651, codeunits 91652-91654; SH Trace (codeunit 53001)
 // Probe: observe probe (writer Y14, 2026-10-31, runtime asks from partner-app triage); every literal asserted below is what the BC service tier produced.
 // Facts: two processing-only reports with a request page each, and a manually bound subscriber that sets NewReportId in SubstituteReport
 //   (Reporting Triggers) or in OnAfterSubstituteReport (ReportManagement): which request page handler runs for Report.RunRequestPage, the returned
@@ -34,7 +34,7 @@ report 91650 "LT Y14 Rep A"
 
     var
         AText: Text[30];
-        Log: Codeunit "LT Y14 Rep Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -75,7 +75,7 @@ report 91651 "LT Y14 Rep B"
 
     var
         BText: Text[30];
-        Log: Codeunit "LT Y14 Rep Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -93,34 +93,12 @@ report 91651 "LT Y14 Rep B"
     end;
 }
 
-codeunit 91652 "LT Y14 Rep Log"
-{
-    SingleInstance = true;
-
-    var
-        Text: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Text += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Text;
-        Text := '';
-        exit(Result);
-    end;
-}
-
 codeunit 91653 "LT Y14 Rep Subs"
 {
     EventSubscriberInstance = Manual;
 
     var
-        Log: Codeunit "LT Y14 Rep Log";
+        Log: Codeunit "SH Trace";
         Platform: Boolean;
         After: Boolean;
 
@@ -153,7 +131,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y14 Rep Log";
+        Log: Codeunit "SH Trace";
 
     [RequestPageHandler]
     procedure HandlerA(var Request: TestRequestPage "LT Y14 Rep A")
@@ -208,6 +186,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RrpCase(Observer, 'platform handlerA', true, true, false, false, '');
         RrpCase(Observer, 'noswap consumes handlerA', false, false, false, false, '');
         Observer.Expect('platform handlerA ok', 'No');
@@ -229,6 +208,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RrpCase(Observer, 'platform handlerB', true, true, false, false, '');
         Observer.Expect('platform handlerB ok', 'Yes');
         Observer.Expect('platform handlerB|text', '');
@@ -246,6 +226,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RrpCase(Observer, 'after handlerA', true, false, true, false, '');
         RrpCase(Observer, 'noswap consumes handlerA', false, false, false, false, '');
         Observer.Expect('after handlerA ok', 'No');
@@ -267,6 +248,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RrpCase(Observer, 'after handlerB', true, false, true, false, '');
         Observer.Expect('after handlerB ok', 'Yes');
         Observer.Expect('after handlerB|text', '');
@@ -282,6 +264,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RrpCase(Observer, 'noswap bound handlerA', true, false, false, false, '');
         RrpCase(Observer, 'noswap unbound handlerA', false, false, false, false, '');
         Observer.Expect('noswap bound handlerA ok', 'Yes');
@@ -355,6 +338,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'run', 'run', true, '');
         RunCase(Observer, 'runmodal', 'runmodal', true, '');
         RunCase(Observer, 'run var', 'run var', true, '');
@@ -379,6 +363,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'run', 'run', true, '');
         RunCase(Observer, 'runmodal', 'runmodal', true, '');
         Observer.Expect('run ok', 'Yes');
@@ -397,6 +382,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'execute xmlA', 'execute static', true, XmlA());
         RunCase(Observer, 'execute xmlB', 'execute static', true, XmlB());
         RunCase(Observer, 'execute noswap xmlA', 'execute static', false, XmlA());
@@ -433,6 +419,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'rrp old xmlA', 'rrp old', true, XmlA());
         RunCase(Observer, 'rrp old xmlB', 'rrp old', true, XmlB());
         RunCase(Observer, 'rrp old noswap xmlA', 'rrp old', false, XmlA());
@@ -457,6 +444,7 @@ codeunit 91654 "LT Y14 Rep Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'rrp old xmlA', 'rrp old', true, XmlA());
         RunCase(Observer, 'rrp old xmlB', 'rrp old', true, XmlB());
         Observer.Expect('rrp old xmlA ok', 'Yes');

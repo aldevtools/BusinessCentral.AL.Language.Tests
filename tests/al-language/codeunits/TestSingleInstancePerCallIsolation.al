@@ -23,7 +23,7 @@ codeunit 60616 "Test SIS Per Call Isolation"
 
     local procedure BumpInNestedScope()
     var
-        PerCall: Codeunit "SIS Per Call";
+        PerCall: Codeunit "SIC Per Call Probe";
     begin
         PerCall.Bump();
     end;
@@ -31,7 +31,7 @@ codeunit 60616 "Test SIS Per Call Isolation"
     [Test]
     procedure TestCodeunit_NonSingleInstance_DoesNotShareStateAcrossScopes()
     var
-        PerCall: Codeunit "SIS Per Call";
+        PerCall: Codeunit "SIC Per Call Probe";
     begin
         Initialize();
 

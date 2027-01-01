@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-namespaces-in-al
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), see P69NsTable.al (table 71165), report 71166, query 71167, codeunits 71168 (log) and 71169
+// Fixtures used: Probe Observer (codeunit 69160), see P69NsTable.al (table 71165), report 71166, query 71167, codeunits 71168 (log) and 71169; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles GitHub issue #69 (Inferred behaviors waiting for a pin): a dataitem whose table name is namespace qualified
 // Facts: report dataitem and query dataitem on a namespaced table, Record variable by using and by qualified name
@@ -9,28 +9,6 @@
 namespace LT.P69.Consumers;
 
 using LT.P69.Data;
-
-codeunit 71168 "LT P69 Ns Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 71166 "LT P69 Ns Report"
 {
@@ -45,21 +23,21 @@ report 71166 "LT P69 Ns Report"
 
             trigger OnPreDataItem()
             var
-                Log: Codeunit "LT P69 Ns Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('pre:' + Row.TableName() + ':' + Format(Row.Count()));
             end;
 
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT P69 Ns Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add(Format(Row.Id) + '=' + Row.Name);
             end;
 
             trigger OnPostDataItem()
             var
-                Log: Codeunit "LT P69 Ns Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('post');
             end;
@@ -109,7 +87,9 @@ codeunit 71169 "LT P69 Namespaced Dataitem"
         Row: Record "LT P69 Ns Row";
         Qualified: Record LT.P69.Data."LT P69 Ns Row";
         RecRef: RecordRef;
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Observer.Observe('count', Format(Row.Count()));
         Observer.Observe('tablename', Row.TableName());
@@ -134,9 +114,10 @@ codeunit 71169 "LT P69 Namespaced Dataitem"
     procedure Namespaced_ReportDataitem()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P69 Ns Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT P69 Ns Row";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Row.SetFilter(Id, '>=2');
@@ -155,7 +136,9 @@ codeunit 71169 "LT P69 Namespaced Dataitem"
         Observer: Codeunit "Probe Observer";
         Q: Query "LT P69 Ns Query";
         Rows: Text;
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Q.Open();
         while Q.Read() do
@@ -186,7 +169,9 @@ codeunit 71169 "LT P69 Namespaced Dataitem"
         Ok: Boolean;
         Standard: Integer;
         Standards: List of [Integer];
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Standards.AddRange(0, 1, 2, 9);
         Row.Get(2);

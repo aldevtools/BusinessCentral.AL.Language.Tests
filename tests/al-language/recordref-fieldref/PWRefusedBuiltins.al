@@ -4,29 +4,6 @@
 // Fixtures: reports 69730, 69731; codeunits 69732 (capture), 69733 (tests), 69734 (quoted-name helper).
 // Reuses table "PW PE Table" (69710) from PWPageVariableEditable.al.
 
-codeunit 69732 "PW BI Capture"
-{
-    SingleInstance = true;
-
-    var
-        Captured: Text;
-
-    procedure Add(T: Text)
-    begin
-        Captured += T + ' | ';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Captured);
-    end;
-
-    procedure Reset()
-    begin
-        Captured := '';
-    end;
-}
-
 report 69730 "PW OID Captioned"
 {
     Caption = 'PW Captioned Report';
@@ -35,7 +12,7 @@ report 69730 "PW OID Captioned"
 
     trigger OnPreReport()
     var
-        Cap: Codeunit "PW BI Capture";
+        Cap: Codeunit "SH Trace";
     begin
         Cap.Add('CurrReport.ObjectId(false)=' + CurrReport.ObjectId(false));
         Cap.Add('CurrReport.ObjectId(true)=' + CurrReport.ObjectId(true));
@@ -50,7 +27,7 @@ report 69731 "PW OID No Caption"
 
     trigger OnPreReport()
     var
-        Cap: Codeunit "PW BI Capture";
+        Cap: Codeunit "SH Trace";
     begin
         Cap.Add('CurrReport.ObjectId(false)=' + CurrReport.ObjectId(false));
         Cap.Add('CurrReport.ObjectId(true)=' + CurrReport.ObjectId(true));
@@ -72,12 +49,13 @@ codeunit 69733 "PW Refused Builtins Probe"
 
     var
         Observer: Codeunit "Probe Observer";
-        Cap: Codeunit "PW BI Capture";
+        Cap: Codeunit "SH Trace";
 
     [Test]
     procedure ReportObjectId_CurrReportInCaptionedReport()
     begin
         Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Report.Run(Report::"PW OID Captioned");
         Observer.Observe('captioned_report', Cap.Get());
         Observer.Expect('captioned_report', 'CurrReport.ObjectId(false)=Report 69730 | CurrReport.ObjectId(true)=Report PW Captioned Report | CurrReport.ObjectId()=Report PW Captioned Report | ');
@@ -88,6 +66,7 @@ codeunit 69733 "PW Refused Builtins Probe"
     procedure ReportObjectId_CurrReportInReportWithoutCaption()
     begin
         Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Report.Run(Report::"PW OID No Caption");
         Observer.Observe('no_caption_report', Cap.Get());
         Observer.Expect('no_caption_report', 'CurrReport.ObjectId(false)=Report 69731 | CurrReport.ObjectId(true)=Report PW OID No Caption | ');
@@ -99,6 +78,8 @@ codeunit 69733 "PW Refused Builtins Probe"
     var
         R: Report "PW OID Captioned";
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Observer.Observe('variable_false', R.ObjectId(false));
         Observer.Observe('variable_true', R.ObjectId(true));
         Observer.Expect('variable_false', 'Report 69730');
@@ -112,6 +93,8 @@ codeunit 69733 "PW Refused Builtins Probe"
         Row: Record "PW PE Table";
         Info: ErrorInfo;
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Row.Id := 5;
         Row.Txt := 'x';
         Info := ErrorInfo.Create('my message');
@@ -132,6 +115,8 @@ codeunit 69733 "PW Refused Builtins Probe"
         FldRef: FieldRef;
         Info: ErrorInfo;
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Row.Id := 5;
         RecRef.GetTable(Row);
         FldRef := RecRef.Field(Row.FieldNo(Txt));
@@ -153,6 +138,8 @@ codeunit 69733 "PW Refused Builtins Probe"
         E: ErrorInfo;
         Collected: Text;
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Row.Id := 5;
         Info := ErrorInfo.Create('collected message');
         Info.Collectible(true);
@@ -172,6 +159,8 @@ codeunit 69733 "PW Refused Builtins Probe"
     var
         Req: HttpRequestMessage;
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Observer.Observe('method_before_set', Req.Method);
         Observer.Observe('uri_before_set', Req.GetRequestUri());
         Observer.Expect('method_before_set', 'GET');
@@ -184,6 +173,8 @@ codeunit 69733 "PW Refused Builtins Probe"
     var
         Req: HttpRequestMessage;
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Req.SetRequestUri('https://example.com/a?b=1');
         Observer.Observe('uri_valid', Req.GetRequestUri());
         asserterror Req.SetRequestUri('not a uri');
@@ -201,6 +192,8 @@ codeunit 69733 "PW Refused Builtins Probe"
     var
         Req: HttpRequestMessage;
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Req.Method := 'post';
         Observer.Observe('method_lowercase_set', Req.Method);
         Observer.Expect('method_lowercase_set', 'post');
@@ -213,6 +206,8 @@ codeunit 69733 "PW Refused Builtins Probe"
         Row: Record "PW PE Table";
         RecRef: RecordRef;
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Row.DeleteAll(false);
         Row.Id := 1;
         Row.Insert();
@@ -232,6 +227,8 @@ codeunit 69733 "PW Refused Builtins Probe"
         Stack: Text;
         FirstFrame: Text;
     begin
+        Cap.Reset();
+        Cap.SetSeparator(' | ', false);
         Stack := Helper."Read The Call Stack (Quoted)"();
         FirstFrame := CopyStr(Stack, 1, StrPos(Stack, '\') - 1);
         Observer.Observe('first_frame', FirstFrame);

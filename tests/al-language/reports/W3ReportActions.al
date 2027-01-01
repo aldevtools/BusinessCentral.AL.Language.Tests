@@ -2,28 +2,6 @@
 // Invoke on an action of a request page (md:220): the error text with the action id, Visible and Enabled of the actions, and whether OnAction ran.
 // The ids of the three actions are fixed by the report id and the action names; the text is observed as BC writes it.
 
-codeunit 67741 "W3 Action Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 67742 "W3 Action Rpt"
 {
     ProcessingOnly = true;
@@ -88,7 +66,7 @@ report 67742 "W3 Action Rpt"
 
     var
         CtlVal: Integer;
-        L: Codeunit "W3 Action Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -102,7 +80,7 @@ codeunit 67743 "W3 Action Probe"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "W3 Action Log";
+        L: Codeunit "SH Trace";
 
     [TryFunction]
     local procedure TryVisible(var RP: TestRequestPage "W3 Action Rpt"; Which: Integer; var Answer: Boolean)
@@ -178,6 +156,7 @@ codeunit 67743 "W3 Action Probe"
         Observer: Codeunit "Probe Observer";
         Row: Record "W3 Row";
     begin
+        L.Reset();
         Row.DeleteAll();
         Commit();
         L.Take();

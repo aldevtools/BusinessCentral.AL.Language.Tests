@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/jsonobject/jsonobject-readfromyaml-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), YFN Yaml Support (codeunit 79894), own table 79893 "YFN Yaml Blob"
+// Fixtures used: Probe Observer (codeunit 69160), YFN Yaml Support (codeunit 79894), own table 79893 "LT Y71 Blob Row"
 // Probe: AL Runner issue 8580, runner PR 8824. JsonObject.ReadFromYaml(InStream) with every combination of the
 //   encoding the bytes were written with (OutStream) and the encoding of the InStream: MS-DOS (the default), UTF-8, UTF-16
 //   and Windows; and the state of the stream before and after the read.
@@ -117,7 +117,7 @@ codeunit 79898 "YFN Yaml Streams"
     [Test]
     procedure ReadFromYaml_InStream_State()
     var
-        Blob: Record "YFN Yaml Blob";
+        Blob: Record "LT Y71 Blob Row";
         OutS: OutStream;
         InS: InStream;
         JO: JsonObject;

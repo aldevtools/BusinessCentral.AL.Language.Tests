@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/list/list-data-type
 // Scope: in-scope
-// Fixtures used: "List Codeunit State Stateful" (60379)
+// Fixtures used: "Test SIC Multi" (60379)
 //
 // A codeunit instance added to a `List of [Codeunit]` in a callee scope must be
 // retrieved in the caller scope with its instance state intact.
@@ -13,9 +13,9 @@ codeunit 60380 "Test List Of Codeunit State"
     var
         Assert: Codeunit Assert;
 
-    local procedure BuildList(var Result: List of [Codeunit "List Codeunit State Stateful"])
+    local procedure BuildList(var Result: List of [Codeunit "Test SIC Multi"])
     var
-        C: Codeunit "List Codeunit State Stateful";
+        C: Codeunit "Test SIC Multi";
     begin
         C.SetValue(42);
         Result.Add(C);
@@ -25,8 +25,8 @@ codeunit 60380 "Test List Of Codeunit State"
     [Test]
     procedure List_CalleeScopeAdd_CallerScopeGet_StateRoundTrips()
     var
-        L: List of [Codeunit "List Codeunit State Stateful"];
-        C: Codeunit "List Codeunit State Stateful";
+        L: List of [Codeunit "Test SIC Multi"];
+        C: Codeunit "Test SIC Multi";
     begin
         Initialize();
 
@@ -40,9 +40,9 @@ codeunit 60380 "Test List Of Codeunit State"
     [Test]
     procedure List_SameScopeAddGet_StateRoundTrips()
     var
-        L: List of [Codeunit "List Codeunit State Stateful"];
-        C: Codeunit "List Codeunit State Stateful";
-        C2: Codeunit "List Codeunit State Stateful";
+        L: List of [Codeunit "Test SIC Multi"];
+        C: Codeunit "Test SIC Multi";
+        C2: Codeunit "Test SIC Multi";
     begin
         Initialize();
 

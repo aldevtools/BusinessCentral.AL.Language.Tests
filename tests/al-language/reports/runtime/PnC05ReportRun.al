@@ -1,45 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT PnC Rec (71080), LT PnC Child (71081), LT PnC Log (71071)
+// Fixtures used: Probe Observer (69160), LT PnC Rec (71080), LT PnC Child (71081), LT PnC Log (71071); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: Report "A filter a data item gets in OnPreReport is discarded; a DataItemLink filter is not visible in GetFilters; after Run the variable's globals are back to their defaults ..."
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71141 "LT PnC Log 2"
-{
-    SingleInstance = true;
-
-    var
-        Items: List of [Text];
-
-    procedure Add(Value: Text)
-    begin
-        Items.Add(Value);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Items);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        Item: Text;
-    begin
-        foreach Item in Items do begin
-            if Result <> '' then
-                Result += '|';
-            Result += Item;
-        end;
-        exit(Result);
-    end;
-
-    procedure Count(): Integer
-    begin
-        exit(Items.Count());
-    end;
-}
 
 report 71083 "LT PnC Rpt"
 {
@@ -80,7 +44,7 @@ report 71083 "LT PnC Rpt"
     }
 
     var
-        Log: Codeunit "LT PnC Log 2";
+        Log: Codeunit "SH Trace";
         ApplyFilter: Boolean;
         Marker: Text;
         InitCount: Integer;
@@ -142,7 +106,7 @@ report 71084 "LT PnC Rpt Snap"
     }
 
     var
-        Log: Codeunit "LT PnC Log 2";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 71106 "LT PnC Report Run"
@@ -173,14 +137,16 @@ codeunit 71106 "LT PnC Report Run"
     procedure PreReportFilter_DiscardedOrKept()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnC Log 2";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT PnC Rpt";
     begin
         Seed();
         Log.Reset();
+        Log.SetSeparator('|', true);
         Rpt.Run();
         Observer.Observe('noFilter', Log.Joined());
         Log.Reset();
+        Log.SetSeparator('|', true);
         Clear(Rpt);
         Rpt.SetApply(true);
         Rpt.Run();
@@ -194,11 +160,12 @@ codeunit 71106 "LT PnC Report Run"
     procedure GlobalsAfterRun_AndInitReport()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnC Log 2";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT PnC Rpt";
     begin
         Seed();
         Log.Reset();
+        Log.SetSeparator('|', true);
         Rpt.SetMarker('first');
         Observer.Observe('markerBeforeRun', Rpt.GetMarker());
         Observer.Observe('initBeforeRun', Format(Rpt.GetInitCount()));
@@ -207,11 +174,13 @@ codeunit 71106 "LT PnC Report Run"
         Observer.Observe('initAfterRun', Format(Rpt.GetInitCount()));
         Observer.Observe('logFirstRun', Log.Joined());
         Log.Reset();
+        Log.SetSeparator('|', true);
         Rpt.Run();
         Observer.Observe('logSecondRun', Log.Joined());
         Observer.Observe('initAfterSecondRun', Format(Rpt.GetInitCount()));
         Clear(Rpt);
         Log.Reset();
+        Log.SetSeparator('|', true);
         Rpt.Run();
         Observer.Observe('initAfterClear', Format(Rpt.GetInitCount()));
         Observer.Observe('logAfterClear', Log.Joined());
@@ -265,18 +234,20 @@ codeunit 71106 "LT PnC Report Run"
     procedure SetTableView_Forms()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnC Log 2";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT PnC Rpt";
         R: Record "LT PnC Rec";
     begin
         Seed();
         Log.Reset();
+        Log.SetSeparator('|', true);
         R.SetRange("No.", 2, 3);
         Rpt.SetTableView(R);
         Rpt.Run();
         Observer.Observe('range', Log.Joined());
         Clear(Rpt);
         Log.Reset();
+        Log.SetSeparator('|', true);
         R.Reset();
         R.SetCurrentKey(Name);
         Rpt.SetTableView(R);
@@ -284,6 +255,7 @@ codeunit 71106 "LT PnC Report Run"
         Observer.Observe('keyOnly', Log.Joined());
         Clear(Rpt);
         Log.Reset();
+        Log.SetSeparator('|', true);
         R.Reset();
         R.SetFilter("No.", '<>2');
         R.SetCurrentKey("No.");
@@ -300,11 +272,12 @@ codeunit 71106 "LT PnC Report Run"
     procedure TransactionTypeSnapshot()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnC Log 2";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT PnC Rpt Snap";
     begin
         Seed();
         Log.Reset();
+        Log.SetSeparator('|', true);
         asserterror Rpt.Run();
         Observer.ObserveError('af253');
         Observer.Observe('withPendingWrites', Log.Joined());
@@ -318,7 +291,7 @@ codeunit 71106 "LT PnC Report Run"
     procedure TransactionTypeSnapshot_ThenWrite()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnC Log 2";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT PnC Rpt Snap";
         R: Record "LT PnC Rec";
     begin
@@ -326,6 +299,7 @@ codeunit 71106 "LT PnC Report Run"
         asserterror Rpt.Run();
         Observer.ObserveError('af268');
         Log.Reset();
+        Log.SetSeparator('|', true);
         R."No." := 99;
         R.Insert();
         asserterror Rpt.Run();

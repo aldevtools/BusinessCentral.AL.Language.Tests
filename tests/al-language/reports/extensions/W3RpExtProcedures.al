@@ -4,28 +4,6 @@
 // Base report with a nested item; the extension adds an item with addlast(Parent), modifies the Parent triggers (all six), and declares a global
 // variable and procedures that read its own data item. Two base reports: one that SaveAs can run (columns, not ProcessingOnly) and one for Report.Run.
 
-codeunit 67709 "W3 ExtProc Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 67710 "W3 ExtProc Save Base"
 {
     ProcessingOnly = false;
@@ -76,7 +54,7 @@ report 67710 "W3 ExtProc Save Base"
     }
 
     var
-        L: Codeunit "W3 ExtProc Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -153,7 +131,7 @@ reportextension 67711 "W3 ExtProc Save Ext" extends "W3 ExtProc Save Base"
 
     var
         OwnCounter: Integer;
-        L: Codeunit "W3 ExtProc Log";
+        L: Codeunit "SH Trace";
 
     procedure ExtBump(): Integer
     begin
@@ -207,7 +185,7 @@ report 67712 "W3 ExtProc Run Base"
     }
 
     var
-        L: Codeunit "W3 ExtProc Log";
+        L: Codeunit "SH Trace";
 }
 
 reportextension 67713 "W3 ExtProc Run Ext" extends "W3 ExtProc Run Base"
@@ -230,7 +208,7 @@ reportextension 67713 "W3 ExtProc Run Ext" extends "W3 ExtProc Run Base"
 
     var
         OwnCounter: Integer;
-        L: Codeunit "W3 ExtProc Log";
+        L: Codeunit "SH Trace";
 
     procedure ExtBump(): Integer
     begin
@@ -267,7 +245,7 @@ codeunit 67714 "W3 ExtProc Probe"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "W3 ExtProc Log";
+        L: Codeunit "SH Trace";
         Dataset: Codeunit "W3 Dataset";
 
     local procedure Seed()
@@ -302,6 +280,7 @@ codeunit 67714 "W3 ExtProc Probe"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Dataset.Save(Report::"W3 ExtProc Save Base", '', Xml);
         Observer.Observe('saved', Format(Ok));
@@ -321,6 +300,7 @@ codeunit 67714 "W3 ExtProc Probe"
         Rpt: Report "W3 ExtProc Save Base";
         Other: Report "W3 ExtProc Save Base";
     begin
+        L.Reset();
         Observer.Observe('first', Format(Rpt.ExtBump()));
         Observer.Observe('second', Format(Rpt.ExtBump()));
         Observer.Observe('other variable', Format(Other.ExtBump()));
@@ -343,6 +323,7 @@ codeunit 67714 "W3 ExtProc Probe"
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
+        L.Reset();
         Seed();
         Observer.Observe('before', Format(Rpt.ExtBump()));
         TempBlob.CreateOutStream(OutS);
@@ -361,6 +342,7 @@ codeunit 67714 "W3 ExtProc Probe"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "W3 ExtProc Run Base";
     begin
+        L.Reset();
         Seed();
         Observer.Observe('before', Format(Rpt.ExtBump()));
         Rpt.Run();
@@ -381,6 +363,7 @@ codeunit 67714 "W3 ExtProc Probe"
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
+        L.Reset();
         Seed();
         Observer.Observe('count before', Format(Rpt.ExtChildCount()));
         Observer.Observe('filters before', Rpt.ExtChildFilters());
@@ -401,6 +384,7 @@ codeunit 67714 "W3 ExtProc Probe"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "W3 ExtProc Run Base";
     begin
+        L.Reset();
         Seed();
         Observer.Observe('count before', Format(Rpt.ExtChildCount()));
         Observer.Observe('filters before', Rpt.ExtChildFilters());

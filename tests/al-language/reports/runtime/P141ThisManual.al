@@ -1,41 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", log 71534, publisher 71535, report 71536, manual subscriber 71537, test 71538
+// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", log 71534, publisher 71535, report 71536, manual subscriber 71537, test 71538; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: as P141ThisEvent.al but the subscriber codeunit is EventSubscriberInstance = Manual, bound with BindSubscription; without binding no subscriber runs
 // Known compile facts (not written): `this` to a var parameter gives AL0130; a Page parameter receiving `this` from a page gives AL0133.
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71534 "LT P141 M Log"
-{
-    SingleInstance = true;
-
-    var
-        Items: List of [Text];
-
-    procedure Add(Value: Text)
-    begin
-        Items.Add(Value);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Items);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        Item: Text;
-    begin
-        foreach Item in Items do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Item;
-        end;
-        exit(Result);
-    end;
-}
 
 codeunit 71535 "LT P141 M Pub"
 {
@@ -67,7 +36,7 @@ report 71536 "LT P141 M Rpt"
     var
         Marker: Text;
         Pub: Codeunit "LT P141 M Pub";
-        Log: Codeunit "LT P141 M Log";
+        Log: Codeunit "SH Trace";
 
     procedure GetMarker(): Text
     begin
@@ -98,7 +67,7 @@ codeunit 71537 "LT P141 M Sub"
     EventSubscriberInstance = Manual;
 
     var
-        Log: Codeunit "LT P141 M Log";
+        Log: Codeunit "SH Trace";
         Calls: Integer;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT P141 M Pub", 'OnX', '', false, false)]
@@ -124,11 +93,12 @@ codeunit 71538 "LT P141 M Tests"
     local procedure Seed(Count: Integer)
     var
         Row: Record "ALT Shape 00";
-        Log: Codeunit "LT P141 M Log";
+        Log: Codeunit "SH Trace";
         i: Integer;
     begin
         Row.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         for i := 1 to Count do begin
             Row.Id := i;
             Row.Insert();
@@ -139,10 +109,12 @@ codeunit 71538 "LT P141 M Tests"
     procedure P141_Bound_ReportRunsWithSubscriber()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 M Log";
+        Log: Codeunit "SH Trace";
         Sub: Codeunit "LT P141 M Sub";
         Rpt: Report "LT P141 M Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(2);
         BindSubscription(Sub);
         Rpt.UseRequestPage(false);
@@ -161,10 +133,12 @@ codeunit 71538 "LT P141 M Tests"
     procedure P141_NotBound_NoSubscriber()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 M Log";
+        Log: Codeunit "SH Trace";
         Sub: Codeunit "LT P141 M Sub";
         Rpt: Report "LT P141 M Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(1);
         Rpt.UseRequestPage(false);
         Rpt.Run();
@@ -181,10 +155,12 @@ codeunit 71538 "LT P141 M Tests"
     procedure P141_BoundThenUnbound_SecondRun()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 M Log";
+        Log: Codeunit "SH Trace";
         Sub: Codeunit "LT P141 M Sub";
         Rpt: Report "LT P141 M Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(1);
         BindSubscription(Sub);
         Rpt.UseRequestPage(false);

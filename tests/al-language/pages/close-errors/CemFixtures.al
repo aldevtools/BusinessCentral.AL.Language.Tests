@@ -15,6 +15,7 @@
 //
 // The fixtures of the close-errors matrix. Codeunit "CEM Cfg" switches ONE failure on for ONE page (Scope) and records every trigger that
 // runs; the pages, the tables and the handlers of the test codeunits all ask it what to do. Nothing here fails unless a test switches it on.
+// Query() also knows the sources 'veto' (OnQueryClosePage of the Scope page returns false every time) and 'vetoonce' (the first time only).
 
 table 99500 "CEM Row"
 {
@@ -106,6 +107,7 @@ codeunit 99503 "CEM Cfg"
         Scope: Text;
         HandlerMode: Integer;
         Lines: Text;
+        VetoUsed: Boolean;
 
     procedure Set(NewSource: Text; NewScope: Text; NewMode: Integer)
     begin
@@ -113,6 +115,7 @@ codeunit 99503 "CEM Cfg"
         Scope := NewScope;
         HandlerMode := NewMode;
         Lines := '';
+        VetoUsed := false;
     end;
 
     procedure Quiet()
@@ -151,6 +154,12 @@ codeunit 99503 "CEM Cfg"
         Add('Q-' + Where + ' ' + Format(CloseAction));
         if Active(Where, 'query') then
             Error('CEM query close error');
+        if Active(Where, 'veto') then
+            exit(false);
+        if Active(Where, 'vetoonce') and not VetoUsed then begin
+            VetoUsed := true;
+            exit(false);
+        end;
         exit(true);
     end;
 

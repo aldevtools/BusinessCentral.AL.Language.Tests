@@ -1,26 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-system-fields
 // Scope: in-scope
-// Fixtures used: self-contained tables 70520, 70521
+// Fixtures used: self-contained tables 73280, 70521
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: system fields SystemId, SystemCreatedAt, SystemCreatedBy, SystemModifiedAt, SystemModifiedBy as relations only (null/non-null, stability across reads, Modify, Rename, GetBySystemId, TransferFields, Copy).
 // BC versions: 29 (27 and 28 by CI)
-
-table 70520 "LT DbT Sys"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-        field(3; Qty; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 table 70521 "LT DbT Sys Copy"
 {
@@ -46,7 +29,7 @@ codeunit 70522 "LT DbT SystemFields"
 
     local procedure Prep()
     var
-        Rec: Record "LT DbT Sys";
+        Rec: Record "LT P129 CS Row";
         Cp: Record "LT DbT Sys Copy";
     begin
         Rec.DeleteAll(false);
@@ -55,7 +38,7 @@ codeunit 70522 "LT DbT SystemFields"
 
     local procedure Add(Id: Integer; Name: Text)
     var
-        Rec: Record "LT DbT Sys";
+        Rec: Record "LT P129 CS Row";
     begin
         Rec.Init();
         Rec.Id := Id;
@@ -66,7 +49,7 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Insert_SystemFieldsSet()
     var
-        Rec: Record "LT DbT Sys";
+        Rec: Record "LT P129 CS Row";
         Observer: Codeunit "Probe Observer";
         NullId: Guid;
     begin
@@ -103,7 +86,7 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Insert_InsertFalse()
     var
-        Rec: Record "LT DbT Sys";
+        Rec: Record "LT P129 CS Row";
         Observer: Codeunit "Probe Observer";
     begin
         Prep();
@@ -122,7 +105,7 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Insert_ExplicitSystemId()
     var
-        Rec: Record "LT DbT Sys";
+        Rec: Record "LT P129 CS Row";
         Wanted: Guid;
         Observer: Codeunit "Probe Observer";
     begin
@@ -143,8 +126,8 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Distinct_PerRecord()
     var
-        A: Record "LT DbT Sys";
-        B: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
+        B: Record "LT P129 CS Row";
         Observer: Codeunit "Probe Observer";
     begin
         Prep();
@@ -163,8 +146,8 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Stable_AcrossReads()
     var
-        A: Record "LT DbT Sys";
-        B: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
+        B: Record "LT P129 CS Row";
         Observer: Codeunit "Probe Observer";
     begin
         Prep();
@@ -194,8 +177,8 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Modify_KeepsSystemId()
     var
-        A: Record "LT DbT Sys";
-        B: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
+        B: Record "LT P129 CS Row";
         Before: Guid;
         BeforeCreated: DateTime;
         BeforeCreatedBy: Guid;
@@ -230,8 +213,8 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Modify_Unchanged()
     var
-        A: Record "LT DbT Sys";
-        B: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
+        B: Record "LT P129 CS Row";
         Observer: Codeunit "Probe Observer";
     begin
         Prep();
@@ -251,8 +234,8 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Rename_KeepsSystemId()
     var
-        A: Record "LT DbT Sys";
-        B: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
+        B: Record "LT P129 CS Row";
         Before: Guid;
         BeforeCreated: DateTime;
         Observer: Codeunit "Probe Observer";
@@ -280,8 +263,8 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure GetBySystemId_RoundTrip()
     var
-        A: Record "LT DbT Sys";
-        B: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
+        B: Record "LT P129 CS Row";
         Found: Boolean;
         Missing: Guid;
         Observer: Codeunit "Probe Observer";
@@ -310,7 +293,7 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure GetBySystemId_NullGuid()
     var
-        B: Record "LT DbT Sys";
+        B: Record "LT P129 CS Row";
         NullId: Guid;
         Observer: Codeunit "Probe Observer";
     begin
@@ -324,8 +307,8 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure GetBySystemId_AfterRename()
     var
-        A: Record "LT DbT Sys";
-        B: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
+        B: Record "LT P129 CS Row";
         Observer: Codeunit "Probe Observer";
     begin
         Prep();
@@ -342,8 +325,8 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure GetBySystemId_AfterDelete()
     var
-        A: Record "LT DbT Sys";
-        B: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
+        B: Record "LT P129 CS Row";
         Old: Guid;
         Observer: Codeunit "Probe Observer";
     begin
@@ -360,8 +343,8 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Filter_BySystemId()
     var
-        A: Record "LT DbT Sys";
-        B: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
+        B: Record "LT P129 CS Row";
         Observer: Codeunit "Probe Observer";
     begin
         Prep();
@@ -388,7 +371,7 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure TransferFields_SystemFields()
     var
-        Src: Record "LT DbT Sys";
+        Src: Record "LT P129 CS Row";
         Dst: Record "LT DbT Sys Copy";
         Dst2: Record "LT DbT Sys Copy";
         Dst3: Record "LT DbT Sys Copy";
@@ -422,8 +405,8 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Copy_SystemFields()
     var
-        A: Record "LT DbT Sys";
-        B: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
+        B: Record "LT P129 CS Row";
         Observer: Codeunit "Probe Observer";
     begin
         Prep();
@@ -443,7 +426,7 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Init_ClearsSystemFields()
     var
-        A: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
         Observer: Codeunit "Probe Observer";
     begin
         Prep();
@@ -464,7 +447,7 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Clear_SystemFields()
     var
-        A: Record "LT DbT Sys";
+        A: Record "LT P129 CS Row";
         Observer: Codeunit "Probe Observer";
     begin
         Prep();
@@ -483,7 +466,7 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure Temporary_SystemFields()
     var
-        Tmp: Record "LT DbT Sys" temporary;
+        Tmp: Record "LT P129 CS Row" temporary;
         Observer: Codeunit "Probe Observer";
     begin
         Tmp.Id := 1;
@@ -502,7 +485,7 @@ codeunit 70522 "LT DbT SystemFields"
     [Test]
     procedure SystemFields_FieldRefs()
     var
-        Rec: Record "LT DbT Sys";
+        Rec: Record "LT P129 CS Row";
         RecRef: RecordRef;
         FRef: FieldRef;
         Observer: Codeunit "Probe Observer";

@@ -1,32 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-integer-table-fieldref-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); shared table 50001 "ALT Shape 01", pages 90327-90329, codeunit 90330 (state), test codeunit 90351
+// Fixtures used: Probe Observer (codeunit 69160); shared table 50001 "ALT Shape 01", pages 90327-90329, codeunit 90330 (state), test codeunit 90351; SH Trace (codeunit 53001)
 // Probe (outside issue 6162): an UNQUALIFIED call `RunModal(Page::"X", MyRec)` inside a page trigger (field OnDrillDown, action OnAction, page OnOpenPage), without the `Page.` prefix.
 //   alc resolves it to Page.RunModal. Which page opens, whether the row passed in reaches the modal page, the return value (OK after the handler's OK, Cancel otherwise), also
 //   the one-argument form `RunModal(Page::"X")` and the call as a statement. The qualified forms are in pages/lt-be-runmodal-onlookup.
 // BC versions: 27-29
-
-codeunit 90330 "LT UF Rm State"
-{
-    SingleInstance = true;
-
-    procedure Add(Line: Text)
-    begin
-        Lines += Line + '|';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Lines;
-        Lines := '';
-        exit(Result);
-    end;
-
-    var
-        Lines: Text;
-}
 
 page 90327 "LT UF Rm Target"
 {
@@ -49,7 +27,7 @@ page 90327 "LT UF Rm Target"
 
     trigger OnOpenPage()
     var
-        State: Codeunit "LT UF Rm State";
+        State: Codeunit "SH Trace";
     begin
         State.Add('target open rows=' + Format(Rec.Count()) + ' lookup=' + Format(CurrPage.LookupMode));
     end;
@@ -73,7 +51,7 @@ page 90328 "LT UF Rm Caller"
                 trigger OnDrillDown()
                 var
                     Row: Record "ALT Shape 01";
-                    State: Codeunit "LT UF Rm State";
+                    State: Codeunit "SH Trace";
                     Act: Action;
                 begin
                     Row.SetRange(Id, 2);
@@ -94,7 +72,7 @@ page 90328 "LT UF Rm Caller"
 
                 trigger OnAction()
                 var
-                    State: Codeunit "LT UF Rm State";
+                    State: Codeunit "SH Trace";
                     Row: Record "ALT Shape 01";
                 begin
                     RunModal(Page::"LT UF Rm Target", Row);
@@ -107,7 +85,7 @@ page 90328 "LT UF Rm Caller"
 
                 trigger OnAction()
                 var
-                    State: Codeunit "LT UF Rm State";
+                    State: Codeunit "SH Trace";
                     Act: Action;
                 begin
                     Act := RunModal(Page::"LT UF Rm Target");
@@ -146,10 +124,12 @@ codeunit 90351 "LT UF Unqualified RunModal"
     [HandlerFunctions('TargetOk')]
     procedure DrillDown_HandlerOk()
     var
-        State: Codeunit "LT UF Rm State";
+        State: Codeunit "SH Trace";
         Row: Record "ALT Shape 01";
         Caller: TestPage "LT UF Rm Caller";
     begin
+        State.Reset();
+        State.SetSeparator('|', false);
         Seed();
         State.Take();
         Row.Get(1);
@@ -165,10 +145,12 @@ codeunit 90351 "LT UF Unqualified RunModal"
     [HandlerFunctions('TargetCancel')]
     procedure DrillDown_HandlerCancel()
     var
-        State: Codeunit "LT UF Rm State";
+        State: Codeunit "SH Trace";
         Row: Record "ALT Shape 01";
         Caller: TestPage "LT UF Rm Caller";
     begin
+        State.Reset();
+        State.SetSeparator('|', false);
         Seed();
         State.Take();
         Row.Get(1);
@@ -184,10 +166,12 @@ codeunit 90351 "LT UF Unqualified RunModal"
     [HandlerFunctions('TargetOk')]
     procedure Action_StatementForm()
     var
-        State: Codeunit "LT UF Rm State";
+        State: Codeunit "SH Trace";
         Row: Record "ALT Shape 01";
         Caller: TestPage "LT UF Rm Caller";
     begin
+        State.Reset();
+        State.SetSeparator('|', false);
         Seed();
         State.Take();
         Row.Get(1);
@@ -203,10 +187,12 @@ codeunit 90351 "LT UF Unqualified RunModal"
     [HandlerFunctions('TargetOk')]
     procedure Action_OneArgumentForm()
     var
-        State: Codeunit "LT UF Rm State";
+        State: Codeunit "SH Trace";
         Row: Record "ALT Shape 01";
         Caller: TestPage "LT UF Rm Caller";
     begin
+        State.Reset();
+        State.SetSeparator('|', false);
         Seed();
         State.Take();
         Row.Get(1);
@@ -221,7 +207,7 @@ codeunit 90351 "LT UF Unqualified RunModal"
     [ModalPageHandler]
     procedure TargetOk(var Target: TestPage "LT UF Rm Target")
     var
-        State: Codeunit "LT UF Rm State";
+        State: Codeunit "SH Trace";
     begin
         Target.First();
         State.Add('handler first id=' + Target.Id.Value);
@@ -231,7 +217,7 @@ codeunit 90351 "LT UF Unqualified RunModal"
     [ModalPageHandler]
     procedure TargetCancel(var Target: TestPage "LT UF Rm Target")
     var
-        State: Codeunit "LT UF Rm State";
+        State: Codeunit "SH Trace";
     begin
         Target.First();
         State.Add('handler first id=' + Target.Id.Value);

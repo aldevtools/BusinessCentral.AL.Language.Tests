@@ -4,7 +4,7 @@
 //   record (does A's group 1 filter reach B's install session?), then clears the OnAfterLogin group 1 filter on table 98474
 //   (cell c) and counts before and after.
 // Install code must never fail (check-install-triggers.py): it writes only `if Insert() then;` into DataPerCompany = false tables.
-//   Tests: tests/al-language/install-upgrade/G1sInstallSessionTests.al.
+//   Tests: tests/al-language/app-lifecycle/install/general/G1sInstallSessionTests.al.
 // BC versions: 27 - 29
 
 codeunit 98475 "LT G1S XB Install"

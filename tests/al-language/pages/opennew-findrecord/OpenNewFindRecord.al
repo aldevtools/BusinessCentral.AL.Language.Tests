@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-opennew-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 74458, enum 74459, pages 74460 and 74461, log 74462, test codeunit 74463
+// Fixtures used: Probe Observer (codeunit 69160); own table 74458, enum 74459, pages 74460 and 74461, log 74462, test codeunit 74463; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: TestPage.OpenNew on a card and on a list whose OnFindRecord writes its Which to a trace, on an empty table and on a table with rows: the trace of OnFindRecord, OnNewRecord and OnOpenPage calls, xRec in OnNewRecord and the key shown on the first row.
 // BC versions: 29 (27 and 28 by CI)
@@ -27,28 +27,6 @@ enum 74459 "LT ON Kind"
     value(1; Beta) { Caption = 'Beta Caption'; }
 }
 
-codeunit 74462 "LT ON Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 74460 "LT ON Card"
 {
     PageType = Card;
@@ -67,14 +45,14 @@ page 74460 "LT ON Card"
 
     trigger OnOpenPage()
     var
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('Card.OnOpenPage');
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('Card.OnFindRecord(' + Which + ')');
         exit(Rec.Find(Which));
@@ -82,7 +60,7 @@ page 74460 "LT ON Card"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('Card.OnNewRecord xrec=' + Format(xRec.Id) + ' below=' + Format(BelowxRec));
     end;
@@ -109,14 +87,14 @@ page 74461 "LT ON List"
 
     trigger OnOpenPage()
     var
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('List.OnOpenPage');
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('List.OnFindRecord(' + Which + ')');
         exit(Rec.Find(Which));
@@ -124,7 +102,7 @@ page 74461 "LT ON List"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('List.OnNewRecord xrec=' + Format(xRec.Id) + ' below=' + Format(BelowxRec));
     end;
@@ -150,9 +128,10 @@ codeunit 74463 "LT OpenNew FindRecord"
     procedure Card_OpenNew_EmptyTable()
     var
         Card: TestPage "LT ON Card";
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed(false);
         L.Take();
         Card.OpenNew();
@@ -170,9 +149,10 @@ codeunit 74463 "LT OpenNew FindRecord"
     procedure Card_OpenNew_TableWithRows()
     var
         Card: TestPage "LT ON Card";
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed(true);
         L.Take();
         Card.OpenNew();
@@ -190,9 +170,10 @@ codeunit 74463 "LT OpenNew FindRecord"
     procedure List_OpenNew_EmptyTable()
     var
         List: TestPage "LT ON List";
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed(false);
         L.Take();
         List.OpenNew();
@@ -210,9 +191,10 @@ codeunit 74463 "LT OpenNew FindRecord"
     procedure List_OpenNew_TableWithRows()
     var
         List: TestPage "LT ON List";
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed(true);
         L.Take();
         List.OpenNew();
@@ -234,9 +216,10 @@ codeunit 74463 "LT OpenNew FindRecord"
     procedure Card_OpenEdit_And_OpenView_TableWithRows()
     var
         Card: TestPage "LT ON Card";
-        L: Codeunit "LT ON Log";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed(true);
         L.Take();
         Card.OpenEdit();

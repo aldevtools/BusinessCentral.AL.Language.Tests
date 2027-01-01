@@ -2,28 +2,6 @@
 // DataItemLink with the enclosing item (md:199, md:376). The link filter of the child, where it lives (filter group 4), what stays on the child
 // after the loop, and what happens when the child already has a filter on the link field (from DataItemTableView or SetTableView).
 
-codeunit 67715 "W3 Link Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 67716 "W3 Link Plain"
 {
     ProcessingOnly = true;
@@ -71,7 +49,7 @@ report 67716 "W3 Link Plain"
     }
 
     var
-        L: Codeunit "W3 Link Log";
+        L: Codeunit "SH Trace";
 
     local procedure Shape(): Text
     var
@@ -115,7 +93,7 @@ report 67717 "W3 Link Conflict"
     }
 
     var
-        L: Codeunit "W3 Link Log";
+        L: Codeunit "SH Trace";
 }
 
 // The child filters another field than the link field in its DataItemTableView.
@@ -147,7 +125,7 @@ report 67718 "W3 Link Other Field"
     }
 
     var
-        L: Codeunit "W3 Link Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 67719 "W3 Link Probe"
@@ -156,7 +134,7 @@ codeunit 67719 "W3 Link Probe"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "W3 Link Log";
+        L: Codeunit "SH Trace";
         Runner: Codeunit "W3 Runner";
 
     local procedure Seed()
@@ -200,6 +178,7 @@ codeunit 67719 "W3 Link Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"W3 Link Plain");
         Observer.Observe('log', L.Take());
@@ -215,6 +194,7 @@ codeunit 67719 "W3 Link Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 Link Conflict", 0, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -234,6 +214,7 @@ codeunit 67719 "W3 Link Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 Link Other Field", 0, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -255,6 +236,7 @@ codeunit 67719 "W3 Link Probe"
         Child: Record "W3 Child";
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Child.SetRange(ParentId, 1);
         Rpt.SetTableView(Child);
@@ -278,6 +260,7 @@ codeunit 67719 "W3 Link Probe"
         Child: Record "W3 Child";
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Child.SetFilter(Name, 'a*');
         Rpt.SetTableView(Child);

@@ -2,28 +2,6 @@
 // Settles: md:273 (second run, setter between runs, construct-on-first-call), md:274 (Clear of a closed, open and trapping variable; the part-page case cannot be written, see the manifest).
 // Corpus issue 667 (writer CE): after Run() (not modal) the variable is a fresh page again (GetStep runs OnInit and reads 100), a second Run() runs OnInit again without error, SetTableView then RunModal a second time raises no error, LookupMode() of a fresh variable is false (and constructs the page).
 
-codeunit 68674 "W2 Init Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 68673 "W2 Init Card"
 {
     PageType = Card;
@@ -48,7 +26,7 @@ page 68673 "W2 Init Card"
 
     procedure SetStep(NewStep: Integer)
     var
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('SetStep(' + Format(NewStep) + ')');
         Step := NewStep;
@@ -56,7 +34,7 @@ page 68673 "W2 Init Card"
 
     procedure GetStep(): Integer
     var
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('GetStep');
         exit(Step);
@@ -64,7 +42,7 @@ page 68673 "W2 Init Card"
 
     trigger OnInit()
     var
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnInit');
         Step := 100;
@@ -72,7 +50,7 @@ page 68673 "W2 Init Card"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnOpenPage(step=' + Format(Step) + ')');
     end;
@@ -90,9 +68,10 @@ codeunit 68675 "W2 Init Tests"
     procedure PageVariable_RunModalTwice()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: Page "W2 Init Card";
     begin
+        Log.Reset();
         Log.Take();
         Pg.RunModal();
         Observer.Observe('first_run', Log.Take());
@@ -111,9 +90,10 @@ codeunit 68675 "W2 Init Tests"
     procedure PageVariable_SetterBetweenRuns()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: Page "W2 Init Card";
     begin
+        Log.Reset();
         Log.Take();
         Pg.SetStep(5);
         Observer.Observe('setter_first', Log.Take());
@@ -138,9 +118,10 @@ codeunit 68675 "W2 Init Tests"
     procedure PageVariable_GetterConstructsTheInstance()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: Page "W2 Init Card";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('step_first_call', Format(Pg.GetStep()));
         Observer.Observe('first_call', Log.Take());
@@ -158,9 +139,10 @@ codeunit 68675 "W2 Init Tests"
     procedure PageVariable_GetterBeforeRunModal()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: Page "W2 Init Card";
     begin
+        Log.Reset();
         Log.Take();
         Pg.SetStep(Pg.GetStep() + 1);
         Observer.Observe('before_run', Log.Take());
@@ -176,9 +158,10 @@ codeunit 68675 "W2 Init Tests"
     procedure PageVariable_ClearBetweenRuns()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: Page "W2 Init Card";
     begin
+        Log.Reset();
         Log.Take();
         Pg.SetStep(5);
         Pg.RunModal();
@@ -202,10 +185,11 @@ codeunit 68675 "W2 Init Tests"
     procedure Clear_ClosedTestPage_GivesAFreshClosedOne()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Init Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -234,10 +218,11 @@ codeunit 68675 "W2 Init Tests"
     procedure Clear_OpenTestPage()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Init Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenEdit();
         Log.Take();
@@ -269,10 +254,11 @@ codeunit 68675 "W2 Init Tests"
     procedure Clear_TrappingTestPage()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Init Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Take();
         Pg.Trap();
         Clear(Pg);
@@ -299,10 +285,11 @@ codeunit 68675 "W2 Init Tests"
     procedure Trap_ThenRun_WithoutClear()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Init Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Take();
         Pg.Trap();
         Ok := RunPageNow();
@@ -327,9 +314,10 @@ codeunit 68675 "W2 Init Tests"
     procedure PageVariable_RunThenGetter()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: Page "W2 Init Card";
     begin
+        Log.Reset();
         Log.Take();
         Pg.SetStep(5);
         Pg.Run();
@@ -347,10 +335,11 @@ codeunit 68675 "W2 Init Tests"
     procedure PageVariable_RunTwice()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: Page "W2 Init Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Take();
         Pg.Run();
         Observer.Observe('first_run', Log.Take());
@@ -370,11 +359,12 @@ codeunit 68675 "W2 Init Tests"
     procedure PageVariable_SetTableViewBetweenRunModal()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Row: Record "W2 Value Row";
         Pg: Page "W2 Init Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Take();
         Row.SetRange(Id, 1);
         Pg.SetTableView(Row);
@@ -396,9 +386,10 @@ codeunit 68675 "W2 Init Tests"
     procedure PageVariable_LookupModeDefault()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
         Pg: Page "W2 Init Card";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('default', Format(Pg.LookupMode()));
         Observer.Observe('log', Log.Take());
@@ -413,7 +404,7 @@ codeunit 68675 "W2 Init Tests"
     [PageHandler]
     procedure CardPageHandler(var Pg: TestPage "W2 Init Card")
     var
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PageHandler(step=' + Pg.StepCtl.Value() + ')');
     end;
@@ -434,7 +425,7 @@ codeunit 68675 "W2 Init Tests"
     [ModalPageHandler]
     procedure CardHandler(var Pg: TestPage "W2 Init Card")
     var
-        Log: Codeunit "W2 Init Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Handler(step=' + Pg.StepCtl.Value() + ')');
     end;

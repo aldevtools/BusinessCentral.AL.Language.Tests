@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-maxiteration-property
 // Scope: in-scope
-// Fixtures used: table 71405 and log codeunit 71404 (MaxIterationZero.al); reports 89366-89369 (writer SG); tests SG_* in codeunit 71408
+// Fixtures used: table 71405 and log codeunit 71404 (MaxIterationZero.al); reports 89366-89369 (writer SG); tests SG_* in codeunit 71408; SH Trace (codeunit 53001)
 // Probe: MaxIteration > 0 on a table data item: how many rows it reads, which triggers run per row and around the item, where the record
 // stands in OnPostDataItem, with CurrReport.Skip on a row, with a filter that leaves fewer rows than MaxIteration, with descending order,
 // and with a child data item. Observed on the corpus CI matrix (27.5, 28.5, 29.0).
@@ -41,7 +41,7 @@ report 89366 "LT SG MaxIter Table Two"
     end;
 
     var
-        L: Codeunit "LT MaxIterZero Log";
+        L: Codeunit "SH Trace";
 }
 
 report 89367 "LT SG MaxIter Table Skip"
@@ -72,7 +72,7 @@ report 89367 "LT SG MaxIter Table Skip"
     }
 
     var
-        L: Codeunit "LT MaxIterZero Log";
+        L: Codeunit "SH Trace";
 }
 
 report 89368 "LT SG MaxIter Table Few Desc"
@@ -105,7 +105,7 @@ report 89368 "LT SG MaxIter Table Few Desc"
     }
 
     var
-        L: Codeunit "LT MaxIterZero Log";
+        L: Codeunit "SH Trace";
 }
 
 report 89369 "LT SG MaxIter Table Child"
@@ -139,5 +139,5 @@ report 89369 "LT SG MaxIter Table Child"
     }
 
     var
-        L: Codeunit "LT MaxIterZero Log";
+        L: Codeunit "SH Trace";
 }

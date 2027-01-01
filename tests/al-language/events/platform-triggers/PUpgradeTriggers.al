@@ -5,83 +5,55 @@
 // what a test sees when it runs the codeunit with Codeunit.Run (an upgrade that really runs happens only at app upgrade, not in a test), and an upgrade codeunit without any of them.
 // The fixtures write nothing to the database: an upgrade that runs while the app is published has no effect.
 // BC versions: 27, 28, 29
-codeunit 67280 "LT P Trig Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: List of [Text];
-
-    procedure Reset()
-    begin
-        Clear(Entries);
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries.Add(Entry);
-    end;
-
-    procedure Joined(): Text
-    var
-        E: Text;
-        R: Text;
-    begin
-        foreach E in Entries do
-            R += E + ';';
-        exit(R);
-    end;
-}
-
 codeunit 67281 "LT P Upgrade Full"
 {
     Subtype = Upgrade;
 
     trigger OnRun()
     var
-        Log: Codeunit "LT P Trig Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnRun');
     end;
 
     trigger OnCheckPreconditionsPerCompany()
     var
-        Log: Codeunit "LT P Trig Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('CheckPerCompany');
     end;
 
     trigger OnCheckPreconditionsPerDatabase()
     var
-        Log: Codeunit "LT P Trig Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('CheckPerDatabase');
     end;
 
     trigger OnUpgradePerCompany()
     var
-        Log: Codeunit "LT P Trig Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('UpgradePerCompany');
     end;
 
     trigger OnUpgradePerDatabase()
     var
-        Log: Codeunit "LT P Trig Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('UpgradePerDatabase');
     end;
 
     trigger OnValidateUpgradePerCompany()
     var
-        Log: Codeunit "LT P Trig Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ValidatePerCompany');
     end;
 
     trigger OnValidateUpgradePerDatabase()
     var
-        Log: Codeunit "LT P Trig Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ValidatePerDatabase');
     end;
@@ -105,7 +77,7 @@ codeunit 67283 "LT P Upgrade Triggers"
 
     local procedure RunAndObserve(var Observer: Codeunit "Probe Observer"; CodeunitId: Integer)
     var
-        Log: Codeunit "LT P Trig Log";
+        Log: Codeunit "SH Trace";
         Ok: Boolean;
     begin
         Log.Reset();

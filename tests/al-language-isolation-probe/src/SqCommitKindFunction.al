@@ -31,7 +31,7 @@ namespace ALLanguage.IsolationProbe;
 //     Codeunit control the later tests count 1 row. The next codeunit counts 0 rows under both runners.
 //   - The assertions state the Function readings (runner 61300). Under the control (61301) the cells with a row-writing kind
 //     fail, and the failure message carries the Codeunit readings (rows=1 in the later tests); the sequence readings are equal.
-// Runs only in the Windows nightly (ci.yml's Linux legs never compile this app).
+// Runs in the Windows nightly and, under runner 61300 in a web-service session, in the job "BC WebService" of ci.yml.
 // Object ids 93111-93159.
 // BC versions: 27.5, 28.5, 29.0
 

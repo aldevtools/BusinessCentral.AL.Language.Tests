@@ -1,31 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: P112Fix.al (table 71831, helper 71834), SingleInstance log 71850 (used only by test codeunit 71852), Probe Observer 69160
+// Fixtures used: P112Fix.al (table 71831, helper 71834), SingleInstance log 71850 (used only by test codeunit 71852), Probe Observer 69160; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: OnAssistEdit and OnDrillDown triggers of fields on a report's request page, driven by TestRequestPage field AssistEdit() and DrillDown() in a RequestPageHandler: what the triggers see and change, the value after OK and Cancel, and the values the report sees
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71850 "LT P112 Rp Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 71851 "LT P112 Rp"
 {
@@ -85,7 +63,7 @@ report 71851 "LT P112 Rp"
         NameVal: Text[30];
         CountVal: Integer;
         PlainVal: Text[30];
-        L: Codeunit "LT P112 Rp Log";
+        L: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -110,7 +88,7 @@ codeunit 71852 "LT P112 Rp Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT P112 Rp Log";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT P112 Helper";
 
     local procedure Seed()
@@ -196,6 +174,7 @@ codeunit 71852 "LT P112 Rp Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT P112 Rp", true, false);
         Observer.Observe('log', L.Take());
@@ -209,6 +188,7 @@ codeunit 71852 "LT P112 Rp Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT P112 Rp", true, false);
         Observer.Observe('log', L.Take());
@@ -222,6 +202,7 @@ codeunit 71852 "LT P112 Rp Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT P112 Rp", true, false);
         Observer.Observe('log', L.Take());
@@ -235,6 +216,7 @@ codeunit 71852 "LT P112 Rp Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT P112 Rp", true, false);
         Observer.Observe('log', L.Take());
@@ -248,6 +230,7 @@ codeunit 71852 "LT P112 Rp Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT P112 Rp", true, false);
         Observer.Observe('log', L.Take());
@@ -262,6 +245,7 @@ codeunit 71852 "LT P112 Rp Tests"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        L.Reset();
         Seed();
         Params := Report.RunRequestPage(Report::"LT P112 Rp");
         Observer.Observe('log after request page', L.Take());
@@ -281,6 +265,7 @@ codeunit 71852 "LT P112 Rp Tests"
         Observer: Codeunit "Probe Observer";
         Rp: Report "LT P112 Rp";
     begin
+        L.Reset();
         Seed();
         Rp.UseRequestPage(true);
         Rp.Run();

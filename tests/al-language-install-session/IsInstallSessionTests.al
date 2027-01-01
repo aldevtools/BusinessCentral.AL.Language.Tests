@@ -53,21 +53,25 @@ codeunit 75433 "LT IS9 Install Session Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Record "LT IS9 Log";
+        Identity: Codeunit "LT Session Identity";
         Sessions: List of [Integer];
         Companies: List of [Text];
         Sequence: Text;
+        LastRowWritten: DateTime;
     begin
         Log.SetCurrentKey(Id);
         if Log.FindSet() then
             repeat
                 Sequence += Log.Kind + '|' + CompanyNo(Companies, Log.Company) + '|' + Log.Context + '|' + SessionNo(Sessions, Log."Session Id") + ';';
+                if Log.SystemCreatedAt > LastRowWritten then
+                    LastRowWritten := Log.SystemCreatedAt;
             until Log.Next() = 0;
         Observer.Observe('sequence', Sequence);
         Observer.Observe('sessions', Format(Sessions.Count()));
-        Observer.Observe('test session among them', Format(Sessions.Contains(SessionId())));
+        Observer.Observe('test session logged in after the install rows were written', Identity.TestSessionLoggedInAfter(LastRowWritten));
         Observer.Expect('sequence', 'OnAfterInitialization|C1|Install|S1;OnCompanyOpen|C1|Install|S1;OnAfterLogin|C1|Install|S1;OnCompanyOpenCompleted|C1|Install|S1;install per company|C1|Install|S1;OnAfterInitialization|C2|Install|S1;OnCompanyOpen|C2|Install|S1;OnAfterLogin|C2|Install|S1;OnCompanyOpenCompleted|C2|Install|S1;install per company|C2|Install|S1;install per database|blank|Install|S1;');
         Observer.Expect('sessions', '1');
-        Observer.Expect('test session among them', 'No');
+        Observer.Expect('test session logged in after the install rows were written', 'Yes');
         Observer.Verify();
     end;
 
@@ -155,17 +159,24 @@ codeunit 75433 "LT IS9 Install Session Tests"
         NowLast: DateTime;
         Snap: Text;
         NowFound: Text;
+        Recent: Boolean;
     begin
         Snap := State.Snapshot(SnapLast);
         NowFound := Subs.ReadUserLogin(NowLast);
         Observer.Observe('calls noted in the test session', State.AsText());
-        Observer.Observe('user login created or changed since company open', Format((Snap <> NowFound) or (NowLast <> SnapLast)));
+        // The System Application's login subscriber leaves a row alone that was written less than one minute before, on the same
+        // day (codeunit "User Login Time Tracker Impl.", CreateOrUpdateLoginInfo). The test session of a normal run finds no such
+        // row; one that the test runner opened again after a lost connection can.
+        Recent := (Snap = 'row') and (SnapLast <> 0DT);
+        if Recent then
+            Recent := (State.SnapshotAt() < SnapLast + 60000) and (DT2Date(State.SnapshotAt()) = DT2Date(SnapLast));
+        Observer.Observe('user login written at login unless under one minute old', Format(((Snap <> NowFound) or (NowLast <> SnapLast)) <> Recent));
         Observer.Observe('xapp a subscriber', XaSeen.AsText());
         Observer.Observe('context', Format(Session.GetExecutionContext()));
         Observer.Observe('mode', Format(Session.CurrentExecutionMode()));
         Observer.Observe('can create task', Format(TaskScheduler.CanCreateTask()));
         Observer.Expect('calls noted in the test session', 'OnAfterInitialization;OnCompanyOpen;OnAfterLogin;OnCompanyOpenCompleted;');
-        Observer.Expect('user login created or changed since company open', 'Yes');
+        Observer.Expect('user login written at login unless under one minute old', 'Yes');
         Observer.Expect('xapp a subscriber', 'OnAfterLogin|Normal;OnCompanyOpenCompleted|Normal;');
         Observer.Expect('context', 'Normal');
         Observer.Expect('mode', 'Standard');

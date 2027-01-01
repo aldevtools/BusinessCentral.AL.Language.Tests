@@ -2,30 +2,8 @@
 // Scope: in-scope
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72236 is used only by test codeunit 72238
+// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72236 is used only by test codeunit 72238; SH Trace (codeunit 53001)
 // Facts: Report.Run / RunModal (static with Integer id, instance) with the request page: OK and Cancel, RequestWindow false, record filter, UseRequestPage on an instance; each declared handler is started by the Run in the same test
-
-codeunit 72236 "LT P105 RunLog"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 72237 "LT P105 RunRep"
 {
@@ -76,7 +54,7 @@ report 72237 "LT P105 RunRep"
 
     var
         IntVal: Integer;
-        L: Codeunit "LT P105 RunLog";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 72238 "LT P105 Run Tests"
@@ -85,7 +63,7 @@ codeunit 72238 "LT P105 Run Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT P105 RunLog";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT P105 Helper";
 
     [Test]
@@ -94,6 +72,7 @@ codeunit 72238 "LT P105 Run Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Run(Report::"LT P105 RunRep");
@@ -108,6 +87,7 @@ codeunit 72238 "LT P105 Run Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Run(Report::"LT P105 RunRep");
@@ -122,6 +102,7 @@ codeunit 72238 "LT P105 Run Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.RunModal(Report::"LT P105 RunRep", true, false);
@@ -136,6 +117,7 @@ codeunit 72238 "LT P105 Run Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.RunModal(Report::"LT P105 RunRep", true, false);
@@ -151,6 +133,7 @@ codeunit 72238 "LT P105 Run Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT P105 Row";
     begin
+        L.Reset();
         Helper.Seed();
         Row.SetFilter(Id, '2..3');
         L.Take();
@@ -167,6 +150,7 @@ codeunit 72238 "LT P105 Run Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT P105 Row";
     begin
+        L.Reset();
         Helper.Seed();
         Row.SetRange(Grp, 2);
         L.Take();
@@ -181,6 +165,7 @@ codeunit 72238 "LT P105 Run Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Run(Report::"LT P105 RunRep", false, false);
@@ -194,6 +179,7 @@ codeunit 72238 "LT P105 Run Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.RunModal(Report::"LT P105 RunRep", false, false);
@@ -209,6 +195,7 @@ codeunit 72238 "LT P105 Run Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT P105 RunRep";
     begin
+        L.Reset();
         Helper.Seed();
         Observer.Observe('default use', Format(Rpt.UseRequestPage()));
         Rpt.UseRequestPage(true);
@@ -227,6 +214,7 @@ codeunit 72238 "LT P105 Run Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT P105 RunRep";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Rpt.RunModal();
@@ -241,6 +229,7 @@ codeunit 72238 "LT P105 Run Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT P105 RunRep";
     begin
+        L.Reset();
         Helper.Seed();
         Rpt.UseRequestPage(false);
         Observer.Observe('use after set', Format(Rpt.UseRequestPage()));
@@ -261,6 +250,7 @@ codeunit 72238 "LT P105 Run Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Run(Report::"LT P105 RunRep");
@@ -275,6 +265,7 @@ codeunit 72238 "LT P105 Run Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.RunModal(Report::"LT P105 RunRep");

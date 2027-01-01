@@ -123,7 +123,7 @@ tableextension 83150 "LT BS Base Ext One" extends "LT BS Base"
 
     trigger OnAfterModify()
     var
-        Log: Codeunit "LT BS Ext Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('after modify xRec=' + xRec.Name + ' Rec=' + Rec.Name);
     end;
@@ -266,30 +266,6 @@ codeunit 83163 "LT BS Rec Sink"
     procedure Take(var R: Record "LT BS Base"): Text
     begin
         exit(Format(R.Id) + ':' + R.Name + ':' + Format(R.E1));
-    end;
-}
-
-codeunit 83164 "LT BS Ext Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += '|';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
     end;
 }
 

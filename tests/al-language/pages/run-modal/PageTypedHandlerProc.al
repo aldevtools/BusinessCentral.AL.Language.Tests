@@ -1,31 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); shared table 50001 "ALT Shape 01", page 71301, log 71302
+// Fixtures used: Probe Observer (codeunit 69160); shared table 50001 "ALT Shape 01", page 71301, log 71302; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 // Facts: a ModalPageHandler typed as the page (var P: Page X) that calls a procedure of the page: which page triggers run before/after the handler, and whether the handler's change to a page global survives to OnQueryClosePage and OnClosePage (observed through a log).
-
-codeunit 71302 "LT HandlerPage Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        R: Text;
-    begin
-        R := Entries;
-        Entries := '';
-        exit(R);
-    end;
-}
 
 page 71301 "LT HandlerPage List"
 {
@@ -51,7 +29,7 @@ page 71301 "LT HandlerPage List"
 
     procedure SetMarker(NewMarker: Text)
     var
-        Log: Codeunit "LT HandlerPage Log";
+        Log: Codeunit "SH Trace";
     begin
         Marker := NewMarker;
         Log.Add('SetMarker ' + NewMarker);
@@ -69,7 +47,7 @@ page 71301 "LT HandlerPage List"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT HandlerPage Log";
+        Log: Codeunit "SH Trace";
     begin
         Marker := 'open';
         CloseOk := true;
@@ -78,14 +56,14 @@ page 71301 "LT HandlerPage List"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT HandlerPage Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnAfterGetRecord ' + Rec.Name + ' marker=' + Marker);
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT HandlerPage Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnQueryClosePage ' + Format(CloseAction) + ' marker=' + Marker);
         exit(CloseOk);
@@ -93,7 +71,7 @@ page 71301 "LT HandlerPage List"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT HandlerPage Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnClosePage marker=' + Marker);
     end;
@@ -105,7 +83,7 @@ codeunit 71303 "LT HandlerPage Proc"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT HandlerPage Log";
+        Log: Codeunit "SH Trace";
         Reply: Action;
         CloseOkInHandler: Boolean;
         MarkerSeenAfterCall: Text;
@@ -144,6 +122,7 @@ codeunit 71303 "LT HandlerPage Proc"
         P: Page "LT HandlerPage List";
         Result: Action;
     begin
+        Log.Reset();
         Seed();
         Reply := Action::LookupOK;
         CloseOkInHandler := true;
@@ -167,6 +146,7 @@ codeunit 71303 "LT HandlerPage Proc"
         P: Page "LT HandlerPage List";
         Result: Action;
     begin
+        Log.Reset();
         Seed();
         Reply := Action::LookupCancel;
         CloseOkInHandler := true;
@@ -188,6 +168,7 @@ codeunit 71303 "LT HandlerPage Proc"
         P: Page "LT HandlerPage List";
         Result: Action;
     begin
+        Log.Reset();
         Seed();
         Reply := Action::OK;
         CloseOkInHandler := false;
@@ -208,6 +189,7 @@ codeunit 71303 "LT HandlerPage Proc"
         Row: Record "ALT Shape 01";
         Result: Action;
     begin
+        Log.Reset();
         Seed();
         Row.DeleteAll();
         Reply := Action::LookupOK;

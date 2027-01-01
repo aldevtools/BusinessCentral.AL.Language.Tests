@@ -10,28 +10,6 @@ enum 67736 "W3 Params Enum"
     value(9; Nine) { }
 }
 
-codeunit 67737 "W3 Params Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 67738 "W3 Params Rpt"
 {
     ProcessingOnly = true;
@@ -93,7 +71,7 @@ report 67738 "W3 Params Rpt"
         OptVal: Option Alpha,Beta,Gamma;
         EnumVal: Enum "W3 Params Enum";
         BigVal: BigInteger;
-        L: Codeunit "W3 Params Log";
+        L: Codeunit "SH Trace";
 
     local procedure Values(): Text
     begin
@@ -140,7 +118,7 @@ report 67739 "W3 NoFilter Rpt"
 
     var
         IntVal: Integer;
-        L: Codeunit "W3 Params Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 67740 "W3 Params Probe"
@@ -149,7 +127,7 @@ codeunit 67740 "W3 Params Probe"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "W3 Params Log";
+        L: Codeunit "SH Trace";
         Dataset: Codeunit "W3 Dataset";
         Runner: Codeunit "W3 Runner";
         FirstRun: Boolean;
@@ -216,6 +194,7 @@ codeunit 67740 "W3 Params Probe"
         Parameters: Text;
         IdText: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 Params Rpt");
         IdText := Dataset.Between(Parameters, ' id="', '"');
@@ -248,6 +227,7 @@ codeunit 67740 "W3 Params Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 Params Rpt");
         Observer.Observe('options', Dataset.Between(Parameters, '<Options>', '</Options>'));
@@ -265,6 +245,7 @@ codeunit 67740 "W3 Params Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 Params Rpt");
         Observer.Observe('options', Dataset.Between(Parameters, '<Options>', '</Options>'));
@@ -299,6 +280,7 @@ codeunit 67740 "W3 Params Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 Params Rpt");
         Observer.Observe('dataitems', Dataset.Between(Parameters, '<DataItems>', '</DataItems>'));
@@ -329,6 +311,7 @@ codeunit 67740 "W3 Params Probe"
         First: Text;
         Second: Text;
     begin
+        L.Reset();
         Seed();
         FirstRun := true;
         First := Report.RunRequestPage(Report::"W3 Params Rpt");
@@ -374,6 +357,7 @@ codeunit 67740 "W3 Params Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 Params Rpt", 3, Handwritten('<Field name="GoneCtl">5</Field><Field name="IntCtl">7</Field>', ''), Result);
         Observer.Observe('ok', Format(Ok));
@@ -394,6 +378,7 @@ codeunit 67740 "W3 Params Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 Params Rpt", 3, Handwritten('', '<DataItem name="Gone">WHERE(Field1=1(2))</DataItem>'), Result);
         Observer.Observe('ok', Format(Ok));
@@ -414,6 +399,7 @@ codeunit 67740 "W3 Params Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 Params Rpt", 3, Handwritten('<Field name="IntCtl">notanumber</Field>', ''), Result);
         Observer.Observe('ok', Format(Ok));
@@ -434,6 +420,7 @@ codeunit 67740 "W3 Params Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 Params Rpt", 3, '<?xml version="1.0" standalone="yes"?><ReportParameters name="W3 Exec Rpt" id="' + Format(Report::"W3 Exec Rpt") +
             '"><Options><Field name="Opt">3</Field></Options><DataItems></DataItems></ReportParameters>', Result);
@@ -455,6 +442,7 @@ codeunit 67740 "W3 Params Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 Params Rpt");
         Observer.Observe('handler', L.Take());
@@ -497,6 +485,7 @@ codeunit 67740 "W3 Params Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 Params Rpt");
         Observer.Observe('handler', L.Take());
@@ -529,6 +518,7 @@ codeunit 67740 "W3 Params Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 Params Rpt", 2, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -557,6 +547,7 @@ codeunit 67740 "W3 Params Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 NoFilter Rpt");
         Observer.Observe('options', Dataset.Between(Parameters, '<Options>', '</Options>'));
@@ -582,6 +573,7 @@ codeunit 67740 "W3 Params Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 NoFilter Rpt");
         Observer.Observe('handler', L.Take());
@@ -616,6 +608,7 @@ codeunit 67740 "W3 Params Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Parameters := '<?xml version="1.0" standalone="yes"?><ReportParameters name="W3 NoFilter Rpt" id="' + Format(Report::"W3 NoFilter Rpt") +
             '"><Options></Options><DataItems><DataItem name="Row">VERSION(1) SORTING(Field1) WHERE(Field1=1(1))</DataItem></DataItems></ReportParameters>';
@@ -641,6 +634,7 @@ codeunit 67740 "W3 Params Probe"
         Row: Record "W3 Row";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"LT PX Params Rpt");
         Observer.Observe('handler', Dataset.Between(Parameters, '<DataItems>', '</DataItems>'));
@@ -673,6 +667,7 @@ codeunit 67740 "W3 Params Probe"
         Row: Record "W3 Row";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Row.FilterGroup(2);
         Row.SetRange(Id, 1, 5);
@@ -707,6 +702,7 @@ codeunit 67740 "W3 Params Probe"
         Row: Record "W3 Row";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Row.SetCurrentKey(Name, Id);
         Row.SetAscending(Id, false);

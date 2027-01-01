@@ -90,38 +90,15 @@ page 91008 "PGU Field Trig"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PGU FieldTrig Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('c' + Format(Rec.TableNo = Database::"PGU Row") + '/' + Format(Rec."No."));
     end;
 }
 
-codeunit 91040 "PGU FieldTrig Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Text(): Text
-    begin
-        exit(Entries);
-    end;
-}
-
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 91001 and 91002, pages 91003 to 91007 (objects file), test codeunit 91030
+// Fixtures used: Probe Observer (69160); own objects tables 91001 and 91002, pages 91003 to 91007 (objects file), test codeunit 91030; SH Trace (codeunit 53001)
 // local object: the page's own row, filter and key behavior is under test
 // Probe: al-runner issues 10563 and 10564; written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: a page whose action changes Rec (a filter, the key fields, both or neither) and then calls CurrPage.Update(false) or CurrPage.Update(true).
@@ -202,7 +179,7 @@ codeunit 91030 "PGU FieldTrig Open"
     var
         Cfg: Record "PGU Cfg";
         Row: Record "PGU Row";
-        Log: Codeunit "PGU FieldTrig Log";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Ok: Boolean;
         Moved: Boolean;
@@ -211,6 +188,7 @@ codeunit 91030 "PGU FieldTrig Open"
             if not TP.Next() then
                 exit('start failed');
         Log.Reset();
+        Log.SetSeparator(' ', false);
         Ok := TryGo(TP);
         if not Ok then
             Result := 'err=' + GetLastErrorText() + ' ';

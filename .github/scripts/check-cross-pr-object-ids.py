@@ -32,15 +32,20 @@ The comparison runs in whichever PR's CI fires, so the collision is reported on
 the PR itself within seconds of opening, on both PRs, and neither can merge
 until one of them renumbers.
 
-Contained PRs
--------------
-Two PRs do not collide when the head commit of one is an ancestor of the
-other's head. Then the other PR already contains the first (a merge train, a
-stacked PR), so the shared ids are the same objects. The check uses
-`git merge-base --is-ancestor` on the pull/N/head refs it already fetches.
+Shared history
+--------------
+An id that two PRs both claim is not a collision when it is already declared
+at a merge base of the two heads: both got the object from the same commit,
+so it is one object. This covers a PR contained in another (a merge train, a
+stacked PR: the merge base is the contained head) and two PRs that share a
+third PR's commits (a PR stacked on a PR that a train also merges: the merge
+base is that third PR's head). The check uses `git merge-base --all` on the
+pull/N/head refs it already fetches.
 
 Modes
 -----
+  ADVISORY=1      -- report collisions as warnings and exit 0 (the scheduled
+                     sweep; a red master run costs more than the annotation).
   PR_NUMBER set   -- compare that PR against every other open PR (the CI case).
   PR_NUMBER unset -- compare every open PR against every other, pairwise. This
                      is what a push to `master` runs, so a collision that only
@@ -145,32 +150,46 @@ def open_prs(repo):
             for p in prs]
 
 
+_blob_decls = {}  # {blob id: [((kind, id), lineno, name)]}: every file content is read once per run
+
+
+def read_blobs(blobs):
+    """Fill _blob_decls for `blobs`. `git grep` reads the blobs without a checkout and without one process per file; its
+    output lines are `<blob>:<lineno>:<content>` (maxsplit: content may contain colons)."""
+    for i in range(0, len(blobs), 2000):
+        part = blobs[i:i + 2000]
+        p = run("git", "grep", "-I", "-n", "-E", GREP_ERE, *part, check=False)
+        if p.returncode not in (0, 1):
+            sys.exit(f"::error::git grep failed: {p.stderr.strip()}")
+        _blob_decls.update((blob, []) for blob in part)
+        for line in p.stdout.splitlines():
+            try:
+                blob, lineno, content = line.split(":", 2)
+            except ValueError:
+                continue
+            m = DECL.match(content)
+            if m and blob in _blob_decls:
+                _blob_decls[blob].append(((m.group("kind"), int(m.group("id"))), int(lineno), m.group("name").strip('"')))
+
+
 def decls_at(rev):
     """{(kind, id): [(path, lineno, name)]} for every AL declaration at `rev`.
 
-    Reads the revision through `git grep`, which needs no checkout and no
-    per-file subprocess. Output lines are `<rev>:<path>:<lineno>:<content>`;
-    the rev prefix is known so it is stripped, and path is split off with
-    maxsplit -- content may contain colons, paths in this repo do not.
+    The pull requests and their merge bases share nearly all file contents, so
+    only the contents no earlier revision had are read: reading every tree in
+    full took 12 minutes for 247 pull requests (December 28).
     """
-    p = run("git", "grep", "-I", "-n", "-E", GREP_ERE, rev, "--", "*.al",
-            check=False)
-    if p.returncode not in (0, 1):
-        sys.exit(f"::error::git grep failed at {rev}: {p.stderr.strip()}")
+    files = []
+    for entry in run("git", "ls-tree", "-r", "-z", rev).stdout.split("\0")[:-1]:
+        meta, path = entry.split("\t", 1)
+        _mode, kind, blob = meta.split(" ")
+        if kind == "blob" and path.endswith(".al"):
+            files.append((path, blob))
+    read_blobs(sorted({blob for _, blob in files} - _blob_decls.keys()))
     found = defaultdict(list)
-    prefix = f"{rev}:"
-    for line in p.stdout.splitlines():
-        if not line.startswith(prefix):
-            continue
-        try:
-            path, lineno, content = line[len(prefix):].split(":", 2)
-        except ValueError:
-            continue
-        m = DECL.match(content)
-        if not m:
-            continue
-        found[(m.group("kind"), int(m.group("id")))].append(
-            (path, int(lineno), m.group("name").strip('"')))
+    for path, blob in files:
+        for key, lineno, name in _blob_decls[blob]:
+            found[key].append((path, lineno, name))
     return found
 
 
@@ -189,23 +208,34 @@ def base_decls(base, ref):
     return _base_cache[mb]
 
 
-def fetch_pr(repo_unused, number, sha):
-    ref = f"refs/remotes/xpr/{number}"
-    run("git", "fetch", "--no-tags", "--quiet", "origin",
-        f"refs/pull/{number}/head:{ref}", "--force")
-    have = run("git", "rev-parse", ref).stdout.strip()
-    if not have.startswith(sha[:8]) and not sha.startswith(have[:8]):
-        print(f"::notice::PR #{number} moved while this ran "
-              f"(API said {sha[:8]}, fetched {have[:8]}) — using the fetched head")
-    return ref
+def shared_decls(ref_a, ref_b):
+    """Set of (kind, id) declared at any merge base of two PR heads.
+
+    Two heads that both merged master and a third PR have more than one best
+    common ancestor, and plain `git merge-base` prints only one of them.
+    """
+    out = run("git", "merge-base", "--all", ref_a, ref_b, check=False).stdout
+    shared = set()
+    for mb in out.split():
+        if mb not in _base_cache:
+            _base_cache[mb] = set(decls_at(mb))
+        shared |= _base_cache[mb]
+    return shared
 
 
-def is_contained(ref_a, ref_b):
-    """True when one head commit is an ancestor of (or equal to) the other."""
-    def anc(x, y):
-        return run("git", "merge-base", "--is-ancestor", x, y,
-                   check=False).returncode == 0
-    return anc(ref_a, ref_b) or anc(ref_b, ref_a)
+def fetch_prs(prs):
+    """{number: ref}: the heads of the pull requests, fetched 100 at a time instead of with one connection each."""
+    refs = {p["number"]: f"refs/remotes/xpr/{p['number']}" for p in prs}
+    for i in range(0, len(prs), 100):
+        run("git", "fetch", "--no-tags", "--quiet", "--force", "origin",
+            *(f"refs/pull/{p['number']}/head:{refs[p['number']]}" for p in prs[i:i + 100]))
+    for p in prs:
+        number, sha = p["number"], p["sha"]
+        have = run("git", "rev-parse", refs[number]).stdout.strip()
+        if not have.startswith(sha[:8]) and not sha.startswith(have[:8]):
+            print(f"::notice::PR #{number} moved while this ran "
+                  f"(API said {sha[:8]}, fetched {have[:8]}) — using the fetched head")
+    return refs
 
 
 def main() -> int:
@@ -225,6 +255,7 @@ def main() -> int:
         print("No open pull requests — nothing to cross-check.")
         return 0
 
+    advisory = os.environ.get("ADVISORY") == "1"
     self_num = os.environ.get("PR_NUMBER", "").strip()
     self_num = int(self_num) if self_num.isdigit() else None
     if self_num is not None and not any(p["number"] == self_num for p in prs):
@@ -236,10 +267,9 @@ def main() -> int:
     # from the base -- including ones master renumbered after the PR branched --
     # are not claims.
     claimed = {}
-    refs = {}
+    refs = fetch_prs(prs)
     for pr in prs:
-        ref = fetch_pr(repo, pr["number"], pr["sha"])
-        refs[pr["number"]] = ref
+        ref = refs[pr["number"]]
         base_ids = base_decls(base, ref)
         ids = decls_at(ref)
         claimed[pr["number"]] = {k: v for k, v in ids.items() if k not in base_ids}
@@ -253,18 +283,19 @@ def main() -> int:
     else:
         pairs = list(combinations(sorted(claimed), 2))
 
-    # A PR whose head commit is an ancestor of the other PR's head is CONTAINED
-    # in it (a merge train, or a PR stacked on another): the shared ids are the
-    # same objects, not two claims. Real clashes with PRs not contained stay.
-    contained = [(a, b) for a, b in pairs if is_contained(refs[a], refs[b])]
-    for a, b in contained:
-        print(f"  PR #{a} and PR #{b}: one contains the other's head, "
-              f"shared ids are the same objects — skipped")
-    pairs = [p for p in pairs if p not in contained]
-
+    # An id both PRs claim that is already declared at a merge base of the two
+    # heads came to both from the same commit: one object, not two claims.
     collisions = []
     for a, b in pairs:
-        for key in sorted(set(claimed[a]) & set(claimed[b])):
+        both = set(claimed[a]) & set(claimed[b])
+        if not both:
+            continue
+        shared = shared_decls(refs[a], refs[b])
+        same = both & shared
+        if same:
+            print(f"  PR #{a} and PR #{b}: {len(same)} shared id(s) come from their "
+                  f"common history — the same objects, skipped")
+        for key in sorted(both - shared):
             collisions.append((a, b, key))
 
     if not collisions:
@@ -289,15 +320,17 @@ def main() -> int:
             for path, lineno, name in claimed[num][(kind, obj_id)]:
                 print(f"          {path}:{lineno}  \"{name}\"")
         print()
+    # ADVISORY=1 (the scheduled sweep): same annotations as warnings, exit 0.
+    level = "warning" if advisory else "error"
     for a, b, (kind, obj_id) in collisions:
         # In the CI case one side of the pair is this PR, so name only the other.
         # In the pairwise case neither side is "here" -- name both, or the
         # annotation points at an arbitrary one of the two.
         who = (f"open PR #{b if self_num == a else a}" if self_num in (a, b)
                else f"open PRs #{a} and #{b}")
-        print(f"::error::{kind} id {obj_id} is claimed by {who} "
+        print(f"::{level}::{kind} id {obj_id} is claimed by {who} "
               f"— AL0297 once both merge; renumber one of them")
-    return 1
+    return 0 if advisory else 1
 
 
 if __name__ == "__main__":

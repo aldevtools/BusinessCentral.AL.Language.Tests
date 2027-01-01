@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // local object: the field triggers of the part page (each calls CurrPage.Update in another form) and of its table are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own tables 61810 and 61811, log codeunit 61812, pages 61813 and 61814, page extension 61816, test codeunit 61817
+// Fixtures used: Probe Observer (codeunit 69160); own tables 92810 and 61811, log codeunit 61812, pages 61813 and 61814, page extension 61816, test codeunit 61817; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7403, the reporter's page shape): what xRec holds in a page extension's OnBeforeValidate and OnAfterValidate, in the
 //   table field's OnValidate and in the page field's OnValidate, when the field is on a ListPart of a document page (AutoSplitKey and
 //   DelayedInsert, as on the Base Application document subforms) and the page field's OnValidate calls CurrPage.Update.
@@ -15,19 +15,6 @@
 //   pages/currpage/Y7428OnModifyRecordAfterUpdate.al (what OnModifyRecord sees after the call).
 // Observation form: every test ends in Finish(), so the run fails on purpose and the failure message carries what BC produced.
 // BC versions: 27, 28, 29
-
-table 61810 "PAG XRec Part Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; "No.") { Clustered = true; } }
-}
 
 table 61811 "PAG XRec Part Line"
 {
@@ -77,29 +64,7 @@ table 61811 "PAG XRec Part Line"
     keys { key(PK; "Doc No.", "Line No.") { Clustered = true; } }
 
     var
-        Log: Codeunit "PAG XRec Part Log";
-}
-
-codeunit 61812 "PAG XRec Part Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Log += Line + '; ';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
+        Log: Codeunit "SH Trace";
 }
 
 page 61813 "PAG XRec Part Lines"
@@ -172,7 +137,7 @@ page 61813 "PAG XRec Part Lines"
     }
 
     var
-        Log: Codeunit "PAG XRec Part Log";
+        Log: Codeunit "SH Trace";
 
     local procedure F2OnAfterValidate()
     begin
@@ -183,7 +148,7 @@ page 61813 "PAG XRec Part Lines"
 page 61814 "PAG XRec Part Doc"
 {
     PageType = Document;
-    SourceTable = "PAG XRec Part Head";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -272,7 +237,7 @@ pageextension 61816 "PAG XRec Part Lines Ext" extends "PAG XRec Part Lines"
     }
 
     var
-        Log: Codeunit "PAG XRec Part Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 61817 "PAG XRec Part Tests"
@@ -281,12 +246,12 @@ codeunit 61817 "PAG XRec Part Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "PAG XRec Part Log";
+        Log: Codeunit "SH Trace";
 
     // Document H1 has the lines 10000 (every field 1) and 20000 (every field 2); document H2 has no lines.
     local procedure Seed()
     var
-        Head: Record "PAG XRec Part Head";
+        Head: Record "LT Y41 GK Row";
         Line: Record "PAG XRec Part Line";
     begin
         Head.DeleteAll();
@@ -420,6 +385,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         StoredLine(0, Observer);
         Observer.Expect('stored line 10000, set 1 -> 5', 'table F0 rec=5 xrec=1 xline=10000; before F0 rec=5 xrec=1 xline=10000; base F0 rec=5 xrec=1 xline=10000; after F0 rec=5 xrec=1 xline=10000 line=10000; ');
         Observer.Expect('lines after the first set', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; ');
@@ -433,6 +400,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         StoredLine(1, Observer);
         Observer.Expect('stored line 10000, set 1 -> 5', 'table F1 rec=5 xrec=1 xline=10000; before F1 rec=5 xrec=1 xline=10000; base F1 rec=5 xrec=1 xline=10000; after F1 rec=5 xrec=1 xline=10000 line=10000; ');
         Observer.Expect('lines after the first set', '10000: 1 5 1 1 1; 20000: 2 2 2 2 2; ');
@@ -446,6 +415,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         StoredLine(2, Observer);
         Observer.Expect('stored line 10000, set 1 -> 5', 'table F2 rec=5 xrec=1 xline=10000; before F2 rec=5 xrec=1 xline=10000; base F2 rec=5 xrec=1 xline=10000; after F2 rec=5 xrec=1 xline=10000 line=10000; ');
         Observer.Expect('lines after the first set', '10000: 1 1 5 1 1; 20000: 2 2 2 2 2; ');
@@ -459,6 +430,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         StoredLine(3, Observer);
         Observer.Expect('stored line 10000, set 1 -> 5', 'table F3 rec=5 xrec=1 xline=10000; before F3 rec=5 xrec=1 xline=10000; base F3 rec=5 xrec=1 xline=10000; after F3 rec=5 xrec=1 xline=10000 line=10000; ');
         Observer.Expect('lines after the first set', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; ');
@@ -472,6 +445,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         StoredLine(4, Observer);
         Observer.Expect('stored line 10000, set 1 -> 5', 'table F4 rec=5 xrec=1 xline=10000; before F4 rec=5 xrec=1 xline=10000; base F4 rec=5 xrec=1 xline=10000; after F4 rec=5 xrec=1 xline=10000 line=10000; ');
         Observer.Expect('lines after the first set', '10000: 1 1 1 1 5; 20000: 2 2 2 2 2; ');
@@ -485,6 +460,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         NewLineFieldFirst(0, Observer);
         Observer.Expect('new line, set 0 -> 5', 'table F0 rec=5 xrec=0 xline=0; before F0 rec=5 xrec=0 xline=0; base F0 rec=5 xrec=0 xline=0; after F0 rec=5 xrec=0 xline=0 line=0; ');
         Observer.Expect('lines after the first set', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; ');
@@ -498,6 +475,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         NewLineFieldFirst(1, Observer);
         Observer.Expect('new line, set 0 -> 5', 'table F1 rec=5 xrec=0 xline=0; before F1 rec=5 xrec=0 xline=0; base F1 rec=5 xrec=0 xline=0; after F1 rec=5 xrec=0 xline=0 line=30000; ');
         Observer.Expect('lines after the first set', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; 30000: 0 5 0 0 0; ');
@@ -511,6 +490,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         NewLineFieldFirst(2, Observer);
         Observer.Expect('new line, set 0 -> 5', 'table F2 rec=5 xrec=0 xline=0; before F2 rec=5 xrec=0 xline=0; base F2 rec=5 xrec=0 xline=0; after F2 rec=5 xrec=0 xline=0 line=30000; ');
         Observer.Expect('lines after the first set', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; 30000: 0 0 5 0 0; ');
@@ -524,6 +505,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         NewLineFieldFirst(3, Observer);
         Observer.Expect('new line, set 0 -> 5', 'table F3 rec=5 xrec=0 xline=0; before F3 rec=5 xrec=0 xline=0; base F3 rec=5 xrec=0 xline=0; after F3 rec=5 xrec=0 xline=0 line=0; ');
         Observer.Expect('lines after the first set', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; ');
@@ -537,6 +520,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         NewLineFieldFirst(4, Observer);
         Observer.Expect('new line, set 0 -> 5', 'table F4 rec=5 xrec=0 xline=0; before F4 rec=5 xrec=0 xline=0; base F4 rec=5 xrec=0 xline=0; after F4 rec=5 xrec=0 xline=0 line=30000; ');
         Observer.Expect('lines after the first set', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; 30000: 0 0 0 0 5; ');
@@ -550,6 +535,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         NewLineAfterUpdateField(0, Observer);
         Observer.Expect('new line, F1 set first', 'table F1 rec=7 xrec=0 xline=0; before F1 rec=7 xrec=0 xline=0; base F1 rec=7 xrec=0 xline=0; after F1 rec=7 xrec=0 xline=0 line=30000; ');
         Observer.Expect('lines after F1', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; 30000: 0 7 0 0 0; ');
@@ -563,6 +550,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         NewLineAfterUpdateField(2, Observer);
         Observer.Expect('new line, F1 set first', 'table F1 rec=7 xrec=0 xline=0; before F1 rec=7 xrec=0 xline=0; base F1 rec=7 xrec=0 xline=0; after F1 rec=7 xrec=0 xline=0 line=30000; ');
         Observer.Expect('lines after F1', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; 30000: 0 7 0 0 0; ');
@@ -576,6 +565,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         NewLineAfterUpdateField(3, Observer);
         Observer.Expect('new line, F1 set first', 'table F1 rec=7 xrec=0 xline=0; before F1 rec=7 xrec=0 xline=0; base F1 rec=7 xrec=0 xline=0; after F1 rec=7 xrec=0 xline=0 line=30000; ');
         Observer.Expect('lines after F1', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; 30000: 0 7 0 0 0; ');
@@ -589,6 +580,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         NewLineAfterUpdateField(4, Observer);
         Observer.Expect('new line, F1 set first', 'table F1 rec=7 xrec=0 xline=0; before F1 rec=7 xrec=0 xline=0; base F1 rec=7 xrec=0 xline=0; after F1 rec=7 xrec=0 xline=0 line=30000; ');
         Observer.Expect('lines after F1', '10000: 1 1 1 1 1; 20000: 2 2 2 2 2; 30000: 0 7 0 0 0; ');
@@ -602,6 +595,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         FirstLineOfEmptyDocument(1, 2, Observer);
         Observer.Expect('first line, first field set 0 -> 7', 'table F1 rec=7 xrec=0 xline=0; before F1 rec=7 xrec=0 xline=0; base F1 rec=7 xrec=0 xline=0; after F1 rec=7 xrec=0 xline=0 line=10000; ');
         Observer.Expect('lines after the first field', '10000: 0 7 0 0 0; ');
@@ -615,6 +610,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         FirstLineOfEmptyDocument(2, 1, Observer);
         Observer.Expect('first line, first field set 0 -> 7', 'table F2 rec=7 xrec=0 xline=0; before F2 rec=7 xrec=0 xline=0; base F2 rec=7 xrec=0 xline=0; after F2 rec=7 xrec=0 xline=0 line=10000; ');
         Observer.Expect('lines after the first field', '10000: 0 0 7 0 0; ');
@@ -628,6 +625,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         FirstLineOfEmptyDocument(0, 2, Observer);
         Observer.Expect('first line, first field set 0 -> 7', 'table F0 rec=7 xrec=0 xline=0; before F0 rec=7 xrec=0 xline=0; base F0 rec=7 xrec=0 xline=0; after F0 rec=7 xrec=0 xline=0 line=0; ');
         Observer.Expect('lines after the first field', 'no lines');
@@ -641,6 +640,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         FirstLineOfEmptyDocument(3, 2, Observer);
         Observer.Expect('first line, first field set 0 -> 7', 'table F3 rec=7 xrec=0 xline=0; before F3 rec=7 xrec=0 xline=0; base F3 rec=7 xrec=0 xline=0; after F3 rec=7 xrec=0 xline=0 line=0; ');
         Observer.Expect('lines after the first field', 'no lines');
@@ -654,6 +655,8 @@ codeunit 61817 "PAG XRec Part Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         FirstLineOfEmptyDocument(4, 2, Observer);
         Observer.Expect('first line, first field set 0 -> 7', 'table F4 rec=7 xrec=0 xline=0; before F4 rec=7 xrec=0 xline=0; base F4 rec=7 xrec=0 xline=0; after F4 rec=7 xrec=0 xline=0 line=10000; ');
         Observer.Expect('lines after the first field', '10000: 0 0 0 0 7; ');
@@ -670,6 +673,8 @@ codeunit 61817 "PAG XRec Part Tests"
         Observer: Codeunit "Probe Observer";
         Lines: TestPage "PAG XRec Part Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         Lines.OpenEdit();
         Lines.First();

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-report-handlers
 // Scope: in-scope
-// Fixtures used: report 78217 and log codeunit 78216 (AeFixtureC.al, copies of report 73841 and of log 73840 of lt-report-requestpage), table 73806 (RptFixtures.al); Probe Observer (69160)
+// Fixtures used: report 78217 and log codeunit 78216 (AeFixtureC.al, copies of report 73841 and of log 73840 of lt-report-requestpage), table 73806 (RptFixtures.al); Probe Observer (69160); SH Trace (codeunit 53001)
 // Probe: what a [ReportHandler] function can do with the report variable it receives (Run, RunModal, UseRequestPage, SetTableView, SaveAs, RunRequestPage), each in a test of its own.
 // Object id 78201.
 
@@ -11,7 +11,7 @@ codeunit 78201 "LT AE Report Handler Calls"
 
     var
         Observer: Codeunit "Probe Observer";
-        L: Codeunit "LT AE Log C";
+        L: Codeunit "SH Trace";
         Mode: Integer;
 
     local procedure Seed()
@@ -78,6 +78,7 @@ codeunit 78201 "LT AE Report Handler Calls"
     [HandlerFunctions('CallHandler')]
     procedure Handler_RunsReport()
     begin
+        L.Reset();
         Seed();
         Mode := 1;
         Report.Run(Report::"LT AE Request C");
@@ -90,6 +91,7 @@ codeunit 78201 "LT AE Report Handler Calls"
     [HandlerFunctions('CallHandler')]
     procedure Handler_RunsReportModal()
     begin
+        L.Reset();
         Seed();
         Mode := 2;
         Report.Run(Report::"LT AE Request C");
@@ -102,6 +104,7 @@ codeunit 78201 "LT AE Report Handler Calls"
     [HandlerFunctions('CallHandler')]
     procedure Handler_SetTableViewAndRun()
     begin
+        L.Reset();
         Seed();
         Mode := 3;
         Report.Run(Report::"LT AE Request C");
@@ -114,6 +117,7 @@ codeunit 78201 "LT AE Report Handler Calls"
     [HandlerFunctions('CallHandler')]
     procedure Handler_SaveAs()
     begin
+        L.Reset();
         Seed();
         Mode := 4;
         asserterror Report.Run(Report::"LT AE Request C");
@@ -141,6 +145,7 @@ codeunit 78201 "LT AE Report Handler Calls"
     [HandlerFunctions('CallHandler')]
     procedure Handler_UseRequestPageGetter()
     begin
+        L.Reset();
         Seed();
         Mode := 6;
         Report.Run(Report::"LT AE Request C");
@@ -153,6 +158,7 @@ codeunit 78201 "LT AE Report Handler Calls"
     [HandlerFunctions('CallHandler')]
     procedure Handler_RaisesError()
     begin
+        L.Reset();
         Seed();
         Mode := 7;
         asserterror Report.Run(Report::"LT AE Request C");

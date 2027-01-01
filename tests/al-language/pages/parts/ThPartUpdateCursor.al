@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (LT TH *)
+// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (LT TH *); SH Trace (codeunit 53001)
 // Probe: from al-runner issue 6038 (reporter's real-BC run on 29.0.54011.56119); every literal asserted below is what BC produced.
 //   Other BC versions are checked by the corpus CI matrix.
 // Facts: a Document page with a ListPart (SubPageLink) over a line table. A part field's OnValidate calls CurrPage.Update(true),
@@ -47,29 +47,6 @@ table 89881 "LT TH Line"
     }
 }
 
-codeunit 89884 "LT TH Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-}
-
 page 89882 "LT TH Doc"
 {
     PageType = Document;
@@ -91,14 +68,14 @@ page 89882 "LT TH Doc"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT TH Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HR');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT TH Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HC');
     end;
@@ -146,7 +123,7 @@ page 89883 "LT TH Lines"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "LT TH Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('QH.V');
                         CurrPage.Update(true);
@@ -159,7 +136,7 @@ page 89883 "LT TH Lines"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "LT TH Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('QS.V');
                         CurrPage.Update(false);
@@ -173,7 +150,7 @@ page 89883 "LT TH Lines"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "LT TH Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('BC.V');
                         CurrPage.SaveRecord();
@@ -186,14 +163,14 @@ page 89883 "LT TH Lines"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT TH Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R' + Format(Rec."Line No." div 10000));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT TH Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C' + Format(Rec."Line No." div 10000));
     end;
@@ -208,7 +185,7 @@ codeunit 89885 "LT TH Part Update Cursor"
     var
         Doc: Record "LT TH Doc";
         Line: Record "LT TH Line";
-        Log: Codeunit "LT TH Log";
+        Log: Codeunit "SH Trace";
     begin
         Line.DeleteAll();
         Doc.DeleteAll();
@@ -218,6 +195,7 @@ codeunit 89885 "LT TH Part Update Cursor"
         InsertLine(20000, 300, 'SECOND');
         InsertLine(30000, 100, 'THIRD');
         Log.Reset();
+        Log.SetSeparator(' ', false);
     end;
 
     local procedure InsertLine(LineNo: Integer; Qty: Decimal; Bin: Code[20])
@@ -271,7 +249,7 @@ codeunit 89885 "LT TH Part Update Cursor"
     local procedure OneLine(var Observer: Codeunit "Probe Observer"; FieldNo: Integer; LineNo: Integer)
     var
         Doc: TestPage "LT TH Doc";
-        Log: Codeunit "LT TH Log";
+        Log: Codeunit "SH Trace";
         Value: Text;
     begin
         Seed();
@@ -279,6 +257,7 @@ codeunit 89885 "LT TH Part Update Cursor"
         Doc.GoToKey('D1');
         Doc.Lines.GoToKey('D1', LineNo);
         Log.Reset();
+        Log.SetSeparator(' ', false);
         if FieldNo = 4 then
             Value := 'NEW'
         else
@@ -297,7 +276,7 @@ codeunit 89885 "LT TH Part Update Cursor"
     local procedure Walk(var Observer: Codeunit "Probe Observer"; FieldNo: Integer)
     var
         Doc: TestPage "LT TH Doc";
-        Log: Codeunit "LT TH Log";
+        Log: Codeunit "SH Trace";
         Rows: Integer;
         Trail: Text;
         Value: Text;
@@ -307,6 +286,7 @@ codeunit 89885 "LT TH Part Update Cursor"
         Doc.GoToKey('D1');
         Doc.Lines.First();
         Log.Reset();
+        Log.SetSeparator(' ', false);
         repeat
             Rows += 1;
             Trail += Doc.Lines."Line No.".Value() + '->';

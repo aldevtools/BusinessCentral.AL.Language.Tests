@@ -11,7 +11,7 @@ table 69234 "W1 Trg Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "W1 Nav Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('table:Id=' + Format(Id));
             end;
@@ -20,7 +20,7 @@ table 69234 "W1 Trg Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "W1 Nav Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('table:Parent=' + Format(Parent));
             end;
@@ -29,7 +29,7 @@ table 69234 "W1 Trg Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "W1 Nav Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('table:Grp=' + Format(Grp));
             end;
@@ -38,7 +38,7 @@ table 69234 "W1 Trg Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "W1 Nav Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('table:Name=' + Name);
             end;
@@ -51,28 +51,6 @@ table 69234 "W1 Trg Row"
         key(ByParent; Parent, Grp) { }
         key(ByName; Name) { }
     }
-}
-
-codeunit 69244 "W1 Nav Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 69268 "W1 Trg List"
@@ -122,7 +100,7 @@ page 69268 "W1 Trg List"
     }
 
     var
-        Log: Codeunit "W1 Nav Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnAfterGetRecord()
     begin
@@ -184,7 +162,7 @@ page 69269 "W1 Trg Card"
     }
 
     var
-        Log: Codeunit "W1 Nav Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnAfterGetRecord()
     begin
@@ -208,7 +186,7 @@ codeunit 69302 "W1 Nav Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "W1 Nav Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed(Count: Integer)
     var
@@ -242,6 +220,7 @@ codeunit 69302 "W1 Nav Tests"
         Observer: Codeunit "Probe Observer";
         Found: Boolean;
     begin
+        Log.Reset();
         Seed(5);
         Pg.OpenView();
         Observer.Observe('open', Log.Take());
@@ -266,6 +245,7 @@ codeunit 69302 "W1 Nav Tests"
         Observer: Codeunit "Probe Observer";
         Found: Boolean;
     begin
+        Log.Reset();
         Seed(50);
         Pg.OpenView();
         Observer.Observe('open', Log.Take());
@@ -287,6 +267,7 @@ codeunit 69302 "W1 Nav Tests"
         Observer: Codeunit "Probe Observer";
         Found: Boolean;
     begin
+        Log.Reset();
         Seed(5);
         Pg.OpenView();
         Observer.Observe('open', Log.Take());
@@ -313,6 +294,7 @@ codeunit 69302 "W1 Nav Tests"
         Observer: Codeunit "Probe Observer";
         Found: Boolean;
     begin
+        Log.Reset();
         Seed(5);
         Pg.OpenView();
         Log.Take();
@@ -335,6 +317,7 @@ codeunit 69302 "W1 Nav Tests"
         Observer: Codeunit "Probe Observer";
         Found: Boolean;
     begin
+        Log.Reset();
         Seed(5);
         Pg.OpenView();
         Pg.Filter.SetFilter(Id, '2..4');
@@ -372,6 +355,7 @@ codeunit 69302 "W1 Nav Tests"
         Filtered: Record "W1 Trg Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(5);
         Filtered.SetRange(Parent, 9);
         Observer.Observe('parent_9', RunWithFilter(Filtered));
@@ -386,6 +370,7 @@ codeunit 69302 "W1 Nav Tests"
         Filtered: Record "W1 Trg Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(5);
         Filtered.SetRange(Id, 3);
         Observer.Observe('id_3', RunWithFilter(Filtered));
@@ -400,6 +385,7 @@ codeunit 69302 "W1 Nav Tests"
         Filtered: Record "W1 Trg Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(5);
         Filtered.SetRange(Parent, 9);
         Filtered.SetRange(Grp, 1);
@@ -415,6 +401,7 @@ codeunit 69302 "W1 Nav Tests"
         Filtered: Record "W1 Trg Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(5);
         Filtered.SetFilter(Parent, '9|8');
         Observer.Observe('parent_9_or_8', RunWithFilter(Filtered));
@@ -429,6 +416,7 @@ codeunit 69302 "W1 Nav Tests"
         Filtered: Record "W1 Trg Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(5);
         Filtered.SetRange(Name, 'n2');
         Observer.Observe('name_n2', RunWithFilter(Filtered));
@@ -444,6 +432,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         Pg.OpenEdit();
         Pg.GoToKey(2);
@@ -462,6 +451,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         Pg.OpenEdit();
         Pg.GoToKey(2);
@@ -480,6 +470,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         Pg.OpenEdit();
         Pg.New();
@@ -499,6 +490,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         Pg.OpenNew();
         Pg.Id.SetValue(88);
@@ -564,6 +556,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(5);
         Pg.OpenView();
         Observer.Observe('key_at_open', Pg.Filter.CurrentKey());
@@ -595,6 +588,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(5);
         Pg.OpenView();
         if TrySetKeyGrpParent(Pg) then
@@ -616,6 +610,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(5);
         Pg.OpenView();
         if TrySetKeyNameGrp(Pg) then
@@ -637,6 +632,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(5);
         Pg.OpenView();
         if TrySetKeyGrpOnly(Pg) then
@@ -659,6 +655,7 @@ codeunit 69302 "W1 Nav Tests"
         Row: Record "W1 Trg Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(5);
         Pg.OpenEdit();
         Pg.GoToKey(3);
@@ -692,6 +689,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         Pg.OpenEdit();
         Log.Take();
@@ -712,6 +710,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         Pg.OpenEdit();
         Log.Take();
@@ -741,6 +740,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         Pg.OpenEdit();
         Log.Take();
@@ -764,6 +764,7 @@ codeunit 69302 "W1 Nav Tests"
         Pg: TestPage "W1 Trg List";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         Pg.OpenEdit();
         Log.Take();

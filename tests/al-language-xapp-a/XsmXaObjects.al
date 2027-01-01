@@ -2,9 +2,11 @@
 // Scope: in-scope
 // Objects of the xRec probe on Microsoft tables and tables with many extensions (main app test XRecMsTablesTests.al, al-runner issue 6924): XApp A holds
 // - "XA XSM Many8" (54100) and "XA XSM Many10" (54101): tables that eight and ten table extensions extend (two, two, two, two and three, two, two, three from XApp B, C, D and the main app);
-// - "XA XSM Own" (54102): a table whose own OnInsert and OnDelete run one record method on Rec, chosen by the log mode, and log Rec and xRec before and after it;
+// - "XA XSM Own" (54102): a table whose own OnInsert and OnDelete run one record method on Rec, chosen by the mode, and log Rec and xRec before and after it;
 // - "XA XSM Parent" (54103): a table whose OnInsert and OnDelete insert and delete a Location;
 // - "XA XSM Log" (54104, SingleInstance): the log; used only by the main app's test codeunit "LT XSM Tests";
+// - "XA XSM Mode" (54106, SingleInstance): the mode that the triggers and subscribers read. It is apart from the log, so a subscriber
+//   that runs in every test shares no state with a log;
 // - "XA XSM Events" (54105): an integration event the main app subscribes to.
 
 table 54100 "XA XSM Many8"
@@ -108,9 +110,10 @@ table 54102 "XA XSM Own"
     local procedure RunMode(Tag: Text)
     var
         Log: Codeunit "XA XSM Log";
+        XsmMode: Codeunit "XA XSM Mode";
     begin
         Log.Add(Tag + '.pre r=' + Format("Entry No.") + '|' + Name + '|' + Aux + ' x=' + ReadXRec());
-        case Log.GetMode() of
+        case XsmMode.GetMode() of
             'validate':
                 Validate(Aux, 'AUXV');
             'testfield':
@@ -178,7 +181,6 @@ codeunit 54104 "XA XSM Log"
 
     var
         Lines: List of [Text];
-        Mode: Text;
 
     procedure Add(Line: Text)
     begin
@@ -198,8 +200,15 @@ codeunit 54104 "XA XSM Log"
     procedure Reset()
     begin
         Clear(Lines);
-        Mode := '';
     end;
+}
+
+codeunit 54106 "XA XSM Mode"
+{
+    SingleInstance = true;
+
+    var
+        Mode: Text;
 
     procedure SetMode(NewMode: Text)
     begin

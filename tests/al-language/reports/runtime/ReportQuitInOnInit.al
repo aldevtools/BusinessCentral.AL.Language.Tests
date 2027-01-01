@@ -3,7 +3,7 @@
 //   followed by every way a caller can start the report: RunRequestPage on the variable and the static one (return value), Run and
 //   RunModal with and without UseRequestPage(false), the static Report.Run with and without a request page, SaveAs (variable and static)
 //   and Execute, and a second Run on the same variable. TestReportOnInitReportTiming.al already pins Run on a report without a request page.
-// Fixtures used: Probe Observer (69160); self-contained table 71901, report 71900, codeunits 71899 (log, SingleInstance), 71902 (runs one
+// Fixtures used: Probe Observer (69160); self-contained table 71901, report 71900, codeunits 71899 (log, SingleInstance), 71902 (runs one; SH Trace (codeunit 53001)
 //   form through Codeunit.Run, so that an error is caught) and 71903 (the tests).
 // Probe: written for al-runner issue 7964, observed on BC 27.5, 28.5 and 29.0. Every literal asserted below is what BC produced.
 // Facts: run is the return value of Codeunit.Run of the form; error|text and error|code are GetLastErrorText and GetLastErrorCode after
@@ -98,31 +98,8 @@ report 71900 "LT RqI Quit Proc"
     end;
 
     var
-        Log: Codeunit "LT RqI Log";
+        Log: Codeunit "SH Trace";
         OptionValue: Text[30];
-}
-
-codeunit 71899 "LT RqI Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
 }
 
 codeunit 71902 "LT RqI Runner"
@@ -216,7 +193,7 @@ codeunit 71903 "LT RqI Quit OnInit"
 
     local procedure RunForm(Mode: Integer)
     var
-        Log: Codeunit "LT RqI Log";
+        Log: Codeunit "SH Trace";
         Runner: Codeunit "LT RqI Runner";
         Ok: Boolean;
     begin

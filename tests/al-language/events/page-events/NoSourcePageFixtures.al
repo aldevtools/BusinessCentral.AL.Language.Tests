@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-trigger-events
 // Scope: in-scope
-// Fixtures used: none (this file holds them); table "LT PNS Row" (97601) for the cue part only
+// Fixtures used: none (this file holds them); table "LT UJ Bg Row" (90397) for the cue part only
 // Probe: fixtures of NoSourcePageEvents.al (al-runner issue 7430), written against a BC service tier.
 // local object: pages of every page type WITHOUT a SourceTable, and one subscriber codeunit per page, are what is under test.
 // Facts: one page per page type without SourceTable (Card, List, Worksheet, ListPlus, StandardDialog, NavigatePage, CardPart, ListPart,
@@ -64,20 +64,6 @@ codeunit 97600 "LT PNS Log"
         ModeText := '';
         FailAt := '';
     end;
-}
-
-table 97601 "LT PNS Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
 }
 
 page 97610 "LT PNS Card"
@@ -766,7 +752,7 @@ page 97618 "LT PNS RoleCenter"
 page 97621 "LT PNS Cue Part"
 {
     PageType = CardPart;
-    SourceTable = "LT PNS Row";
+    SourceTable = "LT UJ Bg Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -1664,25 +1650,25 @@ codeunit 97641 "LT PNS Subs Host"
 codeunit 97642 "LT PNS Subs Cue"
 {
     [EventSubscriber(ObjectType::Page, Page::"LT PNS Cue Part", 'OnOpenPageEvent', '', false, false)]
-    local procedure OnOpenPageEvent(var Rec: Record "LT PNS Row")
+    local procedure OnOpenPageEvent(var Rec: Record "LT UJ Bg Row")
     begin
         Log.Add('Cue.OnOpenPageEvent ' + Format(Rec.Id));
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"LT PNS Cue Part", 'OnClosePageEvent', '', false, false)]
-    local procedure OnClosePageEvent(var Rec: Record "LT PNS Row")
+    local procedure OnClosePageEvent(var Rec: Record "LT UJ Bg Row")
     begin
         Log.Add('Cue.OnClosePageEvent ' + Format(Rec.Id));
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"LT PNS Cue Part", 'OnAfterGetCurrRecordEvent', '', false, false)]
-    local procedure OnAfterGetCurrRecordEvent(var Rec: Record "LT PNS Row")
+    local procedure OnAfterGetCurrRecordEvent(var Rec: Record "LT UJ Bg Row")
     begin
         Log.Add('Cue.OnAfterGetCurrRecordEvent ' + Format(Rec.Id));
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"LT PNS Cue Part", 'OnAfterGetRecordEvent', '', false, false)]
-    local procedure OnAfterGetRecordEvent(var Rec: Record "LT PNS Row")
+    local procedure OnAfterGetRecordEvent(var Rec: Record "LT UJ Bg Row")
     begin
         Log.Add('Cue.OnAfterGetRecordEvent ' + Format(Rec.Id));
     end;

@@ -27,28 +27,6 @@ table 92820 "LT Y42 Rq Row"
     }
 }
 
-codeunit 92820 "LT Y42 Rq Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 // Not ProcessingOnly, no layout, SaveValues.
 report 92820 "LT Y42 Rq NotProc"
 {
@@ -105,7 +83,7 @@ report 92820 "LT Y42 Rq NotProc"
     }
 
     var
-        L: Codeunit "LT Y42 Rq Log";
+        L: Codeunit "SH Trace";
         TextVal: Text[30];
         IntVal: Integer;
         Flag: Boolean;
@@ -191,7 +169,7 @@ report 92821 "LT Y42 Rq Proc"
     }
 
     var
-        L: Codeunit "LT Y42 Rq Log";
+        L: Codeunit "SH Trace";
         TextVal: Text[30];
         IntVal: Integer;
         HiddenVal: Boolean;
@@ -229,7 +207,7 @@ report 92822 "LT Y42 Rq Wrapper"
     }
 
     var
-        L: Codeunit "LT Y42 Rq Log";
+        L: Codeunit "SH Trace";
 
     trigger OnInitReport()
     var
@@ -296,7 +274,7 @@ report 92823 "LT Y42 Rq QcFalse"
     }
 
     var
-        L: Codeunit "LT Y42 Rq Log";
+        L: Codeunit "SH Trace";
         TextVal: Text[30];
 
     trigger OnInitReport()
@@ -365,7 +343,7 @@ report 92824 "LT Y42 Rq NotProc Two"
     }
 
     var
-        L: Codeunit "LT Y42 Rq Log";
+        L: Codeunit "SH Trace";
         TextVal: Text[30];
 
     trigger OnInitReport()
@@ -444,7 +422,7 @@ report 92825 "LT Y42 Rq NotProc Layout"
     }
 
     var
-        L: Codeunit "LT Y42 Rq Log";
+        L: Codeunit "SH Trace";
         TextVal: Text[30];
 
     trigger OnInitReport()
@@ -512,7 +490,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT Y42 Rq Log";
+        L: Codeunit "SH Trace";
         // 0: read and return (page left open); 1: SetValue 'typed' and return; 2: log the text and OK; 3: SetValue 'prime' and OK.
         HMode: Integer;
 
@@ -572,6 +550,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 0;
         Exec(Observer, 'var run', 3, 0);
@@ -591,6 +570,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 3;
         Exec(Observer, 'prime', 0, Report::"LT Y42 Rq Proc");
@@ -616,6 +596,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 0;
         Exec(Observer, 'wrapper', 0, Report::"LT Y42 Rq Wrapper");
@@ -633,6 +614,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 0;
         Exec(Observer, 'runmodal id', 1, Report::"LT Y42 Rq NotProc");
@@ -655,6 +637,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 0;
         Exec(Observer, 'runmodal rec', 6, Report::"LT Y42 Rq NotProc");
@@ -672,6 +655,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 1;
         Exec(Observer, 'set and leave', 0, Report::"LT Y42 Rq NotProc");
@@ -695,6 +679,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 3;
         Exec(Observer, 'prime', 0, Report::"LT Y42 Rq Proc");
@@ -724,6 +709,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 3;
         Exec(Observer, 'prime', 0, Report::"LT Y42 Rq Proc");
@@ -754,6 +740,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 0;
         Exec(Observer, 'run', 0, Report::"LT Y42 Rq QcFalse");
@@ -778,6 +765,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 0;
         ExecResult(Observer, 'rrp', 2, Report::"LT Y42 Rq NotProc Two");
@@ -796,6 +784,7 @@ codeunit 92822 "LT Y42 Rq Left Open"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         HMode := 0;
         ExecResult(Observer, 'rrp', 2, Report::"LT Y42 Rq NotProc Layout");

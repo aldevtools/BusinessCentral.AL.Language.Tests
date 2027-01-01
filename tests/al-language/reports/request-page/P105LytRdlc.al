@@ -5,21 +5,6 @@
 // Fixtures used: tables and helper of P105Fix.al; self-contained report 72259 and test codeunit 72260; RISKY: layout member
 // Facts: Report.RdlcLayout on a variable and with the report id for a report without a RDLC layout: result and stream state; unknown id
 
-report 72259 "LT P105 LytRdlc Rep"
-{
-    ProcessingOnly = true;
-    UseRequestPage = false;
-
-    dataset
-    {
-        dataitem(Row; "LT P105 Row")
-        {
-            column(Id; Id) { }
-            column(Name; Name) { }
-        }
-    }
-}
-
 codeunit 72260 "LT P105 LytRdlc Tests"
 {
     Subtype = Test;
@@ -31,7 +16,7 @@ codeunit 72260 "LT P105 LytRdlc Tests"
     [TryFunction]
     local procedure TryInst(var R: Text)
     var
-        Rpt: Report "LT P105 LytRdlc Rep";
+        Rpt: Report "LT P105 LytDef Rep";
         InStr: InStream;
         Ok: Boolean;
     begin
@@ -45,7 +30,7 @@ codeunit 72260 "LT P105 LytRdlc Tests"
         InStr: InStream;
         Ok: Boolean;
     begin
-        Ok := Report.RdlcLayout(Report::"LT P105 LytRdlc Rep", InStr);
+        Ok := Report.RdlcLayout(Report::"LT P105 LytDef Rep", InStr);
         R := Format(Ok) + ' eos=' + Format(InStr.EOS);
     end;
 

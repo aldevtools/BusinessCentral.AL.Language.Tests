@@ -1,28 +1,6 @@
 // Probe: Lookup and AssistEdit on TestPage controls. Table field OnLookup, control OnLookup, OnLookup of a modify block, both at once, controls with only a table relation (existing value, where clause, conditional relation, DrillDownPageId only, no page at all), AssistEdit with no trigger.
 // Settles: md:263 (AssistEdit and Lookup with no trigger, OnLookup true, own trigger plus modify trigger), md:279 (table field OnLookup, control OnLookup text and write-back), md:280 (relation lookup with a value, where, conditional, DrillDownPageId, rollback after asserterror).
 
-codeunit 68693 "W2 Lookup Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 table 68682 "W2 Lookup Related"
 {
     DataClassification = SystemMetadata;
@@ -146,7 +124,7 @@ table 68687 "W2 Lookup Host"
         {
             trigger OnLookup()
             var
-                Log: Codeunit "W2 Lookup Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('table.OnLookup(' + OwnLookup + ')');
                 OwnLookup := 'FromTable';
@@ -154,7 +132,7 @@ table 68687 "W2 Lookup Host"
 
             trigger OnValidate()
             var
-                Log: Codeunit "W2 Lookup Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('table.OwnLookup.OnValidate(' + OwnLookup + ')');
             end;
@@ -169,7 +147,7 @@ table 68687 "W2 Lookup Host"
         {
             trigger OnLookup()
             var
-                Log: Codeunit "W2 Lookup Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('table.CtlWithTableTrigger.OnLookup');
                 CtlWithTableTrigger := 'FromTable';
@@ -209,7 +187,7 @@ page 68688 "W2 Lookup Card"
 
                 trigger OnLookup(var Text: Text): Boolean
                 var
-                    Log: Codeunit "W2 Lookup Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ctl.CtlTrue.OnLookup(text=' + Text + ')');
                     Text := 'FromCtl';
@@ -218,7 +196,7 @@ page 68688 "W2 Lookup Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "W2 Lookup Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('page.CtlTrue.OnValidate(' + Rec.CtlTrue + ')');
                 end;
@@ -229,7 +207,7 @@ page 68688 "W2 Lookup Card"
 
                 trigger OnLookup(var Text: Text): Boolean
                 var
-                    Log: Codeunit "W2 Lookup Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ctl.CtlFalse.OnLookup(text=' + Text + ')');
                     Text := 'ShouldBeIgnored';
@@ -238,7 +216,7 @@ page 68688 "W2 Lookup Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "W2 Lookup Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('page.CtlFalse.OnValidate(' + Rec.CtlFalse + ')');
                 end;
@@ -250,7 +228,7 @@ page 68688 "W2 Lookup Card"
 
                 trigger OnLookup(var Text: Text): Boolean
                 var
-                    Log: Codeunit "W2 Lookup Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('base.BothLookup.OnLookup(text=' + Text + ')');
                     Text := 'FromBase';
@@ -263,7 +241,7 @@ page 68688 "W2 Lookup Card"
 
                 trigger OnAssistEdit()
                 var
-                    Log: Codeunit "W2 Lookup Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('page.AssistOwn.OnAssistEdit');
                 end;
@@ -274,7 +252,7 @@ page 68688 "W2 Lookup Card"
 
                 trigger OnLookup(var Text: Text): Boolean
                 var
-                    Log: Codeunit "W2 Lookup Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ctl.CtlWithTableTrigger.OnLookup(text=' + Text + ')');
                     exit(false);
@@ -292,7 +270,7 @@ pageextension 68689 "W2 Lookup Card Ext" extends "W2 Lookup Card"
         {
             trigger OnLookup(var Text: Text): Boolean
             var
-                Log: Codeunit "W2 Lookup Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('ext.ModLookup.OnLookup(text=' + Text + ')');
                 Text := 'FromExt';
@@ -303,7 +281,7 @@ pageextension 68689 "W2 Lookup Card Ext" extends "W2 Lookup Card"
         {
             trigger OnLookup(var Text: Text): Boolean
             var
-                Log: Codeunit "W2 Lookup Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('ext.BothLookup.OnLookup(text=' + Text + ')');
                 Text := 'FromExt';
@@ -327,7 +305,7 @@ codeunit 68692 "W2 Lookup Tests"
         Related: Record "W2 Lookup Related";
         Drill: Record "W2 Lookup Drill Related";
         Bare: Record "W2 Lookup Bare Related";
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
     begin
         Host.DeleteAll();
         Related.DeleteAll();
@@ -370,10 +348,11 @@ codeunit 68692 "W2 Lookup Tests"
     procedure TableFieldOnLookup_EmptyField()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
         Host: Record "W2 Lookup Host";
         Pg: TestPage "W2 Lookup Card";
     begin
+        Log.Reset();
         Seed();
         OpenCard(Pg);
         Pg.OwnLookup.Lookup();
@@ -394,9 +373,10 @@ codeunit 68692 "W2 Lookup Tests"
     procedure TableFieldOnLookup_FieldWithValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Lookup Card";
     begin
+        Log.Reset();
         Seed();
         OpenCard(Pg);
         Pg.OwnLookup.SetValue('typed');
@@ -416,9 +396,10 @@ codeunit 68692 "W2 Lookup Tests"
     procedure TableFieldOnLookup_ControlTriggerReturnsFalse()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Lookup Card";
     begin
+        Log.Reset();
         Seed();
         OpenCard(Pg);
         Pg.CtlWithTableTrigger.Lookup();
@@ -436,9 +417,10 @@ codeunit 68692 "W2 Lookup Tests"
     procedure ControlOnLookup_ReturnsTrue_EmptyField()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Lookup Card";
     begin
+        Log.Reset();
         Seed();
         OpenCard(Pg);
         Pg.CtlTrue.Lookup();
@@ -454,10 +436,11 @@ codeunit 68692 "W2 Lookup Tests"
     procedure ControlOnLookup_ReturnsTrue_FieldWithValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
         Host: Record "W2 Lookup Host";
         Pg: TestPage "W2 Lookup Card";
     begin
+        Log.Reset();
         Seed();
         OpenCard(Pg);
         Pg.CtlTrue.SetValue('typed');
@@ -479,9 +462,10 @@ codeunit 68692 "W2 Lookup Tests"
     procedure ControlOnLookup_ReturnsFalse()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Lookup Card";
     begin
+        Log.Reset();
         Seed();
         OpenCard(Pg);
         Pg.CtlFalse.SetValue('typed');
@@ -500,9 +484,10 @@ codeunit 68692 "W2 Lookup Tests"
     procedure ModifyBlockOnLookup_ReturnsTrue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Lookup Card";
     begin
+        Log.Reset();
         Seed();
         OpenCard(Pg);
         Pg.ModLookup.SetValue('typed');
@@ -520,10 +505,11 @@ codeunit 68692 "W2 Lookup Tests"
     procedure OwnTriggerAndModifyBlockOnLookup()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Lookup Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         OpenCard(Pg);
         Pg.BothLookup.SetValue('typed');
@@ -547,10 +533,11 @@ codeunit 68692 "W2 Lookup Tests"
     procedure AssistEdit_NoTrigger()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Lookup Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         OpenCard(Pg);
         Pg.Plain.SetValue('keep');
@@ -580,7 +567,9 @@ codeunit 68692 "W2 Lookup Tests"
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "W2 Lookup Card";
         Ok: Boolean;
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         OpenCard(Pg);
         Ok := AssistRelation(Pg);
@@ -602,7 +591,7 @@ codeunit 68692 "W2 Lookup Tests"
     [ModalPageHandler]
     procedure RelatedHandler(var Pg: TestPage "W2 Lookup Related List")
     var
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
         Rows: Text;
     begin
         Log.Add('RelatedList(current=' + Pg.Code.Value() + ')');
@@ -620,7 +609,7 @@ codeunit 68692 "W2 Lookup Tests"
     [ModalPageHandler]
     procedure DrillHandler(var Pg: TestPage "W2 Lookup Drill List")
     var
-        Log: Codeunit "W2 Lookup Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('DrillList(current=' + Pg.Code.Value() + ')');
         Pg.OK().Invoke();

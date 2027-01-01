@@ -7,22 +7,6 @@
 //   normalizes whitespace changes the test (check `grep -c $'\xc2\xa0' <file>` after an edit).
 // BC versions: 27-29
 
-table 90335 "LT UF Nbsp Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-    
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 90352 "LT UF Nbsp"
 {
     Subtype = Test;
@@ -60,7 +44,7 @@ codeunit 90352 "LT UF Nbsp"
     procedure NbspBetweenTokens()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT UF Nbsp Row";
+        Row: Record "LT P128 PE Row";
     begin Row.DeleteAll();
         Row.Init();
         Row.Id := 5;

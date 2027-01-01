@@ -2,30 +2,8 @@
 // Scope: in-scope
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72270 is used only by test codeunit 72272; RISKY: the ShowOutput(Boolean) call form
+// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72270 is used only by test codeunit 72272; RISKY: the ShowOutput(Boolean) call form; SH Trace (codeunit 53001)
 // Facts: Report.ShowOutput(Boolean) set inside a report (OnPreDataItem, OnAfterGetRecord) and read back with ShowOutput(); initial value; set back to true
-
-codeunit 72270 "LT P105 ShowLog"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 72271 "LT P105 ShowRep"
 {
@@ -72,7 +50,7 @@ report 72271 "LT P105 ShowRep"
 
     var
         Mode: Integer;
-        L: Codeunit "LT P105 ShowLog";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 72272 "LT P105 Show Tests"
@@ -81,7 +59,7 @@ codeunit 72272 "LT P105 Show Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT P105 ShowLog";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT P105 Helper";
 
     local procedure RunMode(Mode: Integer): Text
@@ -100,6 +78,7 @@ codeunit 72272 "LT P105 Show Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(0));
         Observer.Expect('log', 'pre initial=No;pre after=No;row 1 show=No;row 2 show=No;row 3 show=No;row 4 show=No;post show=No;');
         Observer.Verify();
@@ -110,6 +89,7 @@ codeunit 72272 "LT P105 Show Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(1));
         Observer.Expect('log', 'pre initial=No;pre after=No;row 1 show=No;row 2 show=No;row 3 show=No;row 4 show=No;post show=No;');
         Observer.Verify();
@@ -120,6 +100,7 @@ codeunit 72272 "LT P105 Show Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(2));
         Observer.Expect('log', 'pre initial=No;pre after=No;row 1 show=No;row 2 show=No;row 3 show=No;row 4 show=No;post show=No;');
         Observer.Verify();
@@ -130,6 +111,7 @@ codeunit 72272 "LT P105 Show Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(3));
         Observer.Expect('log', 'pre initial=No;pre after=No;row 1 show=No;row 2 show=No;row 3 show=No;row 4 show=No;post show=No;');
         Observer.Verify();

@@ -1,27 +1,5 @@
 // Fixture of AeReportHandlerCalls.al: a copy of report 73841 and of log 73840 (lt-report-requestpage) so that no SingleInstance log is shared between test codeunits.
 
-codeunit 78216 "LT AE Log C"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 78217 "LT AE Request C"
 {
     ProcessingOnly = true;
@@ -175,7 +153,7 @@ report 78217 "LT AE Request C"
         DynVal: Integer;
         DynEditable: Boolean;
         DynVisible: Boolean;
-        L: Codeunit "LT AE Log C";
+        L: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin

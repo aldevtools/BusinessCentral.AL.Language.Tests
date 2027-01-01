@@ -1,55 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // local object: the field triggers of the base page (which call CurrPage.Update in a different form per field) are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 99920, log codeunit 99921, pages 99922 and 99923, page extensions 99924 and 99925, test codeunit 99926
+// Fixtures used: Probe Observer (codeunit 69160); own table 61830, log codeunit 99921, pages 99922 and 99923, page extensions 99924 and 99925, test codeunit 99926; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7403): what xRec holds in a page extension's OnAfterValidate of a field whose base OnValidate trigger calls CurrPage.Update()
 //   (none, Update(), Update(true), Update(false), SaveRecord(), SaveRecord then Update(false)). Also what xRec holds inside the base OnValidate before the call.
 //   One list page and one card page, same fields; the field is set with TestPage.SetValue from 1 to 5.
 // BC versions: 27, 28, 29
 
-table 99920 "LT K12 Upd Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; F0; Integer) { }
-        field(3; F1; Integer) { }
-        field(4; F2; Integer) { }
-        field(5; F3; Integer) { }
-        field(6; F4; Integer) { }
-        field(7; F5; Integer) { }
-    }
-
-    keys { key(PK; "No.") { Clustered = true; } }
-}
-
-codeunit 99921 "LT K12 Upd Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Log += Line + '; ';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
 page 99922 "LT K12 Upd List"
 {
     PageType = List;
-    SourceTable = "LT K12 Upd Row";
+    SourceTable = "PAG XRec New Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -124,13 +85,13 @@ page 99922 "LT K12 Upd List"
     }
 
     var
-        Log: Codeunit "LT K12 Upd Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 99923 "LT K12 Upd Card"
 {
     PageType = Card;
-    SourceTable = "LT K12 Upd Row";
+    SourceTable = "PAG XRec New Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -205,7 +166,7 @@ page 99923 "LT K12 Upd Card"
     }
 
     var
-        Log: Codeunit "LT K12 Upd Log";
+        Log: Codeunit "SH Trace";
 }
 
 pageextension 99924 "LT K12 Upd List Ext" extends "LT K12 Upd List"
@@ -257,7 +218,7 @@ pageextension 99924 "LT K12 Upd List Ext" extends "LT K12 Upd List"
     }
 
     var
-        Log: Codeunit "LT K12 Upd Log";
+        Log: Codeunit "SH Trace";
 }
 
 pageextension 99925 "LT K12 Upd Card Ext" extends "LT K12 Upd Card"
@@ -309,7 +270,7 @@ pageextension 99925 "LT K12 Upd Card Ext" extends "LT K12 Upd Card"
     }
 
     var
-        Log: Codeunit "LT K12 Upd Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 99926 "LT K12 Upd XRec Tests"
@@ -318,11 +279,11 @@ codeunit 99926 "LT K12 Upd XRec Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT K12 Upd Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
-        Row: Record "LT K12 Upd Row";
+        Row: Record "PAG XRec New Row";
     begin
         Row.DeleteAll();
         Row."No." := 'R1';
@@ -342,6 +303,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -357,6 +320,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -372,6 +337,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -387,6 +354,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -402,6 +371,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -417,6 +388,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -432,6 +405,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd Card";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F0.SetValue(5);
@@ -446,6 +421,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd Card";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F1.SetValue(5);
@@ -460,6 +437,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd Card";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F2.SetValue(5);
@@ -474,6 +453,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd Card";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F3.SetValue(5);
@@ -488,6 +469,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd Card";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F4.SetValue(5);
@@ -502,6 +485,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd Card";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F5.SetValue(5);
@@ -518,6 +503,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -542,6 +529,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -566,6 +555,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -590,6 +581,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -614,6 +607,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -638,6 +633,8 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');

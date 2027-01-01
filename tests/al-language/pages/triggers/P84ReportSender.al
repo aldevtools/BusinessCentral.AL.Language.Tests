@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-event-types
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), table 73036, report 73041, log codeunit 73042 (used only by test codeunit 73044), manual subscriber 73043
+// Fixtures used: Probe Observer (codeunit 69160), table 73036, report 73041, log codeunit 73042 (used only by test codeunit 73044), manual subscriber 73043; SH Trace (codeunit 53001)
 // Probe: written against BC 29 ...; observed values are added by the lead after measuring (tag P84, GitHub issue #84)
 // Facts: IncludeSender = true on an event published by a report: what Sender is, whether the subscriber can call the report procedures and see its state
 // BC versions: 29
@@ -78,34 +78,12 @@ report 73041 "LT P84 Sender Rpt"
     end;
 }
 
-codeunit 73042 "LT P84 RptSnd Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 73043 "LT P84 RptSnd Sub"
 {
     EventSubscriberInstance = Manual;
 
     var
-        SenderLog: Codeunit "LT P84 RptSnd Log";
+        SenderLog: Codeunit "SH Trace";
         Nest: Boolean;
         ChangeMarker: Boolean;
 
@@ -136,7 +114,7 @@ codeunit 73044 "LT P84 RptSnd Tests"
     TestPermissions = Disabled;
 
     var
-        SenderLog: Codeunit "LT P84 RptSnd Log";
+        SenderLog: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -158,6 +136,7 @@ codeunit 73044 "LT P84 RptSnd Tests"
         Sub: Codeunit "LT P84 RptSnd Sub";
         Rpt: Report "LT P84 Sender Rpt";
     begin
+        SenderLog.Reset();
         SenderLog.Take();
         Sub.SetChangeMarker(true);
         BindSubscription(Sub);
@@ -186,6 +165,7 @@ codeunit 73044 "LT P84 RptSnd Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT P84 Sender Rpt";
     begin
+        SenderLog.Reset();
         SenderLog.Take();
         Rpt.SetMarker('m1');
         Rpt.RaiseFromProc('p');
@@ -206,6 +186,7 @@ codeunit 73044 "LT P84 RptSnd Tests"
         Rpt1: Report "LT P84 Sender Rpt";
         Rpt2: Report "LT P84 Sender Rpt";
     begin
+        SenderLog.Reset();
         SenderLog.Take();
         Sub.SetChangeMarker(true);
         BindSubscription(Sub);
@@ -240,6 +221,7 @@ codeunit 73044 "LT P84 RptSnd Tests"
         Sub: Codeunit "LT P84 RptSnd Sub";
         Rpt: Report "LT P84 Sender Rpt";
     begin
+        SenderLog.Reset();
         SenderLog.Take();
         Sub.SetNest(true);
         BindSubscription(Sub);
@@ -262,6 +244,7 @@ codeunit 73044 "LT P84 RptSnd Tests"
         Sub: Codeunit "LT P84 RptSnd Sub";
         Rpt: Report "LT P84 Sender Rpt";
     begin
+        SenderLog.Reset();
         Seed();
         SenderLog.Take();
         BindSubscription(Sub);
@@ -285,6 +268,7 @@ codeunit 73044 "LT P84 RptSnd Tests"
         Sub: Codeunit "LT P84 RptSnd Sub";
         Rpt: Report "LT P84 Sender Rpt";
     begin
+        SenderLog.Reset();
         Seed();
         SenderLog.Take();
         Sub.SetChangeMarker(true);
@@ -308,6 +292,7 @@ codeunit 73044 "LT P84 RptSnd Tests"
         Observer: Codeunit "Probe Observer";
         Sub: Codeunit "LT P84 RptSnd Sub";
     begin
+        SenderLog.Reset();
         Seed();
         SenderLog.Take();
         Sub.SetChangeMarker(true);
@@ -327,6 +312,7 @@ codeunit 73044 "LT P84 RptSnd Tests"
         Row: Record "LT P84 Row";
         Rpt: Report "LT P84 Sender Rpt";
     begin
+        SenderLog.Reset();
         Row.DeleteAll();
         SenderLog.Take();
         BindSubscription(Sub);
@@ -346,6 +332,7 @@ codeunit 73044 "LT P84 RptSnd Tests"
         Sub: Codeunit "LT P84 RptSnd Sub";
         Rpt: Report "LT P84 Sender Rpt";
     begin
+        SenderLog.Reset();
         Seed();
         SenderLog.Take();
         BindSubscription(Sub);

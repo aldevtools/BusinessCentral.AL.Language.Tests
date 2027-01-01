@@ -5,14 +5,6 @@
 // BC versions: 29 (27 and 28 by CI)
 // Added by writer BN3 (corpus #664 item 39): table 83850 and BN3_ValuesAllowed_DecimalSpaceAfterMinus (ValuesAllowed on a Decimal field is not checked by Validate).
 
-enum 72292 "LT P123 Kind"
-{
-    Extensible = false;
-    value(0; Open) { }
-    value(1; Released) { }
-    value(2; Closed) { }
-}
-
 table 72291 "LT P123 VA"
 {
     DataClassification = SystemMetadata;
@@ -20,7 +12,7 @@ table 72291 "LT P123 VA"
     fields
     {
         field(1; Id; Integer) { }
-        field(2; Kind; Enum "LT P123 Kind") { ValuesAllowed = Open, Released; }
+        field(2; Kind; Enum "LT P123 PKind") { ValuesAllowed = Open, Released; }
     }
 
     keys

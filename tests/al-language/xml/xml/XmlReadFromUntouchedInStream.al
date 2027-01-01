@@ -16,23 +16,6 @@
 //   Neighbors (EOS/Position of the never-opened stream, a pre-filled document, asserterror, other stream states): XmlReadFromStreamStates.al.
 // BC versions: 27, 28, 29 by CI
 
-// local object: a record with a Blob field that holds nothing, for the empty-Blob neighbor.
-table 75750 "XML ReadUntouched Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 75751 "XML ReadUntouched Tests"
 {
     Subtype = Test;
@@ -113,7 +96,7 @@ codeunit 75751 "XML ReadUntouched Tests"
     procedure ReadFrom_EmptyBlobInStream_ReturnForm()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "XML ReadUntouched Row";
+        Row: Record "LT Y71 Blob Row";
         InS: InStream;
         Doc: XmlDocument;
     begin

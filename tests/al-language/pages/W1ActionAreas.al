@@ -16,28 +16,6 @@ page 69264 "W1 No Actions Card"
     }
 }
 
-codeunit 69242 "W1 Area Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 pageextension 69265 "W1 No Actions Ext" extends "W1 No Actions Card"
 {
     actions
@@ -50,7 +28,7 @@ pageextension 69265 "W1 No Actions Ext" extends "W1 No Actions Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W1 Area Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('NavFirst');
                 end;
@@ -64,7 +42,7 @@ pageextension 69265 "W1 No Actions Ext" extends "W1 No Actions Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W1 Area Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('CreLast');
                 end;
@@ -78,7 +56,7 @@ pageextension 69265 "W1 No Actions Ext" extends "W1 No Actions Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W1 Area Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('RepLast');
                 end;
@@ -92,7 +70,7 @@ pageextension 69265 "W1 No Actions Ext" extends "W1 No Actions Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W1 Area Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ProcFirst');
                 end;
@@ -106,7 +84,7 @@ pageextension 69265 "W1 No Actions Ext" extends "W1 No Actions Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W1 Area Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('PromptLast');
                 end;
@@ -121,7 +99,7 @@ codeunit 69300 "W1 Area Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "W1 Area Log";
+        Log: Codeunit "SH Trace";
 
     local procedure SeedRows()
     var
@@ -139,6 +117,7 @@ codeunit 69300 "W1 Area Tests"
         Pg: TestPage "W1 No Actions Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SeedRows();
         Log.Take();
         Pg.OpenEdit();

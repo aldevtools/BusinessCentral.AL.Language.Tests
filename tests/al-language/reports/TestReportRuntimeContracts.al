@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-triggers
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-data-type
 // Scope: in-scope
-// Fixtures used: ALT Parent (60004), ALT Child (60005), ALT Universal (60000), ALTFixtureCleanup (60019),
+// Fixtures used: ALT Parent (60004), ALT Child (60005), ALT Universal (60000), ALTFixtureCleanup (60019),; SH Trace (codeunit 53001)
 //                shared Assert (60021); its own log codeunit 68177 "Probe Report Log";
 //                self-contained reports 68170..68175 and codeunit 68176
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
@@ -12,28 +12,6 @@
 // set in OnPreDataItem works, what SetTableView does, how a report variable behaves after Run, RunModal
 // and Execute, when the request page opens, and how a report takes part in the caller's transaction.
 // BC versions: 27.5
-
-codeunit 68177 "Probe Report Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
 
 report 68170 "Probe Rep Order"
 {
@@ -109,7 +87,7 @@ report 68170 "Probe Rep Order"
     }
 
     var
-        PageLog: Codeunit "Probe Report Log";
+        PageLog: Codeunit "SH Trace";
         Mode: Text;
         Marker: Text;
 
@@ -195,7 +173,7 @@ report 68173 "Probe Rep Narrow"
     }
 
     var
-        PageLog: Codeunit "Probe Report Log";
+        PageLog: Codeunit "SH Trace";
         Where: Text;
 
     procedure SetWhere(NewWhere: Text)
@@ -280,7 +258,7 @@ report 82564 "LT BP Usage Lower None"
     }
 
     var
-        PageLog: Codeunit "Probe Report Log";
+        PageLog: Codeunit "SH Trace";
 }
 
 report 82565 "LT BP Usage Mixed Case"
@@ -304,7 +282,7 @@ report 82565 "LT BP Usage Mixed Case"
     }
 
     var
-        PageLog: Codeunit "Probe Report Log";
+        PageLog: Codeunit "SH Trace";
 }
 codeunit 68176 "Probe Report Contracts"
 {
@@ -314,7 +292,7 @@ codeunit 68176 "Probe Report Contracts"
     var
         Assert: Codeunit Assert;
         Cleanup: Codeunit ALTFixtureCleanup;
-        PageLog: Codeunit "Probe Report Log";
+        PageLog: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -356,6 +334,7 @@ codeunit 68176 "Probe Report Contracts"
     var
         Rep: Report "Probe Rep Order";
     begin
+        PageLog.Reset();
         Initialize();
 
         Rep.Run();
@@ -371,6 +350,7 @@ codeunit 68176 "Probe Report Contracts"
         Rep: Report "Probe Rep Order";
         Entries: Text;
     begin
+        PageLog.Reset();
         Initialize();
 
         Rep.SetMode('skip');
@@ -393,6 +373,7 @@ codeunit 68176 "Probe Report Contracts"
     var
         Rep: Report "Probe Rep Order";
     begin
+        PageLog.Reset();
         Initialize();
 
         Rep.SetMode('quitpre');
@@ -410,6 +391,7 @@ codeunit 68176 "Probe Report Contracts"
     var
         Rep: Report "Probe Rep Narrow";
     begin
+        PageLog.Reset();
         Initialize();
 
         Rep.SetWhere('prereport');
@@ -429,6 +411,7 @@ codeunit 68176 "Probe Report Contracts"
         ALTParent: Record "ALT Parent";
         Entries: Text;
     begin
+        PageLog.Reset();
         Initialize();
         ALTParent.SetRange("Entry No.", 2, 3);
         Rep.SetTableView(ALTParent);
@@ -446,6 +429,7 @@ codeunit 68176 "Probe Report Contracts"
         Rep: Report "Probe Rep Order";
         Other: Report "Probe Rep Order";
     begin
+        PageLog.Reset();
         Initialize();
 
         Rep.SetMarker('first');
@@ -468,6 +452,7 @@ codeunit 68176 "Probe Report Contracts"
         WithPage: Report "Probe Rep Request";
         WithoutPage: Report "Probe Rep No Request";
     begin
+        PageLog.Reset();
         Initialize();
 
         asserterror WithPage.Run();
@@ -493,6 +478,7 @@ codeunit 68176 "Probe Report Contracts"
         Rep: Report "Probe Rep Writer";
         ALTUniversal: Record "ALT Universal";
     begin
+        PageLog.Reset();
         Initialize();
         ALTUniversal.Init();
         ALTUniversal."Entry No." := 1;
@@ -512,6 +498,7 @@ codeunit 68176 "Probe Report Contracts"
         Snapshot: Report "Probe Rep Snapshot";
         ALTUniversal: Record "ALT Universal";
     begin
+        PageLog.Reset();
         Initialize();
 
         Rep.SetFail(true);
@@ -527,6 +514,7 @@ codeunit 68176 "Probe Report Contracts"
     [Test]
     procedure Report_RunInsideATryFunction_WithNoPendingWrite_Succeeds()
     begin
+        PageLog.Reset();
         Initialize();
 
         Assert.IsTrue(TryRunReport(), 'the TryFunction returns true');
@@ -544,6 +532,7 @@ codeunit 68176 "Probe Report Contracts"
     [Test]
     procedure Report_UsageCategoryInWrongCase_PublishesAndRuns_BP()
     begin
+        PageLog.Reset();
         Initialize();
         Report.Run(Report::"LT BP Usage Lower None");
         Report.Run(Report::"LT BP Usage Mixed Case");

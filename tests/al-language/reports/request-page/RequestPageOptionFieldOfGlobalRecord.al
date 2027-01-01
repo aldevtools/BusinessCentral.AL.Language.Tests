@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the field types of the table and the request page controls bound to them are under test (enum 62370, table 62371,
 //   report 62372, log 62373).
 // Area: TestRequestPage SetValue and Value on a request page control bound to a field of a GLOBAL record variable of the report
@@ -49,28 +49,6 @@ table 62371 "RPT RpOpt Setup"
     }
 }
 
-codeunit 62373 "RPT RpOpt Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 62372 "RPT RpOpt List"
 {
     ProcessingOnly = true;
@@ -117,7 +95,7 @@ report 62372 "RPT RpOpt List"
         SetupArr: array[2] of Record "RPT RpOpt Setup";
         PlainOptionValue: Option "No Logo",Left,Center,Right;
         PlainEnumValue: Enum "RPT RpOpt Kind";
-        L: Codeunit "RPT RpOpt Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 62374 "RPT RpOpt Tests"
@@ -127,7 +105,7 @@ codeunit 62374 "RPT RpOpt Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        L: Codeunit "RPT RpOpt Log";
+        L: Codeunit "SH Trace";
         Mode: Integer;
 
     local procedure RunWith(NewMode: Integer)
@@ -188,6 +166,7 @@ codeunit 62374 "RPT RpOpt Tests"
     [HandlerFunctions('Handler')]
     procedure RequestPage_OptionFieldOfGlobalRecord_SetValueInteger()
     begin
+        L.Reset();
         RunWith(1);
         Observer.Expect('before value', 'No Logo');
         Observer.Expect('before integer', '0');
@@ -201,6 +180,7 @@ codeunit 62374 "RPT RpOpt Tests"
     [HandlerFunctions('Handler')]
     procedure RequestPage_OptionFieldOfGlobalRecord_SetValueMemberNames()
     begin
+        L.Reset();
         RunWith(2);
 #if BC28PLUS
         Observer.Expect('name Center ok', 'No');
@@ -263,6 +243,7 @@ codeunit 62374 "RPT RpOpt Tests"
     [HandlerFunctions('Handler')]
     procedure RequestPage_OptionFieldOfGlobalRecord_SetValueRefused()
     begin
+        L.Reset();
         RunWith(3);
 #if BC28PLUS
         Observer.Expect('integer 2 ok', 'Yes');
@@ -325,6 +306,7 @@ codeunit 62374 "RPT RpOpt Tests"
     [HandlerFunctions('Handler')]
     procedure RequestPage_EnumFieldOfGlobalRecord_SetValueForms()
     begin
+        L.Reset();
         RunWith(4);
 #if BC28PLUS
         Observer.Expect('before value', 'None');
@@ -389,6 +371,7 @@ codeunit 62374 "RPT RpOpt Tests"
     [HandlerFunctions('Handler')]
     procedure RequestPage_EnumFieldOfGlobalRecord_SetValueRefused()
     begin
+        L.Reset();
         RunWith(5);
 #if BC28PLUS
         Observer.Expect('integer 4 ok', 'Yes');
@@ -443,6 +426,7 @@ codeunit 62374 "RPT RpOpt Tests"
     [HandlerFunctions('Handler')]
     procedure RequestPage_OtherFieldTypesOfGlobalRecord_SetValue()
     begin
+        L.Reset();
         RunWith(6);
         Observer.Expect('qty value', '1.50');
         Observer.Expect('flag value', 'Yes');
@@ -456,6 +440,7 @@ codeunit 62374 "RPT RpOpt Tests"
     [HandlerFunctions('Handler')]
     procedure RequestPage_OptionFieldOfArrayElement_AndPlainVariables_SetValue()
     begin
+        L.Reset();
         RunWith(7);
 #if BC28PLUS
         Observer.Expect('array element integer 2 ok', 'Yes');
@@ -505,6 +490,7 @@ codeunit 62374 "RPT RpOpt Tests"
         Parameters: Text;
         At: Integer;
     begin
+        L.Reset();
         Mode := 8;
         Parameters := Report.RunRequestPage(Report::"RPT RpOpt List");
         At := Parameters.IndexOf('<Options>');

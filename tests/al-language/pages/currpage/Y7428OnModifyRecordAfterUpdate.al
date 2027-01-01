@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // local object: the page's OnModifyRecord and the table field's OnValidate (which log xRec) are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 99980, log codeunit 99981, page 99982, test codeunit 99983
+// Fixtures used: Probe Observer (codeunit 69160); own table 99980, log codeunit 99981, page 99982, test codeunit 99983; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7428): a page-variable control's OnValidate writes Rec.Formula and then calls CurrPage.Update(true), Update(false), Update(),
 //   SaveRecord() or nothing. Readings: whether the page's OnModifyRecord runs, what Rec and xRec hold there, whether the table field's OnValidate
 //   (called by Rec.Validate in OnModifyRecord) sees xRec.Formula different from Formula, and what the stored row holds. A table-bound control is the control case.
@@ -18,7 +18,7 @@ table 99980 "LT K12 Formula"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT K12 Formula Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('table OnValidate Formula=' + Formula + ' xrec=' + xRec.Formula);
             end;
@@ -26,28 +26,6 @@ table 99980 "LT K12 Formula"
     }
 
     keys { key(PK; "Code") { Clustered = true; } }
-}
-
-codeunit 99981 "LT K12 Formula Log"
-{
-    SingleInstance = true;
-
-    var
-        Text1: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Text1 += Line + '; ';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Text1;
-        Text1 := '';
-        exit(Result);
-    end;
 }
 
 page 99982 "LT K12 Formulas"
@@ -143,7 +121,7 @@ page 99982 "LT K12 Formulas"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT K12 Formula Log";
+        Log: Codeunit "SH Trace";
         Stored: Record "LT K12 Formula";
     begin
         Stored.Get(Rec."Code");
@@ -165,7 +143,7 @@ codeunit 99983 "LT K12 Formula Tests"
     Subtype = Test;
     TestPermissions = Disabled;
     var
-        Log: Codeunit "LT K12 Formula Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -188,6 +166,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -210,6 +190,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -232,6 +214,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -254,6 +238,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -276,6 +262,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -298,6 +286,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -322,6 +312,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -344,6 +336,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -366,6 +360,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -388,6 +384,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -410,6 +408,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -432,6 +432,8 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
         Row: Record "LT K12 Formula";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -453,6 +455,8 @@ codeunit 99983 "LT K12 Formula Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT K12 Formulas";
     begin
+        Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();

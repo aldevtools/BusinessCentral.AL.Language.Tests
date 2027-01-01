@@ -1,31 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-maxiteration-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 71405, reports 71406 and 71407, log codeunit 71404
+// Fixtures used: Probe Observer (codeunit 69160); own table 71405, reports 71406 and 71407, log codeunit 71404; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: MaxIteration = 0 on a table data item with three rows and on an Integer item bounded by a filter (the filter bounds the run, so it cannot hang); whether 0 means unlimited or none.
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71404 "LT MaxIterZero Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 table 71405 "LT MaxIterZero Row"
 {
@@ -64,7 +42,7 @@ report 71406 "LT MaxIterZero Rep Table"
     }
 
     var
-        L: Codeunit "LT MaxIterZero Log";
+        L: Codeunit "SH Trace";
 }
 
 report 71407 "LT MaxIterZero Rep Integer"
@@ -92,7 +70,7 @@ report 71407 "LT MaxIterZero Rep Integer"
     }
 
     var
-        L: Codeunit "LT MaxIterZero Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 71408 "LT MaxIter Zero"
@@ -101,7 +79,7 @@ codeunit 71408 "LT MaxIter Zero"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT MaxIterZero Log";
+        L: Codeunit "SH Trace";
 
     [Test]
     procedure MaxIterationZero_TableItem_ThreeRows()
@@ -110,6 +88,7 @@ codeunit 71408 "LT MaxIter Zero"
         Row: Record "LT MaxIterZero Row";
         i: Integer;
     begin
+        L.Reset();
         Row.DeleteAll();
         for i := 1 to 3 do begin
             Row.Id := i;
@@ -127,6 +106,7 @@ codeunit 71408 "LT MaxIter Zero"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         L.Take();
         Report.Run(Report::"LT MaxIterZero Rep Integer");
         Observer.Observe('integer item max 0', L.Take());
@@ -154,6 +134,7 @@ codeunit 71408 "LT MaxIter Zero"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         SgFiveRows();
         Report.Run(Report::"LT SG MaxIter Table Two");
         Observer.Observe('max 2 of 5', L.Take());
@@ -166,6 +147,7 @@ codeunit 71408 "LT MaxIter Zero"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         SgFiveRows();
         Report.Run(Report::"LT SG MaxIter Table Skip");
         Observer.Observe('max 2, skip row 1', L.Take());
@@ -178,6 +160,7 @@ codeunit 71408 "LT MaxIter Zero"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         SgFiveRows();
         Report.Run(Report::"LT SG MaxIter Table Few Desc");
         Observer.Observe('max 10 of 2, then max 2 descending', L.Take());
@@ -190,6 +173,7 @@ codeunit 71408 "LT MaxIter Zero"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         SgFiveRows();
         Report.Run(Report::"LT SG MaxIter Table Child");
         Observer.Observe('parent max 2, child max 1', L.Take());

@@ -3,22 +3,6 @@
 // part of the dataset) and get a body of content controls bound to that part: a repeating section (w15:repeatingSection) per data item and
 // plain text controls bound to columns, the way Word writes them (storeItemID of the part's itemProps). Markers WR... are static text.
 
-table 91100 "WR Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[50]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 table 91101 "WR Line"
 {
     DataClassification = SystemMetadata;
@@ -166,7 +150,7 @@ report 91114 "WR Parent Child"
 
     dataset
     {
-        dataitem(Head; "WR Head")
+        dataitem(Head; "LT P170 Flow Item")
         {
             column(HeadName; Name) { }
             dataitem(Line; "WR Line")
@@ -196,7 +180,7 @@ report 91115 "WR No Columns"
 
     dataset
     {
-        dataitem(Head; "WR Head")
+        dataitem(Head; "LT P170 Flow Item")
         {
             column(HeadName; Name) { }
             dataitem(Line; "WR Line")
@@ -225,7 +209,7 @@ report 91116 "WR Break Pre"
 
     dataset
     {
-        dataitem(Head; "WR Head")
+        dataitem(Head; "LT P170 Flow Item")
         {
             column(HeadName; Name) { }
         }
@@ -259,7 +243,7 @@ report 91117 "WR Break After"
 
     dataset
     {
-        dataitem(Head; "WR Head")
+        dataitem(Head; "LT P170 Flow Item")
         {
             column(HeadName; Name) { }
         }
@@ -293,7 +277,7 @@ report 91118 "WR Two Items"
 
     dataset
     {
-        dataitem(Head; "WR Head")
+        dataitem(Head; "LT P170 Flow Item")
         {
             column(HeadName; Name) { }
         }
@@ -322,7 +306,7 @@ report 91119 "WR Parts"
 
     dataset
     {
-        dataitem(Head; "WR Head")
+        dataitem(Head; "LT P170 Flow Item")
         {
             column(HeadName; Name) { }
         }
@@ -450,7 +434,7 @@ report 91124 "WR Merge Item"
 
     dataset
     {
-        dataitem(Head; "WR Head")
+        dataitem(Head; "LT P170 Flow Item")
         {
             column(HeadName; Name) { }
         }

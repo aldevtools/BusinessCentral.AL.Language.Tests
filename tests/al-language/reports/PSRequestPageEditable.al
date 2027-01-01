@@ -4,7 +4,7 @@
 //
 // TestRequestPage.Editable() at page level, in a RequestPageHandler: Yes for the request page of a ProcessingOnly report and of a report with a layout; No when the request page
 // states Editable = false (its fields then read Editable No as well).
-// Fixtures used: self-contained table 69544, codeunit 69554 (log), reports 69548 to 69550, codeunit 69555
+// Fixtures used: self-contained table 69544, codeunit 69554 (log), reports 69548 to 69550, codeunit 69555; SH Trace (codeunit 53001)
 // BC versions: 27.5
 
 table 69544 "PS Rp Row"
@@ -20,28 +20,6 @@ table 69544 "PS Rp Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 69554 "PS Rp Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 69548 "PS Rp Processing"
@@ -141,9 +119,10 @@ codeunit 69555 "PS Rp Editable Probe"
     procedure Editable_ProcessingOnlyReport()
     var
         Rpt: Report "PS Rp Processing";
-        Log: Codeunit "PS Rp Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Commit();
         Rpt.Run();
@@ -155,7 +134,7 @@ codeunit 69555 "PS Rp Editable Probe"
     [RequestPageHandler]
     procedure ProcessingHandler(var RP: TestRequestPage "PS Rp Processing")
     var
-        Log: Codeunit "PS Rp Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('page_editable=' + Format(RP.Editable()) + ' field_editable=' + Format(RP.Value.Editable()));
         RP.OK().Invoke();
@@ -166,9 +145,10 @@ codeunit 69555 "PS Rp Editable Probe"
     procedure Editable_ReportWithLayout()
     var
         Rpt: Report "PS Rp NotProcessing";
-        Log: Codeunit "PS Rp Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Commit();
         Rpt.Run();
@@ -180,7 +160,7 @@ codeunit 69555 "PS Rp Editable Probe"
     [RequestPageHandler]
     procedure NotProcessingHandler(var RP: TestRequestPage "PS Rp NotProcessing")
     var
-        Log: Codeunit "PS Rp Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('page_editable=' + Format(RP.Editable()) + ' field_editable=' + Format(RP.Value.Editable()));
         RP.Cancel().Invoke();
@@ -191,9 +171,10 @@ codeunit 69555 "PS Rp Editable Probe"
     procedure Editable_RequestPageEditableFalse()
     var
         Rpt: Report "PS Rp NotEditable";
-        Log: Codeunit "PS Rp Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Commit();
         Rpt.Run();
@@ -205,7 +186,7 @@ codeunit 69555 "PS Rp Editable Probe"
     [RequestPageHandler]
     procedure NotEditableHandler(var RP: TestRequestPage "PS Rp NotEditable")
     var
-        Log: Codeunit "PS Rp Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('page_editable=' + Format(RP.Editable()) + ' field_editable=' + Format(RP.Value.Editable()));
         RP.Cancel().Invoke();

@@ -1,33 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", codeunit 73906 (log), page 73907, page extension 73908, codeunit 73909
+// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", codeunit 73906 (log), page 73907, page extension 73908, codeunit 73909; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "this.Member of the base report in a reportextension trigger" (Page extension overload of a base page procedure; the pageextension half) and
 //   "this.Member in a report, page, xmlport or query" (a procedure of the base object called through this from an extension)
 // Facts: in a page extension trigger and action: this.BaseProc() (protected and public), this.BaseVar (protected variable), this.ExtProc() and this.ExtVar, with a base procedure of the same name as an extension one
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 73906 "LT PnF TP Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 page 73907 "LT PnF TP Card"
 {
@@ -79,7 +57,7 @@ pageextension 73908 "LT PnF TP Ext" extends "LT PnF TP Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF TP Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('protected=' + this.BaseProtected());
                     Log.Add('public=' + this.BasePublic());
@@ -93,7 +71,7 @@ pageextension 73908 "LT PnF TP Ext" extends "LT PnF TP Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF TP Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('bare protected=' + BaseProtected());
                     Log.Add('bare protvar=' + Format(ProtVar));
@@ -117,7 +95,7 @@ pageextension 73908 "LT PnF TP Ext" extends "LT PnF TP Card"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT PnF TP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('AGR ' + this.ExtProc() + ' ' + this.BasePublic());
     end;
@@ -132,10 +110,11 @@ codeunit 73909 "LT PnF This In PageExt"
     procedure This_PageExtension_Calls()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnF TP Log";
+        Log: Codeunit "SH Trace";
         Row: Record "ALT Shape 00";
         P: TestPage "LT PnF TP Card";
     begin
+        Log.Reset();
         Row.DeleteAll();
         Row.Id := 1;
         Row.Insert();

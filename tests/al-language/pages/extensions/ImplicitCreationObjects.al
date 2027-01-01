@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own pages 81880-81886, page extensions 81881-81887, codeunit 81890 (ImplicitCreationObjects.al)
+// Fixtures used: Probe Observer (codeunit 69160); own pages 81880-81886, page extensions 81881-81887, codeunit 81890 (ImplicitCreationObjects.al); SH Trace (codeunit 53001)
 // Probe: corpus issue 673 item 6 (al-runtime-rs #297). Every literal asserted below is what BC 27.5, 28.5 and 29.0 produced in the corpus CI.
 // Facts: a page extension adds actions to the implicit Creation area (and Processing, Navigation, Reporting) of pages that declare no actions or only area(Processing): List with a temporary Integer source and Worksheet (a ListPart has no implicit Creation area: must-not-compile case 1360); does a TestPage open with OpenView, OpenEdit and OpenNew, and do the added actions run with Invoke (Visible, Enabled, the OnAction log).
 // BC versions: 27+
@@ -39,7 +39,7 @@ pageextension 81881 "LT BL Creation List Ext" extends "LT BL Creation List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT BL Creation Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ProbeAction');
                 end;
@@ -81,7 +81,7 @@ pageextension 81883 "LT BL Creation Areas Ext" extends "LT BL Creation Areas"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT BL Creation Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('CreFirst');
                 end;
@@ -96,7 +96,7 @@ pageextension 81883 "LT BL Creation Areas Ext" extends "LT BL Creation Areas"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT BL Creation Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ProcLast');
                 end;
@@ -111,7 +111,7 @@ pageextension 81883 "LT BL Creation Areas Ext" extends "LT BL Creation Areas"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT BL Creation Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('NavFirst');
                 end;
@@ -126,7 +126,7 @@ pageextension 81883 "LT BL Creation Areas Ext" extends "LT BL Creation Areas"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT BL Creation Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('RepLast');
                 end;
@@ -165,7 +165,7 @@ page 81884 "LT BL Creation Proc Only"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT BL Creation Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('BaseProc');
                 end;
@@ -187,7 +187,7 @@ pageextension 81885 "LT BL Creation Proc Only Ext" extends "LT BL Creation Proc 
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT BL Creation Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('CreLast');
                 end;
@@ -229,7 +229,7 @@ pageextension 81887 "LT BL Creation Worksheet Ext" extends "LT BL Creation Works
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT BL Creation Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('WsCreLast');
                 end;
@@ -238,21 +238,3 @@ pageextension 81887 "LT BL Creation Worksheet Ext" extends "LT BL Creation Works
     }
 }
 
-codeunit 81890 "LT BL Creation Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
-}

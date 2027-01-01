@@ -1,32 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: tables and helper of PnH1Fix.al; SingleInstance log 70640 is used only by test codeunit 70645
+// Fixtures used: tables and helper of PnH1Fix.al; SingleInstance log 70640 is used only by test codeunit 70645; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Probes-needed row: Request pages | A reportextension that only adds request page controls does not change the run. A control of an extension that names a
 // `protected var` of the base report binds to the base report's variable (read, write, parameters text).
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 70640 "LT PnH ExtRp Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 70641 "LT PnH ExtRpBase"
 {
@@ -53,7 +31,7 @@ report 70641 "LT PnH ExtRpBase"
 
     var
         BaseText: Text[20];
-        L: Codeunit "LT PnH ExtRp Log";
+        L: Codeunit "SH Trace";
 
     protected var
         BaseVar: Integer;
@@ -86,7 +64,7 @@ reportextension 70642 "LT PnH ExtRpExt" extends "LT PnH ExtRpBase"
 
     var
         ExtVar: Text[20];
-        L: Codeunit "LT PnH ExtRp Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 70645 "LT PnH ExtRp Tests"
@@ -95,7 +73,7 @@ codeunit 70645 "LT PnH ExtRp Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT PnH ExtRp Log";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
         Params: Text;
 
@@ -109,6 +87,7 @@ codeunit 70645 "LT PnH ExtRp Tests"
     [HandlerFunctions('DefaultsHandler')]
     procedure Controls_Defaults_SeenByHandler()
     begin
+        L.Reset();
         Start();
         Report.Run(Report::"LT PnH ExtRpBase");
         Observer.Observe('log', L.Take());
@@ -127,6 +106,7 @@ codeunit 70645 "LT PnH ExtRp Tests"
     [HandlerFunctions('SetHandler')]
     procedure Controls_SetValue_ReachBaseAndExtension()
     begin
+        L.Reset();
         Start();
         Report.Run(Report::"LT PnH ExtRpBase");
         Observer.Observe('log', L.Take());
@@ -148,6 +128,7 @@ codeunit 70645 "LT PnH ExtRp Tests"
     [HandlerFunctions('InvalidHandler')]
     procedure Controls_BaseVarControl_InvalidValue()
     begin
+        L.Reset();
         Start();
         Report.Run(Report::"LT PnH ExtRpBase");
         Observer.Observe('log', L.Take());
@@ -171,6 +152,7 @@ codeunit 70645 "LT PnH ExtRp Tests"
     var
         Rpt: Report "LT PnH ExtRpBase";
     begin
+        L.Reset();
         Start();
         Params := Rpt.RunRequestPage();
         Observer.Observe('has BaseCtl', Format(Params.Contains('BaseCtl')));
@@ -205,6 +187,7 @@ codeunit 70645 "LT PnH ExtRp Tests"
     var
         Rpt: Report "LT PnH ExtRpBase";
     begin
+        L.Reset();
         Start();
         Rpt.UseRequestPage(false);
         Rpt.Run();

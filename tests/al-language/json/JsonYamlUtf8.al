@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/jsonobject/jsonobject-readfromyaml-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), own table 75622 "YU8 Yaml Blob"
+// Fixtures used: Probe Observer (codeunit 69160), own table 75622 "LT Y71 Blob Row"
 // Probe: AL Runner issue 8580 (AI eval datasets, .yaml app resources, carry a section sign U+00A7 in a `>-` block scalar).
 //   Written against local BC 27.5, 28.5 and 29.0 service tiers; every literal asserted below is what those tiers produced.
 // Facts: JsonObject.ReadFromYaml of text outside printable ASCII. Characters: U+00A7 (section sign), U+00E9, U+00FC,
@@ -30,22 +30,6 @@
 //   Not measured (refuse): leading BOM, tabs, other C1 controls, unpaired surrogates, |+ and >+, indentation indicators,
 //   non-ASCII in anchors and tags, WriteToYaml, UTF-16 streams.
 // BC versions: 27, 28, 29
-
-table 75622 "YU8 Yaml Blob"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 75621 "YU8 Json Yaml Utf8"
 {
@@ -799,7 +783,7 @@ codeunit 75621 "YU8 Json Yaml Utf8"
 
     local procedure StreamCell(Name: Text; Src: Text; OutEnc: Integer; InEnc: Integer; Expected: Text)
     var
-        Blob: Record "YU8 Yaml Blob";
+        Blob: Record "LT Y71 Blob Row";
         OutS: OutStream;
         InS: InStream;
         Ret: Boolean;

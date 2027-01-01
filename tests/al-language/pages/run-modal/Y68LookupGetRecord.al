@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-getrecord-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 93658, pages 93650-93652, codeunits 93663-93664.
+// Fixtures used: Probe Observer (codeunit 69160); own table 93658, pages 93650-93652, codeunits 93663-93664; SH Trace (codeunit 53001)
 // Probe (writer Y68, NP lane probe Q3 and one of Q6): Page.GetRecord after a lookup Page.RunModal that closes with no row selected, on a table that
 //   has rows but whose view is filtered to none: a non-editable list, an editable list and a card, closed by a Page-typed handler (Response :=
 //   LookupOK / LookupCancel) and by a TestPage-typed handler (OK / LookupOK without selecting a row); the Action returned, the record GetRecord
@@ -25,28 +25,6 @@ table 93658 "LT Y68 Pg Item"
     {
         key(PK; "No.") { Clustered = true; }
     }
-}
-
-codeunit 93663 "LT Y68 Pg Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 93650 "LT Y68 Pg List RO"
@@ -75,7 +53,7 @@ page 93650 "LT Y68 Pg List RO"
     end;
 
     var
-        Log: Codeunit "LT Y68 Pg Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 93651 "LT Y68 Pg List Edit"
@@ -103,7 +81,7 @@ page 93651 "LT Y68 Pg List Edit"
     end;
 
     var
-        Log: Codeunit "LT Y68 Pg Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 93652 "LT Y68 Pg Card"
@@ -131,7 +109,7 @@ page 93652 "LT Y68 Pg Card"
     end;
 
     var
-        Log: Codeunit "LT Y68 Pg Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 93664 "LT Y68 Pg Tests"
@@ -140,7 +118,7 @@ codeunit 93664 "LT Y68 Pg Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y68 Pg Log";
+        Log: Codeunit "SH Trace";
         Mode: Integer;
 
     local procedure Seed()
@@ -258,6 +236,7 @@ codeunit 93664 "LT Y68 Pg Tests"
         A: Action;
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         NoRowView(Item);
         Ok := TryRunRo(Item, Cur, A);
@@ -279,6 +258,7 @@ codeunit 93664 "LT Y68 Pg Tests"
         A: Action;
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         NoRowView(Item);
         Ok := TryRunRo(Item, Cur, A);
@@ -300,6 +280,7 @@ codeunit 93664 "LT Y68 Pg Tests"
         A: Action;
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         NoRowView(Item);
         Ok := TryRunEdit(Item, Cur, A);
@@ -321,6 +302,7 @@ codeunit 93664 "LT Y68 Pg Tests"
         A: Action;
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         NoRowView(Item);
         Ok := TryRunCard(Item, Cur, A);
@@ -342,6 +324,7 @@ codeunit 93664 "LT Y68 Pg Tests"
         A: Action;
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         Item.SetRange(Rank, 1);
         Ok := TryRunRo(Item, Cur, A);
@@ -388,6 +371,7 @@ codeunit 93664 "LT Y68 Pg Tests"
         A: Action;
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         NoRowView(Item);
         Ok := TryRunRo(Item, Cur, A);
@@ -409,6 +393,7 @@ codeunit 93664 "LT Y68 Pg Tests"
         A: Action;
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         NoRowView(Item);
         Ok := TryRunEdit(Item, Cur, A);
@@ -430,6 +415,7 @@ codeunit 93664 "LT Y68 Pg Tests"
         A: Action;
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         NoRowView(Item);
         Ok := TryRunCard(Item, Cur, A);
@@ -451,6 +437,7 @@ codeunit 93664 "LT Y68 Pg Tests"
         A: Action;
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         NoRowView(Item);
         Ok := TryRunRo(Item, Cur, A);
@@ -529,6 +516,7 @@ codeunit 93664 "LT Y68 Pg Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         LeaveCase(Observer, 'left view', 1);
         Observer.Expect('left view ok', 'Yes');
         Observer.Expect('left view action', 'LookupOK');
@@ -543,6 +531,7 @@ codeunit 93664 "LT Y68 Pg Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         LeaveCase(Observer, 'deleted', 2);
         Observer.Expect('deleted ok', 'Yes');
         Observer.Expect('deleted action', 'LookupOK');
@@ -557,6 +546,7 @@ codeunit 93664 "LT Y68 Pg Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         LeaveCase(Observer, 'renamed', 3);
         Observer.Expect('renamed ok', 'Yes');
         Observer.Expect('renamed action', 'LookupOK');
@@ -571,6 +561,7 @@ codeunit 93664 "LT Y68 Pg Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         LeaveCase(Observer, 'key renamed', 4);
         Observer.Expect('key renamed ok', 'Yes');
         Observer.Expect('key renamed action', 'LookupOK');
@@ -585,6 +576,7 @@ codeunit 93664 "LT Y68 Pg Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         LeaveCase(Observer, 'unchanged', 0);
         Observer.Expect('unchanged ok', 'Yes');
         Observer.Expect('unchanged action', 'LookupOK');
