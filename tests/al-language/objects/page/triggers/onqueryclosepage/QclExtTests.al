@@ -5,7 +5,8 @@
 // Area: OnQueryClosePage of a report extension's request page (bare exit, Clear, a call that takes the return value by reference),
 //   two extensions, a base trigger that answers Yes with an extension that answers No, an extension field, Report.RunModal with and
 //   without the window flag, and the report's own trigger answering No with and without an extension that has no requestpage section.
-//   A handler presses OK, Cancel or leaves the page open.
+//   A handler presses OK, Cancel or leaves the page open. The report's own trigger answering No also under a report variable, a Run
+//   with a record, RunRequestPage with and without a dataset, and with a handler that fails with an error.
 // Each expected value is the log of the test (the handler, the triggers, the report's triggers, "ran" after the call) followed by
 // the last error.
 
@@ -190,6 +191,10 @@ codeunit 99853 "QCL Ext Tests"
             RP.OK().Invoke();
         if Path = 'cancel' then
             RP.Cancel().Invoke();
+        if Path = 'err' then begin
+            State.Add('hEnd');
+            Error('from the handler');
+        end;
     end;
 
     [RequestPageHandler]
@@ -197,6 +202,21 @@ codeunit 99853 "QCL Ext Tests"
     begin
         State.Add('h');
         RP.ChoiceCtl.SetValue('a');
+    end;
+
+    [RequestPageHandler]
+    procedure HRows(var RP: TestRequestPage "QCL X Rows")
+    begin
+        State.Add('h');
+        RP.ChoiceCtl.SetValue('a');
+        State.Add('hEnd');
+        if Path = 'err' then
+            Error('from the handler');
+    end;
+
+    [RequestPageHandler]
+    procedure HNoItems(var RP: TestRequestPage "QCL X No Items")
+    begin
     end;
 
     // The extension's trigger only has a bare exit.
@@ -637,5 +657,92 @@ codeunit 99853 "QCL Ext Tests"
     begin
         Window(Report::"QCL X Yes", 'leave');
         Clean('h;A Cancel;ran;');
+    end;
+
+    // The report's own trigger answers No under a report variable, a Run with a record, and RunRequestPage.
+
+    [Test]
+    [HandlerFunctions('HVeto')]
+    procedure VariableRun_OK()
+    var
+        Rep: Report "QCL X Veto";
+    begin
+        Start('ok');
+        Rep.Run();
+        State.Add('ran');
+        Vetoed('h;Q OK a;Q Cancel a;Pre=a;Post=a;ran;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HRows')]
+    procedure RecordRun_Leave()
+    var
+        IntRec: Record Integer;
+    begin
+        Start('leave');
+        Report.Run(Report::"QCL X Rows", true, false, IntRec);
+        State.Add('ran');
+        Vetoed('Init;h;hEnd;Q Cancel a;Pre=a;PreItem=;Rec1;Rec2;PostItem;Post=a;ran;');
+    end;
+
+    [Test]
+    [HandlerFunctions('HRows')]
+    procedure Params_Leave()
+    var
+        Params: Text;
+    begin
+        Start('leave');
+        Params := Report.RunRequestPage(Report::"QCL X Rows");
+        State.Add('ran');
+        Vetoed('Init;h;hEnd;Q Cancel a;Pre=a;PreItem=;Rec1;Rec2;PostItem;Post=a;ran;');
+        Assert.AreEqual('<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL X Rows" id="99866"><DataItems><DataItem name="Num">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>', Params, 'returned parameters');
+    end;
+
+    [Test]
+    [HandlerFunctions('HNoItems')]
+    procedure ParamsNoItems_Leave()
+    var
+        Params: Text;
+    begin
+        Start('leave');
+        Params := Report.RunRequestPage(Report::"QCL X No Items");
+        Assert.AreEqual('<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL X No Items" id="99867" />', Params, 'returned parameters');
+    end;
+
+    // The handler fails with an error after it wrote a value.
+
+    [Test]
+    [HandlerFunctions('HRows')]
+    procedure Error_Variable()
+    var
+        Rep: Report "QCL X Rows";
+    begin
+        Start('err');
+        asserterror Rep.Run();
+        State.Add('ran');
+        Check('Init;h;hEnd;Q Cancel a;ran;err=Dialog/from the handler');
+    end;
+
+    [Test]
+    [HandlerFunctions('HRows')]
+    procedure Error_Params()
+    var
+        Params: Text;
+    begin
+        Start('err');
+        asserterror Params := Report.RunRequestPage(Report::"QCL X Rows");
+        State.Add('ran');
+        Check('Init;h;hEnd;Q Cancel a;ran;err=Dialog/from the handler');
+        Assert.AreEqual('', Params, 'returned parameters');
+    end;
+
+    [Test]
+    [HandlerFunctions('HOne')]
+    procedure ErrorExt_Run()
+    begin
+        Start('err');
+        asserterror Report.Run(Report::"QCL X One");
+        State.Add('ran');
+        Check('h;hEnd;A Cancel;ran;err=Dialog/from the handler');
     end;
 }

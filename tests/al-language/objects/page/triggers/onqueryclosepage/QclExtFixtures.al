@@ -1,5 +1,5 @@
 // Fixtures for QclExtTests.al (test codeunit 99853 "QCL Ext Tests"): reports 99852 to 99862 and report extensions 99852 to
-// 99862. The log codeunit "QCL Ext State" (99852) is SingleInstance and used only by test codeunit 99853.
+// 99862, reports 99866 and 99867. The log codeunit "QCL Ext State" (99852) is SingleInstance and used only by test codeunit 99853.
 
 codeunit 99852 "QCL Ext State"
 {
@@ -573,4 +573,101 @@ reportextension 99856 "QCL X Yes Ext" extends "QCL X Yes"
             exit;
         end;
     }
+}
+
+// A report with a data item and its own trigger that answers No.
+report 99866 "QCL X Rows"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Num; Integer)
+        {
+            DataItemTableView = where(Number = filter(1 .. 2));
+
+            trigger OnPreDataItem()
+            begin
+                State.Add('PreItem=' + Num.GetFilters());
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                State.Add('Rec' + Format(Num.Number));
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                State.Add('PostItem');
+            end;
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(ChoiceCtl; Choice) { ApplicationArea = All; }
+            }
+        }
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            State.Add('Q ' + Format(CloseAction) + ' ' + Choice);
+            exit(false);
+        end;
+
+        trigger OnClosePage()
+        begin
+            State.Add('C');
+        end;
+    }
+
+    trigger OnInitReport()
+    begin
+        State.Add('Init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        State.Add('Pre=' + Choice);
+    end;
+
+    trigger OnPostReport()
+    begin
+        State.Add('Post=' + Choice);
+    end;
+
+    var
+        State: Codeunit "QCL Ext State";
+        Choice: Text;
+}
+
+// A report without a dataset whose trigger answers No.
+report 99867 "QCL X No Items"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(ChoiceCtl; Choice) { ApplicationArea = All; }
+            }
+        }
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            exit(false);
+        end;
+    }
+
+    var
+        Choice: Text;
 }
