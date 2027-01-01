@@ -175,6 +175,96 @@ report 71416 "W3 Tab Captions"
         TabLbl: Label 'g	h';
 }
 
+table 71419 "W3 Form Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No"; Integer) { }
+        field(2; CodeFld; Code[20]) { }
+        field(3; OptTab; Option)
+        {
+            OptionMembers = A,B;
+            OptionCaption = 'o	p,q';
+        }
+    }
+
+    keys { key(PK; "No") { Clustered = true; } }
+}
+
+report 71417 "W3 Code Columns"
+{
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; "W3 Form Row")
+        {
+            column(CodeFld; CodeFld) { }
+            column(CodeVar; CodeVar) { }
+        }
+    }
+
+    var
+        CodeVar: Code[20];
+
+    procedure SetValue(NewValue: Text)
+    begin
+        CodeVar := NewValue;
+    end;
+}
+
+report 71418 "W3 Opt Field Column"
+{
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; "W3 Form Row")
+        {
+            column(OptCol; OptTab) { }
+            column(OptFmt; Format(OptTab)) { }
+            column(OptCap; FieldCaption(OptTab)) { }
+        }
+    }
+}
+
+report 71419 "W3 Opt Var Column"
+{
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; "W3 Form Row")
+        {
+            column(OptVarCol; OptVar)
+            {
+                OptionCaption = 'r	s,t';
+            }
+        }
+    }
+
+    var
+        OptVar: Option A,B;
+}
+
+report 71420 "W3 Entry Label"
+{
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; "W3 Form Row") { column(No; "No") { } }
+    }
+
+    labels
+    {
+        label(EntryLabel; ENU = 'x	y', DEU = 'z	w')
+        Plain = 'u	v';
+    }
+}
+
 codeunit 67755 "W3 Dataset Probe"
 {
     Subtype = Test;
@@ -654,6 +744,118 @@ codeunit 67755 "W3 Dataset Probe"
         Observer.Expect('EnumCol', '<Column name="EnumCol">e{9}f</Column>');
         Observer.Expect('NamedCaption', '<Label name="NamedCaption">c{9}d</Label>');
         Observer.Expect('SectionLabel', '<Label name="SectionLabel">x{9}y</Label>');
+        Observer.Verify();
+    end;
+
+    // A Code value in a column, from a variable and from a table field. Leading and trailing TAB and line breaks are gone
+    // from the Code value itself (al-runner PR 12801).
+    local procedure CodeCell(var Observer: Codeunit "Probe Observer"; Name: Text; Value: Text; Expected: Text)
+    var
+        Row: Record "W3 Form Row";
+        CodeColumns: Report "W3 Code Columns";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Xml: Text;
+    begin
+        Row.DeleteAll();
+        Row."No" := 1;
+        Row.CodeFld := Value;
+        Row.Insert();
+        CodeColumns.SetValue(Value);
+        TempBlob.CreateOutStream(OutS);
+        CodeColumns.SaveAs('', ReportFormat::Xml, OutS);
+        Xml := ReadBytes(TempBlob);
+        Observer.Observe(Name + ' fld', Element(Xml, '<Column name="CodeFld"', '</Column>'));
+        Observer.Observe(Name + ' var', Element(Xml, '<Column name="CodeVar"', '</Column>'));
+        Observer.Expect(Name + ' fld', '<Column name="CodeFld">' + Expected + '</Column>');
+        Observer.Expect(Name + ' var', '<Column name="CodeVar">' + Expected + '</Column>');
+    end;
+
+    [Test]
+    procedure Column_Code_WithATab()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CodeCell(Observer, 'tab', 'a' + One(9) + 'b', 'A{9}B');
+        CodeCell(Observer, 'leadtab', One(9) + 'ab', 'AB');
+        CodeCell(Observer, 'trailtab', 'ab' + One(9), 'AB');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Column_Code_LineBreaksAndControlCharacter()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CodeCell(Observer, 'lf', 'a' + One(10) + 'b', 'A{13}{10}B');
+        CodeCell(Observer, 'crlf', 'a' + Two(13, 10) + 'b', 'A{13}{10}B');
+        CodeCell(Observer, 'cr', 'a' + One(13) + 'b', 'A{13}{10}B');
+        CodeCell(Observer, 'trailcrlf', 'ab' + Two(13, 10), 'AB');
+        CodeCell(Observer, 'one', 'a' + One(1) + 'b', 'A&#x1;B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Captions_OptionFieldColumn_WithATab()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "W3 Form Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Xml: Text;
+    begin
+        Row.DeleteAll();
+        Row."No" := 1;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Report.SaveAs(Report::"W3 Opt Field Column", '', ReportFormat::Xml, OutS);
+        Xml := ReadBytes(TempBlob);
+        Observer.Observe('OptCol', Element(Xml, '<Column name="OptCol"', '</Column>'));
+        Observer.Observe('OptFmt', Element(Xml, '<Column name="OptFmt"', '</Column>'));
+        Observer.Observe('OptCap', Element(Xml, '<Column name="OptCap"', '</Column>'));
+        Observer.Expect('OptCol', '<Column name="OptCol">o{9}p</Column>');
+        Observer.Expect('OptFmt', '<Column name="OptFmt">o{9}p</Column>');
+        Observer.Expect('OptCap', '<Column name="OptCap">OptTab</Column>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Captions_OptionCaptionOnAColumn_WithATab()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "W3 Form Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Row.DeleteAll();
+        Row."No" := 1;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Report.SaveAs(Report::"W3 Opt Var Column", '', ReportFormat::Xml, OutS);
+        Observer.Observe('OptVarCol', Element(ReadBytes(TempBlob), '<Column name="OptVarCol"', '</Column>'));
+        Observer.Expect('OptVarCol', '<Column name="OptVarCol">r{9}s</Column>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Captions_NamedLanguageLabel_WithATab()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "W3 Form Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Xml: Text;
+    begin
+        Row.DeleteAll();
+        Row."No" := 1;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Report.SaveAs(Report::"W3 Entry Label", '', ReportFormat::Xml, OutS);
+        Xml := ReadBytes(TempBlob);
+        Observer.Observe('EntryLabel', Element(Xml, '<Label name="EntryLabel"', '</Label>'));
+        Observer.Observe('Plain', Element(Xml, '<Label name="Plain"', '</Label>'));
+        Observer.Expect('EntryLabel', '<Label name="EntryLabel">x{9}y</Label>');
+        Observer.Expect('Plain', '<Label name="Plain">u{9}v</Label>');
         Observer.Verify();
     end;
 #if BC29PLUS
