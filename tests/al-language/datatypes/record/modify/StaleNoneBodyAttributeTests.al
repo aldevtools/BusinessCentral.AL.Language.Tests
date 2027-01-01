@@ -1,6 +1,9 @@
-// A stale write of a committed row right after a TransactionModel None test (AL Runner issue 12735): a [TestPermissions]
-// on one of the two methods changes nothing, only the codeunit's property counts; of the locks only LockTable counts.
-// The method order is part of every cell.
+// A stale write of a committed row right after a TransactionModel None test (AL Runner issue 12735). The test route decides.
+// On BC 28 and later the CI runs a test codeunit with TestPermissions = Disabled and no handlers on BC's TestRunnerHub.
+// There a refused write or LockTable leaves its table locked until a transaction that accessed the database ends, and BC
+// takes a stale write of that table. Every other codeunit, and every codeunit on BC 27, runs under the page runner
+// (codeunit 130450), where BC raises. A [TestPermissions] on a method changes nothing, and a lock level or FindSet(true)
+// leaves no lock. The method order is part of every cell.
 codeunit 62135 "LT SWNA Steps"
 {
     var
@@ -115,6 +118,21 @@ codeunit 62136 "LT SWNA Disabled Tests"
     begin
         Steps.ExpectAcceptedFrom28();
     end;
+}
+
+codeunit 62139 "LT SWNA Lock Level Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cells: Codeunit "LT SWNB Cells";
+
+    [Test]
+    procedure M00_Seed()
+    begin
+        Cells.Seed();
+    end;
 
     [Test]
     [TransactionModel(TransactionModel::None)]
@@ -134,6 +152,21 @@ codeunit 62136 "LT SWNA Disabled Tests"
     procedure S05_Raised()
     begin
         Cells.ExpectRaised(1);
+    end;
+}
+
+codeunit 62140 "LT SWNA FindSet Update Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cells: Codeunit "LT SWNB Cells";
+
+    [Test]
+    procedure M00_Seed()
+    begin
+        Cells.Seed();
     end;
 
     [Test]
