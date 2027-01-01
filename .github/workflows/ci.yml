@@ -671,10 +671,10 @@ jobs:
       pre_compile_script:     bash .github/scripts/add-swap.sh
       # Temporary, only until al-language is split into several main apps: the pull request that lands the last step of the split
       # sets publish_timeout back to 5400 s and timeout_minutes back to 140, here and in bc-leg.yml (its comment has the numbers).
-      timeout_minutes:        240
+      timeout_minutes:        350
       # The same limit per test codeunit as the shards (bc-leg.yml, shard_slim). No tests run in this job today.
       codeunit_timeout_minutes: 20
-      publish_timeout:        "10800"
+      publish_timeout:        "18000"
       rdlc_renderer:          true
       rdlc_trust_layouts:     true
 
