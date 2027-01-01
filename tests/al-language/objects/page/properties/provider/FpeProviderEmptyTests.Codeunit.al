@@ -1836,6 +1836,144 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure RowTriggers_UpdFalse_KeepsItsRow_First()
+    // CLAIM: observation.
+    var
+        Page: TestPage "FPE Row Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_UpdFalse_FPERowCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryVisible_FPERowCard(Page, Shown) then
+            Observer.ObserveError('visible1');
+        Observer.Observe('visible1', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPERowCard(Page, Shown) then
+            Observer.ObserveError('first2');
+        Observer.Observe('first2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPERowCard(Page, Shown) then
+            Observer.ObserveError('visible3');
+        Observer.Observe('visible3', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RowTriggers_HideShowUpdFalse_RowBack_First()
+    // CLAIM: observation.
+    var
+        Page: TestPage "FPE Row Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideUpdFalse_FPERowCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryVisible_FPERowCard(Page, Shown) then
+            Observer.ObserveError('visible1');
+        Observer.Observe('visible1', Format(Shown, 0, 9) + ' ' + Log.Take());
+        if not TrySet_ShowUpdFalse_FPERowCard(Page) then
+            Observer.ObserveError('set2');
+        Observer.Observe('set2', Log.Take());
+        Shown := false;
+        if not TryVisible_FPERowCard(Page, Shown) then
+            Observer.ObserveError('visible3');
+        Observer.Observe('visible3', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPERowCard(Page, Shown) then
+            Observer.ObserveError('first4');
+        Observer.Observe('first4', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPERowCard(Page, Shown) then
+            Observer.ObserveError('visible5');
+        Observer.Observe('visible5', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RowTriggers_HideShowOnly_RowBack_First()
+    // CLAIM: observation.
+    var
+        Page: TestPage "FPE Row Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideUpdFalse_FPERowCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_ShowOnly_FPERowCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPERowCard(Page, Shown) then
+            Observer.ObserveError('visible2');
+        Observer.Observe('visible2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPERowCard(Page, Shown) then
+            Observer.ObserveError('first3');
+        Observer.Observe('first3', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPERowCard(Page, Shown) then
+            Observer.ObserveError('first4');
+        Observer.Observe('first4', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPERowCard(Page, Shown) then
+            Observer.ObserveError('visible5');
+        Observer.Observe('visible5', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RowTriggers_HideUpdTrue_Hidden_First()
+    // CLAIM: observation.
+    var
+        Page: TestPage "FPE Row Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideUpdTrue_FPERowCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryVisible_FPERowCard(Page, Shown) then
+            Observer.ObserveError('visible1');
+        Observer.Observe('visible1', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPERowCard(Page, Shown) then
+            Observer.ObserveError('first2');
+        Observer.Observe('first2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPERowCard(Page, Shown) then
+            Observer.ObserveError('visible3');
+        Observer.Observe('visible3', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Host: Record "FPE Host";
@@ -2160,5 +2298,29 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TryNextRow_FPEPlainCard(var Page: TestPage "FPE Plain Card"; var Shown: Boolean)
     begin
         Shown := Page.Lines.Next();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_HideUpdTrue_FPERowCard(var Page: TestPage "FPE Row Card")
+    begin
+        Page.HideUpdTrue.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_ShowOnly_FPERowCard(var Page: TestPage "FPE Row Card")
+    begin
+        Page.ShowOnly.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_ShowUpdFalse_FPERowCard(var Page: TestPage "FPE Row Card")
+    begin
+        Page.ShowUpdFalse.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_UpdFalse_FPERowCard(var Page: TestPage "FPE Row Card")
+    begin
+        Page.UpdFalse.SetValue(true);
     end;
 }
