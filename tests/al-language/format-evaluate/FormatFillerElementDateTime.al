@@ -5,7 +5,7 @@ codeunit 74167 "FormatFillerElement DateTime"
     Subtype = Test;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure DayStar()

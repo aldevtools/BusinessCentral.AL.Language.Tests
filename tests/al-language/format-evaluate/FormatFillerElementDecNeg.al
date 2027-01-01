@@ -6,7 +6,7 @@ codeunit 74161 "FormatFillerElement DecNeg"
     Subtype = Test;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure SignOneZeroIntegerZeroDecimals()

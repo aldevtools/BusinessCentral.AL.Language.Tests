@@ -52,7 +52,7 @@ codeunit 74168 "FormatOptionFieldClass Tests"
     Subtype = Test;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure DirectFC()

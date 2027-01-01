@@ -6,7 +6,7 @@ codeunit 74162 "FormatFillerElement DecBig"
     Subtype = Test;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure SignOneZeroIntegerZeroDecimals()
