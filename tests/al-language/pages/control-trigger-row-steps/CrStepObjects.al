@@ -2,7 +2,7 @@
 // database table, A card with OnAfterGetRecord, G card with OnAfterGetCurrRecord, E card with a page extension that has
 // both triggers, P card with one ListPart. Second letter: S saves (ModifyAllowed default), R refuses (ModifyAllowed =
 // false), X records at Close (also InsertAllowed = false). A third letter N: the same page without OnQueryClosePage.
-table 94082 "LT CRN Row"
+table 95003 "LT CRN Row"
 {
     fields
     {
@@ -22,7 +22,7 @@ table 94082 "LT CRN Row"
     end;
 }
 
-codeunit 67678 "LT CRN Log"
+codeunit 95000 "LT CRN Log"
 {
     SingleInstance = true;
 
@@ -138,7 +138,7 @@ codeunit 67678 "LT CRN Log"
     end;
 }
 
-page 76114 "LT CRN Part"
+page 95005 "LT CRN Part"
 {
     PageType = ListPart;
     SourceTable = "LT CRN Row";
@@ -163,7 +163,7 @@ page 76114 "LT CRN Part"
     trigger OnAfterGetCurrRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('PC' + Format(Rec."No.")); end;
 }
 
-page 76115 "LT CRN LR"
+page 95006 "LT CRN LR"
 {
     PageType = List;
     SourceTable = "LT CRN Row";
@@ -192,7 +192,7 @@ page 76115 "LT CRN LR"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76116 "LT CRN CS"
+page 95007 "LT CRN CS"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -217,7 +217,7 @@ page 76116 "LT CRN CS"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76117 "LT CRN BS"
+page 95008 "LT CRN BS"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -239,7 +239,7 @@ page 76117 "LT CRN BS"
     trigger OnClosePage() begin L.Add('closed' + Format(Rec."No.")); end;
 }
 
-page 76118 "LT CRN AS"
+page 95009 "LT CRN AS"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -265,7 +265,7 @@ page 76118 "LT CRN AS"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76119 "LT CRN GS"
+page 95010 "LT CRN GS"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -291,7 +291,7 @@ page 76119 "LT CRN GS"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76120 "LT CRN ES"
+page 95011 "LT CRN ES"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -316,13 +316,13 @@ page 76120 "LT CRN ES"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-pageextension 76121 "LT CRN ES Ext" extends "LT CRN ES"
+pageextension 95012 "LT CRN ES Ext" extends "LT CRN ES"
 {
     trigger OnAfterGetRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XR' + Format(Rec."No.")); end;
     trigger OnAfterGetCurrRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XC' + Format(Rec."No.")); end;
 }
 
-page 76122 "LT CRN PS"
+page 95013 "LT CRN PS"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -348,7 +348,7 @@ page 76122 "LT CRN PS"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76123 "LT CRN CR"
+page 95014 "LT CRN CR"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -374,7 +374,7 @@ page 76123 "LT CRN CR"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76124 "LT CRN BR"
+page 95015 "LT CRN BR"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -397,7 +397,7 @@ page 76124 "LT CRN BR"
     trigger OnClosePage() begin L.Add('closed' + Format(Rec."No.")); end;
 }
 
-page 76125 "LT CRN AR"
+page 95016 "LT CRN AR"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -424,7 +424,7 @@ page 76125 "LT CRN AR"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76126 "LT CRN GR"
+page 95017 "LT CRN GR"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -451,7 +451,7 @@ page 76126 "LT CRN GR"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76127 "LT CRN ER"
+page 95018 "LT CRN ER"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -477,13 +477,13 @@ page 76127 "LT CRN ER"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-pageextension 76128 "LT CRN ER Ext" extends "LT CRN ER"
+pageextension 95019 "LT CRN ER Ext" extends "LT CRN ER"
 {
     trigger OnAfterGetRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XR' + Format(Rec."No.")); end;
     trigger OnAfterGetCurrRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XC' + Format(Rec."No.")); end;
 }
 
-page 76129 "LT CRN PR"
+page 95020 "LT CRN PR"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -510,7 +510,7 @@ page 76129 "LT CRN PR"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76130 "LT CRN CX"
+page 95021 "LT CRN CX"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -537,7 +537,7 @@ page 76130 "LT CRN CX"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76131 "LT CRN BX"
+page 95022 "LT CRN BX"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -561,7 +561,7 @@ page 76131 "LT CRN BX"
     trigger OnClosePage() begin L.Add('closed' + Format(Rec."No.")); end;
 }
 
-page 76132 "LT CRN AX"
+page 95023 "LT CRN AX"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -589,7 +589,7 @@ page 76132 "LT CRN AX"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76133 "LT CRN GX"
+page 95024 "LT CRN GX"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -617,7 +617,7 @@ page 76133 "LT CRN GX"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76134 "LT CRN EX"
+page 95025 "LT CRN EX"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -644,13 +644,13 @@ page 76134 "LT CRN EX"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-pageextension 76135 "LT CRN EX Ext" extends "LT CRN EX"
+pageextension 95026 "LT CRN EX Ext" extends "LT CRN EX"
 {
     trigger OnAfterGetRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XR' + Format(Rec."No.")); end;
     trigger OnAfterGetCurrRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XC' + Format(Rec."No.")); end;
 }
 
-page 76136 "LT CRN PX"
+page 95027 "LT CRN PX"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -678,7 +678,7 @@ page 76136 "LT CRN PX"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76137 "LT CRN LRN"
+page 95028 "LT CRN LRN"
 {
     PageType = List;
     SourceTable = "LT CRN Row";
@@ -705,7 +705,7 @@ page 76137 "LT CRN LRN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76138 "LT CRN CSN"
+page 95029 "LT CRN CSN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -728,7 +728,7 @@ page 76138 "LT CRN CSN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76139 "LT CRN BSN"
+page 95030 "LT CRN BSN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -748,7 +748,7 @@ page 76139 "LT CRN BSN"
     trigger OnClosePage() begin L.Add('closed' + Format(Rec."No.")); end;
 }
 
-page 76140 "LT CRN ASN"
+page 95031 "LT CRN ASN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -772,7 +772,7 @@ page 76140 "LT CRN ASN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76141 "LT CRN GSN"
+page 95032 "LT CRN GSN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -796,7 +796,7 @@ page 76141 "LT CRN GSN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76142 "LT CRN ESN"
+page 95033 "LT CRN ESN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -819,13 +819,13 @@ page 76142 "LT CRN ESN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-pageextension 76143 "LT CRN ESN Ext" extends "LT CRN ESN"
+pageextension 95034 "LT CRN ESN Ext" extends "LT CRN ESN"
 {
     trigger OnAfterGetRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XR' + Format(Rec."No.")); end;
     trigger OnAfterGetCurrRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XC' + Format(Rec."No.")); end;
 }
 
-page 76144 "LT CRN PSN"
+page 95035 "LT CRN PSN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -849,7 +849,7 @@ page 76144 "LT CRN PSN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76145 "LT CRN CRN"
+page 95036 "LT CRN CRN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -873,7 +873,7 @@ page 76145 "LT CRN CRN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76146 "LT CRN BRN"
+page 95037 "LT CRN BRN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -894,7 +894,7 @@ page 76146 "LT CRN BRN"
     trigger OnClosePage() begin L.Add('closed' + Format(Rec."No.")); end;
 }
 
-page 76147 "LT CRN ARN"
+page 95038 "LT CRN ARN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -919,7 +919,7 @@ page 76147 "LT CRN ARN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76148 "LT CRN GRN"
+page 95039 "LT CRN GRN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -944,7 +944,7 @@ page 76148 "LT CRN GRN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76149 "LT CRN ERN"
+page 95040 "LT CRN ERN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -968,13 +968,13 @@ page 76149 "LT CRN ERN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-pageextension 76150 "LT CRN ERN Ext" extends "LT CRN ERN"
+pageextension 95041 "LT CRN ERN Ext" extends "LT CRN ERN"
 {
     trigger OnAfterGetRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XR' + Format(Rec."No.")); end;
     trigger OnAfterGetCurrRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XC' + Format(Rec."No.")); end;
 }
 
-page 76151 "LT CRN PRN"
+page 95042 "LT CRN PRN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -999,7 +999,7 @@ page 76151 "LT CRN PRN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76152 "LT CRN CXN"
+page 95043 "LT CRN CXN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -1024,7 +1024,7 @@ page 76152 "LT CRN CXN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76153 "LT CRN BXN"
+page 95044 "LT CRN BXN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -1046,7 +1046,7 @@ page 76153 "LT CRN BXN"
     trigger OnClosePage() begin L.Add('closed' + Format(Rec."No.")); end;
 }
 
-page 76154 "LT CRN AXN"
+page 95045 "LT CRN AXN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -1072,7 +1072,7 @@ page 76154 "LT CRN AXN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76155 "LT CRN GXN"
+page 95046 "LT CRN GXN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -1098,7 +1098,7 @@ page 76155 "LT CRN GXN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-page 76156 "LT CRN EXN"
+page 95047 "LT CRN EXN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
@@ -1123,13 +1123,13 @@ page 76156 "LT CRN EXN"
     trigger OnClosePage() var T: Record "LT CRN Row" temporary; begin L.Add('closed' + Format(Rec."No.")); T.Copy(Rec, true); L.Rows(T); end;
 }
 
-pageextension 76157 "LT CRN EXN Ext" extends "LT CRN EXN"
+pageextension 95048 "LT CRN EXN Ext" extends "LT CRN EXN"
 {
     trigger OnAfterGetRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XR' + Format(Rec."No.")); end;
     trigger OnAfterGetCurrRecord() var L2: Codeunit "LT CRN Log"; begin L2.Add('XC' + Format(Rec."No.")); end;
 }
 
-page 76158 "LT CRN PXN"
+page 95049 "LT CRN PXN"
 {
     PageType = Card;
     SourceTable = "LT CRN Row";
