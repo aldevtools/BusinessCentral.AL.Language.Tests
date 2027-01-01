@@ -136,43 +136,48 @@ codeunit 69158 "HVC Computed HideValue Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        List: TestPage "HVC List";
-        Card: TestPage "HVC Card";
-        Bare: TestPage "HVC Bare List";
 
     [Test]
     procedure List_OpenView_Moves()
-    // CLAIM: what HideValue() reads on each row of a list, before a move and after First, Next, Previous and Last.
+    // CLAIM: what HideValue() and Value() read on each row of a list, before a move and after moves.
+    var
+        List: TestPage "HVC List";
     begin
-        Seed(3);
+        Initialize(4);
         List.OpenView();
-        ObserveList('open');
-        List.First();
-        ObserveList('first');
-        List.Next();
-        ObserveList('next1');
-        List.Next();
-        ObserveList('next2');
-        List.Previous();
-        ObserveList('prev');
-        List.First();
-        ObserveList('again');
-        List.Last();
-        ObserveList('last');
+        ObserveList(List, 'open');
+        Observer.Observe('first-move', Format(List.First()));
+        ObserveList(List, 'first');
+        Observer.Observe('b-move', Format(List.Next()));
+        ObserveList(List, 'b');
+        Observer.Observe('c-move', Format(List.Next()));
+        ObserveList(List, 'c');
+        Observer.Observe('d-move', Format(List.Next()));
+        ObserveList(List, 'd');
+        Observer.Observe('prev-move', Format(List.Previous()));
+        ObserveList(List, 'prev');
+        Observer.Observe('again-move', Format(List.First()));
+        ObserveList(List, 'again');
+        Observer.Observe('last-move', Format(List.Last()));
+        ObserveList(List, 'last');
         List.Close();
         Observer.Finish();
     end;
 
     [Test]
     procedure List_OpenEdit_GoToKey()
-    // CLAIM: what HideValue() reads on a list row reached by GoToKey.
+    // CLAIM: what HideValue() and Value() read on a list row reached by GoToKey.
+    var
+        List: TestPage "HVC List";
     begin
-        Seed(3);
+        Initialize(4);
         List.OpenEdit();
-        List.GoToKey('B');
-        ObserveList('b');
-        List.GoToKey('A');
-        ObserveList('a');
+        Observer.Observe('b-move', Format(List.GoToKey('B')));
+        ObserveList(List, 'b');
+        Observer.Observe('a-move', Format(List.GoToKey('A')));
+        ObserveList(List, 'a');
+        Observer.Observe('d-move', Format(List.GoToKey('D')));
+        ObserveList(List, 'd');
         List.Close();
         Observer.Finish();
     end;
@@ -180,17 +185,20 @@ codeunit 69158 "HVC Computed HideValue Tests"
     [Test]
     procedure List_OpenEdit_WriteFlag()
     // CLAIM: what HideValue() reads after the row's flag is written, before and after leaving the row.
+    var
+        List: TestPage "HVC List";
     begin
-        Seed(3);
+        Initialize(4);
         List.OpenEdit();
-        List.First();
-        ObserveList('before');
+        Observer.Observe('before-move', Format(List.First()));
+        ObserveList(List, 'before');
         List.HeaderCtl.SetValue(false);
-        ObserveList('written');
-        List.Next();
-        ObserveList('next');
-        List.Previous();
-        ObserveList('back');
+        ObserveList(List, 'written');
+        Observer.Observe('next-move', Format(List.Next()));
+        ObserveList(List, 'next');
+        Observer.Observe('back-move', Format(List.Previous()));
+        ObserveList(List, 'back');
+        ObserveStored('A');
         List.Close();
         Observer.Finish();
     end;
@@ -198,10 +206,12 @@ codeunit 69158 "HVC Computed HideValue Tests"
     [Test]
     procedure List_OneRow()
     // CLAIM: what HideValue() reads on the only row of a list.
+    var
+        List: TestPage "HVC List";
     begin
-        Seed(1);
+        Initialize(1);
         List.OpenView();
-        ObserveList('open');
+        ObserveList(List, 'open');
         List.Close();
         Observer.Finish();
     end;
@@ -209,10 +219,12 @@ codeunit 69158 "HVC Computed HideValue Tests"
     [Test]
     procedure List_Empty()
     // CLAIM: what HideValue() reads on a list with no rows.
+    var
+        List: TestPage "HVC List";
     begin
-        Seed(0);
+        Initialize(0);
         List.OpenView();
-        ObserveList('open');
+        ObserveList(List, 'open');
         List.Close();
         Observer.Finish();
     end;
@@ -220,10 +232,12 @@ codeunit 69158 "HVC Computed HideValue Tests"
     [Test]
     procedure List_OpenNew()
     // CLAIM: what HideValue() reads on the new line of a list opened with OpenNew.
+    var
+        List: TestPage "HVC List";
     begin
-        Seed(3);
+        Initialize(4);
         List.OpenNew();
-        ObserveList('new');
+        ObserveList(List, 'new');
         List.Close();
         Observer.Finish();
     end;
@@ -231,13 +245,15 @@ codeunit 69158 "HVC Computed HideValue Tests"
     [Test]
     procedure List_NewAfterLast()
     // CLAIM: what HideValue() reads after New() from the last row of a list.
+    var
+        List: TestPage "HVC List";
     begin
-        Seed(3);
+        Initialize(4);
         List.OpenEdit();
-        List.Last();
-        ObserveList('last');
+        Observer.Observe('last-move', Format(List.Last()));
+        ObserveList(List, 'last');
         List.New();
-        ObserveList('new');
+        ObserveList(List, 'new');
         List.Close();
         Observer.Finish();
     end;
@@ -245,47 +261,66 @@ codeunit 69158 "HVC Computed HideValue Tests"
     [Test]
     procedure BareList_Moves()
     // CLAIM: what HideValue() reads for a record field no control shows.
+    var
+        Bare: TestPage "HVC Bare List";
     begin
-        Seed(3);
+        Initialize(4);
         Bare.OpenView();
-        Observer.Observe('open', Format(Bare.FieldCtl.HideValue()));
-        Bare.First();
-        Observer.Observe('first', Format(Bare.FieldCtl.HideValue()));
-        Bare.Next();
-        Observer.Observe('next1', Format(Bare.FieldCtl.HideValue()));
-        Bare.Next();
-        Observer.Observe('next2', Format(Bare.FieldCtl.HideValue()));
+        ObserveBare(Bare, 'open');
+        Observer.Observe('first-move', Format(Bare.First()));
+        ObserveBare(Bare, 'first');
+        Observer.Observe('b-move', Format(Bare.Next()));
+        ObserveBare(Bare, 'b');
+        Observer.Observe('c-move', Format(Bare.Next()));
+        ObserveBare(Bare, 'c');
+        Observer.Observe('d-move', Format(Bare.Next()));
+        ObserveBare(Bare, 'd');
         Bare.Close();
         Observer.Finish();
     end;
 
     [Test]
     procedure Card_OpenView_Moves()
-    // CLAIM: what HideValue() reads on a card, on the opened row and after Next.
+    // CLAIM: what HideValue() and Value() read on a card, on the opened row and after moves.
+    var
+        Card: TestPage "HVC Card";
     begin
-        Seed(3);
+        Initialize(4);
         Card.OpenView();
-        ObserveCard('open');
-        Card.Next();
-        ObserveCard('next1');
-        Card.Next();
-        ObserveCard('next2');
-        Card.Previous();
-        ObserveCard('prev');
+        ObserveCard(Card, 'open');
+        Observer.Observe('b-move', Format(Card.Next()));
+        ObserveCard(Card, 'b');
+        Observer.Observe('c-move', Format(Card.Next()));
+        ObserveCard(Card, 'c');
+        Observer.Observe('d-move', Format(Card.Next()));
+        ObserveCard(Card, 'd');
+        Observer.Observe('prev-move', Format(Card.Previous()));
+        ObserveCard(Card, 'prev');
+        Observer.Observe('first-move', Format(Card.First()));
+        ObserveCard(Card, 'first');
+        Observer.Observe('last-move', Format(Card.Last()));
+        ObserveCard(Card, 'last');
         Card.Close();
         Observer.Finish();
     end;
 
     [Test]
     procedure Card_OpenEdit_WriteFlag()
-    // CLAIM: what HideValue() reads on a card after GoToKey and after the row's flag is written.
+    // CLAIM: what HideValue() reads on a card after GoToKey, after the flag is written and after leaving the row.
+    var
+        Card: TestPage "HVC Card";
     begin
-        Seed(3);
+        Initialize(4);
         Card.OpenEdit();
-        Card.GoToKey('B');
-        ObserveCard('b');
+        Observer.Observe('b-move', Format(Card.GoToKey('B')));
+        ObserveCard(Card, 'b');
         Card.HeaderCtl.SetValue(true);
-        ObserveCard('written');
+        ObserveCard(Card, 'written');
+        Observer.Observe('next-move', Format(Card.Next()));
+        ObserveCard(Card, 'next');
+        Observer.Observe('back-move', Format(Card.Previous()));
+        ObserveCard(Card, 'back');
+        ObserveStored('B');
         Card.Close();
         Observer.Finish();
     end;
@@ -293,14 +328,16 @@ codeunit 69158 "HVC Computed HideValue Tests"
     [Test]
     procedure Card_OpenNew()
     // CLAIM: what HideValue() reads on a card opened with OpenNew, before and after the flag is written.
+    var
+        Card: TestPage "HVC Card";
     begin
-        Seed(3);
+        Initialize(4);
         Card.OpenNew();
-        ObserveCard('new');
+        ObserveCard(Card, 'new');
         Card.NoCtl.SetValue('Z');
-        ObserveCard('key');
+        ObserveCard(Card, 'key');
         Card.HeaderCtl.SetValue(true);
-        ObserveCard('written');
+        ObserveCard(Card, 'written');
         Card.Close();
         Observer.Finish();
     end;
@@ -308,45 +345,169 @@ codeunit 69158 "HVC Computed HideValue Tests"
     [Test]
     procedure Card_Empty()
     // CLAIM: what HideValue() reads on a card over an empty table.
+    var
+        Card: TestPage "HVC Card";
     begin
-        Seed(0);
+        Initialize(0);
         Card.OpenView();
-        ObserveCard('open');
+        ObserveCard(Card, 'open');
         Card.Close();
         Observer.Finish();
     end;
 
-    // Field, Var, Curr, Open, Not, Cmp in that order, as the controls stand.
-    local procedure ObserveList(Step: Text)
+    // Row, then per control (Field, Var, Curr, Open, Not, Cmp) HideValue()=Value().
+    local procedure ObserveList(var List: TestPage "HVC List"; Step: Text)
+    var
+        All: Text;
+        Hidden: Text;
+        Shown: Text;
+        No: Text;
+        i: Integer;
     begin
-        if not TryObserveList(Step) then
+        if not TryKeyList(List, No) then
+            Observer.ObserveError(Step + '-key');
+        All := No;
+        for i := 1 to 6 do
+            if TryReadList(List, i, Hidden, Shown) then
+                All += ' ' + Hidden + '=' + Shown
+            else
+                Observer.ObserveError(Step + '-' + Format(i));
+        Observer.Observe(Step, All);
+    end;
+
+    [TryFunction]
+    local procedure TryKeyList(var List: TestPage "HVC List"; var No: Text)
+    begin
+        No := List.NoCtl.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadList(var List: TestPage "HVC List"; Index: Integer; var Hidden: Text; var Shown: Text)
+    begin
+        case Index of
+            1:
+                begin
+                    Hidden := Format(List.FieldCtl.HideValue());
+                    Shown := List.FieldCtl.Value();
+                end;
+            2:
+                begin
+                    Hidden := Format(List.VarCtl.HideValue());
+                    Shown := List.VarCtl.Value();
+                end;
+            3:
+                begin
+                    Hidden := Format(List.CurrCtl.HideValue());
+                    Shown := List.CurrCtl.Value();
+                end;
+            4:
+                begin
+                    Hidden := Format(List.OpenCtl.HideValue());
+                    Shown := List.OpenCtl.Value();
+                end;
+            5:
+                begin
+                    Hidden := Format(List.NotCtl.HideValue());
+                    Shown := List.NotCtl.Value();
+                end;
+            6:
+                begin
+                    Hidden := Format(List.CmpCtl.HideValue());
+                    Shown := List.CmpCtl.Value();
+                end;
+        end;
+    end;
+
+    // Row, then per control (Field, Var, Curr, Open, Not, Cmp) HideValue()=Value().
+    local procedure ObserveCard(var Card: TestPage "HVC Card"; Step: Text)
+    var
+        All: Text;
+        Hidden: Text;
+        Shown: Text;
+        No: Text;
+        i: Integer;
+    begin
+        if not TryKeyCard(Card, No) then
+            Observer.ObserveError(Step + '-key');
+        All := No;
+        for i := 1 to 6 do
+            if TryReadCard(Card, i, Hidden, Shown) then
+                All += ' ' + Hidden + '=' + Shown
+            else
+                Observer.ObserveError(Step + '-' + Format(i));
+        Observer.Observe(Step, All);
+    end;
+
+    [TryFunction]
+    local procedure TryKeyCard(var Card: TestPage "HVC Card"; var No: Text)
+    begin
+        No := Card.NoCtl.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCard(var Card: TestPage "HVC Card"; Index: Integer; var Hidden: Text; var Shown: Text)
+    begin
+        case Index of
+            1:
+                begin
+                    Hidden := Format(Card.FieldCtl.HideValue());
+                    Shown := Card.FieldCtl.Value();
+                end;
+            2:
+                begin
+                    Hidden := Format(Card.VarCtl.HideValue());
+                    Shown := Card.VarCtl.Value();
+                end;
+            3:
+                begin
+                    Hidden := Format(Card.CurrCtl.HideValue());
+                    Shown := Card.CurrCtl.Value();
+                end;
+            4:
+                begin
+                    Hidden := Format(Card.OpenCtl.HideValue());
+                    Shown := Card.OpenCtl.Value();
+                end;
+            5:
+                begin
+                    Hidden := Format(Card.NotCtl.HideValue());
+                    Shown := Card.NotCtl.Value();
+                end;
+            6:
+                begin
+                    Hidden := Format(Card.CmpCtl.HideValue());
+                    Shown := Card.CmpCtl.Value();
+                end;
+        end;
+    end;
+
+    local procedure ObserveBare(var Bare: TestPage "HVC Bare List"; Step: Text)
+    var
+        Read: Text;
+    begin
+        if TryReadBare(Bare, Read) then
+            Observer.Observe(Step, Read)
+        else
             Observer.ObserveError(Step);
     end;
 
     [TryFunction]
-    local procedure TryObserveList(Step: Text)
+    local procedure TryReadBare(var Bare: TestPage "HVC Bare List"; var Read: Text)
     begin
-        Observer.Observe(Step, Format(List.FieldCtl.HideValue()) + '/' + Format(List.VarCtl.HideValue()) + '/' +
-          Format(List.CurrCtl.HideValue()) + '/' + Format(List.OpenCtl.HideValue()) + '/' +
-          Format(List.NotCtl.HideValue()) + '/' + Format(List.CmpCtl.HideValue()));
+        Read := Bare.NoCtl.Value() + ' ' + Format(Bare.FieldCtl.HideValue()) + '=' + Bare.FieldCtl.Value();
     end;
 
-    local procedure ObserveCard(Step: Text)
+    local procedure ObserveStored(No: Code[10])
+    var
+        Row: Record "HVC Row";
     begin
-        if not TryObserveCard(Step) then
-            Observer.ObserveError(Step);
+        Row.Get(No);
+        Observer.Observe('stored', Format(Row."Is Header"));
     end;
 
-    [TryFunction]
-    local procedure TryObserveCard(Step: Text)
-    begin
-        Observer.Observe(Step, Format(Card.FieldCtl.HideValue()) + '/' + Format(Card.VarCtl.HideValue()) + '/' +
-          Format(Card.CurrCtl.HideValue()) + '/' + Format(Card.OpenCtl.HideValue()) + '/' +
-          Format(Card.NotCtl.HideValue()) + '/' + Format(Card.CmpCtl.HideValue()));
-    end;
-
-    // A (header, 0), B (not, 5), C (header, 7): the comparison differs from the flag on C.
-    local procedure Seed(Rows: Integer)
+    // A (header, 0), B (not, 5), C (header, 7), D (not, 0): the comparison differs from the flag on C and D, and the last row is
+    // not a header, so a variable left from the last row read differs from the current row's on A and C.
+    local procedure Initialize(Rows: Integer)
     var
         Row: Record "HVC Row";
     begin
@@ -357,6 +518,8 @@ codeunit 69158 "HVC Computed HideValue Tests"
             Insert('B', false, 5);
         if Rows >= 3 then
             Insert('C', true, 7);
+        if Rows >= 4 then
+            Insert('D', false, 0);
     end;
 
     local procedure Insert(No: Code[10]; Header: Boolean; Qty: Integer)
