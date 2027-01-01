@@ -486,9 +486,18 @@ Two kinds of change are no full run although nothing is selected or the scan can
 - **No BC leg reads the files.** A pull request that changes only `tests/must-not-compile/` (read by the coverage-facts job and the self-tests, never by a leg; the slim app leaves the folder out), Markdown files, and files of an app under `tests/` that no job with a selection builds (the web-service apps and the isolation probe, whose job runs by the step `webservice` of the job `prepare`), and the Windows nightly's own files, runs the sentinels only. So do the `ci.yml` isolation probe line edits above, and the check-only scripts. Every leg still runs and reports success without starting BC, so the required check names stay green. The nightly's own files are the list `NIGHTLY_ONLY` in `select-tests.py`: `.github/nightly-windows/`, `.github/actions/nightly-windows*/`, `.github/workflows/nightly-windows.yml` and `.github/expected-failures/`. `test-select-tests.py` fails when `ci.yml`'s test or prepare jobs, `bc-leg.yml`, a script they reach or another workflow or action names one of them. An app that only the nightly publishes (a helper app or a test runner app) belongs in a folder of its own under `.github/nightly-windows/`, as `encryption-key` does; the object ID checks read it there too. A change of Markdown or `docs/` alone is still "nothing to select" (a full run). A `.py`, `.dev` or `al-surface` file under `tests/` next to them is not on this list and stays a full run.
 - **A dependency app that only adds plain objects.** An added file of a dependency app is selected by reference, as for the support app, when every object in it is a codeunit (no `Subtype`), table, page, report, query, xmlport, enum or interface, and none has an `[EventSubscriber]`. A new non-AL file (a report layout) is selected through the objects that name it. The `app.json` of a dependency app may change in `idRanges` only, and only by adding ranges: the compiler and the object-id checks read them, no test does. Everything else in a dependency app stays a full run: an edited or deleted file, an install, upgrade, test or test runner codeunit, an extension object, a permission set, a subscriber, a new file in `.alpackages/` or a resource folder, a Markdown file, and any other key of `app.json` (dependencies, runtime, id, name, publisher, version). A new object that no test codeunit uses is a full run too ("the selection is uncertain").
 
+### Codeunits that read what an earlier one left
+
+The test codeunits of one app run in one session, in id order. So a codeunit can read what an earlier one left there: a SingleInstance field or a committed row. The selection handles it like this, at any depth:
+
+- **Same file: nothing to do.** A selected test codeunit brings every earlier test codeunit of its file.
+- **Other file: one comment line** in the file of the codeunit that reads, with the ids it needs: `// select-tests: needs 96122`. The ids are lower test codeunit ids of the same app. It applies to every test codeunit of that file. `ci-shards.py` keeps them in one shard.
+
+This also holds for a `select_codeunits` input. The sentinel is a codeunit that needs no other one.
+
 ### What a subset run can miss
 
-- A test that depends on data an earlier codeunit left in the database. A full run executes all codeunits one after the other on one database; a subset run skips most of them.
+- A test that depends on data an earlier codeunit of another file left, with no `// select-tests: needs` line. A full run executes all codeunits one after the other on one database; a subset run skips most of them.
 - A reference the scan cannot see, for example an object id computed at run time.
 
 The full run on master after the merge covers both, and so does the nightly full run.

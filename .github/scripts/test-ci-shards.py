@@ -119,6 +119,10 @@ def main():
     check('cut: no allowed boundary left, fewer shards', cs.cut({50020: 1, 50030: 1}, 2, 50000, joined) == [50000])
     check('boundary_ok: inside a file run is not', not cs.boundary_ok(50030, files) and not cs.boundary_ok(50026, files), files)
     check('boundary_ok: between files is', cs.boundary_ok(50020, files) and cs.boundary_ok(50031, files), files)
+    marked = {50040: {50010}}  # a `// select-tests: needs` line: another file's codeunit runs in the same shard
+    check('joined: every id up to a marked codeunit', cs.joined(files, marked) == {50020, 50025, 50030, 50040},
+          cs.joined(files, marked))
+    check('boundary_ok: not between a codeunit and the one it needs', not cs.boundary_ok(50020, files, marked))
 
     # ---- spans ----
     check('spans: intersect', cs.fmt(cs.intersect(cs.spans('50000..50099|50200..50299'), [(50050, 50249)]))
@@ -263,10 +267,11 @@ table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fie
         files = cs.test_files([str(root / a) for a in app_dirs], str(root / 'tests'))
         normal = {i: f for i, f in files.items() if i not in company[app]}
         only_c = {i: f for i, f in files.items() if i in company[app]}
-        bad = ['%s %s normal %d' % (app, m, b) for m, starts in majors.items() for b in starts[1:] if not cs.boundary_ok(b, normal)]
+        marked = cs.marked_needs(files)
+        bad = ['%s %s normal %d' % (app, m, b) for m, starts in majors.items() for b in starts[1:] if not cs.boundary_ok(b, normal, marked)]
         bad += ['%s %s company %d' % (app, m, b) for m, starts in conf.get('company', {}).get(app, {}).items()
-                for b in starts[1:] if not cs.boundary_ok(b, only_c)]
-        check('real ci-shards.json: no boundary splits neighbour test codeunits of one file', not bad, bad)
+                for b in starts[1:] if not cs.boundary_ok(b, only_c, marked)]
+        check('real ci-shards.json: no boundary splits test codeunits that may depend on each other', not bad, bad)
     out = cs.plan({'mode': 'full', 'apps': {}}, real, {'include': [{'bc_version': '27.5'}, {'bc_version': '28.5'},
                                                                     {'bc_version': '29.0'}]}, conf, 'push', company=company)
     check('real: a full run puts each company codeunit in a company shard only',

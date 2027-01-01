@@ -267,19 +267,35 @@ def test_files(app_dirs, tests_root='tests'):
             if o.subtype == 'test' and o.id and any(os.path.normpath(o.path).startswith(x) for x in dirs)}
 
 
-def joined(files):
+def marked_needs(files):
+    """{id: ids} of the `// select-tests: needs` lines of the files of `files` ({id: file})."""
+    st, by_file = _select_tests(), {}
+    for f in set(files.values()):
+        with open(f, encoding='utf-8-sig', errors='replace') as h:
+            by_file[f] = st.marked_needs(h.read())
+    return {i: by_file[f] for i, f in files.items() if by_file[f]}
+
+
+def joined(files, marked={}):
     """The ids of `files` ({id: file}) whose neighbour below, in id order, is a test codeunit of the same file. A shard
     never starts at one of them: neighbour test codeunits of one file may depend on each other (a setup codeunit whose
     committed state the next ones read, as the SQFI NumberSequence probe 83476-83814, or a writer and its reader, as
-    OnRunDeleteCarry.al), and a container runs its codeunits in id order."""
+    OnRunDeleteCarry.al), and a container runs its codeunits in id order. Nor at an id above one that `marked`
+    (marked_needs()) names for it or for a codeunit further up: they are in other files, and one shard runs both."""
     ids = sorted(files)
-    return {b for a, b in zip(ids, ids[1:]) if files[a] == files[b]}
+    out = {b for a, b in zip(ids, ids[1:]) if files[a] == files[b]}
+    for i, deps in marked.items():
+        out.update(x for d in deps if d in files for x in ids if d < x <= i)
+    return out
 
 
-def boundary_ok(start, files):
-    """A shard may start at `start`: the test codeunits right below and right above it are not of one file."""
+def boundary_ok(start, files, marked={}):
+    """A shard may start at `start`: the test codeunits right below and right above it are not of one file, and no
+    codeunit at or above it names one below it (marked_needs())."""
     below = [i for i in files if i < start]
     above = [i for i in files if i >= start]
+    if any(d < start <= i for i, deps in marked.items() for d in deps if d in files):
+        return False
     return not below or not above or files[max(below)] != files[min(above)]
 
 
@@ -594,8 +610,9 @@ def main(argv=None):
         ccounts = {k: int(v) for k, _, v in (x.partition('=') for x in a.company_shards_for)}
         cids = set(company_codeunits([a.app]))
         files = test_files([a.app])
-        keep = joined({i: f for i, f in files.items() if i not in cids})
-        ckeep = joined({i: f for i, f in files.items() if i in cids})
+        marked = marked_needs(files)
+        keep = joined({i: f for i, f in files.items() if i not in cids}, marked)
+        ckeep = joined({i: f for i, f in files.items() if i in cids}, marked)
         for spec in a.junit:
             major, _, path = spec.partition('=')
             groups = run_containers(used, a.app, major, cids)

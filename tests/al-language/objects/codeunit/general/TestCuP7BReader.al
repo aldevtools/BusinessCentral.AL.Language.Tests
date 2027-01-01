@@ -4,6 +4,7 @@
 //
 // Probe P7 of ADR-066 (al-runtime-rs), second half: reads what "CU P7 A Setter" (96122), the
 // previous test codeunit, left in the SingleInstance state and in the table.
+// select-tests: needs 96122
 
 codeunit 96123 "CU P7 B Reader"
 {
