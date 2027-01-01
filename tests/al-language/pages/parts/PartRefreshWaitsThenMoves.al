@@ -75,6 +75,7 @@
 // Enum and add-in cells (the tests after SavedValues_): observe form, nothing asserted yet. Each flips one of two facts of a
 //   read cell it names: Enum variable controls on the host, set with an Enum value, or a BusinessChart control add-in on the
 //   added CardPart. EnumAddin_ has both.
+//   Not measured by them either: Option variable controls, a host call that reaches the add-in (CurrPage.<usercontrol>).
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
