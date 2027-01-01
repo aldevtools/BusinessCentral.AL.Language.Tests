@@ -13,7 +13,7 @@
 //   (NullReferenceException on BC on Linux, not checked on Windows).
 // BC versions: 27, 28, 29
 
-codeunit 77056 "TAE Unset Interface Tests"
+codeunit 77082"TAE Unset Interface Tests"
 {
     Subtype = Test;
 

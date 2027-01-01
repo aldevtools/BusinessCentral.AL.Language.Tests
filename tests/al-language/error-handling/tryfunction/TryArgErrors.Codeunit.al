@@ -9,7 +9,7 @@
 //   Integer, BigInteger and Decimal overflow written in the argument itself. Those leave the statement.
 // BC versions: 27, 28, 29
 
-codeunit 77057 "TAE Argument Error Tests"
+codeunit 77083"TAE Argument Error Tests"
 {
     Subtype = Test;
 
