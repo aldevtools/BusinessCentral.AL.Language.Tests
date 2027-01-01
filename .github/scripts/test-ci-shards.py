@@ -282,6 +282,14 @@ table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fie
           and ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]")
           + ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.leg.bc_version][matrix.set.app])") == callers,
           'uses/shards lines')
+    # The required check of a leg: `test` is skipped only when the leg has no shard, and only by its own `if` (a skipped caller
+    # job reports a name without the version, and the required check never arrives).
+    leg_text = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text()
+    check('real bc-leg.yml: the job test runs whenever a shard is planned',
+          leg_text.count("  test:\n    needs: [slim_check, list_slim_results, shard]\n    if: ${{ always() && inputs.shards != '[]' }}\n") == 1)
+    for job in ('test', 'test-onprem', 'test-onprem-dotnet'):
+        body = ci_text.split('\n  %s:\n' % job)[1].split('\n    uses:')[0]
+        check('real ci.yml: the required leg %s is not skipped as a whole when it has no shard' % job, 'outputs.shards' not in body, body)
     # GitHub copies the called workflows into every calling job and refuses the whole run at a size limit ("Maximum object
     # size exceeded", no job starts). Measured: 19 callers run (run 51539195841), 26 do not (run 51584119262).
     check('real ci.yml: at most 19 jobs call bc-leg.yml (a new test app with other settings is a matrix row, see test-geturl)',
@@ -396,9 +404,58 @@ table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fie
             check('measure-units: a unit apart is left out of the packing and the entry is kept',
                   sorted(u for g in got['units']['tests/main']['27'] for u in g) == ['datatypes/page', 'record']
                   and got['units_apart'] == {'tests/main': ['events']}, got)
+            # a run in unit shards: each container held chapters, not one id span, so it is timed per chapter set
+            used = {'units': {'tests/main': {'27': [['record'], ['datatypes/page', 'events']]}}}
+            cost = cs.wall_costs(p, cs.run_containers(used, 'tests/main', '27', set()))
+            check('measure: a run in unit shards is timed per unit shard', cost == {50010: 40, 50020: 1, 50030: 20, 50040: 10, 50050: 1}, cost)
+            cost = cs.wall_costs(p, cs.run_containers(dict(used, company={'tests/main': {'27': [0]}}), 'tests/main', '27', {50020, 50040}))
+            check('measure: company codeunits of a run in unit shards are timed in their own container',
+                  cost == {50010: 1, 50030: 30, 50050: 1, 50020: 10, 50040: 1}, cost)
+            check('measure: a major the run did not shard has one timeline', cs.run_containers({}, 'tests/main', '27', set()) is None)
         finally:
             os.chdir(cwd)
             cs._company_objects.cache_clear()
+
+    # ---- unit shards: the rule that says "this unit needs the whole app" follows from the kind of run ----
+    with tempfile.TemporaryDirectory() as d:
+        cwd = os.getcwd()
+        os.chdir(d)
+        try:
+            def al(folder, name, text):
+                f = Path('tests/al-language') / folder / name
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(text)
+
+            def cu(i, name, body='', head='Subtype = Test;'):
+                return 'codeunit %d "%s"\n{\n    %s\n    procedure P()\n    begin\n        %s\n    end;\n}\n' % (i, name, head, body)
+
+            al('plain', 'a.al', cu(50010, 'Plain'))
+            # the listing read is in another object of a file the test brings
+            al('neighbour', 'b.al', cu(50020, 'Caller', '"Helper".Run();'))
+            al('neighbour', 'h.al', cu(70001, 'Helper', '', '') + cu(70002, 'Other', 'AllObj.FindFirst();', ''))
+            al('direct', 'c.al', cu(50030, 'Reader', 'AllObj.FindFirst();'))
+            al('source', 'd.al', cu(50040, 'Opens', '"Field Page".Run();'))
+            al('source', 'p.al', 'page 70003 "Field Page"\n{\n    SourceTable = Field;\n}\n')
+            for i in range(20):
+                al('rest', 'r%d.al' % i, cu(71000 + i, 'Rest %d' % i, '', ''))
+            units = cs.unit_tests('tests/al-language')
+            got = cs.slim_units('tests/al-language', units, whole_files=False)
+            check('slim units, pull request: asked per object', got == {'plain', 'neighbour'}, got)
+            got = cs.slim_units('tests/al-language', units, whole_files=True)
+            check('slim units, full master run: asked per file, a page on a listing counts too', got == {'plain'}, got)
+
+            Path('ci.yml').write_text(CI)
+            Path('c.json').write_text(json.dumps({'apps': {}, 'units': {'tests/main': {'27': [['a']]}}}))
+            real, asked = cs.slim_units, []
+            cs.slim_units = lambda app, units, whole_files: asked.append(whole_files) or set()
+            try:
+                for event in ('pull_request', 'schedule', 'workflow_dispatch'):
+                    cs.main(['plan', '--ci-yml', 'ci.yml', '--versions', json.dumps(VERSIONS), '--file', 'c.json', '--event', event])
+            finally:
+                cs.slim_units = real
+            check('plan: only a pull request run asks per object', asked == [False, True, True], asked)
+        finally:
+            os.chdir(cwd)
 
     if FAILED:
         raise SystemExit('%d check(s) failed: %s' % (len(FAILED), FAILED))
