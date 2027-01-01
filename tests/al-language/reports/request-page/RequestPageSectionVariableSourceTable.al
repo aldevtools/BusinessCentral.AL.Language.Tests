@@ -7,7 +7,9 @@
 //   OnValidate, Value() after it, the variable in OnQueryClosePage and OnClosePage. Then the request page of a partner suite with a Boolean
 //   variable: what the handler does (reads a field, reads or sets the variable, sets a field) by close, RunModal of a report variable, and
 //   Report.Run, Report.RunModal and Report.RunRequestPage.
-// Results: predicted from the cells named below, waiting for the first CI run.
+// Results: measured on 27.5, 28.5 and 29.0, the same on all three. OK runs the report (RunRequestPage: returns the options); Cancel and a page the handler
+//   leaves open do not. OnQueryClosePage and OnClosePage run in all three cases and read the variable with its last value. In the type cells the
+//   database source table gives the same trace as the temporary one.
 // Measured elsewhere: the 14 types without a source table (open PR 3134); a page left open with a source table and exit(true) or exit(false)
 //   (RequestPageLeftOpenSourceTable.al); the forms of exit without a section variable (open PR 3186); a changed row at OK (open PRs 2814, 2863).
 // Not measured: a request page of a report extension or an XmlPort, parts, SaveValues, OnAssistEdit.
