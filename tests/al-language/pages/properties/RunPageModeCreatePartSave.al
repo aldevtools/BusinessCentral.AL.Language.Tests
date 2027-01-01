@@ -13,7 +13,7 @@
 //   Ext / ExtF = the same trigger on a page extension; T* = the same pages on a temporary source table.
 // Measured on 28.5.
 
-table 95550 "RPM PS Doc"
+table 88170"RPM PS Doc"
 {
     DataClassification = SystemMetadata;
     fields
@@ -32,7 +32,7 @@ table 95550 "RPM PS Doc"
     end;
 }
 
-table 95551 "RPM PS Row"
+table 88171"RPM PS Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -52,7 +52,7 @@ table 95551 "RPM PS Row"
     end;
 }
 
-codeunit 95550 "RPM PS Log"
+codeunit 88170"RPM PS Log"
 {
     SingleInstance = true;
 
@@ -114,7 +114,7 @@ codeunit 95550 "RPM PS Log"
     end;
 }
 
-page 95550 "RPM PS Part"
+page 88170"RPM PS Part"
 {
     PageType = ListPart;
     ApplicationArea = All;
@@ -250,7 +250,7 @@ page 95550 "RPM PS Part"
 }
 
 // The host of the part cells.
-page 95551 "RPM PS Host"
+page 88171"RPM PS Host"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -310,7 +310,7 @@ page 95551 "RPM PS Host"
         Log: Codeunit "RPM PS Log";
 }
 
-page 95552 "RPM PS Launcher"
+page 88172"RPM PS Launcher"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -333,7 +333,7 @@ page 95552 "RPM PS Launcher"
 }
 
 // The Document pages: a FactBox part and OnAfterGetCurrRecord on every one.
-page 95553 "RPM PS Plain"
+page 88173"RPM PS Plain"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -373,7 +373,7 @@ page 95553 "RPM PS Plain"
         Log: Codeunit "RPM PS Log";
 }
 
-page 95554 "RPM PS Mod"
+page 88174"RPM PS Mod"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -419,7 +419,7 @@ page 95554 "RPM PS Mod"
         Log: Codeunit "RPM PS Log";
 }
 
-page 95555 "RPM PS ModF"
+page 88175"RPM PS ModF"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -465,7 +465,7 @@ page 95555 "RPM PS ModF"
         Log: Codeunit "RPM PS Log";
 }
 
-page 95556 "RPM PS Ext"
+page 88176"RPM PS Ext"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -505,7 +505,7 @@ page 95556 "RPM PS Ext"
         Log: Codeunit "RPM PS Log";
 }
 
-pageextension 95550 "RPM PS Ext Ext" extends "RPM PS Ext"
+pageextension 88170"RPM PS Ext Ext" extends "RPM PS Ext"
 {
     trigger OnModifyRecord(): Boolean
     begin
@@ -517,7 +517,7 @@ pageextension 95550 "RPM PS Ext Ext" extends "RPM PS Ext"
         XLog: Codeunit "RPM PS Log";
 }
 
-page 95557 "RPM PS ExtF"
+page 88177"RPM PS ExtF"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -557,7 +557,7 @@ page 95557 "RPM PS ExtF"
         Log: Codeunit "RPM PS Log";
 }
 
-pageextension 95551 "RPM PS ExtF Ext" extends "RPM PS ExtF"
+pageextension 88171"RPM PS ExtF Ext" extends "RPM PS ExtF"
 {
     trigger OnModifyRecord(): Boolean
     begin
@@ -569,7 +569,7 @@ pageextension 95551 "RPM PS ExtF Ext" extends "RPM PS ExtF"
         XLog: Codeunit "RPM PS Log";
 }
 
-page 95558 "RPM PS TPlain"
+page 88178"RPM PS TPlain"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -617,7 +617,7 @@ page 95558 "RPM PS TPlain"
         Log: Codeunit "RPM PS Log";
 }
 
-page 95559 "RPM PS TMod"
+page 88179"RPM PS TMod"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -671,7 +671,7 @@ page 95559 "RPM PS TMod"
         Log: Codeunit "RPM PS Log";
 }
 
-page 95560 "RPM PS TModF"
+page 88180"RPM PS TModF"
 {
     PageType = Document;
     ApplicationArea = All;
