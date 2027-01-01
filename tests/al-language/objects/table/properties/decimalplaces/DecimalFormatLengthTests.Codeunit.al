@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-decimalplaces-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autoformattype-property
 // Scope: in-scope
-// Fixtures used: Library Assert; own objects of DecimalFormatFixtures.al; Currency 'FFD' (own row of the Base Application table:
+// Fixtures used: codeunit Assert; own objects of DecimalFormatFixtures.al; Currency 'FFD' (own row of the Base Application table:
 //   rounding 0.001 / 0.0001, decimal places '3:3' amount and '4:4' unit amount)
 // Probe: AL Runner issues 12466 and 12050. Each test sets one field, reads it through several calls and compares all of them in
 //   one string of name=text cells, so one failure shows every cell.
@@ -17,7 +17,7 @@ codeunit 95052 "FFE Field Format Tests"
     Subtype = Test;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         Out: TextBuilder;
 
     [Test]
