@@ -230,7 +230,7 @@ codeunit 62110 "LT PVQ Tests"
         Check('6a', '0');
         Check('6p', 'No');
         Check('4a', '0');
-        Check('4o', 'a');
+        Check('4O', 'a');
     end;
 
     [Test]
