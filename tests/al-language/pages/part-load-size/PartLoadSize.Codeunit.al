@@ -1108,6 +1108,74 @@ codeunit 60864 "PLS Load Size"
         LastStep('HX', 6, 0, 50, 40, '|X:r701..739 r701..661 r701 r661..621 m701 =701');
     end;
 
+    // The same second page in views with fewer lines above the line, and with more lines below it.
+    [Test]
+    procedure HX_1_0_0_20()
+    begin
+        LastStep('HX', 1, 0, 0, 20, '|X:r701..739 r701 r739..741 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_2_0_1_24()
+    begin
+        LastStep('HX', 2, 0, 1, 24, '|X:r701..739 r701..699 r701 r739..749 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_4_0_10_60()
+    begin
+        LastStep('HX', 4, 0, 10, 60, '|X:r701..739 r701..681 r701 r739..779 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_3_0_19_40()
+    begin
+        LastStep('HX', 3, 0, 19, 40, '|X:r701..739 r701..663 r701 r739..779 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_5_0_20_24()
+    begin
+        LastStep('HX', 5, 0, 20, 24, '|X:r701..739 r701..661 r701 r739..749 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_2_0_50_60()
+    begin
+        LastStep('HX', 2, 0, 50, 60, '|X:r701..739 r701..661 r701 r661..621 r701 r739..779 m701 =701');
+    end;
+
+    [Test]
+    procedure HX_3_0_50_22()
+    begin
+        LastStep('HX', 3, 0, 50, 22, '|X:r701..739 r701..661 r701 r661..621 r701 r739..745 m701 =701');
+    end;
+
+    // Last, then a move up past the lines held, onto a line with few lines above it.
+    [Test]
+    procedure HLHX_1_40_200_4()
+    begin
+        LastStep('HLHX', 1, 40, 200, 4, '|X:r701..709 r701..661 r701 r661..621 m701 =701');
+    end;
+
+    [Test]
+    procedure HLHX_5_40_200_4()
+    begin
+        LastStep('HLHX', 5, 40, 200, 4, '|X:r701..709 r701..661 r701 r661..621 m701 =701');
+    end;
+
+    [Test]
+    procedure HLHX_6_40_200_4()
+    begin
+        LastStep('HLHX', 6, 40, 200, 4, '|X:r701..709 r701..661 r701 r661..621 m701 =701');
+    end;
+
+    [Test]
+    procedure HLHX_19_40_200_4()
+    begin
+        LastStep('HLHX', 19, 40, 200, 4, '|X:r701..709 r701..661 r701 r661..621 m701 =701');
+    end;
+
     // One move at a time. Written: each move that reads more than the line shown.
     local procedure BlankWalk(Forward: Boolean) Extra: Text
     var
