@@ -1,5 +1,5 @@
 // Fixtures of R12473HookTests.al: a table whose modify code raises on demand, a card and a list on it, and a second page with an action.
-codeunit 99980 "RVQ H Log"
+codeunit 99980 "RVQ HP Log"
 {
     SingleInstance = true;
 
@@ -69,7 +69,7 @@ table 99869 "RVQ H"
 
     trigger OnModify()
     var
-        Log: Codeunit "RVQ H Log";
+        Log: Codeunit "RVQ HP Log";
     begin
         Log.Add('OnModify(st=' + Log.Stored() + ')');
         if Log.Fire(1) then
@@ -87,7 +87,7 @@ tableextension 99989 "RVQ H Ext" extends "RVQ H"
 {
     trigger OnAfterModify()
     var
-        Log: Codeunit "RVQ H Log";
+        Log: Codeunit "RVQ HP Log";
     begin
         Log.Add('extAfter(st=' + Log.Stored() + ')');
         if Log.Fire(6) then
@@ -100,7 +100,7 @@ codeunit 99981 "RVQ H Subs"
     [EventSubscriber(ObjectType::Table, Database::"RVQ H", 'OnBeforeModifyEvent', '', false, false)]
     local procedure Before(var Rec: Record "RVQ H")
     var
-        Log: Codeunit "RVQ H Log";
+        Log: Codeunit "RVQ HP Log";
     begin
         if Rec.IsTemporary() then
             exit;
@@ -110,7 +110,7 @@ codeunit 99981 "RVQ H Subs"
     end;
 }
 
-page 99911 "RVQ H Card"
+page 99911 "RVQ HP Card"
 {
     PageType = Card;
     SourceTable = "RVQ H";
@@ -121,7 +121,7 @@ page 99911 "RVQ H Card"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "RVQ H Log";
+        Log: Codeunit "RVQ HP Log";
     begin
         Log.Add('OnModifyRecord');
         if Log.Fire(2) then
@@ -143,7 +143,7 @@ page 99912 "RVQ H List"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "RVQ H Log";
+        Log: Codeunit "RVQ HP Log";
     begin
         Log.Add('OnModifyRecord');
         if Log.Fire(2) then
@@ -179,7 +179,7 @@ page 99913 "RVQ H W"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "RVQ H Log";
+                    Log: Codeunit "RVQ HP Log";
                 begin
                     Log.Add('ACTION(st=' + Log.Stored() + ')');
                 end;

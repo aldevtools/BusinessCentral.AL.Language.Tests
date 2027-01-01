@@ -18,7 +18,7 @@ codeunit 99915 "RVQ Hook Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "RVQ H Log";
+        Log: Codeunit "RVQ HP Log";
 
     local procedure Init()
     var
@@ -38,7 +38,7 @@ codeunit 99915 "RVQ Hook Tests"
 
     local procedure RunCard(Kind: Integer) R: Text
     var
-        P: TestPage "RVQ H Card";
+        P: TestPage "RVQ HP Card";
         W: TestPage "RVQ H W";
     begin
         Init();
