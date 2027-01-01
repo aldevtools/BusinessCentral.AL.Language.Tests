@@ -14,7 +14,7 @@ enum 88910 "CFK Kind"
     value(2; D) { }
 }
 
-table 88910 "CFK Code Class"
+table 88924 "CFK Code Class"
 {
     DataClassification = SystemMetadata;
 
@@ -27,7 +27,7 @@ table 88910 "CFK Code Class"
     keys { key(PK; Typ, "Code") { Clustered = true; } }
 }
 
-table 88911 "CFK Code User"
+table 88925 "CFK Code User"
 {
     DataClassification = SystemMetadata;
 
@@ -43,7 +43,7 @@ table 88911 "CFK Code User"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-table 88912 "CFK Opt Class"
+table 88926 "CFK Opt Class"
 {
     DataClassification = SystemMetadata;
 
@@ -56,7 +56,7 @@ table 88912 "CFK Opt Class"
     keys { key(PK; Opt, "Code") { Clustered = true; } }
 }
 
-table 88913 "CFK Opt User"
+table 88927 "CFK Opt User"
 {
     DataClassification = SystemMetadata;
 
@@ -72,7 +72,7 @@ table 88913 "CFK Opt User"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-table 88914 "CFK Pair"
+table 88928 "CFK Pair"
 {
     DataClassification = SystemMetadata;
 
@@ -85,7 +85,7 @@ table 88914 "CFK Pair"
     keys { key(PK; "Code", Typ) { Clustered = true; } }
 }
 
-table 88915 "CFK Pair User"
+table 88929 "CFK Pair User"
 {
     DataClassification = SystemMetadata;
 
@@ -99,7 +99,7 @@ table 88915 "CFK Pair User"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-table 88916 "CFK Text Class"
+table 88930 "CFK Text Class"
 {
     DataClassification = SystemMetadata;
 
@@ -112,7 +112,7 @@ table 88916 "CFK Text Class"
     keys { key(PK; Typ, "Code") { Clustered = true; } }
 }
 
-table 88917 "CFK Text User"
+table 88931 "CFK Text User"
 {
     DataClassification = SystemMetadata;
 
@@ -126,7 +126,7 @@ table 88917 "CFK Text User"
     keys { key(PK; PK) { Clustered = true; } }
 }
 
-table 88918 "CFK Enum Class"
+table 88932 "CFK Enum Class"
 {
     DataClassification = SystemMetadata;
 
@@ -139,7 +139,7 @@ table 88918 "CFK Enum Class"
     keys { key(PK; Typ, "Code") { Clustered = true; } }
 }
 
-table 88919 "CFK Enum User"
+table 88933 "CFK Enum User"
 {
     DataClassification = SystemMetadata;
 
