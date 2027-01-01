@@ -1,4 +1,4 @@
-table 95300 "LT MRM Blob"
+table 97700 "LT MRM Blob"
 {
     TableType = Temporary;
     fields
@@ -12,7 +12,7 @@ table 95300 "LT MRM Blob"
     }
 }
 
-table 95325 "LT MRM Other"
+table 97725 "LT MRM Other"
 {
     fields
     {
@@ -24,7 +24,7 @@ table 95325 "LT MRM Other"
     }
 }
 
-page 95300 "LT MRM Card"
+page 97700 "LT MRM Card"
 {
     PageType = Card;
     SourceTable = "LT MRM Modify";
@@ -56,7 +56,7 @@ page 95300 "LT MRM Card"
     }
 }
 
-table 95301 "LT MRM Two Media"
+table 97701 "LT MRM Two Media"
 {
     fields
     {
@@ -71,7 +71,7 @@ table 95301 "LT MRM Two Media"
     }
 }
 
-table 95302 "LT MRM Two Sets"
+table 97702 "LT MRM Two Sets"
 {
     fields
     {
@@ -86,7 +86,7 @@ table 95302 "LT MRM Two Sets"
     }
 }
 
-table 95303 "LT MRM Set Only"
+table 97703 "LT MRM Set Only"
 {
     fields
     {
@@ -100,7 +100,7 @@ table 95303 "LT MRM Set Only"
     }
 }
 
-table 95304 "LT MRM Modify"
+table 97704 "LT MRM Modify"
 {
     fields
     {
@@ -114,7 +114,7 @@ table 95304 "LT MRM Modify"
     }
 }
 
-table 95305 "LT MRM Orphan"
+table 97705 "LT MRM Orphan"
 {
     fields
     {
@@ -129,7 +129,7 @@ table 95305 "LT MRM Orphan"
     }
 }
 
-table 95306 "LT MRM Drop"
+table 97706 "LT MRM Drop"
 {
     fields
     {
@@ -144,7 +144,7 @@ table 95306 "LT MRM Drop"
     }
 }
 
-table 95307 "LT MRM D 01"
+table 97707 "LT MRM D 01"
 {
     fields
     {
@@ -159,7 +159,7 @@ table 95307 "LT MRM D 01"
     }
 }
 
-table 95308 "LT MRM D 02"
+table 97708 "LT MRM D 02"
 {
     fields
     {
@@ -181,7 +181,7 @@ table 95308 "LT MRM D 02"
     end;
 }
 
-table 95309 "LT MRM D 03"
+table 97709 "LT MRM D 03"
 {
     fields
     {
@@ -205,7 +205,7 @@ table 95309 "LT MRM D 03"
     end;
 }
 
-table 95310 "LT MRM D 04"
+table 97710 "LT MRM D 04"
 {
     fields
     {
@@ -240,7 +240,7 @@ table 95310 "LT MRM D 04"
     end;
 }
 
-table 95311 "LT MRM D 05"
+table 97711 "LT MRM D 05"
 {
     fields
     {
@@ -255,7 +255,7 @@ table 95311 "LT MRM D 05"
     }
 }
 
-table 95312 "LT MRM D 06"
+table 97712 "LT MRM D 06"
 {
     fields
     {
@@ -270,7 +270,7 @@ table 95312 "LT MRM D 06"
     }
 }
 
-table 95313 "LT MRM D 07"
+table 97713 "LT MRM D 07"
 {
     fields
     {
@@ -285,7 +285,7 @@ table 95313 "LT MRM D 07"
     }
 }
 
-table 95314 "LT MRM D 08"
+table 97714 "LT MRM D 08"
 {
     fields
     {
@@ -300,7 +300,7 @@ table 95314 "LT MRM D 08"
     }
 }
 
-table 95315 "LT MRM D 09"
+table 97715 "LT MRM D 09"
 {
     fields
     {
@@ -315,7 +315,7 @@ table 95315 "LT MRM D 09"
     }
 }
 
-table 95316 "LT MRM D 10"
+table 97716 "LT MRM D 10"
 {
     fields
     {
@@ -337,7 +337,7 @@ table 95316 "LT MRM D 10"
     end;
 }
 
-table 95317 "LT MRM D 11"
+table 97717 "LT MRM D 11"
 {
     fields
     {
@@ -352,7 +352,7 @@ table 95317 "LT MRM D 11"
     }
 }
 
-table 95318 "LT MRM D 12"
+table 97718 "LT MRM D 12"
 {
     fields
     {
@@ -376,7 +376,7 @@ table 95318 "LT MRM D 12"
     end;
 }
 
-table 95319 "LT MRM D 13"
+table 97719 "LT MRM D 13"
 {
     fields
     {
@@ -411,7 +411,7 @@ table 95319 "LT MRM D 13"
     end;
 }
 
-table 95320 "LT MRM D 14"
+table 97720 "LT MRM D 14"
 {
     fields
     {
@@ -433,7 +433,7 @@ table 95320 "LT MRM D 14"
     end;
 }
 
-table 95321 "LT MRM D 15"
+table 97721 "LT MRM D 15"
 {
     fields
     {
@@ -455,7 +455,7 @@ table 95321 "LT MRM D 15"
     end;
 }
 
-table 95322 "LT MRM D 16"
+table 97722 "LT MRM D 16"
 {
     fields
     {
@@ -477,7 +477,7 @@ table 95322 "LT MRM D 16"
     end;
 }
 
-table 95323 "LT MRM D 17"
+table 97723 "LT MRM D 17"
 {
     fields
     {
@@ -499,7 +499,7 @@ table 95323 "LT MRM D 17"
     end;
 }
 
-table 95324 "LT MRM D 18"
+table 97724 "LT MRM D 18"
 {
     fields
     {
@@ -521,7 +521,7 @@ table 95324 "LT MRM D 18"
     end;
 }
 
-tableextension 95311 "LT MRM D 05 Ext" extends "LT MRM D 05"
+tableextension 97711 "LT MRM D 05 Ext" extends "LT MRM D 05"
 {
     trigger OnBeforeDelete()
     var
@@ -531,7 +531,7 @@ tableextension 95311 "LT MRM D 05 Ext" extends "LT MRM D 05"
     end;
 }
 
-tableextension 95312 "LT MRM D 06 Ext" extends "LT MRM D 06"
+tableextension 97712 "LT MRM D 06 Ext" extends "LT MRM D 06"
 {
     trigger OnDelete()
     var
@@ -541,7 +541,7 @@ tableextension 95312 "LT MRM D 06 Ext" extends "LT MRM D 06"
     end;
 }
 
-tableextension 95313 "LT MRM D 07 Ext" extends "LT MRM D 07"
+tableextension 97713 "LT MRM D 07 Ext" extends "LT MRM D 07"
 {
     trigger OnAfterDelete()
     var
@@ -551,7 +551,7 @@ tableextension 95313 "LT MRM D 07 Ext" extends "LT MRM D 07"
     end;
 }
 
-tableextension 95316 "LT MRM D 10 Ext" extends "LT MRM D 10"
+tableextension 97716 "LT MRM D 10 Ext" extends "LT MRM D 10"
 {
     trigger OnAfterDelete()
     var
@@ -561,7 +561,7 @@ tableextension 95316 "LT MRM D 10 Ext" extends "LT MRM D 10"
     end;
 }
 
-tableextension 95317 "LT MRM D 11 Ext" extends "LT MRM D 11"
+tableextension 97717 "LT MRM D 11 Ext" extends "LT MRM D 11"
 {
     trigger OnAfterDelete()
     var
@@ -571,7 +571,7 @@ tableextension 95317 "LT MRM D 11 Ext" extends "LT MRM D 11"
     end;
 }
 
-tableextension 95318 "LT MRM D 12 Ext" extends "LT MRM D 12"
+tableextension 97718 "LT MRM D 12 Ext" extends "LT MRM D 12"
 {
     trigger OnAfterDelete()
     var
@@ -581,7 +581,7 @@ tableextension 95318 "LT MRM D 12 Ext" extends "LT MRM D 12"
     end;
 }
 
-tableextension 95319 "LT MRM D 13 Ext" extends "LT MRM D 13"
+tableextension 97719 "LT MRM D 13 Ext" extends "LT MRM D 13"
 {
     trigger OnAfterDelete()
     var
@@ -591,7 +591,7 @@ tableextension 95319 "LT MRM D 13 Ext" extends "LT MRM D 13"
     end;
 }
 
-tableextension 95321 "LT MRM D 15 Ext" extends "LT MRM D 15"
+tableextension 97721 "LT MRM D 15 Ext" extends "LT MRM D 15"
 {
     trigger OnBeforeDelete()
     var
@@ -601,7 +601,7 @@ tableextension 95321 "LT MRM D 15 Ext" extends "LT MRM D 15"
     end;
 }
 
-tableextension 95322 "LT MRM D 16 Ext" extends "LT MRM D 16"
+tableextension 97722 "LT MRM D 16 Ext" extends "LT MRM D 16"
 {
     trigger OnDelete()
     var
@@ -611,7 +611,7 @@ tableextension 95322 "LT MRM D 16 Ext" extends "LT MRM D 16"
     end;
 }
 
-tableextension 95323 "LT MRM D 17 Ext" extends "LT MRM D 17"
+tableextension 97723 "LT MRM D 17 Ext" extends "LT MRM D 17"
 {
     trigger OnAfterDelete()
     var
@@ -621,7 +621,7 @@ tableextension 95323 "LT MRM D 17 Ext" extends "LT MRM D 17"
     end;
 }
 
-tableextension 95324 "LT MRM D 18 Ext" extends "LT MRM D 18"
+tableextension 97724 "LT MRM D 18 Ext" extends "LT MRM D 18"
 {
     trigger OnAfterDelete()
     var

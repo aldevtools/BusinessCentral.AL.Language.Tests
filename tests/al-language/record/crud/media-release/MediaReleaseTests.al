@@ -1,4 +1,4 @@
-codeunit 95301 "LT MRM Tests"
+codeunit 97701 "LT MRM Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

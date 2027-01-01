@@ -1,4 +1,4 @@
-codeunit 95300 "LT MRM Log"
+codeunit 97700 "LT MRM Log"
 {
     SingleInstance = true;
 
