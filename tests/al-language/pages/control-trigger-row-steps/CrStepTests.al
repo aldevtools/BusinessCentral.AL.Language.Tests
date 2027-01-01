@@ -4,7 +4,8 @@
 // Steps: O OpenView, OE OpenEdit, OL OpenView on a page that opens on its last row, DD drill-down, Q stop reading the
 // controls after each step, GRn GoToRecord of row n, GKn GoToKey(n), FF2/FFC FindFirstField 'new2'/'changed', FN3
 // FindNextField 'new3', EXP Expand, FL23/FL13 Filter.SetFilter, VIEW/EDIT/OK/CANCEL invoke that action, READ reads
-// Status, SV SetValue, ACT a page action, NEW New(), KEY Filter.SetCurrentKey.
+// Status, SV SetValue, ACT a page action, NEW New(), KEY Filter.SetCurrentKey, LAST/PREV move, FP1/FPC/FP9
+// FindPreviousField 'new1'/'changed'/'none', FP1U/FN3U FindPreviousField 'new1'/FindNextField 'new3', result unused.
 codeunit 95001 "LT CRN Tests"
 {
     Subtype = Test;
@@ -12,8 +13,13 @@ codeunit 95001 "LT CRN Tests"
     var
         L: Codeunit "LT CRN Log";
 
+    // Removes the fixture rows first, so no committed row stays after the last test; the trace is already recorded.
     local procedure V(Cell: Text; Expected: Text)
+    var
+        Row: Record "LT CRN Row";
     begin
+        Row.DeleteAll();
+        Commit();
         if L.Trace() <> Expected then
             Error('%1: expected <%2> but the trace was <%3>', Cell, Expected, L.Trace());
     end;
@@ -760,6 +766,20 @@ codeunit 95001 "LT CRN Tests"
                     begin asserterror begin P.Status.SetValue('typed'); L.Err(); Error('~'); end; L.After_(false); end;
                 'ACT':
                     begin asserterror begin P.X.Invoke(); L.Err(); Error('~'); end; L.After_(false); end;
+                'LAST':
+                    L.Add(Format(P.Last()));
+                'PREV':
+                    L.Add(Format(P.Previous()));
+                'FP1':
+                    begin asserterror begin L.Add(Format(P.FindPreviousField(P.Status, 'new1'))); L.Err(); Error('~'); end; L.After_(false); end;
+                'FPC':
+                    begin asserterror begin L.Add(Format(P.FindPreviousField(P.Status, 'changed'))); L.Err(); Error('~'); end; L.After_(false); end;
+                'FP9':
+                    begin asserterror begin L.Add(Format(P.FindPreviousField(P.Status, 'none'))); L.Err(); Error('~'); end; L.After_(false); end;
+                'FP1U':
+                    begin asserterror begin P.FindPreviousField(P.Status, 'new1'); L.Err(); Error('~'); end; L.After_(false); end;
+                'FN3U':
+                    begin asserterror begin P.FindNextField(P.Status, 'new3'); L.Err(); Error('~'); end; L.After_(false); end;
             end;
             L.Err();
             if L.IsOpen() and not Quiet then
@@ -823,6 +843,18 @@ codeunit 95001 "LT CRN Tests"
                     L.Add(Format(P.Last()));
                 'OL':
                     begin L.OpenOnLast(); P.OpenView(); L.SetOpen(true); end;
+                'PREV':
+                    L.Add(Format(P.Previous()));
+                'FP1':
+                    begin asserterror begin L.Add(Format(P.FindPreviousField(P.Status, 'new1'))); L.Err(); Error('~'); end; L.After_(false); end;
+                'FPC':
+                    begin asserterror begin L.Add(Format(P.FindPreviousField(P.Status, 'changed'))); L.Err(); Error('~'); end; L.After_(false); end;
+                'FP9':
+                    begin asserterror begin L.Add(Format(P.FindPreviousField(P.Status, 'none'))); L.Err(); Error('~'); end; L.After_(false); end;
+                'FP1U':
+                    begin asserterror begin P.FindPreviousField(P.Status, 'new1'); L.Err(); Error('~'); end; L.After_(false); end;
+                'FN3U':
+                    begin asserterror begin P.FindNextField(P.Status, 'new3'); L.Err(); Error('~'); end; L.After_(false); end;
             end;
             L.Err();
             if L.IsOpen() and not Quiet then
@@ -3586,5 +3618,151 @@ codeunit 95001 "LT CRN Tests"
     begin
         HBXN('O,LAST,DD,NEXT,LAST,CLOSE');
         V('BXN_Last_NextEnd', 'O|1:new1|LAST|Yes|3:new3|DD|t|TM3=changed|3:changed|NEXT|No|3:changed|LAST|No|3:changed|CLOSE|closed3|E SaveAbort: Page cannot be saved.|db 1=new1 2=new2 3=new3 |');
+    end;
+
+    // FindPreviousField, and the unused result of both field searches, after a move the page refused off its changed row.
+    // FP1/FPC/FP9 FindPreviousField 'new1'/'changed'/'none', FP1U the same with its result unused, FN3U FindNextField
+    // 'new3' unused. The held row is row 1: no row before it.
+    [Test]
+    procedure LRN_FP1_First_Next()
+    begin
+        HLRN('O,DD,NEXT,FP1,NEXT,CLOSE');
+        V('LRN_FP1_First_Next', 'O|1:new1|DD|t|TM1=changed|1:changed|NEXT|No|E SaveAbort: Page cannot be saved.|1:changed|FP1|No|1:changed|NEXT|No|1:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure CRN_FP1_First_Next()
+    begin
+        HCRN('O,DD,NEXT,FP1,NEXT,CLOSE');
+        V('CRN_FP1_First_Next', 'O|1:new1|DD|t|TM1=changed|1:changed|NEXT|No|E SaveAbort: Page cannot be saved.|1:changed|FP1|No|1:changed|NEXT|No|1:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure LRN_FPC_First_Next()
+    begin
+        HLRN('O,DD,NEXT,FPC,NEXT,CLOSE');
+        V('LRN_FPC_First_Next', 'O|1:new1|DD|t|TM1=changed|1:changed|NEXT|No|E SaveAbort: Page cannot be saved.|1:changed|FPC|No|1:changed|NEXT|No|1:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure CRN_FPC_First_Next()
+    begin
+        HCRN('O,DD,NEXT,FPC,NEXT,CLOSE');
+        V('CRN_FPC_First_Next', 'O|1:new1|DD|t|TM1=changed|1:changed|NEXT|No|E SaveAbort: Page cannot be saved.|1:changed|FPC|No|1:changed|NEXT|No|1:changed|CLOSE|');
+    end;
+
+    // The held row is row 2: row 1 has the value FP1 searches for.
+    [Test]
+    procedure LRN_FP1_Mid_Next()
+    begin
+        HLRN('O,NEXT,DD,NEXT,FP1,NEXT,CLOSE');
+        V('LRN_FP1_Mid_Next', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FP1|No|2:changed|NEXT|No|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure CRN_FP1_Mid_Next()
+    begin
+        HCRN('O,NEXT,DD,NEXT,FP1,NEXT,CLOSE');
+        V('CRN_FP1_Mid_Next', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FP1|No|2:changed|NEXT|No|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure LRN_FP1_Mid_Close()
+    begin
+        HLRN('O,NEXT,DD,NEXT,FP1,CLOSE');
+        V('LRN_FP1_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FP1|No|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure CRN_FP1_Mid_Close()
+    begin
+        HCRN('O,NEXT,DD,NEXT,FP1,CLOSE');
+        V('CRN_FP1_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FP1|No|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure LRN_FPC_Mid_Close()
+    begin
+        HLRN('O,NEXT,DD,NEXT,FPC,CLOSE');
+        V('LRN_FPC_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FPC|No|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure CRN_FPC_Mid_Close()
+    begin
+        HCRN('O,NEXT,DD,NEXT,FPC,CLOSE');
+        V('CRN_FPC_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FPC|No|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure LRN_FP9_Mid_Close()
+    begin
+        HLRN('O,NEXT,DD,NEXT,FP9,CLOSE');
+        V('LRN_FP9_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FP9|No|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure CRN_FP9_Mid_Close()
+    begin
+        HCRN('O,NEXT,DD,NEXT,FP9,CLOSE');
+        V('CRN_FP9_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FP9|No|2:changed|CLOSE|');
+    end;
+
+    // After a refused Previous, on the middle row and on the last row.
+    [Test]
+    procedure LRN_FP1_Prev_Close()
+    begin
+        HLRN('O,NEXT,DD,PREV,FP1,CLOSE');
+        V('LRN_FP1_Prev_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|PREV|No|E SaveAbort: Page cannot be saved.|2:changed|FP1|No|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure CRN_FP1_Prev_Close()
+    begin
+        HCRN('O,NEXT,DD,PREV,FP1,CLOSE');
+        V('CRN_FP1_Prev_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|PREV|No|E SaveAbort: Page cannot be saved.|2:changed|FP1|No|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure LRN_FP1_Last_Close()
+    begin
+        HLRN('O,LAST,DD,PREV,FP1,CLOSE');
+        V('LRN_FP1_Last_Close', 'O|1:new1|LAST|Yes|3:new3|DD|t|TM3=changed|3:changed|PREV|No|E SaveAbort: Page cannot be saved.|3:changed|FP1|No|3:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure CRN_FP1_Last_Close()
+    begin
+        HCRN('O,LAST,DD,PREV,FP1,CLOSE');
+        V('CRN_FP1_Last_Close', 'O|1:new1|LAST|Yes|3:new3|DD|t|TM3=changed|3:changed|PREV|No|E SaveAbort: Page cannot be saved.|3:changed|FP1|No|3:changed|CLOSE|');
+    end;
+
+    // The result is not used.
+    [Test]
+    procedure LRN_FP1U_Mid_Close()
+    begin
+        HLRN('O,NEXT,DD,NEXT,FP1U,CLOSE');
+        V('LRN_FP1U_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FP1U|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure CRN_FP1U_Mid_Close()
+    begin
+        HCRN('O,NEXT,DD,NEXT,FP1U,CLOSE');
+        V('CRN_FP1U_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FP1U|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure LRN_FN3U_Mid_Close()
+    begin
+        HLRN('O,NEXT,DD,NEXT,FN3U,CLOSE');
+        V('LRN_FN3U_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FN3U|2:changed|CLOSE|');
+    end;
+
+    [Test]
+    procedure CRN_FN3U_Mid_Close()
+    begin
+        HCRN('O,NEXT,DD,NEXT,FN3U,CLOSE');
+        V('CRN_FN3U_Mid_Close', 'O|1:new1|NEXT|Yes|2:new2|DD|t|TM2=changed|2:changed|NEXT|No|E SaveAbort: Page cannot be saved.|2:changed|FN3U|2:changed|CLOSE|');
     end;
 }
