@@ -533,8 +533,8 @@ codeunit 84893 "LT CN SetEncrypted Len"
     end;
 
     [Test]
-    procedure SetEncrypted_216AsciiOverPlainKey_KeepsOldValue()
-    // CLAIM: a SetEncrypted that fails as too long leaves an existing plain value of the same key unchanged.
+    procedure SetEncrypted_216AsciiOverPlainKey_OldValueAfterRollback()
+    // CLAIM: after a SetEncrypted that fails as too long under asserterror (which rolls back to the last Commit), Get returns the plain value committed before; whether BC writes before the length check is not claimed.
     var
         Observer: Codeunit "Probe Observer";
         Back: Text;
