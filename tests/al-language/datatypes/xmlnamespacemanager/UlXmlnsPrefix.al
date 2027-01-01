@@ -205,6 +205,31 @@ codeunit 90498 "LT UL Xmlns Prefix"
     end;
 
     [Test]
+    procedure XmlnsPrefix_ElementAfterAssignment_IsKnown()
+    // CLAIM: after a manager is assigned to an array element, that manager, both elements and an earlier copy of the
+    //   element know the xmlns prefix.
+    var
+        Observer: Codeunit "Probe Observer";
+        Manager: XmlNamespaceManager;
+        Earlier: XmlNamespaceManager;
+        Elements: array[2] of XmlNamespaceManager;
+    begin
+        Earlier := Elements[1];
+        Elements[1] := Manager;
+
+        Observer.Observe('manager', Lookup(Manager, 'xmlns'));
+        Observer.Observe('assigned', Lookup(Elements[1], 'xmlns'));
+        Observer.Observe('other', Lookup(Elements[2], 'xmlns'));
+        Observer.Observe('earlier', Lookup(Earlier, 'xmlns'));
+
+        Observer.Expect('manager', 'true, uri=[http://www.w3.org/2000/xmlns/]');
+        Observer.Expect('assigned', 'true, uri=[http://www.w3.org/2000/xmlns/]');
+        Observer.Expect('other', 'true, uri=[http://www.w3.org/2000/xmlns/]');
+        Observer.Expect('earlier', 'true, uri=[http://www.w3.org/2000/xmlns/]');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure ClearXmlNamespaceManager_GlobalClearedByOneTest_Setup()
     // CLAIM: a cleared global manager has lost its prefix.
     var
