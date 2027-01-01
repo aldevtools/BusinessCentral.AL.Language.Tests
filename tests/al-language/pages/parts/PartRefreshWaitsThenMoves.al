@@ -68,6 +68,8 @@
 //     Walk_Refill2_ (every second day): P to 1 21, P to 59 then F 3, then L 197, then N past the last row held 137.
 //     HostTriggers_ (days 200, opens on 100): no walk 100, P to 79 79, P to 1 59, short refill then P to 1 -.
 //     PartTrigger_ (days 200, opens on 100): no walk 100, P to 79 79, P to 1 59, short refill then P to 1 -.
+//   Observe round: the Close_Long_ tests with Next2 to Next39, Next_HostNext_Next and OKNotInvoked at the end of the codeunit record
+//   what BC does and assert nothing yet. M<k> in a script is k part Next(). OKNotInvoked: the handler reads P.OK().Visible() and returns.
 //   Rows above those held are read 20 at a time when Previous() leaves the top row held. The first such call answers Yes. A
 //   second one in the same walk answers No although it reads the next rows, and the call after it answers Yes (named
 //   PreviousNoOnALaterRead_); so does the third (Close_NearEnd_*_Previous65).
@@ -1587,6 +1589,22 @@ codeunit 77693 "PAG RFW Moves Tests"
                     begin
                         Result := P.Lines.Next();
                         CallStep(Op, Format(Result) + '|' + CurrentPlain(P));
+                    end;
+                Op.StartsWith('M'):
+                    begin
+                        Evaluate(Count, CopyStr(Op, 2));
+                        Trail := '';
+                        for Index := 1 to Count do begin
+                            Result := P.Lines.Next();
+                            if not Result then
+                                Trail += '!';
+                            Trail += P.Lines."Day No.".Value();
+                            Log := Compact(Walker.Take());
+                            if Log <> '' then
+                                Trail += '{' + Log + '}';
+                            Trail += ' ';
+                        end;
+                        CallStep(Op, Trail + '|' + CurrentPlain(P));
                     end;
                 Op = 'F':
                     begin
@@ -4294,5 +4312,142 @@ codeunit 77693 "PAG RFW Moves Tests"
         Observer.Expect('03_walk', '51..1/-50 !1 |1|10|3|');
         Observer.Expect('04_closed', '|LC;');
         Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerOKNotInvoked(var P: TestPage "XA RFW Host")
+    begin
+        DriveCalls(P);
+        // AL rejects a bare P.OK() (AL0192), so the handler reads a property of it and does not invoke it.
+        if P.OK().Visible() then;
+        CallStep('okNotInvoked', '');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Next2()
+    begin
+        InitializeCalls('M2', 200, 100, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Next3()
+    begin
+        InitializeCalls('M3', 200, 100, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Next19()
+    begin
+        InitializeCalls('M19', 200, 100, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Next20()
+    begin
+        InitializeCalls('M20', 200, 100, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Next21()
+    begin
+        InitializeCalls('M21', 200, 100, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Next39()
+    begin
+        InitializeCalls('M39', 200, 100, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Next_HostNext_Next()
+    begin
+        InitializeCalls('N,HN,N', 200, 100, 2, false);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Next2()
+    begin
+        InitializeCalls('M2', 200, 100, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Next3()
+    begin
+        InitializeCalls('M3', 200, 100, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Next19()
+    begin
+        InitializeCalls('M19', 200, 100, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Next20()
+    begin
+        InitializeCalls('M20', 200, 100, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Next21()
+    begin
+        InitializeCalls('M21', 200, 100, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Next39()
+    begin
+        InitializeCalls('M39', 200, 100, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Next_HostNext_Next()
+    begin
+        InitializeCalls('N,HN,N', 200, 100, 2, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerOKNotInvoked')]
+    procedure Close_Long_RunModal_Previous2_OKNotInvoked()
+    begin
+        InitializeCalls('P2', 200, 100, 1, true);
+        CallsRunModal();
+        Observer.Finish();
     end;
 }
