@@ -17,10 +17,11 @@
 //     a root of the other app reached through local one-base interfaces.
 //   - TwoListsOfOtherApp_NoLocalInterface, LocalListBesideListOfOtherApp: two lists over one root, each with a codeunit of its own.
 //   - RootOfOtherApp_MemberAgainWithOtherTypes: a member declared again with another type or object is another member.
-//   - RootOfOtherApp_MemberWithPageDeclaredAgain: a member with a Page parameter, or an array of pages, declared again compiles when the base is in another app
-//     (in one app the compiler reports AL0867); the call through the list and through the base reach the one procedure.
-//   The same types declared again do not compile: must-not-compile cases 3930 to 3933.
-//   Not measured, so a runner must refuse these shapes: a default member in one of these families; an enum of this app that implements one.
+//   The same types declared again do not compile: must-not-compile cases 3930 to 3934.
+//   NOT a test: a member with a Page parameter that stands in interfaces of both apps. The compiler (AL 18.1) reports AL0868 for two bases
+//   or not, depending on the other interfaces in the file, and does not report AL0867 for a member declared again.
+//   Not measured, so a runner must refuse these shapes: a default member in one of these families; an enum of this app that implements one; the
+//   member with a Page parameter.
 // Probe: values measured on BC 29.0 (29.0.54011.55816).
 // BC versions: 27.5+
 codeunit 92131 "LT IWC Impl T3" implements "LT IWF T3 FL"
@@ -959,30 +960,6 @@ codeunit 90377 "LT IWC Impl TY" implements "LT IWC TY X"
     procedure Other(): Text
     begin
         exit('other');
-    end;
-}
-
-interface "LT IWC PG X" extends "LT IWF Paged", "LT IWC TY Other"
-{
-    procedure WithPage(P: Page "LT IWF Card"): Text;
-    procedure WithPages(P: array[2] of Page "LT IWF Card"; Number: Integer): Text;
-}
-
-codeunit 90378 "LT IWC Impl PG" implements "LT IWC PG X"
-{
-    procedure WithPage(P: Page "LT IWF Card"): Text
-    begin
-        exit('page');
-    end;
-
-    procedure WithPages(P: array[2] of Page "LT IWF Card"; Number: Integer): Text
-    begin
-        exit('pages ' + Format(Number));
-    end;
-
-    procedure Other(): Text
-    begin
-        exit('page other');
     end;
 }
 
@@ -2408,32 +2385,6 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Expect('base, codeunit', 'fixture tool');
         Observer.Expect('base, text list', 'text list');
         Observer.Expect('base, array 3', 'array 3');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure RootOfOtherApp_MemberWithPageDeclaredAgain()
-    var
-        Impl: Codeunit "LT IWC Impl PG";
-        Card: Page "LT IWF Card";
-        Cards: array[2] of Page "LT IWF Card";
-        X: Interface "LT IWC PG X";
-        R: Interface "LT IWF Paged";
-    begin
-        Initialize();
-
-        X := Impl;
-        Observer.Observe('list', X.WithPage(Card));
-        Observer.Observe('list array', X.WithPages(Cards, 1));
-        Observer.Observe('list other', X.Other());
-        R := X;
-        Observer.Observe('base', R.WithPage(Card));
-        Observer.Observe('base array', R.WithPages(Cards, 2));
-        Observer.Expect('list', 'page');
-        Observer.Expect('list array', 'pages 1');
-        Observer.Expect('list other', 'page other');
-        Observer.Expect('base', 'page');
-        Observer.Expect('base array', 'pages 2');
         Observer.Verify();
     end;
 

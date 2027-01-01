@@ -547,11 +547,6 @@ enum 61065 "LT IWF Color"
     value(0; Red) { }
 }
 
-page 61065 "LT IWF Card"
-{
-    ApplicationArea = All;
-}
-
 // One member per kind of parameter type. The test app and must-not-compile cases 3930 to 3933 declare the members again.
 interface "LT IWF Types"
 {
@@ -568,12 +563,6 @@ interface "LT IWF Types"
     procedure WithEnum(P: Enum "LT IWF Color"): Text;
     procedure WithInterface(P: Interface "LT IWF T3 A"): Text;
     procedure WithInterfaceList(P: List of [Interface "LT IWF T3 A"]): Text;
-}
-
-interface "LT IWF Paged"
-{
-    procedure WithPage(P: Page "LT IWF Card"): Text;
-    procedure WithPages(P: array[2] of Page "LT IWF Card"; Number: Integer): Text;
 }
 
 // A list of this app whose first root has the members of "LT IWF Types".
