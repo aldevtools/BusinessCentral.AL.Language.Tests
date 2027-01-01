@@ -230,6 +230,13 @@ codeunit 69158 "HVC Computed HideValue Tests"
     end;
 
     [Test]
+    procedure List_Empty_More1()
+    // CLAIM: the rest of the observation of List_Empty.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure List_OpenNew()
     // CLAIM: what HideValue() reads on the new line of a list opened with OpenNew.
     var
@@ -343,6 +350,13 @@ codeunit 69158 "HVC Computed HideValue Tests"
     end;
 
     [Test]
+    procedure Card_OpenNew_More1()
+    // CLAIM: the rest of the observation of Card_OpenNew.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Card_Empty()
     // CLAIM: what HideValue() reads on a card over an empty table.
     var
@@ -353,6 +367,13 @@ codeunit 69158 "HVC Computed HideValue Tests"
         ObserveCard(Card, 'open');
         Card.Close();
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Empty_More1()
+    // CLAIM: the rest of the observation of Card_Empty.
+    begin
+        Observer.More();
     end;
 
     // Row, then per control (Field, Var, Curr, Open, Not, Cmp) HideValue()=Value().
