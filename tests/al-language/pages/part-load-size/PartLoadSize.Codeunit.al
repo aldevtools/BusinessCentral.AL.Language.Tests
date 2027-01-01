@@ -1079,6 +1079,12 @@ codeunit 60864 "PLS Load Size"
     end;
 
     [Test]
+    procedure HX_3_0_50_20()
+    begin
+        LastStep('HX', 3, 0, 50, 20, '|X:r701..739 r701..661 r701 r661..621 r701 r739..741 m701 =701');
+    end;
+
+    [Test]
     procedure HX_3_0_50_21()
     begin
         LastStep('HX', 3, 0, 50, 21, '|X:r701..739 r701..661 r701 r661..621 r701 r739..743 m701 =701');
