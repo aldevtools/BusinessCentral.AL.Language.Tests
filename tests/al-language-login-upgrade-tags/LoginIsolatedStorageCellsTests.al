@@ -10,6 +10,13 @@
 //   before the tests, which depends on the companies and on the way the apps were published.
 // Not measured: a Company Triggers subscriber that copies the value; a copying subscriber that runs before the writing one; a session
 //   of another user or company.
+// The test runner of the 27 series ignores RequiredTestIsolation, so every codeunit runs with Codeunit isolation. BC 27.5 answers
+//   (CI job 164441905910): the page background task of the Function and Disabled codeunits fails with the lock timeout, and StartSession
+//   refuses ("Sessions can only be started in tests that are run by a TestRunner that has TestIsolation set to Disabled."). Those tests
+//   run from the 28 series.
+// BC 27.5 also answers with the SessionId of another session for the key each login writes (over=123, CI job 164441905910). In a local
+//   run of the same objects on 27.5, Api sessions logged in while the test session was running. On the 27 series the values written by
+//   the last login are asserted as "a login", whichever session it was.
 // BC versions: 27 - 29
 
 // Its id is above the writing subscriber's (98190), as in the measured app pair.
@@ -39,11 +46,35 @@ codeunit 98180 "LUT Iso Cells Read"
     RequiredTestIsolation = Codeunit;
     TestPermissions = Disabled;
 
+    // A value that holds the SessionId of the last login. From the 28 series that is the reading session.
+    local procedure LastLogin(): Text
+    begin
+#if BC28PLUS
+        exit('sid');
+#else
+        exit('a login');
+#endif
+    end;
+
+    local procedure ByLastLogin(Value: Text): Text
+    var
+        Api: Codeunit "LUT Iso Api";
+#if not BC28PLUS
+        SessionNo: Integer;
+#endif
+    begin
+#if not BC28PLUS
+        if (Api.Show(Value) = 'sid') or Evaluate(SessionNo, Value) then
+            exit('a login');
+#endif
+        exit(Api.Show(Value));
+    end;
+
     local procedure Keys(Scope: Integer): Text
     var
         Api: Codeunit "LUT Iso Api";
     begin
-        exit(StrSubstNo('over=%1 same=%2 del=%3 web=%4 once written=%5', Api.Show(Api.Read(Scope, 'c-over')),
+        exit(StrSubstNo('over=%1 same=%2 del=%3 web=%4 once written=%5', ByLastLogin(Api.Read(Scope, 'c-over')),
             Api.Read(Scope, 'c-same'), Api.Read(Scope, 'c-del'), Api.Read(Scope, 'c-web'), Api.Read(Scope, 'c-once') <> '-'));
     end;
 
@@ -65,7 +96,7 @@ codeunit 98180 "LUT Iso Cells Read"
         if not IsolatedStorage.Get('c-testCopy', DataScope::Module, TestKey) then
             TestKey := '-';
         exit(StrSubstNo('stored=%1 own row=%2 own global=%3 own key=%4 test row=%5 test global=%6 test key=%7',
-            Api.Show(Api.Read(1, 'c-copy')), OwnRow, Api.Show(Mark.Get('own')), Api.Show(Api.Read(1, 'c-ownCopy')), TestRow,
+            ByLastLogin(Api.Read(1, 'c-copy')), OwnRow, Api.Show(Mark.Get('own')), ByLastLogin(Api.Read(1, 'c-ownCopy')), TestRow,
             Mark.Get('test'), TestKey));
     end;
 
@@ -82,8 +113,8 @@ codeunit 98180 "LUT Iso Cells Read"
     local procedure ExpectCopies(var Observer: Codeunit "Probe Observer")
     begin
         Observer.Observe('copies', Copies());
-        Observer.Expect('copies',
-            'stored=sid own row=sid own global=sid own key=sid test row=sid test global=sid test key=sid');
+        Observer.Expect('copies', StrSubstNo(
+            'stored=%1 own row=sid own global=sid own key=%1 test row=sid test global=sid test key=sid', LastLogin()));
     end;
 
     [Test]
@@ -91,7 +122,7 @@ codeunit 98180 "LUT Iso Cells Read"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ExpectAllScopes(Observer, 'first test', 'over=sid same=same del=- web=web once written=Yes');
+        ExpectAllScopes(Observer, 'first test', 'over=' + LastLogin() + ' same=same del=- web=web once written=Yes');
         ExpectCopies(Observer);
         Observer.Verify();
     end;
@@ -101,7 +132,7 @@ codeunit 98180 "LUT Iso Cells Read"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ExpectAllScopes(Observer, 'later test', 'over=sid same=same del=- web=web once written=Yes');
+        ExpectAllScopes(Observer, 'later test', 'over=' + LastLogin() + ' same=same del=- web=web once written=Yes');
         ExpectCopies(Observer);
         Observer.Verify();
     end;
@@ -233,6 +264,7 @@ codeunit 98182 "LUT Iso Cells Task Function"
         Api.Write(1, 'c-mine', 'm');
     end;
 
+#if BC28PLUS
     [Test]
     procedure Isolated_LoginCells_B_TaskReadsTheLoginValues()
     var
@@ -242,6 +274,7 @@ codeunit 98182 "LUT Iso Cells Task Function"
         Observer.Expect('values', 'v v -');
         Observer.Verify();
     end;
+#endif
 }
 
 codeunit 98183 "LUT Iso Cells Task Disabled"
@@ -273,6 +306,7 @@ codeunit 98183 "LUT Iso Cells Task Disabled"
         Api.Write(1, 'c-mine', 'm');
     end;
 
+#if BC28PLUS
     [Test]
     procedure Isolated_LoginCells_B_TaskReadsTheTestValues()
     var
@@ -282,10 +316,12 @@ codeunit 98183 "LUT Iso Cells Task Disabled"
         Observer.Expect('values', 'v w m');
         Observer.Verify();
     end;
+#endif
 }
 
 // After the other codeunits of this file: what it commits stays. 98185 and 98186 (LoginIsolatedStorageTests.al) run after it and read
 // none of these keys.
+#if BC28PLUS
 codeunit 98184 "LUT Iso Cells Session"
 {
     Subtype = Test;
@@ -334,3 +370,4 @@ codeunit 98184 "LUT Iso Cells Session"
         Observer.Verify();
     end;
 }
+#endif

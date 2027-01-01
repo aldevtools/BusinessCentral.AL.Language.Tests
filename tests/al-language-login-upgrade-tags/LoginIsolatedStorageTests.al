@@ -12,6 +12,12 @@
 // "LUT Iso Seen" tells a codeunit whether an earlier one ran in its session: a value that depends on that is asserted against it.
 // Measured on BC 28.5 (standalone apps, local observe), 2026-12-31. The corpus CI run is the evidence for 27.5 and 29.0.
 //   There the background session and the NonRestrictive codeunit had the ids 98168 (third test) and 98169, with no other codeunit between.
+// The test runner of the 27 series ignores RequiredTestIsolation, so every codeunit runs with Codeunit isolation. BC 27.5 answers
+//   (CI job 164441905910): a Function codeunit keeps the test's values for the next test; a Disabled codeunit's values are rolled back
+//   before the next codeunit (also for a page background task); StartSession refuses ("Sessions can only be started in tests that are
+//   run by a TestRunner that has TestIsolation set to Disabled."). Those tests run from the 28 series.
+// BC 27.5 also answers No to "this session logged in last" in the first test (CI job 164441905910). In a local run of the same objects on
+//   27.5, Api sessions logged in while the test session was running, so that observation runs from the 28 series.
 // Not in the corpus: keys stored by install code and then changed, deleted or left alone by the login. They need an install codeunit,
 //   which the corpus gate check-install-triggers.py does not allow without an owner decision. Measured locally on BC 28.5 with the same
 //   objects: the login's Set over the install key is read, the key it deleted is gone, the key it left keeps the install value.
@@ -59,11 +65,13 @@ codeunit 98162 "LUT Iso First"
     begin
         Observer.Observe('keys', Api.Dump());
         Observer.Expect('keys', Host.Base('AB'));
+#if BC28PLUS
         // A background session logs in too and rewrites 'sid'.
         if not Seen.Marked('BG') then begin
             Observer.Observe('this session logged in last', Format(Api.SidIsMine()));
             Observer.Expect('this session logged in last', 'Yes');
         end;
+#endif
         Observer.Verify();
     end;
 
@@ -170,6 +178,7 @@ codeunit 98165 "LUT Iso Change Function"
         Observer.Verify();
     end;
 
+#if BC28PLUS
     [Test]
     procedure Isolated_T2_NextTest()
     var
@@ -181,6 +190,7 @@ codeunit 98165 "LUT Iso Change Function"
         Observer.Expect('next test', Host.FromLogin('F'));
         Observer.Verify();
     end;
+#endif
 }
 
 codeunit 98166 "LUT Iso Read Function"
@@ -237,6 +247,7 @@ codeunit 98167 "LUT Iso Change Disabled"
     end;
 }
 
+#if BC28PLUS
 codeunit 98168 "LUT Iso Read Disabled"
 {
     Subtype = Test;
@@ -285,9 +296,11 @@ codeunit 98168 "LUT Iso Read Disabled"
         Observer.Verify();
     end;
 }
+#endif
 
 // The ids of this codeunit and the next are above those of LoginIsolatedStorageCellsTests.al (98180..98184): the login of the background
 // session commits its own SessionId to the keys that 98180 reads.
+#if BC28PLUS
 codeunit 98185 "LUT Iso Session"
 {
     Subtype = Test;
@@ -333,6 +346,7 @@ codeunit 98185 "LUT Iso Session"
         Observer.Verify();
     end;
 }
+#endif
 
 codeunit 98186 "LUT Iso Other Route"
 {
@@ -350,10 +364,15 @@ codeunit 98186 "LUT Iso Other Route"
         Observer.Observe('keys', Api.Dump());
         Observer.Observe('changed keys', Api.DumpIso('D'));
         Observer.Expect('keys', Host.Base('AB'));
+#if BC28PLUS
         if Seen.Marked('D') and not Seen.Marked('BG') then
             Observer.Expect('changed keys', Host.FromTest('D'))
         else
             Observer.Expect('changed keys', Host.FromLogin('D'));
+#else
+        // Codeunit isolation rolled the values of 98167 back.
+        Observer.Expect('changed keys', Host.FromLogin('D'));
+#endif
         Observer.Verify();
     end;
 }
