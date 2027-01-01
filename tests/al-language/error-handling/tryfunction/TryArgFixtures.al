@@ -1,6 +1,6 @@
 // Fixtures of the TryFunction argument probes (al-runner 12871): an interface, an implementer, a temporary table with a
 //   [TryFunction] and a second codeunit with procedures that take the interface.
-// Used by: TryArgUnsetInterface.Codeunit.al (77082), TryArgErrors.Codeunit.al (77083), TryArgLaterArguments.Codeunit.al (77084).
+// Used by: TryArgUnsetInterface.Codeunit.al (77313), TryArgErrors.Codeunit.al (77314), TryArgLaterArguments.Codeunit.al (77315).
 
 interface "TAE Shape"
 {
@@ -24,7 +24,7 @@ table 77053 "TAE Row"
     end;
 }
 
-codeunit 77080 "TAE Square" implements "TAE Shape"
+codeunit 77311"TAE Square" implements "TAE Shape"
 {
     procedure Sides(): Integer
     begin
@@ -32,7 +32,7 @@ codeunit 77080 "TAE Square" implements "TAE Shape"
     end;
 }
 
-codeunit 77081 "TAE Other"
+codeunit 77312"TAE Other"
 {
     [TryFunction]
     procedure TryOther(Shape: Interface "TAE Shape"; var Ran: Boolean)
