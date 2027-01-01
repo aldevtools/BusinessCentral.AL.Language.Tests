@@ -7,7 +7,7 @@
 //   gone; a committed row stays. Each answer is the same with no Record and with a Record handed over.
 //   StartSession in a test needs TestIsolation Disabled; BC 27 runs the test under 130450 and refuses it (the #else branch).
 //   Values: BC 28.5 (standalone app); 27 and 29 by CI.
-// Object ids: tables 99936, 99937, codeunits 99939, 99940, 99941.
+// Object ids: tables 99936, 99937, codeunits 99939, 99940, 99941, 99942.
 // BC versions: 27, 28, 29
 
 table 99936 "LT SCF Key Row"
@@ -77,6 +77,8 @@ codeunit 99939 "LT SCF Session"
                 end;
             'H':
                 if Codeunit.Run(Codeunit::"LT SCF Duplicate") then;
+            'J':
+                if Codeunit.Run(Codeunit::"LT SCF Duplicate Only") then;
             'C':
                 Commit();
         end;
@@ -99,6 +101,18 @@ codeunit 99940 "LT SCF Duplicate"
         Number: BigInteger;
     begin
         Number := NumberSequence.Next('LTSCF-A');
+        Session.AddKey('B');
+        Session.AddKey('B');
+    end;
+}
+
+// The same failed commit in a run that takes no number of its own.
+codeunit 99942 "LT SCF Duplicate Only"
+{
+    trigger OnRun()
+    var
+        Session: Codeunit "LT SCF Session";
+    begin
         Session.AddKey('B');
         Session.AddKey('B');
     end;
@@ -139,6 +153,13 @@ codeunit 99941 "LT SCF Number Tests"
         Both('=CH', 'A2 K0 B0');
         Both('=CNH', 'A3 K0 B0');
         Both('=ENH', 'A3 K0 B0');
+    end;
+
+    [Test]
+    procedure NestedCommitFailsBeforeTheFirstNumber()
+    begin
+        Both('=CJN', 'A2 K0 B0');
+        Both('=EJN', 'A2 K0 B0');
     end;
 
     local procedure Both(ModeCode: Code[10]; Expected: Text)
