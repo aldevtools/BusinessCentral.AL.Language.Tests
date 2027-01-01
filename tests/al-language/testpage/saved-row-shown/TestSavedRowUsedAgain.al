@@ -1578,10 +1578,12 @@ codeunit 95286 "SRS Again Tests"
         Rows.Value.SetValue('new');
         Rows.Next();
         Rows.Previous();
+        Observer.Observe('back', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value() + '|' + Rows.Shown.Value());
         Rows.Last();
         Observer.Observe('last', Rows."No.".Value() + '|' + Rows.Value.Value());
         Observer.Observe('answer', Format(Rows.Previous()));
         Observer.Observe('above', Rows."No.".Value() + '|' + Rows.Value.Value());
+        Observer.Expect('back', 'A|new|modified new|1|read ');
         Observer.Expect('last', 'A|new');
         Observer.Expect('answer', 'Yes');
         Observer.Expect('above', 'C1045|');
