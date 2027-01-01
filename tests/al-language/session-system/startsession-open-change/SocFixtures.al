@@ -324,10 +324,87 @@ table 94932 "LT SOC Holder"
             FieldClass = FlowField;
             CalcFormula = max("LT SOC Row".Amt);
         }
+        // Reads Looked, a FlowField over the changed table, on the way.
+        field(9; Same; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT SOC Row" where(Val = field(Looked)));
+        }
     }
     keys
     {
         key(PK; PK) { Clustered = true; }
+    }
+}
+
+// local object: FlowFields whose source rows are chosen by a FlowField over the changed table
+table 94934 "LT SOC Outer"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; PK; Code[10]) { }
+        field(2; ByNew; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT SOC Holder" where(Looked = const('new')));
+        }
+        field(3; ByOld; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT SOC Holder" where(Looked = const('old')));
+        }
+    }
+    keys
+    {
+        key(PK; PK) { Clustered = true; }
+    }
+}
+
+// local object: shows a FlowField over the changed table on a temporary record
+page 94934 "LT SOC Temp Page"
+{
+    PageType = List;
+    SourceTable = "LT SOC Holder";
+    SourceTableTemporary = true;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(PK; Rec.PK) { ApplicationArea = All; }
+                field(Looked; Rec.Looked) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.PK := 'A';
+        Rec.Insert();
+        Rec.FindFirst();
+    end;
+}
+
+// local object: shows a FlowField over the changed table on a stored record
+page 94935 "LT SOC Holder Page"
+{
+    PageType = List;
+    SourceTable = "LT SOC Holder";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(PK; Rec.PK) { ApplicationArea = All; }
+                field(Looked; Rec.Looked) { ApplicationArea = All; }
+            }
+        }
     }
 }
 

@@ -1096,5 +1096,318 @@ codeunit 94931 "LT SOC Tests"
         Same(H.Looked, 'old');
         Check(true, 'old', 'old new 1033/1033/UTC', 'old new 1033/1033/UTC');
     end;
+
+    // The other routes that calculate the FlowField, each before and after the Modify.
+
+    [Test]
+    procedure FlowField_SortByIt_BeforeTheModify()
+    var
+        H: Record "LT SOC Holder";
+        R: Record "LT SOC Row";
+    begin
+        ArmHolder(H);
+        R.Get('A');
+        H.SetCurrentKey(Looked);
+        H.FindFirst();
+        R.Val := 'new';
+        R.Modify();
+        Launch();
+        Same(H.Looked, 'old');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_SortByIt_AfterTheModify()
+    var
+        H: Record "LT SOC Holder";
+    begin
+        ArmHolder(H);
+        Tool.SetRow('A', 'new');
+        H.SetCurrentKey(Looked);
+        H.FindFirst();
+        Launch();
+        Same(H.Looked, 'new');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_FieldRef_OfATemporaryRecord_BeforeTheModify()
+    var
+        H: Record "LT SOC Holder";
+        Temp: Record "LT SOC Holder" temporary;
+        R: Record "LT SOC Row";
+        Ref: RecordRef;
+        FRef: FieldRef;
+    begin
+        ArmHolder(H);
+        Temp.PK := 'A';
+        Temp.Insert();
+        R.Get('A');
+        Ref.GetTable(Temp);
+        FRef := Ref.Field(2);
+        FRef.CalcField();
+        R.Val := 'new';
+        R.Modify();
+        Launch();
+        Same(Format(FRef.Value()), 'old');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_FieldRef_OfATemporaryRecord()
+    var
+        H: Record "LT SOC Holder";
+        Temp: Record "LT SOC Holder" temporary;
+        Ref: RecordRef;
+        FRef: FieldRef;
+    begin
+        ArmHolder(H);
+        Temp.PK := 'A';
+        Temp.Insert();
+        Tool.SetRow('A', 'new');
+        Ref.GetTable(Temp);
+        FRef := Ref.Field(2);
+        FRef.CalcField();
+        Launch();
+        Same(Format(FRef.Value()), 'new');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_OfAMarkedRecord_BeforeTheModify()
+    var
+        H: Record "LT SOC Holder";
+        R: Record "LT SOC Row";
+    begin
+        ArmHolder(H);
+        R.Get('A');
+        H.Mark(true);
+        H.CalcFields(Looked);
+        R.Val := 'new';
+        R.Modify();
+        Launch();
+        Same(H.Looked, 'old');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_OfAMarkedRecord()
+    var
+        H: Record "LT SOC Holder";
+    begin
+        ArmHolder(H);
+        Tool.SetRow('A', 'new');
+        H.Mark(true);
+        H.CalcFields(Looked);
+        Launch();
+        Same(H.Looked, 'new');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_OfAMarkedOnlyRecord_BeforeTheModify()
+    var
+        H: Record "LT SOC Holder";
+        R: Record "LT SOC Row";
+    begin
+        ArmHolder(H);
+        R.Get('A');
+        H.Mark(true);
+        H.MarkedOnly(true);
+        H.CalcFields(Looked);
+        R.Val := 'new';
+        R.Modify();
+        Launch();
+        Same(H.Looked, 'old');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_OfAMarkedOnlyRecord()
+    var
+        H: Record "LT SOC Holder";
+    begin
+        ArmHolder(H);
+        Tool.SetRow('A', 'new');
+        H.Mark(true);
+        H.MarkedOnly(true);
+        H.CalcFields(Looked);
+        Launch();
+        Same(H.Looked, 'new');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_BySourceCondition_BeforeTheModify()
+    var
+        H: Record "LT SOC Holder";
+        O: Record "LT SOC Outer";
+        R: Record "LT SOC Row";
+    begin
+        ArmHolder(H);
+        O.DeleteAll();
+        O.PK := 'A';
+        O.Insert();
+        Commit();
+        R.Get('A');
+        O.CalcFields(ByNew, ByOld);
+        R.Val := 'new';
+        R.Modify();
+        Launch();
+        Same(Format(O.ByNew) + ' ' + Format(O.ByOld), '0 1');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_BySourceCondition()
+    var
+        H: Record "LT SOC Holder";
+        O: Record "LT SOC Outer";
+    begin
+        ArmHolder(H);
+        O.DeleteAll();
+        O.PK := 'A';
+        O.Insert();
+        Commit();
+        Tool.SetRow('A', 'new');
+        O.CalcFields(ByNew, ByOld);
+        Launch();
+        Same(Format(O.ByNew) + ' ' + Format(O.ByOld), '1 0');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_ByFieldCondition_BeforeTheModify()
+    var
+        H: Record "LT SOC Holder";
+        R: Record "LT SOC Row";
+    begin
+        ArmHolder(H);
+        R.Get('A');
+        H.CalcFields(Same);
+        R.Val := 'new';
+        R.Modify();
+        Launch();
+        Same(Format(H.Same), '1');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_ByFieldCondition()
+    var
+        H: Record "LT SOC Holder";
+    begin
+        ArmHolder(H);
+        Tool.SetRow('A', 'new');
+        H.CalcFields(Same);
+        Launch();
+        Same(Format(H.Same), '1');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_FieldRef_OfAStoredRecord_BeforeTheModify()
+    var
+        H: Record "LT SOC Holder";
+        R: Record "LT SOC Row";
+        Ref: RecordRef;
+        FRef: FieldRef;
+    begin
+        ArmHolder(H);
+        R.Get('A');
+        Ref.GetTable(H);
+        FRef := Ref.Field(2);
+        FRef.CalcField();
+        R.Val := 'new';
+        R.Modify();
+        Launch();
+        Same(Format(FRef.Value()), 'old');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_FieldRef_OfAStoredRecord()
+    var
+        H: Record "LT SOC Holder";
+        Ref: RecordRef;
+        FRef: FieldRef;
+    begin
+        ArmHolder(H);
+        Tool.SetRow('A', 'new');
+        Ref.GetTable(H);
+        FRef := Ref.Field(2);
+        FRef.CalcField();
+        Launch();
+        Same(Format(FRef.Value()), 'new');
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_OnATemporaryPage_BeforeTheModify()
+    var
+        H: Record "LT SOC Holder";
+        R: Record "LT SOC Row";
+        P: TestPage "LT SOC Temp Page";
+    begin
+        ArmHolder(H);
+        R.Get('A');
+        P.OpenView();
+        Same(P.Looked.Value(), 'old');
+        P.Close();
+        R.Val := 'new';
+        R.Modify();
+        Launch();
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_OnATemporaryPage()
+    var
+        H: Record "LT SOC Holder";
+        P: TestPage "LT SOC Temp Page";
+    begin
+        ArmHolder(H);
+        Tool.SetRow('A', 'new');
+        P.OpenView();
+        Same(P.Looked.Value(), 'new');
+        P.Close();
+        Launch();
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_OnAPage_BeforeTheModify()
+    var
+        H: Record "LT SOC Holder";
+        R: Record "LT SOC Row";
+        P: TestPage "LT SOC Holder Page";
+    begin
+        ArmHolder(H);
+        R.Get('A');
+        P.OpenView();
+        P.First();
+        Same(P.Looked.Value(), 'old');
+        P.Close();
+        R.Val := 'new';
+        R.Modify();
+        Launch();
+        CheckHolder(true);
+    end;
+
+    [Test]
+    procedure FlowField_OnAPage()
+    var
+        H: Record "LT SOC Holder";
+        P: TestPage "LT SOC Holder Page";
+    begin
+        ArmHolder(H);
+        Tool.SetRow('A', 'new');
+        P.OpenView();
+        P.First();
+        Same(P.Looked.Value(), 'new');
+        P.Close();
+        Launch();
+        CheckHolder(true);
+    end;
 }
 #endif
