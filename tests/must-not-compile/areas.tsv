@@ -1770,6 +1770,12 @@ stem	area
 3923-interface-list-other-app-root-and-local-same-member	codeunits
 3924-interface-list-redeclares-other-app-root-member	codeunits
 3925-interface-list-other-app-root-to-list-and-sibling	codeunits
+3930-interface-list-redeclares-other-app-member-built-in-types	codeunits
+3931-interface-list-redeclares-other-app-member-object-types	codeunits
+3932-interface-list-redeclares-other-app-member-object-by-number	codeunits
+3933-interface-list-other-app-root-and-local-same-member-record	codeunits
+3934-interface-list-other-app-root-and-local-same-member-page	codeunits
+3935-interface-extends-redeclares-member-object-by-number	codeunits
 4020-array-of-list-dictionary	collections
 4021-array-of-secrettext-clear	collections
 4031-permissionset-include-named-three-times	permissions
