@@ -238,20 +238,27 @@ def marked_needs(text):
     return {int(i) for m in NEEDS.finditer(text) for i in re.findall(r'\d+', m.group(1))}
 
 
-def with_needed(picked, tests, texts):
-    """{id: id that needs it} of the test codeunits that must run before `picked`, at any depth: one app's codeunits run in
-    one session in id order, and a codeunit may read what an earlier one left there (a SingleInstance field, committed
-    rows). It may need every earlier test codeunit of its own file (ci-shards.py joined() keeps them in one shard) and the
-    ones the file's NEEDS line names. tests = {id: file} of the app's runnable test codeunits."""
-    by_file = {}
+def needs(tests, texts):
+    """{id: ids that must run before it}. One app's test codeunits run in one session in id order, and a codeunit may read
+    what an earlier one left there (a SingleInstance field, committed rows): every earlier test codeunit of its own file
+    (ci-shards.py joined() keeps them in one shard) and the lower ids its file's NEEDS line names. tests = {id: file} of
+    the app's runnable test codeunits."""
+    by_file, out = {}, {}
     for i in sorted(tests):
         by_file.setdefault(tests[i], []).append(i)
-    marked = {f: marked_needs(texts[f]) for f in by_file}
+    for f, ids in by_file.items():
+        marked = marked_needs(texts[f])
+        for k, i in enumerate(ids):
+            out[i] = set(ids[:k]) | {d for d in marked if d < i and d in tests}
+    return out
+
+
+def with_needed(picked, before):
+    """{id: id that needs it} of the codeunits that `picked` needs, at any depth (before = needs())."""
     added, todo = {}, sorted(picked)
     while todo:
         i = todo.pop()
-        f = tests[i]
-        for d in sorted({x for x in by_file[f] if x < i} | {x for x in marked[f] if x < i and x in tests}):
+        for d in sorted(before[i]):
             if d not in added and d not in picked:
                 added[d] = i
                 todo.append(d)
@@ -910,7 +917,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
         return full(result, ('nothing-to-select', 'nothing selected'))
     for app in test_apps:
         cands, tests = app_tests(objs, runnable, app, texts)
-        for i, by in with_needed({i for i, n in cands.items() if n in why}, tests, texts).items():
+        for i, by in with_needed({i for i, n in cands.items() if n in why}, needs(tests, texts)).items():
             why[cands[i]] = 'runs before codeunit %d, which may read what it leaves in the session' % by
 
     for app, jobs in sorted(test_apps.items()):
@@ -1002,7 +1009,7 @@ def given(git, head, text, ci_text=None):
         cands, tests = app_tests(objs, runnable, app, texts)
         sp = want.get(app, [])
         found = {i for i in cands if in_spans(sp, i)}
-        needed = with_needed(found, tests, texts)
+        needed = with_needed(found, needs(tests, texts))
         picked = [cands[i] for i in sorted(found | set(needed))]
         entry = {'codeunits': [{'id': int(objs[n].id), 'name': objs[n].display, 'file': objs[n].path,
                                 'why': 'named in the select_codeunits input' if int(objs[n].id) in found else
@@ -1231,7 +1238,8 @@ def add_sentinel(entry, objs, in_app, picked, texts):
     An app without one runs all its test codeunits. Only that app: a full run of every app because of it cost each
     pull request about 1,600 job minutes from 2026-12-19 to 2026-12-21."""
     tests = {int(objs[n].id): objs[n].path for n in in_app}
-    alone = [n for n in in_app if not with_needed({int(objs[n].id)}, tests, texts)]  # a sentinel brings no other codeunit
+    before = needs(tests, texts)
+    alone = [n for n in in_app if not before[int(objs[n].id)]]  # a sentinel brings no other codeunit
     s = sentinel(objs, [n for n in alone if not objs[n].conditional])
     if s is None:
         entry['codeunits'] += [{'id': int(objs[n].id), 'name': objs[n].display, 'file': objs[n].path,

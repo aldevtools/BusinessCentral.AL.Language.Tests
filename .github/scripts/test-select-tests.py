@@ -1034,9 +1034,10 @@ def real_session_cases():
         r = st.given(g, 'HEAD', json.dumps({app: str(want[-1])}))
         got = [c['id'] for c in r['apps'].get(app, {}).get('codeunits', []) if not c.get('sentinel')]
         check('real repo: selecting %d also selects %s' % (want[-1], want[:-1]), got == want, got or r['reasons'])
-    files = [f for f in g.files('HEAD') if f.startswith('tests/') and f.endswith('.al')]
+    files = [f for f in g.files('HEAD') if f.startswith('tests/') and f.endswith('.al')
+             and not st.MUST_NOT_COMPILE.match(f)]
     texts = g.read('HEAD', files)
-    tests = {int(o.id): f for f in files for o in st.parse_al(f, texts[f]) if o.subtype == 'test' and o.tests and o.id}
+    tests ={int(o.id): f for f in files for o in st.parse_al(f, texts[f]) if o.subtype == 'test' and o.tests and o.id}
     bad = []
     for f in files:
         here = [i for i, x in tests.items() if x == f]
