@@ -237,7 +237,7 @@ page 88770 "CFA Card"
     }
 }
 
-codeunit 88775 "CFA Const Relation Tests"
+codeunit 91330 "CFA Const Relation Tests"
 {
     Subtype = Test;
 
