@@ -1,7 +1,7 @@
 // A record or RecordRef switched to a company with ChangeCompany before that company is deleted: a read after the
 // delete is an error. Each test makes a company of its own, and the error rolls the delete back with the test.
 // The error text differs by the reader's history, so only the error is asserted.
-codeunit 74569"LT OC Deleted Read Tests"
+codeunit 74569 "LT OC Deleted Read Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

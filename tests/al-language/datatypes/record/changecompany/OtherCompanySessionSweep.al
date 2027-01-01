@@ -18,7 +18,10 @@
 //   'My Company', W1 in 22, and the same equality holds there); where SessionSettings.Company() takes its value from (the
 //   test session and the user's default company are the same here); StartSession with a record or a timeout into a remade
 //   company; a company deleted and inserted again without a Commit between them; tables with DataPerCompany = false.
-// BC versions: 27 - 29
+// On the 27 series the CI runs every codeunit under "Test Runner - Isol. Codeunit" (130450), which does not take
+//   RequiredTestIsolation, so StartSession is refused there (datatypes/session/startsession/BgSessionRollback.al). There the
+//   cells that start a session assert the refusal of StartSession with a return value instead (BC28PLUS guards).
+// BC versions: 27 - 29; what a session does, and StartSession into a deleted company, 28 - 29
 table 74550 "LT OC Session Log"
 {
     DataPerCompany = false;
@@ -53,6 +56,19 @@ codeunit 74550 "LT OC Session Sweep"
         Meta.SetRange(ID, 12586757, 2147483647);
         Append(Meta, Company, Found);
         exit(Found.ToText());
+    end;
+
+    // StartSession under a test runner that does not have TestIsolation set to Disabled.
+    procedure AssertStartSessionRefused(Company: Text)
+    var
+        Assert: Codeunit Assert;
+        Id: Integer;
+        Started: Boolean;
+    begin
+        asserterror Started := StartSession(Id, Codeunit::"LT OC Session Worker", Company);
+        Assert.AreEqual(
+          'Sessions can only be started in tests that are run by a TestRunner that has TestIsolation set to Disabled.',
+          GetLastErrorText(), 'StartSession');
     end;
 
     local procedure Append(var Meta: Record "Table Metadata"; Company: Text; var Found: TextBuilder)
@@ -149,24 +165,35 @@ codeunit 74552 "LT OC Session Sweep Tests"
         Sweep: Codeunit "LT OC Session Sweep";
         Before: Text;
     begin
+#if BC28PLUS
         Before := Sweep.TablesWithRows('My Company');
         RunSession('My Company', Log);
         Assert.AreEqual('My Company', Log."Company Name", 'CompanyName() inside the session');
         Assert.AreEqual(Before, Rows(Log), 'tables with rows, read inside the session');
         Assert.AreEqual(Before, Sweep.TablesWithRows('My Company'), 'tables with rows, read after the session');
         Cleanup();
+#else
+        Sweep.AssertStartSessionRefused('My Company');
+#endif
     end;
 
     [Test]
     procedure StartSession_OtherCompany_SessionSettingsNamesTheTestCompany()
     var
         Log: Record "LT OC Session Log";
+        Sweep: Codeunit "LT OC Session Sweep";
     begin
+#if BC28PLUS
+        // The cell says nothing if the test itself runs in the company the session is started in.
+        Assert.AreNotEqual('My Company', CompanyName(), 'the test company');
         RunSession('My Company', Log);
         Assert.AreEqual('My Company', Log."Company Name", 'CompanyName()');
         Assert.AreEqual(CompanyName(), Log."Settings Company", 'SessionSettings.Company() after Init');
         Assert.AreEqual('', Log."Settings Company No Init", 'SessionSettings.Company() without Init');
         Cleanup();
+#else
+        Sweep.AssertStartSessionRefused('My Company');
+#endif
     end;
 }
 
@@ -202,6 +229,7 @@ codeunit 74553 "LT OC Remade Company Tests"
     procedure DeletedCompany_StartSessionAndChangeCompanyFail()
     var
         Setup: Record "General Ledger Setup";
+        Sweep: Codeunit "LT OC Session Sweep";
         RecRef: RecordRef;
         Id: Integer;
         Started: Boolean;
@@ -210,11 +238,15 @@ codeunit 74553 "LT OC Remade Company Tests"
         MakeCompany();
         DeleteCompany();
         ClearLastError();
+#if BC28PLUS
         Started := StartSession(Id, Codeunit::"LT OC Session Worker", 'LT OC REMADE');
         Assert.IsFalse(Started, 'StartSession with a return value');
         Assert.AreEqual('', GetLastErrorText(), 'error text after StartSession with a return value');
         asserterror StartSession(Id, Codeunit::"LT OC Session Worker", 'LT OC REMADE');
         Assert.AreEqual('', GetLastErrorText(), 'error text of the StartSession statement');
+#else
+        Sweep.AssertStartSessionRefused('LT OC REMADE');
+#endif
         asserterror Setup.ChangeCompany('LT OC REMADE');
         Assert.AreEqual('The company "LT OC REMADE" does not exist.', GetLastErrorText(), 'Record.ChangeCompany');
         asserterror RecRef.Open(Database::"General Ledger Setup", false, 'LT OC REMADE');
@@ -246,6 +278,7 @@ codeunit 74553 "LT OC Remade Company Tests"
         Assert.IsFalse(Setup.Get(), 'Get');
         Assert.AreEqual('', Sweep.TablesWithRows('LT OC REMADE'), 'tables with rows before the session');
 
+#if BC28PLUS
         Log.DeleteAll();
         Commit();
         Started := StartSession(Id, Codeunit::"LT OC Session Worker", 'LT OC REMADE');
@@ -265,6 +298,9 @@ codeunit 74553 "LT OC Remade Company Tests"
         Assert.AreEqual('', Sweep.TablesWithRows('LT OC REMADE'), 'tables with rows after the session');
 
         Log.DeleteAll();
+#else
+        Sweep.AssertStartSessionRefused('LT OC REMADE');
+#endif
         DeleteCompany();
     end;
 }
