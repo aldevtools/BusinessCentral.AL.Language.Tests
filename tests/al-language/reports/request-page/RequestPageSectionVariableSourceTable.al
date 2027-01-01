@@ -536,6 +536,8 @@ report 95814 "RPT RSV Import"
         begin
             Rec.Init();
             Rec.DocNo := StartKey;
+            if Rec.DocNo = '' then
+                Rec.DocNo := 'D1'; // Report.Run, RunModal and RunRequestPage cannot pass a key
             Rec.Insert();
             Later := true;
             Log.Add('OnOpenPage');
@@ -1948,7 +1950,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('LeaveOpen', 'Read');
         Report.Run(Report::"RPT RSV Import");
-        VerifyResult('OnOpenPage;read ;returned;OnQueryClosePage Cancel [||true];OnClosePage [||true];');
+        VerifyResult('OnOpenPage;read D1;returned;OnQueryClosePage Cancel [D1||true];OnClosePage [D1||true];');
     end;
 
     [Test]
@@ -1958,7 +1960,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('OK', 'Read');
         Report.Run(Report::"RPT RSV Import");
-        VerifyResult('OnOpenPage;read ;OnQueryClosePage OK [||true];later;OnClosePage [||true];returned;OnPreReport;');
+        VerifyResult('OnOpenPage;read D1;OnQueryClosePage OK [D1||true];later;OnClosePage [D1||true];returned;OnPreReport;');
     end;
 
     [Test]
@@ -1968,7 +1970,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('Cancel', 'Read');
         Report.Run(Report::"RPT RSV Import");
-        VerifyResult('OnOpenPage;read ;OnQueryClosePage Cancel [||true];OnClosePage [||true];returned;');
+        VerifyResult('OnOpenPage;read D1;OnQueryClosePage Cancel [D1||true];OnClosePage [D1||true];returned;');
     end;
 
     [Test]
@@ -1978,7 +1980,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('LeaveOpen', 'Read');
         Report.RunModal(Report::"RPT RSV Import");
-        VerifyResult('OnOpenPage;read ;returned;OnQueryClosePage Cancel [||true];OnClosePage [||true];');
+        VerifyResult('OnOpenPage;read D1;returned;OnQueryClosePage Cancel [D1||true];OnClosePage [D1||true];');
     end;
 
     [Test]
@@ -1988,7 +1990,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('OK', 'Read');
         Report.RunModal(Report::"RPT RSV Import");
-        VerifyResult('OnOpenPage;read ;OnQueryClosePage OK [||true];later;OnClosePage [||true];returned;OnPreReport;');
+        VerifyResult('OnOpenPage;read D1;OnQueryClosePage OK [D1||true];later;OnClosePage [D1||true];returned;OnPreReport;');
     end;
 
     [Test]
@@ -1998,7 +2000,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('Cancel', 'Read');
         Report.RunModal(Report::"RPT RSV Import");
-        VerifyResult('OnOpenPage;read ;OnQueryClosePage Cancel [||true];OnClosePage [||true];returned;');
+        VerifyResult('OnOpenPage;read D1;OnQueryClosePage Cancel [D1||true];OnClosePage [D1||true];returned;');
     end;
 
     [Test]
@@ -2008,7 +2010,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('LeaveOpen', 'Read');
         Log.Add('options ' + Options(Report.RunRequestPage(Report::"RPT RSV Import")));
-        VerifyResult('OnOpenPage;read ;returned;OnQueryClosePage Cancel [||true];OnClosePage [||true];options ;');
+        VerifyResult('OnOpenPage;read D1;returned;OnQueryClosePage Cancel [D1||true];OnClosePage [D1||true];options ;');
     end;
 
     [Test]
@@ -2018,7 +2020,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('OK', 'Read');
         Log.Add('options ' + Options(Report.RunRequestPage(Report::"RPT RSV Import")));
-        VerifyResult('OnOpenPage;read ;OnQueryClosePage OK [||true];later;OnClosePage [||true];returned;options <Options><Field name="Later">true</Field></Options>;');
+        VerifyResult('OnOpenPage;read D1;OnQueryClosePage OK [D1||true];later;OnClosePage [D1||true];returned;options <Options><Field name="Later">true</Field></Options>;');
     end;
 
     [Test]
@@ -2028,7 +2030,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('Cancel', 'Read');
         Log.Add('options ' + Options(Report.RunRequestPage(Report::"RPT RSV Import")));
-        VerifyResult('OnOpenPage;read ;OnQueryClosePage Cancel [||true];OnClosePage [||true];returned;options ;');
+        VerifyResult('OnOpenPage;read D1;OnQueryClosePage Cancel [D1||true];OnClosePage [D1||true];returned;options ;');
     end;
 
     [Test]
@@ -2038,7 +2040,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('LeaveOpen', 'Variable');
         Log.Add('options ' + Options(Report.RunRequestPage(Report::"RPT RSV Import")));
-        VerifyResult('OnOpenPage;set No;returned;OnQueryClosePage Cancel [||false];OnClosePage [||false];options ;');
+        VerifyResult('OnOpenPage;set No;returned;OnQueryClosePage Cancel [D1||false];OnClosePage [D1||false];options ;');
     end;
 
     [Test]
@@ -2048,7 +2050,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('OK', 'Variable');
         Log.Add('options ' + Options(Report.RunRequestPage(Report::"RPT RSV Import")));
-        VerifyResult('OnOpenPage;set No;OnQueryClosePage OK [||false];OnClosePage [||false];returned;options <Options><Field name="Later">false</Field></Options>;');
+        VerifyResult('OnOpenPage;set No;OnQueryClosePage OK [D1||false];OnClosePage [D1||false];returned;options <Options><Field name="Later">false</Field></Options>;');
     end;
 
     [Test]
@@ -2058,7 +2060,7 @@ codeunit 95815 "RPT RSV Tests"
     begin
         Initialize('Cancel', 'Variable');
         Log.Add('options ' + Options(Report.RunRequestPage(Report::"RPT RSV Import")));
-        VerifyResult('OnOpenPage;set No;OnQueryClosePage Cancel [||false];OnClosePage [||false];returned;options ;');
+        VerifyResult('OnOpenPage;set No;OnQueryClosePage Cancel [D1||false];OnClosePage [D1||false];returned;options ;');
     end;
 
     [RequestPageHandler]
