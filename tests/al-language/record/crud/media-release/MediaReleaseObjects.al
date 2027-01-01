@@ -1,0 +1,632 @@
+table 94800 "LT MRM Blob"
+{
+    TableType = Temporary;
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Data; Blob) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94825 "LT MRM Other"
+{
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+    }
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+page 94850 "LT MRM Card"
+{
+    PageType = Card;
+    SourceTable = "LT MRM Modify";
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            field(Counter; Rec.Counter)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                var
+                    Temp: Record "LT MRM Blob" temporary;
+                    Log: Codeunit "LT MRM Log";
+                    OutS: OutStream;
+                    InS: InStream;
+                begin
+                    Temp.Data.CreateOutStream(OutS);
+                    OutS.WriteText('second');
+                    Temp.Data.CreateInStream(InS);
+                    Rec.Content.ImportStream(InS, 'b.txt');
+                    Log.NoteMedia(Rec.Content.MediaId());
+                end;
+            }
+        }
+    }
+}
+
+table 94801 "LT MRM Two Media"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Other; Media) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94802 "LT MRM Two Sets"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Pics; MediaSet) { }
+        field(3; More; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94803 "LT MRM Set Only"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Pics; MediaSet) { }
+        field(3; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94804 "LT MRM Modify"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94805 "LT MRM Orphan"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94806 "LT MRM Drop"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94807 "LT MRM D 01"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94808 "LT MRM D 02"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('od', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+table 94809 "LT MRM D 03"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Other: Record "LT MRM Other";
+    begin
+        Other.Init();
+        Other."Entry No." := 0;
+        Other.Insert();
+    end;
+}
+
+table 94810 "LT MRM D 04"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Later: Record "LT MRM D 04";
+        Temp: Record "LT MRM Blob" temporary;
+        OutS: OutStream;
+        InS: InStream;
+        Log: Codeunit "LT MRM Log";
+        J: Integer;
+    begin
+        if Later.Get(Rec."No." + 1) then begin
+            Temp.Data.CreateOutStream(OutS);
+            OutS.WriteText('late' + Format(Later."No."));
+            Temp.Data.CreateInStream(InS);
+            Later.Pics.ImportStream(InS, 'late');
+            Later.Modify();
+            for J := 1 to Later.Pics.Count() do
+                Log.NoteItem(Later."No.", Later.Pics.Item(J));
+        end;
+    end;
+}
+
+table 94811 "LT MRM D 05"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94812 "LT MRM D 06"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94813 "LT MRM D 07"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94814 "LT MRM D 08"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94815 "LT MRM D 09"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94816 "LT MRM D 10"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('od', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+table 94817 "LT MRM D 11"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 94818 "LT MRM D 12"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Other: Record "LT MRM Other";
+    begin
+        Other.Init();
+        Other."Entry No." := 0;
+        Other.Insert();
+    end;
+}
+
+table 94819 "LT MRM D 13"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Later: Record "LT MRM D 13";
+        Temp: Record "LT MRM Blob" temporary;
+        OutS: OutStream;
+        InS: InStream;
+        Log: Codeunit "LT MRM Log";
+        J: Integer;
+    begin
+        if Later.Get(Rec."No." + 1) then begin
+            Temp.Data.CreateOutStream(OutS);
+            OutS.WriteText('late' + Format(Later."No."));
+            Temp.Data.CreateInStream(InS);
+            Later.Pics.ImportStream(InS, 'late');
+            Later.Modify();
+            for J := 1 to Later.Pics.Count() do
+                Log.NoteItem(Later."No.", Later.Pics.Item(J));
+        end;
+    end;
+}
+
+table 94820 "LT MRM D 14"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('od', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+table 94821 "LT MRM D 15"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('od', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+table 94822 "LT MRM D 16"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('od', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+table 94823 "LT MRM D 17"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('od', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+table 94824 "LT MRM D 18"
+{
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Content; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Counter; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('od', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94811 "LT MRM D 05 Ext" extends "LT MRM D 05"
+{
+    trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xb', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94812 "LT MRM D 06 Ext" extends "LT MRM D 06"
+{
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xo', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94813 "LT MRM D 07 Ext" extends "LT MRM D 07"
+{
+    trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xa', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94816 "LT MRM D 10 Ext" extends "LT MRM D 10"
+{
+    trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xa', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94817 "LT MRM D 11 Ext" extends "LT MRM D 11"
+{
+    trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xa', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94818 "LT MRM D 12 Ext" extends "LT MRM D 12"
+{
+    trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xa', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94819 "LT MRM D 13 Ext" extends "LT MRM D 13"
+{
+    trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xa', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94821 "LT MRM D 15 Ext" extends "LT MRM D 15"
+{
+    trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xb', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94822 "LT MRM D 16 Ext" extends "LT MRM D 16"
+{
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xo', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94823 "LT MRM D 17 Ext" extends "LT MRM D 17"
+{
+    trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xa', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
+
+tableextension 94824 "LT MRM D 18 Ext" extends "LT MRM D 18"
+{
+    trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT MRM Log";
+    begin
+        Log.At('xa', Rec."No.", Format(Rec.Content.HasValue(), 0, 2) + ',' + Format(Rec.Pics.Count()));
+    end;
+}
