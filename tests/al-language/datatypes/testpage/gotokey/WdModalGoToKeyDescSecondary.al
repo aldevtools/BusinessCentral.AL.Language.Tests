@@ -9,6 +9,11 @@
 //        Targets: the first row of the view, a row above the rows held, and a row inside them. Measured on BC 28.4 (W1, on Linux) on 2026-12-06:
 //        the open reads as with 30 rows (it lands on D01, the last row of the view); GoToKey reads each row from D21 up to the first row of the
 //        view once, then walks down from the first row to the key as the 30-row cells do (each row read three times, then OnAfterGetCurrRecord).
+// Added for al-runner issue 9500, second part: does the same rule hold with more rows above the rows held (39, 40, 79 and 179), for other targets
+//        (a row above the rows held, the last row of the view) and with five rows on each date? These cells (_Many_*) have numbers of three digits, and
+//        ExpectWalk builds the expected log from the rule, because the longest log has 4080 characters. Measured on BC 28.4 (W1, on Linux) on
+//        2027-01-01 with the same page in an app of its own: all nine as the rule says. The first row of 60 is measured by _60Rows_First.
+//        Not measured: a key the view does not have, a second GoToKey, a move after the first one.
 // BC versions: 27, 28, 29
 
 table 90796 "LT WD Doc"
@@ -246,6 +251,148 @@ codeunit 90799 "LT WD Modal GoToKey Desc"
         Observer.Expect('RunModal', 'LookupOK');
         Observer.Expect('picked', 'D60');
         Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickDescHandler')]
+    procedure WD_ModalGoToKey_Descending_Many_60Rows_RowAboveTheRowsHeld_WalksDownFromTheFirst()
+    // CLAIM: 60 rows, 39 above the rows held, to a row above them. GoToKey reads each row up to the first one once, then walks down to the key.
+    begin
+        PickFromManyRows(60, 1, 30);
+        ExpectWalk(60, 30);
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickDescHandler')]
+    procedure WD_ModalGoToKey_Descending_Many_60Rows_LastRow_WalksDownFromTheFirst()
+    // CLAIM: 60 rows, 39 above, to the last row of the view, on which the page already stands. GoToKey reads each row up to the first one once, then walks down to the key.
+    begin
+        PickFromManyRows(60, 1, 1);
+        ExpectWalk(60, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickDescHandler')]
+    procedure WD_ModalGoToKey_Descending_Many_61Rows_FirstRow_WalksDownFromTheFirst()
+    // CLAIM: 61 rows, 40 above, to the first row of the view. GoToKey reads each row up to the first one once, then walks down to the key.
+    begin
+        PickFromManyRows(61, 1, 61);
+        ExpectWalk(61, 61);
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickDescHandler')]
+    procedure WD_ModalGoToKey_Descending_Many_100Rows_FirstRow_WalksDownFromTheFirst()
+    // CLAIM: 100 rows, 79 above, to the first row of the view. GoToKey reads each row up to the first one once, then walks down to the key.
+    begin
+        PickFromManyRows(100, 1, 100);
+        ExpectWalk(100, 100);
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickDescHandler')]
+    procedure WD_ModalGoToKey_Descending_Many_100Rows_RowAboveTheRowsHeld_WalksDownFromTheFirst()
+    // CLAIM: 100 rows, 79 above, to a row above the rows held. GoToKey reads each row up to the first one once, then walks down to the key.
+    begin
+        PickFromManyRows(100, 1, 50);
+        ExpectWalk(100, 50);
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickDescHandler')]
+    procedure WD_ModalGoToKey_Descending_Many_100Rows_LastRow_WalksDownFromTheFirst()
+    // CLAIM: 100 rows, 79 above, to the last row of the view. GoToKey reads each row up to the first one once, then walks down to the key.
+    begin
+        PickFromManyRows(100, 1, 1);
+        ExpectWalk(100, 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickDescHandler')]
+    procedure WD_ModalGoToKey_Descending_Many_200Rows_RowAboveTheRowsHeld_WalksDownFromTheFirst()
+    // CLAIM: 200 rows, 179 above, to a row above the rows held. GoToKey reads each row up to the first one once, then walks down to the key.
+    begin
+        PickFromManyRows(200, 1, 100);
+        ExpectWalk(200, 100);
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickDescHandler')]
+    procedure WD_ModalGoToKey_Descending_Many_100Rows_SharedDates_RowAboveTheRowsHeld_WalksDownFromTheFirst()
+    // CLAIM: 100 rows, five on each date, to a row above the rows held: inside one date the primary key descends. GoToKey reads each row up to the first one once, then walks down to the key.
+    begin
+        PickFromManyRows(100, 5, 50);
+        ExpectWalk(100, 50);
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickDescHandler')]
+    procedure WD_ModalGoToKey_Descending_Many_100Rows_SharedDates_LastRow_WalksDownFromTheFirst()
+    // CLAIM: 100 rows, five on each date, to the last row of the view. GoToKey reads each row up to the first one once, then walks down to the key.
+    begin
+        PickFromManyRows(100, 5, 1);
+        ExpectWalk(100, 1);
+        Observer.Verify();
+    end;
+
+    // Rows numbered D001, D002, ... with PerDate rows on each date.
+    local procedure PickFromManyRows(Rows: Integer; PerDate: Integer; Wanted: Integer)
+    var
+        Doc: Record "LT WD Doc";
+        i: Integer;
+    begin
+        Seed(0);
+        for i := 1 to Rows do begin
+            Doc."No." := LongNo(i);
+            Doc."Posting Date" := 20260101D + (i - 1) div PerDate;
+            Doc.Insert();
+        end;
+        Clear(Doc);
+        WantedNo := LongNo(Wanted);
+        Observer.Observe('RunModal', Format(Page.RunModal(Page::"LT WD Docs Desc", Doc)));
+        Observer.Observe('picked', Doc."No.");
+    end;
+
+    // The open reads the 21 rows held and lands on D001. GoToKey reads each row from D021 up to the one before the first row of the view once,
+    // then lands on each row from the first one down to the wanted one.
+    local procedure ExpectWalk(Rows: Integer; Wanted: Integer)
+    var
+        OpeningLog: Text;
+        GoToKeyLog: Text;
+        i: Integer;
+    begin
+        for i := 1 to 21 do
+            OpeningLog += StrSubstNo('R:%1,', LongNo(i));
+        OpeningLog += Landed(1);
+        for i := 21 to Rows - 1 do
+            GoToKeyLog += StrSubstNo('R:%1,', LongNo(i));
+        for i := Rows downto Wanted do
+            GoToKeyLog += Landed(i);
+        Observer.Expect('opening log', OpeningLog.TrimEnd(','));
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', GoToKeyLog.TrimEnd(','));
+        Observer.Expect('current', LongNo(Wanted));
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', LongNo(Wanted));
+    end;
+
+    // What the page logs for a row it lands on.
+    local procedure Landed(RowNo: Integer): Text
+    begin
+        exit(StrSubstNo('R:%1,R:%1,R:%1,C:%1,', LongNo(RowNo)));
+    end;
+
+    local procedure LongNo(RowNo: Integer): Code[20]
+    begin
+        exit('D' + Format(RowNo, 3, '<Integer,3><Filler Character,0>'));
     end;
 
     [Test]
