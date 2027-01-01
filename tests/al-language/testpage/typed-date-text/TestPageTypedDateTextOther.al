@@ -10,8 +10,13 @@
 //   - A word that is no date, a day, hour or minute that does not exist and a text after the time: The value "..." can't be evaluated into type DateTime.
 //   - A time without a date, an hour from 13 to 23 with PM after a whole date, a name of a month: The date is not valid.
 //   - c, alone or before a date that exists (u under 1031): Cannot specify a closing date.
-// Not measured: other GlobalLanguages; texts of more than 19 characters.
-// Probe: written against BC 28.5; the values were observed on BC and converted.
+//   - After a day name and before an hour from 13 to 23 with PM the answer depends on the day of the run. The English name of today's weekday,
+//     whole or cut to three letters, in any case (mon 13 PM on a Monday): The date is not valid. Another weekday, another cut of Monday
+//     (m, mo, mond, monda) and the German names:
+//     The value "..." can't be evaluated into type DateTime. The work date does not change this, and GlobalLanguage 1031 keeps the English names.
+// Not measured: other GlobalLanguages; texts of more than 19 characters; a day name of today on a day other than a Monday (measured on Monday,
+//   December 28 2026, with server and session in UTC); a server clock and a session date on different days.
+// Probe: written against BC 28.5; the values were observed on BC and converted. The day names of today were added from a second run on BC 28.5.
 // BC versions: 27.5+
 
 codeunit 79176 "TP DateTime Other Texts"
@@ -131,8 +136,114 @@ codeunit 79176 "TP DateTime Other Texts"
         NotEvaluated('t 13:00 PM');
         NotEvaluated('t 13 PM');
         NotEvaluated('w 13 PM');
-        NotEvaluated('mon 13 PM');
+        NotEvaluated(DayName(3, false) + ' 13 PM');
         NotEvaluated('wo 13:00 PM');
+    end;
+
+    [Test]
+    procedure DateTimeControl_SetValue_OtherDayNameWithPmHour13_NotEvaluated()
+    var
+        Offset: Integer;
+    begin
+        Initialize();
+        for Offset := 1 to 6 do begin
+            NotEvaluated(DayName(Offset, false) + ' 13 PM');
+            NotEvaluated(DayName(Offset, true) + ' 13 PM');
+        end;
+        NotEvaluated(DayName(1, false) + ' 13:00 PM');
+        NotEvaluated(DayName(1, false) + ' 17:06 PM');
+        NotEvaluated(DayName(1, false) + ' 23 PM');
+        NotEvaluated(DayName(1, false) + ' 13PM');
+    end;
+
+    [Test]
+    procedure DateTimeControl_SetValue_DayNameOfTodayWithPmHour13_NotValid()
+    var
+        Short: Text;
+        Full: Text;
+    begin
+        Initialize();
+        Short := DayName(0, false);
+        Full := DayName(0, true);
+        NotValid(Short + ' 13 PM');
+        NotValid(Full + ' 13 PM');
+        NotValid(UpperCase(Short) + ' 13 PM');
+        NotValid(UpperCase(Full) + ' 13 PM');
+        NotValid(Short + ' 13 pm');
+        NotValid(Short + ' 13PM');
+        NotValid(Short + '  13 PM');
+        NotValid(Short + ', 13 PM');
+        NotValid('13 PM ' + Short);
+        NotValid(Short + ' 13:00 PM');
+        NotValid(Short + ' 13:00:00 PM');
+        NotValid(Short + ' 14:30 PM');
+        NotValid(Short + ' 17:06 PM');
+        NotValid(Short + ' 23 PM');
+    end;
+
+    [Test]
+    procedure DateTimeControl_SetValue_DayNameOfTodayWithPmHour13_WorkDateDoesNotCount()
+    var
+        Before: Date;
+        Offset: Integer;
+    begin
+        Initialize();
+        Before := WorkDate();
+        // Tuesday, Monday and Sunday, in other weeks than today.
+        foreach Offset in SomeOffsets() do begin
+            WorkDate(20280215D - Offset);
+            NotValid(DayName(0, false) + ' 13 PM');
+            NotValid(DayName(0, true) + ' 13 PM');
+            NotEvaluated(DayName(1, false) + ' 13 PM');
+        end;
+        WorkDate(Before);
+    end;
+
+    [Test]
+    procedure DateTimeControl_SetValue_DayNameOfTodayCutOtherwiseWithPmHour13_NotEvaluated()
+    var
+        Full: Text;
+        Length: Integer;
+    begin
+        Initialize();
+        // Measured on a Monday only (m, mo, mond, monda). On other days a cut such as tues or thur is not measured, so nothing is asserted.
+        if Date2DWY(Today(), 1) <> 1 then
+            exit;
+        Full := DayName(0, true);
+        for Length := 1 to 5 do
+            if (Length <> 3) and (Length < StrLen(Full)) then
+                NotEvaluated(CopyStr(Full, 1, Length) + ' 13 PM');
+    end;
+
+    [Test]
+    procedure DateTimeControl_SetValue_DayNameOfTodayWithPmAndNoSuchTime_NotEvaluated()
+    var
+        Short: Text;
+    begin
+        Initialize();
+        Short := DayName(0, false);
+        NotEvaluated(Short + ' 24 PM');
+        NotEvaluated(Short + ' 25 PM');
+        NotEvaluated(Short + ' 13 AM');
+        NotEvaluated(Short + ' 13 P');
+        NotEvaluated(Short + ' 1300 PM');
+        NotEvaluated(Short + ' 13:60 PM');
+        NotEvaluated(Short + ' 13 PM x');
+    end;
+
+    [Test]
+    procedure DateTimeControl_SetValueUnderGlobalLanguage1031_DayNameOfTodayWithPmHour13_EnglishNotValid()
+    var
+        Before: Integer;
+    begin
+        Initialize();
+        Before := GlobalLanguage();
+        GlobalLanguage(1031);
+        NotValid(DayName(0, false) + ' 13 PM');
+        NotValid(DayName(0, true) + ' 13 PM');
+        NotEvaluated(GermanDayNameOfToday(false) + ' 13 PM');
+        NotEvaluated(GermanDayNameOfToday(true) + ' 13 PM');
+        GlobalLanguage(Before);
     end;
 
     [Test]
@@ -953,6 +1064,51 @@ codeunit 79176 "TP DateTime Other Texts"
         Pg.DtVarCtl.SetValue(Input);
         Assert.AreEqual(Format(DT2Date(Expected), 0, 9) + ' ' + Format(DT2Time(Expected), 0, 9), Pg.StoredCtl.Value(), Input);
         Pg.Close();
+    end;
+
+    // The English name of the weekday that is Offset days after today's, whole or its first three letters.
+    local procedure DayName(Offset: Integer; Whole: Boolean): Text
+    var
+        Name: Text;
+    begin
+        case Date2DWY(Today() + Offset, 1) of
+            1:
+                Name := 'monday';
+            2:
+                Name := 'tuesday';
+            3:
+                Name := 'wednesday';
+            4:
+                Name := 'thursday';
+            5:
+                Name := 'friday';
+            6:
+                Name := 'saturday';
+            7:
+                Name := 'sunday';
+        end;
+        if Whole then
+            exit(Name);
+        exit(CopyStr(Name, 1, 3));
+    end;
+
+    // Today's weekday as German writes it, whole or short (mo).
+    local procedure GermanDayNameOfToday(Whole: Boolean): Text
+    var
+        Names: List of [Text];
+        Name: Text;
+    begin
+        Names.AddRange('montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonntag');
+        Name := Names.Get(Date2DWY(Today(), 1));
+        if Whole then
+            exit(Name);
+        exit(CopyStr(Name, 1, 2));
+    end;
+
+    // Days back from Tuesday, February 15 2028: that Tuesday, the Monday before it, a Sunday a year earlier.
+    local procedure SomeOffsets() Offsets: List of [Integer]
+    begin
+        Offsets.AddRange(0, 1, 373);
     end;
 
     // Monday is day 1 of the week of the work date.

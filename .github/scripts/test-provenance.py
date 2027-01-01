@@ -337,7 +337,7 @@ def main():
     calls = ci.count('uses: ./.github/workflows/bc-leg.yml') + len(re.findall(r'^    uses: .*/bc-test-from-source\.yml@', ci, re.M))
     check('real ci.yml: no artifact URL is written in the test jobs', 'bcartifacts' not in ci and 'bcinsider' not in ci)
     check('real ci.yml: every leg takes the resolved URL',
-          len(re.findall(r'^\s+bc_artifact_url:\s+\$\{\{ matrix\.bc_artifact_url \}\}$', ci, re.M)) == calls, calls)
+          len(re.findall(r'^\s+bc_artifact_url:\s+\$\{\{ matrix\.(?:leg\.)?bc_artifact_url \}\}$', ci, re.M)) == calls, calls)
     check('real ci.yml: no leg passes the build apart from its URL', 'bc_build:' not in ci)
     check('real ci.yml: the prepare job resolves the builds', 'provenance.py resolve' in ci)
     check('real ci.yml: a manifest job on full master runs runs provenance.py manifest and uploads results-manifest',
@@ -354,6 +354,31 @@ def main():
           and 'bc_build' not in leg and '--bc-artifact-url "$BC_ARTIFACT_URL"' in leg)
     check('real workflows: every artifact download goes through run-artifacts.sh',
           'run-artifacts.sh' in leg and 'run-artifacts.sh' in ci and '/zip' not in leg and '/zip' not in ci)
+
+    # The shards of a leg upload under a name of that leg, so its jobs download no other leg's files.
+    legs = []
+    for block in re.split(r'^(?=  [A-Za-z0-9_-]+:$)', ci, flags=re.M):
+        if 'uses: ./.github/workflows/bc-leg.yml' not in block:
+            continue
+        given = re.findall(r'^      leg: +(.*?)\s*$', block, re.M)
+        if len(given) != 1:
+            legs.append(None)
+        elif '${{ matrix.set.name }}' in given[0]:
+            legs += [given[0].replace('${{ matrix.set.name }}', s) for s in re.findall(r'^          - name: (.*?)\s*$', block, re.M)]
+        else:
+            legs.append(given[0])
+    check('real ci.yml: every leg has a name of its own, fit for an artifact name',
+          legs and None not in legs and len(set(legs)) == len(legs) and not any(re.search(r'["\':<>|*?\\/$]', x) for x in legs), legs)
+    check('real bc-leg.yml: the leg name is a required input',
+          re.search(r'^      leg: +\{type: string, required: true\}', leg, re.M) is not None)
+    check('real bc-leg.yml: both shard jobs upload under the name of the leg',
+          len(re.findall(r'^      artifact_name_suffix: +\$\{\{ inputs\.leg \}\}-\$\{\{ inputs\.bc_version \}\}$', leg, re.M)) == 2)
+    shared = 'junit-test-results-${{ inputs.bc_version }}'
+    own = shared + '-${{ inputs.leg }}-${{ inputs.bc_version }}'
+    for key, want in (('NAME', own), ('EARLIER_NAME', shared)):
+        found = re.findall(r'^          %s: (.*)$' % key, leg, re.M)
+        check('real bc-leg.yml: slim_check, list_slim_results and merge read %s' % key, found == [want] * 3, found)
+    check('real bc-leg.yml: the merged file keeps the shared name', re.findall(r'^          name: (.*)$', leg, re.M) == [shared])
 
     if FAILED:
         raise SystemExit('%d check(s) failed: %s' % (len(FAILED), FAILED))
