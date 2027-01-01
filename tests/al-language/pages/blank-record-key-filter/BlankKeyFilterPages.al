@@ -1,5 +1,5 @@
 // local object: the pages of the blank-record key filter probe, and the subscriber of "BKF Err"
-page 93120 "BKF QC"
+page 93880"BKF QC"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -16,7 +16,7 @@ page 93120 "BKF QC"
     end;
 }
 
-page 93121 "BKF CL"
+page 93881"BKF CL"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -31,7 +31,7 @@ page 93121 "BKF CL"
     end;
 }
 
-page 93122 "BKF OP"
+page 93882"BKF OP"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -62,7 +62,7 @@ page 93122 "BKF OP"
     end;
 }
 
-page 93123 "BKF ACR"
+page 93883"BKF ACR"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -77,7 +77,7 @@ page 93123 "BKF ACR"
     end;
 }
 
-page 93124 "BKF None"
+page 93884"BKF None"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -86,7 +86,7 @@ page 93124 "BKF None"
     layout { area(Content) { repeater(R) { field(Flag; Rec.Flag) { ApplicationArea = All; } } } }
 }
 
-page 93125 "BKF NR"
+page 93885"BKF NR"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -108,7 +108,7 @@ page 93125 "BKF NR"
     end;
 }
 
-page 93126 "BKF Plus"
+page 93886"BKF Plus"
 {
     PageType = ListPlus;
     SourceTable = "BKF Line";
@@ -123,7 +123,7 @@ page 93126 "BKF Plus"
     end;
 }
 
-page 93127 "BKF Ro"
+page 93887"BKF Ro"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -138,7 +138,7 @@ page 93127 "BKF Ro"
     end;
 }
 
-page 93128 "BKF Stv"
+page 93888"BKF Stv"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -154,7 +154,7 @@ page 93128 "BKF Stv"
     end;
 }
 
-page 93129 "BKF Oo"
+page 93889"BKF Oo"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -174,7 +174,7 @@ page 93129 "BKF Oo"
     end;
 }
 
-page 93130 "BKF Oo Group"
+page 93890"BKF Oo Group"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -196,7 +196,7 @@ page 93130 "BKF Oo Group"
     end;
 }
 
-page 93131 "BKF Pop"
+page 93891"BKF Pop"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -212,7 +212,7 @@ page 93131 "BKF Pop"
     end;
 }
 
-page 93132 "BKF Temp"
+page 93892"BKF Temp"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -228,7 +228,7 @@ page 93132 "BKF Temp"
     end;
 }
 
-page 93133 "BKF Ctl"
+page 93893"BKF Ctl"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -243,7 +243,7 @@ page 93133 "BKF Ctl"
     end;
 }
 
-page 93134 "BKF One List"
+page 93894"BKF One List"
 {
     PageType = List;
     SourceTable = "BKF One";
@@ -258,7 +258,7 @@ page 93134 "BKF One List"
     end;
 }
 
-page 93135 "BKF Val List"
+page 93895"BKF Val List"
 {
     PageType = List;
     SourceTable = "BKF Val";
@@ -273,7 +273,7 @@ page 93135 "BKF Val List"
     end;
 }
 
-page 93136 "BKF Rel List"
+page 93896"BKF Rel List"
 {
     PageType = List;
     SourceTable = "BKF Rel";
@@ -289,7 +289,7 @@ page 93136 "BKF Rel List"
 }
 
 // The errors of the landing; the log's mode picks the one that is raised.
-page 93137 "BKF Err"
+page 93897"BKF Err"
 {
     PageType = List;
     SourceTable = "BKF Line";
@@ -338,7 +338,7 @@ page 93137 "BKF Err"
     end;
 }
 
-page 93138 "BKF Err Val"
+page 93898"BKF Err Val"
 {
     PageType = List;
     SourceTable = "BKF Err Val";
@@ -368,7 +368,7 @@ page 93138 "BKF Err Val"
     end;
 }
 
-page 93139 "BKF Two"
+page 93899"BKF Two"
 {
     PageType = List;
     SourceTable = "BKF Two";
@@ -398,7 +398,7 @@ page 93139 "BKF Two"
     end;
 }
 
-codeunit 93118 "BKF Sub"
+codeunit 93878"BKF Sub"
 {
     [EventSubscriber(ObjectType::Page, Page::"BKF Err", 'OnNewRecordEvent', '', false, false)]
     local procedure OnNew(var Rec: Record "BKF Line")

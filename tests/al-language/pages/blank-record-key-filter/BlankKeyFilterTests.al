@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Probe: al-runner issue 12826. A list page over a view that holds no row lands on a blank record. That record takes every
 //   primary-key filter that allows one value, and an error raised while it lands is held or raised by the open.
-codeunit 93119 "BKF Tests"
+codeunit 93879"BKF Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

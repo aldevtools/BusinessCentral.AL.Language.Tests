@@ -6,7 +6,7 @@
 //   the landing of a page over an empty view runs; their filters are on fields outside the primary key. These cells pin which
 //   values the blank record holds when the filter is on a primary-key field, and what an error raised at that landing does.
 // singleinstance-shared-on-purpose: the page triggers and the test share one log; every test resets it before it opens a page
-table 93110 "BKF Line"
+table 93870"BKF Line"
 {
     fields
     {
@@ -22,7 +22,7 @@ table 93110 "BKF Line"
     }
 }
 
-table 93111 "BKF One"
+table 93871"BKF One"
 {
     fields
     {
@@ -35,7 +35,7 @@ table 93111 "BKF One"
     }
 }
 
-table 93112 "BKF Val"
+table 93872"BKF Val"
 {
     fields
     {
@@ -61,7 +61,7 @@ table 93112 "BKF Val"
     }
 }
 
-table 93113 "BKF Rel"
+table 93873"BKF Rel"
 {
     fields
     {
@@ -74,7 +74,7 @@ table 93113 "BKF Rel"
     }
 }
 
-table 93114 "BKF Head"
+table 93874"BKF Head"
 {
     fields
     {
@@ -86,7 +86,7 @@ table 93114 "BKF Head"
     }
 }
 
-table 93115 "BKF Err Val"
+table 93875"BKF Err Val"
 {
     fields
     {
@@ -108,7 +108,7 @@ table 93115 "BKF Err Val"
     }
 }
 
-table 93116 "BKF Two"
+table 93876"BKF Two"
 {
     fields
     {
@@ -142,7 +142,7 @@ table 93116 "BKF Two"
     }
 }
 
-codeunit 93117 "BKF Log"
+codeunit 93877"BKF Log"
 {
     SingleInstance = true;
 
