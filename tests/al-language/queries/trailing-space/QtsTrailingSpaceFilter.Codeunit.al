@@ -742,6 +742,8 @@ codeunit 88658 "QTS Query Trailing Filter"
         Rel: Record "QTS Relation";
     begin
         BlankRows();
+        // The asserterror below rolls back rows that are not committed.
+        Commit();
         Rel.Validate(Star, 1);
         asserterror Rel.Validate(Star, 2);
         AssertNotInRelation(2);
