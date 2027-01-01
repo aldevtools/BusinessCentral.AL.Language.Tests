@@ -2,7 +2,7 @@
 // Update(false) does nothing. A row read from the database is modified (OnModifyRecord, OnModify). Any other record is
 // inserted (OnInsertRecord(false), OnInsert), also when a row with its key is stored. AutoSplitKey numbers line 0.
 // Measured on BC 27.5, 28.5 and 29.0.
-table 80120 "LT NVU Line"
+table 99766 "LT NVU Line"
 {
     fields
     {
@@ -27,7 +27,7 @@ table 80120 "LT NVU Line"
     end;
 }
 
-codeunit 80121 "LT NVU Log"
+codeunit 99844 "LT NVU Log"
 {
     SingleInstance = true;
 
@@ -46,7 +46,7 @@ codeunit 80121 "LT NVU Log"
     end;
 }
 
-page 80120 "LT NVU Split"
+page 99951 "LT NVU Split"
 {
     PageType = List;
     SourceTable = "LT NVU Line";
@@ -69,7 +69,7 @@ page 80120 "LT NVU Split"
     procedure Show(): Text begin exit(StrSubstNo('%1/%2/%3{%4}', Rec.Grp, Rec.Line, Rec.Name, Rec.GetFilters())); end;
 }
 
-page 80121 "LT NVU Plain"
+page 99952 "LT NVU Plain"
 {
     PageType = List;
     SourceTable = "LT NVU Line";
@@ -91,7 +91,7 @@ page 80121 "LT NVU Plain"
     procedure Show(): Text begin exit(StrSubstNo('%1/%2/%3{%4}', Rec.Grp, Rec.Line, Rec.Name, Rec.GetFilters())); end;
 }
 
-page 80122 "LT NVU Card"
+page 99953 "LT NVU Card"
 {
     PageType = Card;
     SourceTable = "LT NVU Line";
@@ -110,7 +110,7 @@ page 80122 "LT NVU Card"
     procedure Show(): Text begin exit(StrSubstNo('%1/%2/%3{%4}', Rec.Grp, Rec.Line, Rec.Name, Rec.GetFilters())); end;
 }
 
-page 80123 "LT NVU Temp"
+page 99954 "LT NVU Temp"
 {
     PageType = List;
     SourceTable = "LT NVU Line";
@@ -133,7 +133,7 @@ page 80123 "LT NVU Temp"
 // The stored row is G/2 'stored'. Steps: V SetTableView(Grp = G), then SetRecord of: s the stored row read with Get, c a
 // record with its key never read, u a record with line 5, z with line 0, t a temporary record with line 5. n the page
 // writes Name, 0 Update(), 1 Update(false), 2 Update(true). The result is Rec, GetRecord, the stored rows and the log.
-codeunit 80120 "LT NVU Tests"
+codeunit 99845 "LT NVU Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

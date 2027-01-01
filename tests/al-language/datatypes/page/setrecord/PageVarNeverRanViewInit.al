@@ -3,7 +3,7 @@
 // runs at the first SetTableView or GetRecord; when it raises, the next call runs it again. GetRecord into a record of
 // another table copies by position.
 // Measured on BC 27.5, 28.5 and 29.0.
-table 80140 "LT NVV Blob"
+table 99767 "LT NVV Blob"
 {
     fields
     {
@@ -15,7 +15,7 @@ table 80140 "LT NVV Blob"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80141 "LT NVV Plain"
+table 99768 "LT NVV Plain"
 {
     fields
     {
@@ -26,7 +26,7 @@ table 80141 "LT NVV Plain"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80142 "LT NVV Two"
+table 99769 "LT NVV Two"
 {
     fields
     {
@@ -36,7 +36,7 @@ table 80142 "LT NVV Two"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-codeunit 80141 "LT NVV Log"
+codeunit 99846 "LT NVV Log"
 {
     SingleInstance = true;
 
@@ -55,14 +55,14 @@ codeunit 80141 "LT NVV Log"
     end;
 }
 
-page 80140 "LT NVV Blob Card"
+page 99955 "LT NVV Blob Card"
 {
     PageType = Card;
     SourceTable = "LT NVV Blob";
     layout { area(Content) { field(A; Rec.A) { ApplicationArea = All; } } }
 }
 
-page 80141 "LT NVV Plain Card"
+page 99956 "LT NVV Plain Card"
 {
     PageType = Card;
     SourceTable = "LT NVV Plain";
@@ -74,7 +74,7 @@ page 80141 "LT NVV Plain Card"
     end;
 }
 
-page 80143 "LT NVV Init Writes"
+page 99957 "LT NVV Init Writes"
 {
     PageType = Card;
     SourceTable = "LT NVV Plain";
@@ -90,7 +90,7 @@ page 80143 "LT NVV Init Writes"
     end;
 }
 
-page 80144 "LT NVV Init Raises"
+page 99958 "LT NVV Init Raises"
 {
     PageType = Card;
     SourceTable = "LT NVV Plain";
@@ -106,7 +106,7 @@ page 80144 "LT NVV Init Raises"
     end;
 }
 
-codeunit 80140 "LT NVV Tests"
+codeunit 99847 "LT NVV Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

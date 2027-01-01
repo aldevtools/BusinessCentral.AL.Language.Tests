@@ -3,7 +3,7 @@
 // FlowField there reads 0 up to BC 28 and raises on BC 29. A stored slot against a slot that is not stored copies the value
 // up to BC 28 and gives the field's own default on BC 29. FlowField to FlowField copies on all versions.
 // Measured on BC 27.5, 28.5 and 29.0.
-table 80100 "LT NVS Plain"
+table 99752 "LT NVS Plain"
 {
     fields
     {
@@ -14,7 +14,7 @@ table 80100 "LT NVS Plain"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80101 "LT NVS Six"
+table 99753 "LT NVS Six"
 {
     fields
     {
@@ -28,7 +28,7 @@ table 80101 "LT NVS Six"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80102 "LT NVS Flow"
+table 99754 "LT NVS Flow"
 {
     fields
     {
@@ -40,7 +40,7 @@ table 80102 "LT NVS Flow"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80103 "LT NVS Filter"
+table 99755 "LT NVS Filter"
 {
     fields
     {
@@ -52,7 +52,7 @@ table 80103 "LT NVS Filter"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80104 "LT NVS Late"
+table 99756 "LT NVS Late"
 {
     fields
     {
@@ -66,13 +66,13 @@ table 80104 "LT NVS Late"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80105 "LT NVS Src1"
+table 99757 "LT NVS Src1"
 {
     fields { field(1; A; Code[20]) { } }
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80106 "LT NVS Src2"
+table 99758 "LT NVS Src2"
 {
     fields
     {
@@ -82,7 +82,7 @@ table 80106 "LT NVS Src2"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80107 "LT NVS Src3"
+table 99759 "LT NVS Src3"
 {
     fields
     {
@@ -93,7 +93,7 @@ table 80107 "LT NVS Src3"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80108 "LT NVS Src3Flow"
+table 99760 "LT NVS Src3Flow"
 {
     fields
     {
@@ -104,7 +104,7 @@ table 80108 "LT NVS Src3Flow"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80109 "LT NVS Src5"
+table 99761 "LT NVS Src5"
 {
     fields
     {
@@ -117,7 +117,7 @@ table 80109 "LT NVS Src5"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80110 "LT NVS Src5Flow"
+table 99762 "LT NVS Src5Flow"
 {
     fields
     {
@@ -130,7 +130,7 @@ table 80110 "LT NVS Src5Flow"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80111 "LT NVS SrcSame"
+table 99763 "LT NVS SrcSame"
 {
     fields
     {
@@ -144,7 +144,7 @@ table 80111 "LT NVS SrcSame"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80112 "LT NVS SrcFlow"
+table 99764 "LT NVS SrcFlow"
 {
     fields
     {
@@ -156,7 +156,7 @@ table 80112 "LT NVS SrcFlow"
     keys { key(PK; A) { Clustered = true; } }
 }
 
-table 80113 "LT NVS SrcFilter"
+table 99765 "LT NVS SrcFilter"
 {
     fields
     {
@@ -169,7 +169,7 @@ table 80113 "LT NVS SrcFilter"
 }
 
 // Every field is read in its own try function, so one failing read does not hide the others.
-codeunit 80101 "LT NVS Read"
+codeunit 99842 "LT NVS Read"
 {
     procedure Short(S: Text): Text
     begin
@@ -221,7 +221,7 @@ codeunit 80101 "LT NVS Read"
     end;
 }
 
-page 80100 "LT NVS Six Card"
+page 99946 "LT NVS Six Card"
 {
     PageType = Card;
     SourceTable = "LT NVS Six";
@@ -251,7 +251,7 @@ page 80100 "LT NVS Six Card"
     end;
 }
 
-page 80101 "LT NVS Flow Card"
+page 99947 "LT NVS Flow Card"
 {
     PageType = Card;
     SourceTable = "LT NVS Flow";
@@ -263,7 +263,7 @@ page 80101 "LT NVS Flow Card"
     end;
 }
 
-page 80102 "LT NVS Filter Card"
+page 99948 "LT NVS Filter Card"
 {
     PageType = Card;
     SourceTable = "LT NVS Filter";
@@ -275,7 +275,7 @@ page 80102 "LT NVS Filter Card"
     end;
 }
 
-page 80103 "LT NVS Late Card"
+page 99949 "LT NVS Late Card"
 {
     PageType = Card;
     SourceTable = "LT NVS Late";
@@ -345,7 +345,7 @@ page 80103 "LT NVS Late Card"
     end;
 }
 
-page 80104 "LT NVS Plain Card"
+page 99950 "LT NVS Plain Card"
 {
     PageType = Card;
     SourceTable = "LT NVS Plain";
@@ -357,7 +357,7 @@ page 80104 "LT NVS Plain Card"
     end;
 }
 
-codeunit 80100 "LT NVS Tests"
+codeunit 99843 "LT NVS Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
