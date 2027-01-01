@@ -14,7 +14,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `../datatypes/page/data-type/`: page methods called without CurrPage (2 AL files).
 - `../datatypes/page/data-type/`, `../datatypes/testpage/data-type/`: client-only features seen in a test session (role centers, camera) (1 AL file).
 - `close-errors/`: where an error is raised when a page closes (OnQueryClosePage, OnClosePage, OnModifyRecord, table triggers, handlers, an unhandled Confirm) crossed with how the page closes and the page shape.
-- `control-trigger-row/`: what a page shows and saves after a drill-down, assist edit, lookup or action trigger changed its row, or did not (5 AL files).
+- `control-trigger-row/`: what a page shows and saves after a drill-down, assist edit, lookup or action trigger changed its row, or did not, and which page properties decide it (18 AL files).
 - `controls/`: page controls and their properties (11 AL files).
 - `../objects/page/properties/visible/`: visibility of cues (1 AL file).
 - `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (27 AL files).

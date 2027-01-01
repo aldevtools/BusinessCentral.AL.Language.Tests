@@ -933,13 +933,18 @@ codeunit 73525 "LT P86 Eval DateTime"
     procedure Dflt1_Return_FNone()
     var
         Observer: Codeunit "Probe Observer";
+        OldWorkDate: Date;
     begin
         Observer.Observe('t1', RDT('2024-01-15T10:20:30Z', -1));
         Observer.Observe('t2', RDT('2024-01-15T10:20:30', -1));
         Observer.Observe('t3', RDT('2024-01-15T10:20:30.123Z', -1));
         Observer.Observe('t4', RDT('2024-01-15 10:20:30', -1));
         Observer.Observe('t5', RDT('2024-01-15', -1));
+        // A date typed without a year takes the year of WorkDate (Y71EvaluateDashedDates.al), so the cell sets one.
+        OldWorkDate := WorkDate();
+        WorkDate(DMY2Date(5, 3, 2031));
         Observer.Observe('t6', RDT('10:20', -1));
+        WorkDate(OldWorkDate);
         Observer.Observe('t7', RDT('01/15/2024 10:20:30', -1));
         Observer.Observe('t8', RDT('15.01.2024 10:20', -1));
         Observer.Observe('t9', RDT('0DT', -1));
@@ -951,7 +956,7 @@ codeunit 73525 "LT P86 Eval DateTime"
         Observer.Expect('t3', 'Yes|2024-01-15T10:20:30.123Z');
         Observer.Expect('t4', 'Yes|2024-01-15T10:20:30Z');
         Observer.Expect('t5', 'Yes|2024-01-15T00:00:00Z');
-        Observer.Expect('t6', 'Yes|' + Format(DMY2Date(20, 10, Date2DMY(Today(), 3)), 0, 9) + 'T00:00:00Z');
+        Observer.Expect('t6', 'Yes|2031-10-20T00:00:00Z');
         Observer.Expect('t7', 'Yes|2024-01-15T10:20:30Z');
         Observer.Expect('t8', 'No|');
         Observer.Expect('t9', 'No|');
@@ -965,13 +970,18 @@ codeunit 73525 "LT P86 Eval DateTime"
     procedure Dflt1_Error_FNone()
     var
         Observer: Codeunit "Probe Observer";
+        OldWorkDate: Date;
     begin
         Observer.Observe('t1', EDT('2024-01-15T10:20:30Z', -1));
         Observer.Observe('t2', EDT('2024-01-15T10:20:30', -1));
         Observer.Observe('t3', EDT('2024-01-15T10:20:30.123Z', -1));
         Observer.Observe('t4', EDT('2024-01-15 10:20:30', -1));
         Observer.Observe('t5', EDT('2024-01-15', -1));
+        // A date typed without a year takes the year of WorkDate (Y71EvaluateDashedDates.al), so the cell sets one.
+        OldWorkDate := WorkDate();
+        WorkDate(DMY2Date(5, 3, 2031));
         Observer.Observe('t6', EDT('10:20', -1));
+        WorkDate(OldWorkDate);
         Observer.Observe('t7', EDT('01/15/2024 10:20:30', -1));
         Observer.Observe('t8', EDT('15.01.2024 10:20', -1));
         Observer.Observe('t9', EDT('0DT', -1));
@@ -983,7 +993,7 @@ codeunit 73525 "LT P86 Eval DateTime"
         Observer.Expect('t3', 'ok|2024-01-15T10:20:30.123Z');
         Observer.Expect('t4', 'ok|2024-01-15T10:20:30Z');
         Observer.Expect('t5', 'ok|2024-01-15T00:00:00Z');
-        Observer.Expect('t6', 'ok|' + Format(DMY2Date(20, 10, Date2DMY(Today(), 3)), 0, 9) + 'T00:00:00Z');
+        Observer.Expect('t6', 'ok|2031-10-20T00:00:00Z');
         Observer.Expect('t7', 'ok|2024-01-15T10:20:30Z');
         Observer.Expect('t8', 'err:The value "15.01.2024 10:20" can''t be evaluated into type DateTime.|Evaluate|');
         Observer.Expect('t9', 'err:The value "0DT" can''t be evaluated into type DateTime.|Evaluate|');
@@ -1057,13 +1067,18 @@ codeunit 73525 "LT P86 Eval DateTime"
     procedure Fmt01_Return_F0()
     var
         Observer: Codeunit "Probe Observer";
+        OldWorkDate: Date;
     begin
         Observer.Observe('t1', RDT('2024-01-15T10:20:30Z', 0));
         Observer.Observe('t2', RDT('2024-01-15T10:20:30', 0));
         Observer.Observe('t3', RDT('2024-01-15T10:20:30.123Z', 0));
         Observer.Observe('t4', RDT('2024-01-15 10:20:30', 0));
         Observer.Observe('t5', RDT('2024-01-15', 0));
+        // A date typed without a year takes the year of WorkDate (Y71EvaluateDashedDates.al), so the cell sets one.
+        OldWorkDate := WorkDate();
+        WorkDate(DMY2Date(5, 3, 2031));
         Observer.Observe('t6', RDT('10:20', 0));
+        WorkDate(OldWorkDate);
         Observer.Observe('t7', RDT('01/15/2024 10:20:30', 0));
         Observer.Observe('t8', RDT('15.01.2024 10:20', 0));
         Observer.Observe('t9', RDT('0DT', 0));
@@ -1075,7 +1090,7 @@ codeunit 73525 "LT P86 Eval DateTime"
         Observer.Expect('t3', 'Yes|2024-01-15T10:20:30.123Z');
         Observer.Expect('t4', 'Yes|2024-01-15T10:20:30Z');
         Observer.Expect('t5', 'Yes|2024-01-15T00:00:00Z');
-        Observer.Expect('t6', 'Yes|' + Format(DMY2Date(20, 10, Date2DMY(Today(), 3)), 0, 9) + 'T00:00:00Z');
+        Observer.Expect('t6', 'Yes|2031-10-20T00:00:00Z');
         Observer.Expect('t7', 'Yes|2024-01-15T10:20:30Z');
         Observer.Expect('t8', 'No|');
         Observer.Expect('t9', 'No|');
@@ -1089,13 +1104,18 @@ codeunit 73525 "LT P86 Eval DateTime"
     procedure Fmt01_Error_F0()
     var
         Observer: Codeunit "Probe Observer";
+        OldWorkDate: Date;
     begin
         Observer.Observe('t1', EDT('2024-01-15T10:20:30Z', 0));
         Observer.Observe('t2', EDT('2024-01-15T10:20:30', 0));
         Observer.Observe('t3', EDT('2024-01-15T10:20:30.123Z', 0));
         Observer.Observe('t4', EDT('2024-01-15 10:20:30', 0));
         Observer.Observe('t5', EDT('2024-01-15', 0));
+        // A date typed without a year takes the year of WorkDate (Y71EvaluateDashedDates.al), so the cell sets one.
+        OldWorkDate := WorkDate();
+        WorkDate(DMY2Date(5, 3, 2031));
         Observer.Observe('t6', EDT('10:20', 0));
+        WorkDate(OldWorkDate);
         Observer.Observe('t7', EDT('01/15/2024 10:20:30', 0));
         Observer.Observe('t8', EDT('15.01.2024 10:20', 0));
         Observer.Observe('t9', EDT('0DT', 0));
@@ -1107,7 +1127,7 @@ codeunit 73525 "LT P86 Eval DateTime"
         Observer.Expect('t3', 'ok|2024-01-15T10:20:30.123Z');
         Observer.Expect('t4', 'ok|2024-01-15T10:20:30Z');
         Observer.Expect('t5', 'ok|2024-01-15T00:00:00Z');
-        Observer.Expect('t6', 'ok|' + Format(DMY2Date(20, 10, Date2DMY(Today(), 3)), 0, 9) + 'T00:00:00Z');
+        Observer.Expect('t6', 'ok|2031-10-20T00:00:00Z');
         Observer.Expect('t7', 'ok|2024-01-15T10:20:30Z');
         Observer.Expect('t8', 'err:The value "15.01.2024 10:20" can''t be evaluated into type DateTime.|Evaluate|');
         Observer.Expect('t9', 'err:The value "0DT" can''t be evaluated into type DateTime.|Evaluate|');
