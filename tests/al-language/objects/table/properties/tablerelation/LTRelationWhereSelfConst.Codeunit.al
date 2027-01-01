@@ -46,23 +46,36 @@ codeunit 67808 "LT Relation Where Self Const"
 
     // CLAIM: plain where(Code = const('ZZZ')): Validate accepts only the constant with its target row, and blank; the other measured values fail with DB:PrimRecordNotFound.
     [Test]
-    procedure WhereSelf_PlainConst_Validate_OtherValuesFailWithPrimRecordNotFound()
+    procedure Record_Validate_WhereSelfPlainConst_OtherValuesFailWithPrimRecordNotFound()
     begin
+        Initialize();
         Measure(3, 'PlainConst');
     end;
 
     // CLAIM: plain where(Code = filter('ZZZ')): Validate accepts only the constant with its target row, and blank; the other measured values fail with DB:PrimRecordNotFound.
     [Test]
-    procedure WhereSelf_PlainFilter_Validate_OtherValuesFailWithPrimRecordNotFound()
+    procedure Record_Validate_WhereSelfPlainFilter_OtherValuesFailWithPrimRecordNotFound()
     begin
+        Initialize();
         Measure(4, 'PlainFilter');
     end;
 
     // CLAIM: where(Code = const('ZZZ')) in an else arm: Validate accepts only the constant with its target row, and blank; the other measured values fail with DB:PrimRecordNotFound.
     [Test]
-    procedure WhereSelf_ElseArmConst_Validate_OtherValuesFailWithPrimRecordNotFound()
+    procedure Record_Validate_WhereSelfElseArmConst_OtherValuesFailWithPrimRecordNotFound()
     begin
+        Initialize();
         Measure(5, 'ElseConst');
+    end;
+
+    local procedure Initialize()
+    var
+        Target: Record "REC SC Target";
+        Line: Record "REC SC Line";
+    begin
+        Target.DeleteAll();
+        Line.DeleteAll();
+        ClearLastError();
     end;
 
     local procedure Measure(FieldNo: Integer; FieldName: Text)
