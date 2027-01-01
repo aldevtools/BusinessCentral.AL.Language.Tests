@@ -1044,6 +1044,7 @@ codeunit 79298 "LT IR Lower Letter Shapes"
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
+        Helper.ClearRecordLinks();
     end;
 
     local procedure SetOf(Cell: Text): Text

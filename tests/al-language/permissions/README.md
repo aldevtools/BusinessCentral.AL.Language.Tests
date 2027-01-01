@@ -9,8 +9,10 @@ Permission sets, entitlements, access control, inherent permissions and TestPerm
 - `../datatypes/record/modifyall/`: the Permissions Mock calls of the bulk-write probe (ModifyAll, DeleteAll and Modify under a lowered session, by matched rows and the place of the write). The probe itself is in `../../al-language-testlibraries/datatypes/record/modifyall/`: its result needs the database trigger flags that Tests-TestLibraries sets.
 - `../objects/permissionset/properties/permissions/`: the app name in the permission error text, by the app of the table and the app whose code does the operation (1 AL file; its tables and operation codeunits are in the XApp A, B and C fixtures).
 - `permission-sets/`: permission sets and entitlements (41 AL files).
+- `page-open/`: what a page open raises when a page trigger reads a table without Read (2 AL files).
 - `testpermissions/`: TestPermissions and the runner permission sets (16 AL files).
 - `../objects/permissionset/general/`: wildcard object scope in permission sets (3 AL files).
+- `temp-flowfield/`: FlowFields of a temporary record without read on the CalcFormula table (2 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

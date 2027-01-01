@@ -16,7 +16,7 @@
 //   Forms: the answer used (Ok := Report.SaveAs(..)) and the statement. Formats: Pdf, Word, Html; the RDLC report Pdf and Word.
 //   Each test asserts one text: the answer (Yes or No; completed or raised), the last error text and code, whether the stream holds bytes,
 //   and which triggers of the report ran, in order.
-// Results: predicted from the measured cells named below; the CI run of this branch decides them.
+// Results: measured on 27.5, 28.5 and 29.0, the same on all three.
 // Measured before, not repeated: a top item on Integer with a view that matches no row, on an empty table, or ended by Break
 //   (RPTSaveNestRowsTests.Codeunit.al, RPTSaveBrMixHelper.Codeunit.al); a RecordRef filtered to no row as Html on a report without triggers
 //   (RXRvwRaiseTests.Codeunit.al).

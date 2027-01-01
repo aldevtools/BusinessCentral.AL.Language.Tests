@@ -91,12 +91,31 @@ for k in SAME:
     check('compile: another %s fails (nothing would be reused)' % k, len(cc(b1, once('test', 'main', TAKE, **{k: 'z'}))) == 1)
 
 
+PREPARE = '  prepare:\n    steps:\n      - id: base\n        name: Plan\n        run: x\n'
+LIMITS = ['timeout_minutes: 240', 'publish_timeout: "10800"']
+LEG = ('on:\n  workflow_call:\n    inputs:\n      timeout_minutes:        {type: number, default: 240}\n      publish_timeout:        {type: string, default: "10800"}\n'
+       'jobs:\n  shard:\n    if: ${{ !cancelled() && %s }}\n    name: shard\n' % cb.SHARD_NEEDS_BASE)
+nb = once('base', 'main', LIMITS, needs='prepare')
+nt = once('test', 'main', ['base_database: ' + cb.BASE_DATABASE, 'base_result: ' + cb.BASE_RESULT])
+nf = lambda *j, leg=LEG: cb.check_no_fallback(ci(*j), leg)
+check('no fallback: a good workflow passes', nf(PREPARE, nb, nt, small) == [], nf(PREPARE, nb, nt, small))
+check('no fallback: a leg that drops a missing database fails', len(nf(PREPARE, nb, nt.replace(cb.BASE_DATABASE, "${{ needs.base.result == 'success' && 'database-base-x' || '' }}"))) == 1)
+check('no fallback: a leg that does not get the result of the base fails', len(nf(PREPARE, nb, nt.replace('base_result', 'other'))) == 1)
+check('no fallback: a plan step that may fail silently fails', len(nf(PREPARE + '        continue-on-error: true\n', nb, nt)) == 1)
+check('no fallback: continue-on-error of the next step is not the plan step', nf(PREPARE + '      - id: next\n        continue-on-error: true\n', nb, nt) == [])
+check('no fallback: shards that start without the base fail', len(nf(PREPARE, nb, nt, leg=LEG.replace(cb.SHARD_NEEDS_BASE, "needs.base_plan.result != 'failure'"))) == 1)
+check('no fallback: a base without room after its publish fails', len(nf(PREPARE, nb.replace('240', '200'), nt)) == 1)
+check('no fallback: a leg default without room after its publish fails', len(nf(PREPARE, nb, nt, leg=LEG.replace('240', '200'))) == 1)
+
+
 real = HERE.parent / 'workflows' / 'ci.yml'
 errors = cb.check(real.read_text(encoding='utf-8'))
 check('ci.yml: every job with base_database starts with the base apps', errors == [], errors)
 compile_errors = cb.check_compile(real.read_text(encoding='utf-8'))
 check('ci.yml: compile once', compile_errors == [], compile_errors)
 leg = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text(encoding='utf-8')
+fallback_errors = cb.check_no_fallback(real.read_text(encoding='utf-8'), leg)
+check('ci.yml, bc-leg.yml: no leg publishes the base apps itself', fallback_errors == [], fallback_errors)
 pins = set(re.findall(r'(?:bc-test-from-source\.yml@|bc_linux_ref:\s+"|ref: )([0-9a-f]{40})', leg + real.read_text(encoding='utf-8')))
 check('one bc-linux commit in ci.yml and bc-leg.yml', len(pins) == 1, pins)
 check('ci.yml: the main job uses the base', 'test' in cb.users(cb.jobs(real.read_text(encoding='utf-8'))))
