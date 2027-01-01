@@ -1705,8 +1705,8 @@ jobs:
   # Not a required status check: its checks are named "BC Held State <ver> / test".
   test-held-state:
     name: BC Held State ${{ matrix.bc_version }}
-    needs: [prepare, base, base-ready]
-    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    needs: [prepare, base]
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
@@ -1718,7 +1718,8 @@ jobs:
     with:
       leg: test-held-state
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
-      base_database:        ${{ contains(needs.base-ready.outputs.versions, format('"{0}"', matrix.bc_version)) && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
       compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
       compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
