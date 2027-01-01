@@ -468,7 +468,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -488,7 +488,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -508,7 +508,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -528,7 +528,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -548,7 +548,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -568,7 +568,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -588,7 +588,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -608,7 +608,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -628,7 +628,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -648,7 +648,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -668,7 +668,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'BIKE');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -688,7 +688,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WHEEL|WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -708,7 +708,7 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'BIKE');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
@@ -728,7 +728,27 @@ codeunit 66795 "TP PCF Filter History Tests"
     begin
         Initialize();
         Host.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        Host.Lines.Filter.SetFilter("Component No.", 'BIKE|WHEEL');
+        Say(Observer, 'filtered', Host.Lines."Component No.".Value());
+        Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
+        Host.Lines.Filter.SetFilter("Component No.", '');
+        Say(Observer, 'changed', Host.Lines."Component No.".Value());
+        Say(Observer, 'move', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Middle_KeepingFilterAsFirst_ReadShowsRow()
+    // CLAIM: A filter that keeps the middle row as the first row of the new view.
+    var
+        Host: TestPage "TP PCF Middle Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Host.Lines.Filter.SetFilter("Component No.", 'WHEEL|WASHER');
         Say(Observer, 'filtered', Host.Lines."Component No.".Value());
         Say(Observer, 'first', Format(Host.Lines.First()) + ' ' + Host.Lines."Component No.".Value());
