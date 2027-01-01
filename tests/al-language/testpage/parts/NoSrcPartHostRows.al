@@ -11,7 +11,7 @@ codeunit 59413 "LT SLH Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure List_GoToKey_Fresh()

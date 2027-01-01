@@ -10,7 +10,7 @@ codeunit 59440 "LT SLH Matrix Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure Doc_GoToKeyStay()
