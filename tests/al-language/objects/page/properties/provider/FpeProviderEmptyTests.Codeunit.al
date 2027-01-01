@@ -1748,6 +1748,74 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Plain_DeleteRefillTwoOnSecond_First()
+    var
+        Page: TestPage "FPE Plain Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_DeleteUpdFalse_FPEPlainCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_RefillTwoStayOnly_FPEPlainCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Observer.Observe('line', Page.Lines."Line No.".Value() + ' ' + Log.Take());
+        Shown := false;
+        if not TryNextRow_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('next');
+        Observer.Observe('next', Format(Shown, 0, 9) + ' ' + Page.Lines."Line No.".Value() + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EmptyAtOpen_Find_HiddenRefill_First()
+    var
+        Page: TestPage "FPE Empty Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
+        if not TrySet_HideRefillOnly_FPEEmptyCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEEmptyCard(Page, Shown) then
+            Observer.ObserveError('box2');
+        Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Host: Record "FPE Host";
@@ -2054,6 +2122,18 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TrySet_UpdFalse_FPEEmptyCard(var Page: TestPage "FPE Empty Card")
     begin
         Page.UpdFalse.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_RefillTwoStayOnly_FPEPlainCard(var Page: TestPage "FPE Plain Card")
+    begin
+        Page.RefillTwoStayOnly.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TrySet_HideRefillOnly_FPEEmptyCard(var Page: TestPage "FPE Empty Card")
+    begin
+        Page.HideRefillOnly.SetValue(true);
     end;
 
     [TryFunction]
