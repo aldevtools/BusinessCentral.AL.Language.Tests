@@ -2,7 +2,7 @@
 // drill-down controls: DD changes the row before the refused move, DD2 makes the second change after it.
 // The OnAfterGetRecord triggers of the two parts stay empty on purpose: a part with such a trigger is a measured page
 // shape, but how often BC calls it is not stable, so nothing records it.
-table 95270 "LT FZP Row"
+table 95301 "LT FZP Row"
 {
     fields
     {
@@ -22,7 +22,7 @@ table 95270 "LT FZP Row"
     end;
 }
 
-codeunit 95270 "LT FZP Log"
+codeunit 95309 "LT FZP Log"
 {
     SingleInstance = true;
 
@@ -179,7 +179,7 @@ codeunit 95270 "LT FZP Log"
     end;
 }
 
-page 95270 "LT FZP TempView"
+page 95301 "LT FZP TempView"
 {
     PageType = Card;
     SourceTable = "LT FZP Row";
@@ -205,7 +205,7 @@ page 95270 "LT FZP TempView"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-page 95271 "LT FZP DbView"
+page 95302 "LT FZP DbView"
 {
     PageType = Card;
     SourceTable = "LT FZP Row";
@@ -229,7 +229,7 @@ page 95271 "LT FZP DbView"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-page 95272 "LT FZP Part"
+page 95303 "LT FZP Part"
 {
     PageType = ListPart;
     SourceTable = "LT FZP Row";
@@ -260,7 +260,7 @@ page 95272 "LT FZP Part"
     trigger OnAfterGetRecord() begin end;
 }
 
-page 95273 "LT FZP DbPart"
+page 95304 "LT FZP DbPart"
 {
     PageType = ListPart;
     SourceTable = "LT FZP Row";
@@ -279,7 +279,7 @@ page 95273 "LT FZP DbPart"
     trigger OnAfterGetRecord() begin end;
 }
 
-page 95274 "LT FZP VisiblePart"
+page 95305 "LT FZP VisiblePart"
 {
     PageType = Card;
     SourceTable = "LT FZP Row";
@@ -306,7 +306,7 @@ page 95274 "LT FZP VisiblePart"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-page 95275 "LT FZP HiddenPart"
+page 95306 "LT FZP HiddenPart"
 {
     PageType = Card;
     SourceTable = "LT FZP Row";
@@ -333,7 +333,7 @@ page 95275 "LT FZP HiddenPart"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-page 95276 "LT FZP AfterGetRecord"
+page 95307 "LT FZP AfterGetRecord"
 {
     PageType = Card;
     SourceTable = "LT FZP Row";
@@ -360,7 +360,7 @@ page 95276 "LT FZP AfterGetRecord"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-page 95277 "LT FZP AfterGetCurr"
+page 95308 "LT FZP AfterGetCurr"
 {
     PageType = Card;
     SourceTable = "LT FZP Row";
@@ -387,7 +387,7 @@ page 95277 "LT FZP AfterGetCurr"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-page 95278 "LT FZP PageModifyRecord"
+page 95309 "LT FZP PageModifyRecord"
 {
     PageType = Card;
     SourceTable = "LT FZP Row";
@@ -414,7 +414,7 @@ page 95278 "LT FZP PageModifyRecord"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-page 95279 "LT FZP ExtModifyRecord"
+page 95310 "LT FZP ExtModifyRecord"
 {
     PageType = Card;
     SourceTable = "LT FZP Row";
@@ -440,7 +440,7 @@ page 95279 "LT FZP ExtModifyRecord"
     trigger OnClosePage() begin L.Add('cl' + Format(Rec."No.")); end;
 }
 
-pageextension 95270 "LT FZP ExtModifyRecord Ext" extends "LT FZP ExtModifyRecord"
+pageextension 95300 "LT FZP ExtModifyRecord Ext" extends "LT FZP ExtModifyRecord"
 {
     trigger OnModifyRecord(): Boolean
     var
@@ -451,7 +451,7 @@ pageextension 95270 "LT FZP ExtModifyRecord Ext" extends "LT FZP ExtModifyRecord
     end;
 }
 
-page 95280 "LT FZP DbPartGetRecord"
+page 95311 "LT FZP DbPartGetRecord"
 {
     PageType = Card;
     SourceTable = "LT FZP Row";

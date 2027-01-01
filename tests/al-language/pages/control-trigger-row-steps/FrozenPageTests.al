@@ -8,7 +8,7 @@
 // Refused asserts the refused move itself. Every other step asserts the trace from the step on, then the stored rows.
 // A Delete, Rename, Assign, Modify, ModifySame, OtherVar or SaveRecord step is a second control-trigger change,
 // followed by Next or Close. Every other step is followed by Next and Close; Close is the step alone.
-codeunit 95271 "LT FZP Tests"
+codeunit 95311 "LT FZP Tests"
 {
     Subtype = Test;
 
