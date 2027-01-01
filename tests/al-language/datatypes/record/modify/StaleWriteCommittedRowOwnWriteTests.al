@@ -6,10 +6,13 @@
 // Axes: what runs between the read of B and the other write (or before the read); who makes the other write (another variable, or a RecordRef
 //   made from B); how B writes (Modify, RecordRef.Modify, Delete, Rename); how B read the row; a table without code, with an OnModify trigger,
 //   with a modify subscriber, and "Company Information", whose own OnModify changes a field.
-// Every cell runs in one transaction that asserterror rolls back. The value is the error code of a refused write, or what is stored after
-//   an accepted one.
+// Every cell runs in one transaction that asserterror rolls back; in the ModifySameCommit cells a Commit ends the first transaction before
+//   the other write. The value is the error code of a refused write, or what is stored after an accepted one.
 // No TestPermissions property: the codeunit runs on the page runner on every version.
-// Probe: al-runner issue 6924. Results: predicted; the corpus CI measures them.
+// Probe: al-runner issue 6924. Results: measured on 27.5, 28.5 and 29.0, the same on all three.
+//   Accepted: B itself called Modify before the other write, with or without a changed field, also when a Commit follows that Modify; or the
+//   transaction wrote the table before B read the row, also when that write changed nothing or went to another row.
+//   Refused: the unchanged Modify went through a RecordRef made from B, a copy of B or another variable, after B's read.
 // BC versions: 27+
 
 codeunit 92241 "LT SWO Own Write Tests"
@@ -652,31 +655,31 @@ codeunit 92241 "LT SWO Own Write Tests"
     end;
 
     [Test]
-    procedure Row_ModifySameCommit_Var_Modify_Refused()
+    procedure Row_ModifySameCommit_Var_Modify_Accepted()
     begin
-        // CLAIM: B reads by Get; between: B calls Modify() with no field changed, then Commit; then another variable changes the row by Get and Modify; then B changes N and calls Modify(): B's write raises DB:RecordChanged.
-        Assert.AreEqual('DB:RecordChanged', RowCell('get', 'ModifySameCommit', 'Var', 'Modify'), 'Outcome of the write through B');
+        // CLAIM: B reads by Get; between: B calls Modify() with no field changed, then Commit; then another variable changes the row by Get and Modify; then B changes N and calls Modify(): B's write is accepted, stored: N=11.
+        Assert.AreEqual('N=11', RowCell('get', 'ModifySameCommit', 'Var', 'Modify'), 'Outcome of the write through B');
     end;
 
     [Test]
-    procedure Row_ModifySameCommit_Var_RefModify_Refused()
+    procedure Row_ModifySameCommit_Var_RefModify_Accepted()
     begin
-        // CLAIM: B reads by Get; between: B calls Modify() with no field changed, then Commit; then another variable changes the row by Get and Modify; then a RecordRef made from B by GetTable changes N and calls Modify(true): B's write raises DB:RecordChanged.
-        Assert.AreEqual('DB:RecordChanged', RowCell('get', 'ModifySameCommit', 'Var', 'RefModify'), 'Outcome of the write through B');
+        // CLAIM: B reads by Get; between: B calls Modify() with no field changed, then Commit; then another variable changes the row by Get and Modify; then a RecordRef made from B by GetTable changes N and calls Modify(true): B's write is accepted, stored: N=11.
+        Assert.AreEqual('N=11', RowCell('get', 'ModifySameCommit', 'Var', 'RefModify'), 'Outcome of the write through B');
     end;
 
     [Test]
-    procedure Row_ModifySameCommit_Ref_Modify_Refused()
+    procedure Row_ModifySameCommit_Ref_Modify_Accepted()
     begin
-        // CLAIM: B reads by Get; between: B calls Modify() with no field changed, then Commit; then a RecordRef made from B by GetTable changes the row by Modify(true); then B changes N and calls Modify(): B's write raises DB:RecordChanged.
-        Assert.AreEqual('DB:RecordChanged', RowCell('get', 'ModifySameCommit', 'Ref', 'Modify'), 'Outcome of the write through B');
+        // CLAIM: B reads by Get; between: B calls Modify() with no field changed, then Commit; then a RecordRef made from B by GetTable changes the row by Modify(true); then B changes N and calls Modify(): B's write is accepted, stored: N=11.
+        Assert.AreEqual('N=11', RowCell('get', 'ModifySameCommit', 'Ref', 'Modify'), 'Outcome of the write through B');
     end;
 
     [Test]
-    procedure Row_ModifySameCommit_Ref_RefModify_Refused()
+    procedure Row_ModifySameCommit_Ref_RefModify_Accepted()
     begin
-        // CLAIM: B reads by Get; between: B calls Modify() with no field changed, then Commit; then a RecordRef made from B by GetTable changes the row by Modify(true); then a RecordRef made from B by GetTable changes N and calls Modify(true): B's write raises DB:RecordChanged.
-        Assert.AreEqual('DB:RecordChanged', RowCell('get', 'ModifySameCommit', 'Ref', 'RefModify'), 'Outcome of the write through B');
+        // CLAIM: B reads by Get; between: B calls Modify() with no field changed, then Commit; then a RecordRef made from B by GetTable changes the row by Modify(true); then a RecordRef made from B by GetTable changes N and calls Modify(true): B's write is accepted, stored: N=11.
+        Assert.AreEqual('N=11', RowCell('get', 'ModifySameCommit', 'Ref', 'RefModify'), 'Outcome of the write through B');
     end;
 
     [Test]
