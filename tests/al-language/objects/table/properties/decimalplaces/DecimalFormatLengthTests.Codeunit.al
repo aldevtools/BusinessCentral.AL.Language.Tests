@@ -221,6 +221,7 @@ codeunit 95052 "FFE Field Format Tests"
         Cell('Positive f9', Format(R.U1, 0, 9));
         Cell('Positive ss', StrSubstNo('%1', R.U1));
         Assert.AreEqual(
+#if BC28PLUS
                 'Zero f=0.00|' +
                 'Zero f1=0.00|' +
                 'Zero f2=0.00|' +
@@ -241,6 +242,29 @@ codeunit 95052 "FFE Field Format Tests"
                 'Positive f2=1234.12|' +
                 'Positive f9=1234.12|' +
                 'Positive ss=1,234.12|',
+#else
+                // BC 27 applies no default places for AutoFormatType 1 without an expression.
+                'Zero f=0|' +
+                'Zero f1=0|' +
+                'Zero f2=0|' +
+                'Zero f9=0|' +
+                'Zero ss=0|' +
+                'TinyNegative f=-0.00004|' +
+                'TinyNegative f1=-0.00004|' +
+                'TinyNegative f2=-0.00004|' +
+                'TinyNegative f9=-0.00004|' +
+                'TinyNegative ss=-0.00004|' +
+                'Negative f=-1,234.5|' +
+                'Negative f1=-1234.5|' +
+                'Negative f2=-1234.5|' +
+                'Negative f9=-1234.5|' +
+                'Negative ss=-1,234.5|' +
+                'Positive f=1,234.12345678|' +
+                'Positive f1=1234.12345678|' +
+                'Positive f2=1234.12345678|' +
+                'Positive f9=1234.12345678|' +
+                'Positive ss=1,234.12345678|',
+#endif
             Out.ToText(), 'cells');
     end;
 
@@ -279,6 +303,7 @@ codeunit 95052 "FFE Field Format Tests"
         Cell('Positive sign', Format(R.U1, 0, '<Sign><Integer Thousand><Decimals>'));
         Cell('Positive intdec3', Format(R.U1, 0, '<Integer><Decimals,3>'));
         Assert.AreEqual(
+#if BC28PLUS
                 'Zero sf0=0.00|' +
                 'Zero sf1=0.00|' +
                 'Zero sf2=0.00|' +
@@ -299,6 +324,29 @@ codeunit 95052 "FFE Field Format Tests"
                 'Positive sf2=1234.12|' +
                 'Positive sign=1,234.12|' +
                 'Positive intdec3=1234.12|',
+#else
+                // BC 27 applies no default places for AutoFormatType 1 without an expression.
+                'Zero sf0=0|' +
+                'Zero sf1=0|' +
+                'Zero sf2=0|' +
+                'Zero sign=0|' +
+                'Zero intdec3=0.00|' +
+                'TinyNegative sf0=-0.00004|' +
+                'TinyNegative sf1=-0.00004|' +
+                'TinyNegative sf2=-0.00004|' +
+                'TinyNegative sign=-0.00004|' +
+                'TinyNegative intdec3=0***|' +
+                'Negative sf0=-1,234.5|' +
+                'Negative sf1=-1234.5|' +
+                'Negative sf2=-1234.5|' +
+                'Negative sign=-1,234.5|' +
+                'Negative intdec3=1234.50|' +
+                'Positive sf0=1,234.12345678|' +
+                'Positive sf1=1234.12345678|' +
+                'Positive sf2=1234.12345678|' +
+                'Positive sign=1,234.12345678|' +
+                'Positive intdec3=1234***|',
+#endif
             Out.ToText(), 'cells');
     end;
 
@@ -333,6 +381,7 @@ codeunit 95052 "FFE Field Format Tests"
         Cell('Positive len14n2', Format(R.U1, 14, 2));
         Cell('Positive len14n9', Format(R.U1, 14, 9));
         Assert.AreEqual(
+#if BC28PLUS
                 'Zero len3=0.0|' +
                 'Zero lenm14=0.00|' +
                 'Zero len14n2=          0.00|' +

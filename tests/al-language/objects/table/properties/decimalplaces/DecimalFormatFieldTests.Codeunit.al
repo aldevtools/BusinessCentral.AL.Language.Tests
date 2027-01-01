@@ -822,6 +822,7 @@ codeunit 95050 "FFD Field Format Tests"
         Cell('Value f140', Format(R.A1Min, 14, 0));
         Cell('Value ss', StrSubstNo('%1', R.A1Min));
         Assert.AreEqual(
+#if BC28PLUS
                 'Zero f=0.00|' +
                 'Zero f00=0.00|' +
                 'Zero f01=0.00|' +
@@ -838,6 +839,25 @@ codeunit 95050 "FFD Field Format Tests"
                 'Value f14=      1,234.57|' +
                 'Value f140=      1,234.57|' +
                 'Value ss=1,234.57|',
+#else
+                // BC 27 applies no default places for AutoFormatType 1 without an expression.
+                'Zero f=0|' +
+                'Zero f00=0|' +
+                'Zero f01=0|' +
+                'Zero f02=0|' +
+                'Zero f09=0|' +
+                'Zero f14=             0|' +
+                'Zero f140=             0|' +
+                'Zero ss=0|' +
+                'Value f=1,234.5678|' +
+                'Value f00=1,234.5678|' +
+                'Value f01=1234.5678|' +
+                'Value f02=1234.5678|' +
+                'Value f09=1234.5678|' +
+                'Value f14=    1,234.5678|' +
+                'Value f140=    1,234.5678|' +
+                'Value ss=1,234.5678|',
+#endif
             Out.ToText(), 'cells');
     end;
 
@@ -862,6 +882,7 @@ codeunit 95050 "FFD Field Format Tests"
         Cell('Value intdec', Format(R.A1Min, 0, '<Integer Thousand><Decimals>'));
         Cell('Value prec33', Format(R.A1Min, 0, '<Precision,3:3><Standard Format,0>'));
         Assert.AreEqual(
+#if BC28PLUS
                 'Zero sf0=0.00|' +
                 'Zero sf1=0.00|' +
                 'Zero sf2=0.00|' +
@@ -872,6 +893,19 @@ codeunit 95050 "FFD Field Format Tests"
                 'Value sf2=1234.57|' +
                 'Value intdec=1,234.57|' +
                 'Value prec33=1,234.568|',
+#else
+                // BC 27 applies no default places for AutoFormatType 1 without an expression.
+                'Zero sf0=0|' +
+                'Zero sf1=0|' +
+                'Zero sf2=0|' +
+                'Zero intdec=0|' +
+                'Zero prec33=0.000|' +
+                'Value sf0=1,234.5678|' +
+                'Value sf1=1234.5678|' +
+                'Value sf2=1234.5678|' +
+                'Value intdec=1,234.5678|' +
+                'Value prec33=1,234.568|',
+#endif
             Out.ToText(), 'cells');
     end;
 
