@@ -2002,6 +2002,64 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure RowTriggers_HideUpdTwice_NoRow_Second()
+    // CLAIM: observation.
+    var
+        Page: TestPage "FPE Row Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        if not TrySet_HideUpdFalse_FPERowCard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UpdFalse_FPERowCard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPERowCard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPERowCard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Find_HideUpdTwice_NoRow_Second()
+    // CLAIM: observation.
+    var
+        Page: TestPage "FPE Card";
+        Shown: Boolean;
+    begin
+        Initialize();
+        Page.OpenEdit();
+        Log.Take();
+        if not TrySet_HideUpdFalse_FPECard(Page) then
+            Observer.ObserveError('set0');
+        Observer.Observe('set0', Log.Take());
+        if not TrySet_UpdFalse_FPECard(Page) then
+            Observer.ObserveError('set1');
+        Observer.Observe('set1', Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box');
+        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first');
+        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Page.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Host: Record "FPE Host";
