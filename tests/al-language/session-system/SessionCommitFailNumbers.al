@@ -40,7 +40,7 @@ table 99937 "LT SCF Blob Row"
 }
 
 // Runs the steps the key row 'MODE' of the Record-less setup names, one letter each. The mode is the code of the only key row
-// whose key starts with '='.
+// whose key starts with 'M'.
 codeunit 99939 "LT SCF Session"
 {
     TableNo = "LT SCF Key Row";
@@ -51,7 +51,7 @@ codeunit 99939 "LT SCF Session"
         Steps: Code[10];
         Step: Integer;
     begin
-        Mode.SetFilter("Key", '=*');
+        Mode.SetFilter("Key", 'M*');
         Mode.FindFirst();
         Steps := CopyStr(Mode."Key", 3);
         for Step := 1 to StrLen(Steps) do
@@ -124,42 +124,42 @@ codeunit 99941 "LT SCF Number Tests"
     TestPermissions = Disabled;
     RequiredTestIsolation = Disabled;
 
-    // The mode is '=', the ending (C clean, E Error) and the steps. Expected: the next number, the key rows without the mode
+    // The mode is 'M', the ending (C clean, E Error) and the steps. Expected: the next number, the key rows without the mode
     // row, and the blob rows.
 
     [Test]
     procedure OwnCommitFails()
     begin
-        Both('=CKNK', 'A2 K0 B0');
-        Both('=CKKN', 'A2 K0 B0');
-        Both('=CNKK', 'A2 K0 B0');
+        Both('MCKNK', 'A2 K0 B0');
+        Both('MCKKN', 'A2 K0 B0');
+        Both('MCNKK', 'A2 K0 B0');
     end;
 
     [Test]
     procedure OwnCommitFailsAfterACommit()
     begin
-        Both('=CKCNK', 'A2 K1 B0');
+        Both('MCKCNK', 'A2 K1 B0');
     end;
 
     [Test]
     procedure DuplicateOnATableWithABlob()
     begin
-        Both('=CBNB', 'A2 K0 B0');
+        Both('MCBNB', 'A2 K0 B0');
     end;
 
     [Test]
     procedure NestedCommitFails()
     begin
-        Both('=CH', 'A2 K0 B0');
-        Both('=CNH', 'A3 K0 B0');
-        Both('=ENH', 'A3 K0 B0');
+        Both('MCH', 'A2 K0 B0');
+        Both('MCNH', 'A3 K0 B0');
+        Both('MENH', 'A3 K0 B0');
     end;
 
     [Test]
     procedure NestedCommitFailsBeforeTheFirstNumber()
     begin
-        Both('=CJN', 'A2 K0 B0');
-        Both('=EJN', 'A2 K0 B0');
+        Both('MCJN', 'A2 K0 B0');
+        Both('MEJN', 'A2 K0 B0');
     end;
 
     local procedure Both(ModeCode: Code[10]; Expected: Text)
