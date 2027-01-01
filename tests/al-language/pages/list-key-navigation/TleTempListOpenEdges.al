@@ -19,6 +19,8 @@
 //   after a block, First() and Last() read the current row and then from the edge.
 //   GoToRecord and GoToKey to a row above read the current row, then the rows above.
 // Not measured: a part, a modal page, a filtered or descending view, OnNextRecord.
+// Round 3 (al-runner issue 12770), the Call_* cells, observed only: Rec on row 1 of 21, 45 and 65, with and without 20
+//   Next() calls first, then a GoToKey, GoToRecord, action or property read and two moves.
 // local object: the page's own trigger calls are what the test checks
 // BC versions: 27, 28, 29
 
@@ -179,6 +181,19 @@ page 68986 "LT TE Plain List"
             repeater(Lines)
             {
                 field("No."; Rec."No.") { }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Noop)
+            {
+                trigger OnAction()
+                begin
+                end;
             }
         }
     }
@@ -3676,6 +3691,677 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         Observer.Expect('2past', '1|21|');
         Observer.Expect('3past', '1|22|');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Opened_GoToKeyHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, GoToKey to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToKeyPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Opened_GoToRecordHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, GoToRecord to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Opened_ActionNext()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, an action that does nothing, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Opened_ActionLast()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, an action that does nothing, then Last()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Last', 1, '4move');
+        MovePlain(P, 'Last', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Opened_PropertyNext()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, reading the column Visible, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('3prop', Format(P."No.".Visible(), 0, 2) + '|' + Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Opened_GoToKeyUnread()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, GoToKey to a row not read, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToKeyPlain(P, 21, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Opened_GoToRecordUnread()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, GoToRecord to a row not read, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToPlain(P, 21, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Walked_GoToKeyHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        GoToKeyPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Walked_GoToRecordHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        GoToPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Walked_ActionNext()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Next() 20 times, an action that does nothing, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Walked_ActionLast()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Next() 20 times, an action that does nothing, then Last()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Last', 1, '4move');
+        MovePlain(P, 'Last', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_21Rows_Walked_PropertyNext()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        Observer.Observe('3prop', Format(P."No.".Visible(), 0, 2) + '|' + Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Opened_GoToKeyHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, GoToKey to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToKeyPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Opened_GoToRecordHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, GoToRecord to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Opened_ActionNext()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, an action that does nothing, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Opened_ActionLast()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, an action that does nothing, then Last()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Last', 1, '4move');
+        MovePlain(P, 'Last', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Opened_PropertyNext()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, reading the column Visible, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('3prop', Format(P."No.".Visible(), 0, 2) + '|' + Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Opened_GoToKeyUnread()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, GoToKey to a row not read, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToKeyPlain(P, 44, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Opened_GoToRecordUnread()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, GoToRecord to a row not read, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToPlain(P, 44, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Walked_GoToKeyHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        GoToKeyPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Walked_GoToRecordHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        GoToPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Walked_ActionNext()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, an action that does nothing, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Walked_ActionLast()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, an action that does nothing, then Last()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Last', 1, '4move');
+        MovePlain(P, 'Last', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Walked_PropertyNext()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        Observer.Observe('3prop', Format(P."No.".Visible(), 0, 2) + '|' + Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Walked_GoToKeyUnread()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToKey to a row not read, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        GoToKeyPlain(P, 44, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_45Rows_Walked_GoToRecordUnread()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 20 times, GoToRecord to a row not read, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        GoToPlain(P, 44, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Opened_GoToKeyHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, GoToKey to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToKeyPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Opened_GoToRecordHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, GoToRecord to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Opened_ActionNext()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, an action that does nothing, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Opened_ActionLast()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, an action that does nothing, then Last()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Last', 1, '4move');
+        MovePlain(P, 'Last', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Opened_PropertyNext()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, reading the column Visible, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        Observer.Observe('3prop', Format(P."No.".Visible(), 0, 2) + '|' + Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Opened_GoToKeyUnread()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, GoToKey to a row not read, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToKeyPlain(P, 64, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Opened_GoToRecordUnread()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, GoToRecord to a row not read, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        GoToPlain(P, 64, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Walked_GoToKeyHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToKey to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        GoToKeyPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Walked_GoToRecordHeld()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToRecord to a held row, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        GoToPlain(P, 10, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Walked_ActionNext()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, an action that does nothing, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Walked_ActionLast()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, an action that does nothing, then Last()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        P.Noop.Invoke();
+        Observer.Observe('3act', Trace.Take());
+        MovePlain(P, 'Last', 1, '4move');
+        MovePlain(P, 'Last', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Walked_PropertyNext()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, reading the column Visible, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        Observer.Observe('3prop', Format(P."No.".Visible(), 0, 2) + '|' + Trace.Take());
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Walked_GoToKeyUnread()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToKey to a row not read, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        GoToKeyPlain(P, 64, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Call_65Rows_Walked_GoToRecordUnread()
+    // CLAIM: on a temporary list without OnFindRecord, 65 rows and Rec left on row 1, Next() 20 times, GoToRecord to a row not read, then Next()
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(65, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 20, '2walk');
+        GoToPlain(P, 64, '3goto');
+        MovePlain(P, 'Next', 1, '4move');
+        MovePlain(P, 'Next', 1, '5move');
+        P.Close();
+        Observer.Finish();
     end;
 
     [TryFunction]
