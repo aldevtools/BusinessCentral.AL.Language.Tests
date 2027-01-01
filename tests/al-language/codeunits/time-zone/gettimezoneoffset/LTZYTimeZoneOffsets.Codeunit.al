@@ -108,10 +108,10 @@ codeunit 79707 "LT ZY Time Zone Offsets"
         Zones('210', 'Iran Standard Time');
         Zones('240', 'Arabian Standard Time;Astrakhan Standard Time;Azerbaijan Standard Time;Caucasus Standard Time;Georgian Standard Time;Mauritius Standard Time;Russia Time Zone 3;Saratov Standard Time');
         Zones('270', 'Afghanistan Standard Time');
-        Zones('300', 'Ekaterinburg Standard Time;Pakistan Standard Time;Qyzylorda Standard Time;West Asia Standard Time');
+        Zones('300', 'Central Asia Standard Time;Ekaterinburg Standard Time;Pakistan Standard Time;Qyzylorda Standard Time;West Asia Standard Time');
         Zones('330', 'India Standard Time;Sri Lanka Standard Time');
         Zones('345', 'Nepal Standard Time');
-        Zones('360', 'Bangladesh Standard Time;Central Asia Standard Time;Omsk Standard Time');
+        Zones('360', 'Bangladesh Standard Time;Omsk Standard Time');
         Zones('390', 'Myanmar Standard Time');
         Zones('420', 'Altai Standard Time;N. Central Asia Standard Time;North Asia Standard Time;SE Asia Standard Time;Tomsk Standard Time;W. Mongolia Standard Time');
         Zones('480', 'China Standard Time;North Asia East Standard Time;Singapore Standard Time;Taipei Standard Time;Ulaanbaatar Standard Time;W. Australia Standard Time');
@@ -170,8 +170,7 @@ codeunit 79707 "LT ZY Time Zone Offsets"
         Changing('120', '180', '2200', '2100',
             '0423-1029 0429-1028 0427-1026 0426-1025 0425-1031 0424-1030 0429-1028 0428-1027 0427-1026 0426-1025 0424-1030',
             'Egypt Standard Time');
-        // Cuba: in this zone data daylight saving time does not end in 2026.
-        Zones('-300 03080500>-240|-240 11070500>-300|' + Years('-300', '-240', '0500', '0500', CopyStr(America, 21)), 'Cuba Standard Time');
+        Changing('-300', '-240', '0500', '0500', America, 'Cuba Standard Time');
         Changing('630', '570', '1630', '1630', Australia, 'Cen. Australia Standard Time');
         Changing('660', '630', '1500', '1530', Australia, 'Lord Howe Standard Time');
         Changing('660', '600', '1600', '1600', Australia, 'AUS Eastern Standard Time;Tasmania Standard Time');
