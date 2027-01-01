@@ -485,6 +485,7 @@ codeunit 61432 "LT Y58 Sku Guid And Units"
     [Test]
     procedure MockGraph_GuidIntoText_AfterSkuIdRead()
     // CLAIM: after a SkuId was read, a Guid from AL reaches a Text braced; a Guid from an ArrayList cannot be evaluated into Text.
+    // On 27 the foreach over the ArrayList raises an invalid conversion from Guid to NavText instead.
     var
         Observer: Codeunit "Probe Observer";
         Guids: List of [Guid];
@@ -514,7 +515,11 @@ codeunit 61432 "LT Y58 Sku Guid And Units"
         Observer.Expect('List.Get', '{FEDCBAFE-DCBA-4FED-9CBA-FEDCBAFEDCBA}');
         Observer.Expect('Guid', '{FEDCBAFE-DCBA-4FED-9CBA-FEDCBAFEDCBA}');
         Observer.Expect('Variant', '{FEDCBAFE-DCBA-4FED-9CBA-FEDCBAFEDCBA}');
+#if BC28PLUS
         Observer.Expect('foreach ArrayList', 'Evaluate:Argument: The value "fedcbafe-dcba-4fed-9cba-fedcbafedcba" can''t be evaluated into type Text.');
+#else
+        Observer.Expect('foreach ArrayList', 'Argument: Invalid Conversion. Source: Guid, Destination: NavText.');
+#endif
         Observer.Expect('ArrayList.Item', 'Evaluate:Argument: The value "fedcbafe-dcba-4fed-9cba-fedcbafedcba" can''t be evaluated into type Text.');
         Observer.Verify();
     end;
