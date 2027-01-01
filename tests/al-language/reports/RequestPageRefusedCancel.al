@@ -9,7 +9,7 @@
 // ValidationErrorCount and the control. T is the report with a temporary source table, S the report with a stored one.
 // Measured on BC 28.5. Not measured: a request page with OnModifyRecord, OnAfterGetCurrRecord.
 
-table 99363 "RQC Row"
+table 60298 "RQC Row"
 {
     fields
     {
@@ -19,7 +19,7 @@ table 99363 "RQC Row"
     keys { key(PK; Code) { } }
 }
 
-codeunit 99363 "RQC Log"
+codeunit 60298 "RQC Log"
 {
     SingleInstance = true;
 
@@ -105,7 +105,7 @@ codeunit 99363 "RQC Log"
     end;
 }
 
-report 99363 "RQC Temporary"
+report 60298 "RQC Temporary"
 {
     ProcessingOnly = true;
 
@@ -148,7 +148,7 @@ report 99363 "RQC Temporary"
         Log: Codeunit "RQC Log";
 }
 
-report 99364 "RQC Stored"
+report 60299 "RQC Stored"
 {
     ProcessingOnly = true;
 
@@ -190,7 +190,7 @@ report 99364 "RQC Stored"
         Log: Codeunit "RQC Log";
 }
 
-codeunit 99364 "RQC Refused Cancel Tests"
+codeunit 60299 "RQC Refused Cancel Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
