@@ -3,7 +3,8 @@
 // Fixtures used: Probe Observer (69160); tests/al-language-xapp-a/PartRefreshWaitsXaObjects.al (tables 77490 and 77491, walker
 //   codeunit 77490, lines parts pages 77490 and 77491, hosts pages 77492 to 77495, list page 77496, hidden part page 77497),
 //   PartRefreshSubscriberXaObjects.al (pages 78710 to 78712) and PartRefreshSubscriber.al (the subscriber, codeunit 69892,
-//   and extensions 69890 and 69891)
+//   and extensions 69890 and 69891), PartRefreshReadsXaObjects.al (pages 78713 to 78716) and PartRefreshReads.al (the manual
+//   subscriber, the switches and extensions 67583 to 67585)
 // local object: the trigger shape of the lines (OnOpenPage, OnFindRecord, OnNextRecord, OnAfterGetRecord over a temporary table),
 //   the procedures that ask CurrPage.Update(false) with and without refilling, and another app's extensions of the host and the
 //   lines are what the tests measure.
@@ -47,6 +48,13 @@
 //   Not measured with these facts: a refill with the subscriber alone or the reads alone, both facts with the lines
 //   extension alone, the Allocated change with the lines extension alone or with reads, OpenEdit, the plain part, the host
 //   extension alone, a top-level list, First, Last and Next() onto the last row held.
+// Read cells (the last 21 tests, observe round, no values asserted yet): on the refill and update-only steps, one fact each
+//   against a control with the same steps - Value and Editable read on the control then set; a read-only variable control
+//   read; Visible read on a shown added CardPart; the lines' event taken by a manual subscriber, bound before the page runs
+//   (M<day>) or not; two refills; the added actions read after the walk; the extensions' triggers at work (CO, CH(G), CH(A)
+//   from the CardPart); the host's SaveValues with a second opening. Then three cells with several facts.
+//   Not measured with these facts: OpenEdit, the plain part, a top-level list, First, Last, Next() onto the last row held, a
+//   control add-in on the CardPart, Enum variable controls, a subscriber that moves the open's start row.
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
@@ -247,6 +255,7 @@ codeunit 77693 "PAG RFW Moves Tests"
         Script: Text;
         StepNo: Integer;
         Subscriber: Codeunit "PAG RFS Line Subscriber";
+        Switches: Codeunit "PAG RFR Switches";
 
     local procedure Initialize(NewScript: Text)
     var
@@ -1423,5 +1432,749 @@ codeunit 77693 "PAG RFW Moves Tests"
         Observer.Expect('06_N', 'Yes|99|990|297|');
         Observer.Expect('07_closed', '|R99;E99;XR99;XC;');
         Observer.Verify();
+    end;
+
+    // The read cells below run on pages 78713 to 78715, copies of the host and lines above (PartRefreshReads.al): the refill
+    // step is L<n> (SetValue of PeriodLen), the update-only step A (SetValue of Again). QP and QA read Value and Editable of
+    // PeriodLen and of Again, QS Visible of the added CardPart, QV Visible of the added columns and Spare, Z Visible of the
+    // added actions. A cell differs from the control named in its CLAIM by one fact; the last three hold several.
+
+    local procedure InitializeReads(NewScript: Text)
+    begin
+        Initialize(NewScript);
+        Switches.Set(false, false, false, false);
+    end;
+
+    local procedure CurrentReads(var P: TestPage "XA RFR Host"): Text
+    begin
+        exit(P.Lines."Day No.".Value() + '|' + P.Lines.Capacity.Value() + '|' + P.Lines.Allocated.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryReads(var P: TestPage "XA RFR Host"; Op: Text; var Value: Text)
+    var
+        Result: Boolean;
+    begin
+        case Op of
+            'QP':
+                Value := P.PeriodLen.Value() + '|' + Format(P.PeriodLen.Editable());
+            'QA':
+                Value := P.Again.Value() + '|' + Format(P.Again.Editable());
+            'QS':
+                Value := Format(P.Chart.Visible());
+            'QV':
+                Value := Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' + Format(P.Lines.Spare.Visible());
+            'Z':
+                Value := Format(P.PreviousSet.Visible()) + ',' + Format(P.NextSet.Visible());
+            'P':
+                begin
+                    Result := P.Lines.Previous();
+                    Value := Format(Result) + '|' + CurrentReads(P);
+                end;
+            'N':
+                begin
+                    Result := P.Lines.Next();
+                    Value := Format(Result) + '|' + CurrentReads(P);
+                end;
+            else
+                Value := CurrentReads(P);
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerReads(var P: TestPage "XA RFR Host")
+    var
+        Op: Text;
+        Value: Text;
+    begin
+        Step('open', CurrentReads(P));
+        foreach Op in Script.Split(',') do begin
+            if Op = 'A' then
+                P.Again.SetValue(true);
+            if Op.StartsWith('L') then
+                P.PeriodLen.SetValue(CopyStr(Op, 2));
+            if TryReads(P, Op, Value) then
+                Step(Op, Value)
+            else
+                Observer.ObserveError(Op);
+        end;
+        P.OK().Invoke();
+    end;
+
+    local procedure CurrentSaved(var P: TestPage "XA RFR Host S"): Text
+    begin
+        exit(P.Lines."Day No.".Value() + '|' + P.Lines.Capacity.Value() + '|' + P.Lines.Allocated.Value());
+    end;
+
+    [TryFunction]
+    local procedure TrySaved(var P: TestPage "XA RFR Host S"; Op: Text; var Value: Text)
+    var
+        Result: Boolean;
+    begin
+        case Op of
+            'QP':
+                Value := P.PeriodLen.Value() + '|' + Format(P.PeriodLen.Editable());
+            'QA':
+                Value := P.Again.Value() + '|' + Format(P.Again.Editable());
+            'QS':
+                Value := Format(P.Chart.Visible());
+            'QV':
+                Value := Format(P.Lines.ExtQty.Visible()) + ',' + Format(P.Lines.ExtDay.Visible()) + ',' + Format(P.Lines.Spare.Visible());
+            'Z':
+                Value := Format(P.PreviousSet.Visible()) + ',' + Format(P.NextSet.Visible());
+            'P':
+                begin
+                    Result := P.Lines.Previous();
+                    Value := Format(Result) + '|' + CurrentSaved(P);
+                end;
+            'N':
+                begin
+                    Result := P.Lines.Next();
+                    Value := Format(Result) + '|' + CurrentSaved(P);
+                end;
+            else
+                Value := CurrentSaved(P);
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerSaved(var P: TestPage "XA RFR Host S")
+    var
+        Op: Text;
+        Value: Text;
+    begin
+        Step('open', CurrentSaved(P));
+        foreach Op in Script.Split(',') do begin
+            if Op = 'A' then
+                P.Again.SetValue(true);
+            if Op.StartsWith('L') then
+                P.PeriodLen.SetValue(CopyStr(Op, 2));
+            if TrySaved(P, Op, Value) then
+                Step(Op, Value)
+            else
+                Observer.ObserveError(Op);
+        end;
+        P.OK().Invoke();
+    end;
+
+    // CLAIM: (observe round) control of the refill cells: nothing read, no subscriber bound (differs from Both_RunModal_Refill_ThenPrevious by the unbound manual event).
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure Ctl_RunModal_Refill()
+    begin
+        InitializeReads('L2,P,P,N');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Ctl_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Ctl_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Ctl_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) control of the update-only cells: nothing read, no subscriber bound.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure Ctl_RunModal_UpdateOnly()
+    begin
+        InitializeReads('A,P,P,N');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Ctl_RunModal_UpdateOnly_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Ctl_RunModal_UpdateOnly_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Ctl_RunModal_UpdateOnly_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Value and Editable read on PeriodLen, which is then set. Control: Ctl_RunModal_Refill.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure ReadSetControl_RunModal_Refill()
+    begin
+        InitializeReads('QP,L2,P,P,N');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ReadSetControl_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReadSetControl_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReadSetControl_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Value and Editable read on Again, which is then set. Control: Ctl_RunModal_UpdateOnly.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure ReadSetControl_RunModal_UpdateOnly()
+    begin
+        InitializeReads('QA,A,P,P,N');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ReadSetControl_RunModal_UpdateOnly_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReadSetControl_RunModal_UpdateOnly_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReadSetControl_RunModal_UpdateOnly_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Value and Editable read on Again, then PeriodLen set. Control of Locked_RunModal_Refill.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure ReadOther_RunModal_Refill()
+    begin
+        InitializeReads('QA,L2,P,P,N');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ReadOther_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReadOther_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReadOther_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Value and Editable read on PeriodLen, then Again set. Control of Locked_RunModal_UpdateOnly.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure ReadOther_RunModal_UpdateOnly()
+    begin
+        InitializeReads('QP,A,P,P,N');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ReadOther_RunModal_UpdateOnly_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReadOther_RunModal_UpdateOnly_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReadOther_RunModal_UpdateOnly_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Again is read-only and read before PeriodLen is set. Control: ReadOther_RunModal_Refill.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure Locked_RunModal_Refill()
+    begin
+        InitializeReads('QA,L2,P,P,N');
+        Switches.Set(true, false, false, false);
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Locked_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Locked_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Locked_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) PeriodLen is read-only and read before Again is set. Control: ReadOther_RunModal_UpdateOnly.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure Locked_RunModal_UpdateOnly()
+    begin
+        InitializeReads('QP,A,P,P,N');
+        Switches.Set(false, true, false, false);
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Locked_RunModal_UpdateOnly_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Locked_RunModal_UpdateOnly_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Locked_RunModal_UpdateOnly_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Visible read on the hidden added CardPart. Control of PartShown_RunModal_Refill.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure PartHidden_RunModal_Refill()
+    begin
+        InitializeReads('QS,L2,P,P,N');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartHidden_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure PartHidden_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure PartHidden_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Visible read on the hidden added CardPart. Control of PartShown_RunModal_UpdateOnly.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure PartHidden_RunModal_UpdateOnly()
+    begin
+        InitializeReads('QS,A,P,P,N');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartHidden_RunModal_UpdateOnly_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure PartHidden_RunModal_UpdateOnly_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure PartHidden_RunModal_UpdateOnly_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Visible read on the shown added CardPart. Control: PartHidden_RunModal_Refill.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure PartShown_RunModal_Refill()
+    begin
+        InitializeReads('QS,L2,P,P,N');
+        Switches.Set(false, false, true, false);
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartShown_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure PartShown_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure PartShown_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Visible read on the shown added CardPart. Control: PartHidden_RunModal_UpdateOnly.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure PartShown_RunModal_UpdateOnly()
+    begin
+        InitializeReads('QS,A,P,P,N');
+        Switches.Set(false, false, true, false);
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartShown_RunModal_UpdateOnly_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure PartShown_RunModal_UpdateOnly_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure PartShown_RunModal_UpdateOnly_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) the manual subscriber is bound before the page runs. Control: Ctl_RunModal_Refill.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure Bound_RunModal_Refill()
+    var
+        ManualSub: Codeunit "PAG RFR Manual Sub";
+    begin
+        InitializeReads('L2,P,P,N');
+        BindSubscription(ManualSub);
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Bound_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Bound_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Bound_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) the manual subscriber is bound before the page runs. Control: Ctl_RunModal_UpdateOnly.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure Bound_RunModal_UpdateOnly()
+    var
+        ManualSub: Codeunit "PAG RFR Manual Sub";
+    begin
+        InitializeReads('A,P,P,N');
+        BindSubscription(ManualSub);
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Bound_RunModal_UpdateOnly_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Bound_RunModal_UpdateOnly_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Bound_RunModal_UpdateOnly_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) PeriodLen set twice before the walk. Control: Ctl_RunModal_Refill.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure TwoRefills_RunModal_Refill()
+    begin
+        InitializeReads('L3,L2,P,P,N');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TwoRefills_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TwoRefills_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TwoRefills_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) Visible of the added actions read after the walk. Control: Ctl_RunModal_Refill.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure ActionsRead_RunModal_Refill()
+    begin
+        InitializeReads('L2,P,P,N,Z');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ActionsRead_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ActionsRead_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ActionsRead_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) the extensions' triggers work: added columns shown, the added CardPart shown and called. Control: Ctl_RunModal_Refill.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure RunState_RunModal_Refill()
+    begin
+        InitializeReads('L2,P,P,N');
+        Switches.Set(false, false, true, true);
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunState_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunState_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunState_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) the four facts together: the set control read, a read-only control read, the shown CardPart read, the subscriber bound.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure Four_RunModal_Refill()
+    var
+        ManualSub: Codeunit "PAG RFR Manual Sub";
+    begin
+        InitializeReads('QP,QA,QS,L2,P,P,N');
+        Switches.Set(true, false, true, false);
+        BindSubscription(ManualSub);
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Four_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Four_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Four_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) the reported bound opening: read-only Again read, columns and CardPart read, extensions working, subscriber bound.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure ReportedRun_RunModal_Refill()
+    var
+        ManualSub: Codeunit "PAG RFR Manual Sub";
+    begin
+        InitializeReads('QA,QV,QS,L2,P,P,N,Z');
+        Switches.Set(true, false, true, true);
+        BindSubscription(ManualSub);
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ReportedRun_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReportedRun_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReportedRun_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) the reported standard opening: a control read then set, columns and CardPart read, a second refill, walk, actions read.
+    [Test]
+    [HandlerFunctions('HandlerReads')]
+    procedure ReportedStandard_RunModal_Refill()
+    begin
+        InitializeReads('QP,L3,QV,QS,L2,P,P,N,Z');
+        RunModalHost(Page::"XA RFR Host");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ReportedStandard_RunModal_Refill_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReportedStandard_RunModal_Refill_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ReportedStandard_RunModal_Refill_More3()
+    begin
+        Observer.More();
+    end;
+
+    // CLAIM: (observe round) the host has SaveValues and is opened twice; the first opening's control is Ctl_RunModal_Refill,
+    //  the second runs with the values the first one saved.
+    [Test]
+    [HandlerFunctions('HandlerSaved')]
+    procedure SavedValues_RunModal_Refill_Reopened()
+    begin
+        InitializeReads('L2,P,P,N');
+        RunModalHost(Page::"XA RFR Host S");
+        RunModalHost(Page::"XA RFR Host S");
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SavedValues_RunModal_Refill_Reopened_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure SavedValues_RunModal_Refill_Reopened_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure SavedValues_RunModal_Refill_Reopened_More3()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure SavedValues_RunModal_Refill_Reopened_More4()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure SavedValues_RunModal_Refill_Reopened_More5()
+    begin
+        Observer.More();
     end;
 }
