@@ -224,6 +224,16 @@ codeunit 74165 "FormatFillerElement IntZero"
     end;
 
     [Test]
+    procedure IntegerCommaStarDecimals()
+    var
+        Value: Integer;
+    begin
+        Value := 0;
+        Raises(Value, '<Integer,6><Comma,,><Filler Character,*><Decimals,4>|',
+          'An invalid field or attribute has been specified for the ''Format'' property.\\<Integer,6><Comma,,><Filler Character,*><Decimals,4>|');
+    end;
+
+    [Test]
     procedure SignSpaceBarIntegerSpace()
     var
         Value: Integer;

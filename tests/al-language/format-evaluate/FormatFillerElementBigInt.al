@@ -224,6 +224,16 @@ codeunit 74166 "FormatFillerElement BigInt"
     end;
 
     [Test]
+    procedure IntegerCommaStarDecimals()
+    var
+        Value: BigInteger;
+    begin
+        Value := 123;
+        Raises(Value, '<Integer,6><Comma,,><Filler Character,*><Decimals,4>|',
+          'An invalid field or attribute has been specified for the ''Format'' property.\\<Integer,6><Comma,,><Filler Character,*><Decimals,4>|');
+    end;
+
+    [Test]
     procedure SignSpaceBarIntegerSpace()
     var
         Value: BigInteger;
