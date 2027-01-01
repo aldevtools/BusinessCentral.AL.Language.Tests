@@ -41,6 +41,12 @@ codeunit 52270 "PNT Log"
         MergeF: Codeunit "PNT T fMerger";
         ReadyF: Codeunit "PNT T fPrintReady";
         DocF: Codeunit "PNT T fDocReady";
+        PlatAll: Codeunit "PNT Plat All";
+        PlatArgs: Codeunit "PNT Plat Args";
+        FileSet: Codeunit "PNT GetFile Set";
+        SetupArg: Codeunit "PNT Setup Arg";
+        SetupAdd: Codeunit "PNT Setup Add";
+        BinderFile: Codeunit "PNT Binder File";
 
     procedure Setup(NewReport: Integer; NewRoute: Integer; NewBindAt: Text; NewTarget: Text)
     begin
@@ -109,6 +115,18 @@ codeunit 52270 "PNT Log"
                 B := BindSubscription(ReadyF);
             'fDocReady':
                 B := BindSubscription(DocF);
+            'pAll':
+                B := BindSubscription(PlatAll);
+            'pArgs':
+                B := BindSubscription(PlatArgs);
+            'GFset':
+                B := BindSubscription(FileSet);
+            'SetupArg':
+                B := BindSubscription(SetupArg);
+            'SetupAdd':
+                B := BindSubscription(SetupAdd);
+            'bOF':
+                B := BindSubscription(BinderFile);
         end;
     end;
 
@@ -143,6 +161,12 @@ codeunit 52270 "PNT Log"
         B := UnbindSubscription(MergeF);
         B := UnbindSubscription(ReadyF);
         B := UnbindSubscription(DocF);
+        B := UnbindSubscription(PlatAll);
+        B := UnbindSubscription(PlatArgs);
+        B := UnbindSubscription(FileSet);
+        B := UnbindSubscription(SetupArg);
+        B := UnbindSubscription(SetupAdd);
+        B := UnbindSubscription(BinderFile);
     end;
 
     procedure Take(): Text
@@ -162,6 +186,9 @@ codeunit 52271 "PNT Runner"
         Alone: Report "PNT Detail Alone";
         Detail: Report "PNT Detail";
         DetailOff: Report "PNT Detail Off";
+        NoPage: Report "PNT No Page";
+        WordNoPage: Report "PNT Word No Page";
+        Row: Record "PNT Row";
         R: Integer;
         Route: Integer;
     begin
@@ -190,6 +217,10 @@ codeunit 52271 "PNT Runner"
                             Word.UseRequestPage(false);
                             Word.Run();
                         end;
+                    Report::"PNT No Page":
+                        NoPage.Run();
+                    Report::"PNT Word No Page":
+                        WordNoPage.Run();
                 end;
             5:
                 case R of
@@ -208,6 +239,15 @@ codeunit 52271 "PNT Runner"
                             Word.UseRequestPage(false);
                             Word.RunModal();
                         end;
+                    Report::"PNT No Page":
+                        NoPage.RunModal();
+                    Report::"PNT Word No Page":
+                        WordNoPage.RunModal();
+                end;
+            6:
+                begin
+                    Row.SetRange(No, 1);
+                    Report.Run(R, false, false, Row);
                 end;
         end;
     end;
