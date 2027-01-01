@@ -190,10 +190,9 @@ codeunit 88297 "RPM Create Empty Part"
     var
         Assert: Codeunit Assert;
         Log: Codeunit "RPM EP Log";
-        L: TestPage "RPM EP Launcher";
         Seeded: Label 'rows [D1,P3,][D2,,][D3,P3,] | ', Locked = true;
 
-    local procedure Seed()
+    local procedure Seed(var L: TestPage "RPM EP Launcher")
     var
         Host: Record "RPM EP Host";
         Doc: Record "RPM EP Doc";
@@ -223,9 +222,10 @@ codeunit 88297 "RPM Create Empty Part"
     local procedure Both(Steps: Text): Text
     var
         P: TestPage "RPM EP Both";
+        L: TestPage "RPM EP Launcher";
         I: Integer;
     begin
-        Seed();
+        Seed(L);
         P.Trap();
         L.NewBoth.Invoke();
         for I := 1 to StrLen(Steps) do begin
@@ -253,9 +253,10 @@ codeunit 88297 "RPM Create Empty Part"
     local procedure Fact(Steps: Text): Text
     var
         P: TestPage "RPM EP Fact";
+        L: TestPage "RPM EP Launcher";
         I: Integer;
     begin
-        Seed();
+        Seed(L);
         P.Trap();
         L.NewFact.Invoke();
         for I := 1 to StrLen(Steps) do begin
@@ -279,9 +280,10 @@ codeunit 88297 "RPM Create Empty Part"
     local procedure List(Steps: Text): Text
     var
         P: TestPage "RPM EP List";
+        L: TestPage "RPM EP Launcher";
         I: Integer;
     begin
-        Seed();
+        Seed(L);
         P.Trap();
         L.NewList.Invoke();
         for I := 1 to StrLen(Steps) do begin
