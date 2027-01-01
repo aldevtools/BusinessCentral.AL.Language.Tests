@@ -179,7 +179,7 @@ page 88304 "RPM ST Order"
         Log: Codeunit "RPM ST Log";
 }
 
-page 88305 "RPM ST Host Plain"
+page 88311 "RPM ST Host Plain"
 {
     PageType = Card;
     SourceTable = "RPM ST Host";
@@ -198,7 +198,7 @@ page 88305 "RPM ST Host Plain"
     }
 }
 
-page 88306 "RPM ST Host Terms"
+page 88312 "RPM ST Host Terms"
 {
     PageType = Card;
     SourceTable = "RPM ST Host";
@@ -218,7 +218,7 @@ page 88306 "RPM ST Host Terms"
     }
 }
 
-page 88307 "RPM ST Host ML"
+page 88313 "RPM ST Host ML"
 {
     PageType = Card;
     SourceTable = "RPM ST Host";
