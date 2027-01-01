@@ -149,7 +149,7 @@ codeunit 95732 "LT GPK Run"
     end;
 }
 
-page 97120 "LT GPK Lines"
+page 97941 "LT GPK Lines"
 {
     PageType = ListPart;
     ApplicationArea = All;
@@ -161,7 +161,7 @@ page 97120 "LT GPK Lines"
         T: Codeunit "LT GPK Trace";
 }
 
-page 97121 "LT GPK Facts"
+page 97942 "LT GPK Facts"
 {
     PageType = CardPart;
     ApplicationArea = All;
@@ -176,7 +176,7 @@ page 97121 "LT GPK Facts"
 // T, TL, TC: temporary, triggers and subscribers. D, DL, DC: database, triggers and subscribers.
 // N, NL, NC: database, triggers, no subscriber. B, BL, BC: database, no trigger and no subscriber.
 // L: with a ListPart. C: with a CardPart.
-page 97122 "LT GPK T"
+page 97943 "LT GPK T"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -204,7 +204,7 @@ page 97122 "LT GPK T"
         Ops: Codeunit "LT GPK Ops";
 }
 
-page 97123 "LT GPK TL"
+page 97944 "LT GPK TL"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -239,7 +239,7 @@ page 97123 "LT GPK TL"
         Ops: Codeunit "LT GPK Ops";
 }
 
-page 97124 "LT GPK TC"
+page 97945 "LT GPK TC"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -274,7 +274,7 @@ page 97124 "LT GPK TC"
         Ops: Codeunit "LT GPK Ops";
 }
 
-page 97125 "LT GPK D"
+page 97946 "LT GPK D"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -300,7 +300,7 @@ page 97125 "LT GPK D"
         Ops: Codeunit "LT GPK Ops";
 }
 
-page 97126 "LT GPK DL"
+page 97947 "LT GPK DL"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -425,7 +425,7 @@ page 97129 "LT GPK NL"
         Ops: Codeunit "LT GPK Ops";
 }
 
-page 97130 "LT GPK NC"
+page 97948 "LT GPK NC"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -458,7 +458,7 @@ page 97130 "LT GPK NC"
         Ops: Codeunit "LT GPK Ops";
 }
 
-page 97131 "LT GPK B"
+page 97949 "LT GPK B"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -743,7 +743,7 @@ page 97139 "LT GPK QL"
 }
 
 // Subscribers of both close events and no page trigger.
-page 97140 "LT GPK BS"
+page 97950 "LT GPK BS"
 {
     PageType = Card;
     ApplicationArea = All;
