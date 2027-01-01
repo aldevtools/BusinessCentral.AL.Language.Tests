@@ -5,7 +5,7 @@
 // controls after each step, GRn GoToRecord of row n, GKn GoToKey(n), FF2/FFC FindFirstField 'new2'/'changed', FN3
 // FindNextField 'new3', EXP Expand, FL23/FL13 Filter.SetFilter, VIEW/EDIT/OK/CANCEL invoke that action, READ reads
 // Status, SV SetValue, ACT a page action, NEW New(), KEY Filter.SetCurrentKey.
-codeunit 88960 "LT CRN Tests"
+codeunit 67679 "LT CRN Tests"
 {
     Subtype = Test;
 
