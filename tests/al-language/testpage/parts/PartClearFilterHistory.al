@@ -86,7 +86,7 @@ page 66784 "TP PCF Three View Part"
     PageType = ListPart;
     SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
-    SourceTableView = where("Show Line" = const(true), Selected = const(false), "Line No." = filter(> 0));
+    SourceTableView = where("Show Line" = const(true), Selected = const(false), "Line No." = filter(> -10));
     ApplicationArea = All;
 
     layout
@@ -111,7 +111,7 @@ page 66784 "TP PCF Three View Part"
         AddRow(3, 'WASHER');
         AddExcluded(-3, 'HIDDEN', false, false);
         AddExcluded(-2, 'PICKED', true, true);
-        AddExcluded(-1, 'ZERO', true, false);
+        AddExcluded(-20, 'ZERO', true, false);
         if Rec.FindFirst() then;
     end;
 
@@ -158,7 +158,7 @@ page 66785 "TP PCF Group2 Part"
     PageType = ListPart;
     SourceTable = "TP PCF Row";
     SourceTableTemporary = true;
-    SourceTableView = where("Show Line" = const(true), "Line No." = filter(> -10));
+    SourceTableView = where("Show Line" = const(true), "Line No." = filter(> -30));
     ApplicationArea = All;
 
     layout
@@ -182,9 +182,9 @@ page 66785 "TP PCF Group2 Part"
         AddRow(2, 'WHEEL');
         AddRow(3, 'WASHER');
         AddExcluded(-3, 'HIDDEN', false, false);
-        AddExcluded(-1, 'ZERO', true, false);
+        AddExcluded(-20, 'ZERO', true, false);
         Rec.FilterGroup(2);
-        Rec.SetFilter("Line No.", '>0');
+        Rec.SetFilter("Line No.", '>-10');
         Rec.FilterGroup(0);
         if Rec.FindFirst() then;
     end;
@@ -256,9 +256,9 @@ page 66786 "TP PCF Group2 Other Part"
         AddRow(2, 'WHEEL');
         AddRow(3, 'WASHER');
         AddExcluded(-3, 'HIDDEN', false, false);
-        AddExcluded(-1, 'ZERO', true, false);
+        AddExcluded(-20, 'ZERO', true, false);
         Rec.FilterGroup(2);
-        Rec.SetFilter("Line No.", '>0');
+        Rec.SetFilter("Line No.", '>-10');
         Rec.FilterGroup(0);
         if Rec.FindFirst() then;
     end;
