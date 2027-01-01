@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/navapp/navapp-listresources-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), resource files session/res/greeting.txt, session/res/sub/nested.txt, session/res/ac-sample.json, the manifest links of the apps AL Language Twin Alpha, Beta, Gamma and Delta, SES Stated Links Reader (codeunit 86105 of Twin Alpha)
-// Probe: ModuleInfo.ContextSensitiveHelpUrl, EULA, Help, PrivacyStatement and the NavApp resource overloads that take an AppId: GetResource, GetResourceAsJson, GetResourceAsText, ListResources and ListAppsWithPublicResources (BC 29 and later; BC 27 and 28 reject them, see must-not-compile cases 0964 to 0966). Settles #627 items 5 to 13. AC_ModuleInfo_StatedLinks_*: the links an app states itself, for al-runner issue 11631.
+// Fixtures used: Probe Observer (codeunit 69160), resource files session/res/greeting.txt, session/res/sub/nested.txt, session/res/ac-sample.json, the manifest links of the apps AL Language Twin Alpha, Gamma and Delta, SES Stated Links Reader (codeunit 86105 of Twin Alpha)
+// Probe: ModuleInfo.ContextSensitiveHelpUrl, EULA, Help, PrivacyStatement and the NavApp resource overloads that take an AppId: GetResource, GetResourceAsJson, GetResourceAsText, ListResources and ListAppsWithPublicResources (BC 29 and later; BC 27 and 28 reject them, see must-not-compile cases 0964 to 0966). Settles #627 items 5 to 13. AC_ModuleInfo_StatedLinks_*: the links an app states itself, for al-runner issue 11631; lengths and an http context help link: codeunit 77523 "SES ModuleInfo Link Forms".
 // BC versions: 29
 
 #if BC29PLUS
@@ -209,46 +209,6 @@ codeunit 77521 "LT AC ModuleInfo Help"
     end;
 
     [Test]
-    procedure AC_ModuleInfo_StatedLinks_249To251Characters()
-    // CLAIM: a link of 249 or 250 characters is answered whole, one of 251 is cut after 250.
-    var
-        Observer: Codeunit "Probe Observer";
-        Info: ModuleInfo;
-    begin
-        Observer.Observe('found', Format(NavApp.GetModuleInfo('7a3c0000-0000-0000-0000-000000000002', Info)));
-        Observer.Observe('eula_length', Format(StrLen(Info.EULA())));
-        Observer.Observe('eula_as_stated', Format(Info.EULA() = PadStr('https://example.com/', 249, 'a')));
-        Observer.Observe('help_length', Format(StrLen(Info.Help())));
-        Observer.Observe('help_as_stated', Format(Info.Help() = PadStr('https://example.com/', 250, 'b')));
-        Observer.Observe('privacy_length', Format(StrLen(Info.PrivacyStatement())));
-        Observer.Observe('privacy_as_stated', Format(Info.PrivacyStatement() = PadStr('https://example.com/', 250, 'c')));
-        Observer.Expect('found', 'Yes');
-        Observer.Expect('eula_length', '249');
-        Observer.Expect('eula_as_stated', 'Yes');
-        Observer.Expect('help_length', '250');
-        Observer.Expect('help_as_stated', 'Yes');
-        Observer.Expect('privacy_length', '250');
-        Observer.Expect('privacy_as_stated', 'Yes');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AC_ModuleInfo_StatedLinks_1000Characters()
-    // CLAIM: a link of 1000 characters is cut after 250.
-    var
-        Observer: Codeunit "Probe Observer";
-        Info: ModuleInfo;
-    begin
-        Observer.Observe('found', Format(NavApp.GetModuleInfo('7a3c0000-0000-0000-0000-000000000003', Info)));
-        Observer.Observe('eula_length', Format(StrLen(Info.EULA())));
-        Observer.Observe('eula_as_stated', Format(Info.EULA() = PadStr('https://example.com/', 250, 'd')));
-        Observer.Expect('found', 'Yes');
-        Observer.Expect('eula_length', '250');
-        Observer.Expect('eula_as_stated', 'Yes');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure AC_ModuleInfo_StatedLinks_Blanks()
     // CLAIM: a blank inside a link, and one before and after it, are kept.
     var
@@ -283,22 +243,9 @@ codeunit 77521 "LT AC ModuleInfo Help"
     end;
 
     [Test]
-    procedure AC_ModuleInfo_StatedLinks_HttpContextHelp()
-    // CLAIM: an http context help link is not answered either.
-    var
-        Observer: Codeunit "Probe Observer";
-        Info: ModuleInfo;
-    begin
-        Observer.Observe('found', Format(NavApp.GetModuleInfo('7a3c0000-0000-0000-0000-000000000002', Info)));
-        Observer.Observe('context_help', Info.ContextSensitiveHelpUrl());
-        Observer.Expect('found', 'Yes');
-        Observer.Expect('context_help', '');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure AC_ModuleInfo_StatedLinks_Application()
     // CLAIM: the Application app states a context help link in its manifest; it is not answered.
+    // Read in NavxManifest.xml of Application 29.0.54011.55816: ContextSensitiveHelpUrl="https://go.microsoft.com/fwlink/?linkid=2104024".
     var
         Observer: Codeunit "Probe Observer";
         Info: ModuleInfo;
@@ -313,6 +260,7 @@ codeunit 77521 "LT AC ModuleInfo Help"
     [Test]
     procedure AC_ModuleInfo_StatedLinks_BusinessFoundation()
     // CLAIM: the same for Business Foundation.
+    // Read in NavxManifest.xml of Business Foundation 29.0.54011.55816: ContextSensitiveHelpUrl="https://learn.microsoft.com/dynamics365/business-central/".
     var
         Observer: Codeunit "Probe Observer";
         Info: ModuleInfo;
