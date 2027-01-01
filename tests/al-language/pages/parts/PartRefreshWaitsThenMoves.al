@@ -52,22 +52,25 @@
 //   (Again set), on pages of their own:
 //   - In every cell the part has read again when SetValue returns, and Previous() twice and Next() over the rows held answer
 //     without a trigger or an event.
-//   - Reading Value and Editable of a host control (the one then set or another, editable or read-only) and Visible of an
-//     added column or CardPart runs nothing and changes no later step. A read-only control answers Editable No, a shown
-//     CardPart Visible Yes, a hidden one No.
+//   - Reading Value and Editable of a host control (the one then set or another, editable or read-only) and Visible of the
+//     added CardPart runs nothing and changes no later step. A read-only control answers Editable No, a shown CardPart
+//     Visible Yes, a hidden one No. Visible of the added columns is read only together with other facts (ReportedRun_,
+//     ReportedStandard_), where the read runs nothing either.
 //   - A manual subscriber runs once for each row read only while bound, after the page's OnAfterGetRecord and before the
 //     lines extension's; the moves over the rows held do not run it. Without its entries the cells equal the unbound ones.
 //   - The added CardPart opens also while hidden (CO). With the extensions' triggers at work the host calls it at the open and
 //     in the host control's OnAfterValidate; the reads and moves are the same.
 //   - A second refill reads the same rows as a single one; the lines record the cursor row of the first one (40, after the
 //     open 80) when it is asked.
-//   - Visible() of the actions the host extension adds raises TestActionNotFound, before the first move and after the walk,
-//     whether the variable behind it is false or true; the walk is not affected.
+//   - The actions the host extension adds declare no OnAction or RunObject, so they are not on the TestPage
+//     (tests/al-language/datatypes/testfield/visible/TestPageLabelControlContracts.al:140): reading their Visible
+//     raises TestActionNotFound, before the first move and after the walk, with the variable false or true; the walk is not
+//     affected.
 //   - SaveValues: the second opening restores PeriodLen 2, the host's OnAfterGetRecord refills with it and the part reads
 //     from day 101; PeriodLen answers 2, typing 3 reads from day 103, and the moves answer days 100, 97, 100.
 //   Not measured with these facts: OpenEdit, the plain part, a top-level list, First, Last, Next() onto the last row held, a
 //   control add-in on the CardPart, Enum variable controls, a subscriber that moves the open's start row, SaveValues with the
-//   other facts, an action's Visible that answers a value.
+//   other facts, Visible of an action a page extension adds, Visible of an added column on its own.
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
@@ -1450,7 +1453,7 @@ codeunit 77693 "PAG RFW Moves Tests"
     // The read cells below run on pages 78713 to 78715, copies of the host and lines above (PartRefreshReads.al): the refill
     // step is L<n> (SetValue of PeriodLen), the update-only step A (SetValue of Again). QP and QA read Value and Editable of
     // PeriodLen and of Again, QS Visible of the added CardPart, QV Visible of the added columns and Spare, Z Visible of the
-    // added actions (recorded as the error it raises). A cell that names a control differs from it by one fact. Four_,
+    // added actions, which declare no OnAction or RunObject (recorded as the error it raises). A cell that names a control differs from it by one fact. Four_,
     // ReportedRun_ and ReportedStandard_ hold several facts at once; SavedValues_ at the end has a second opening.
 
     local procedure InitializeReads(NewScript: Text)
@@ -1843,11 +1846,13 @@ codeunit 77693 "PAG RFW Moves Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: Visible() of an action the host extension adds, hidden by its variable, raises TestActionNotFound before the first
-    //  move and after the walk; every other step equals Ctl_RunModal_Refill_MovesRunNoTrigger.
+    // CLAIM: the actions the host extension adds declare no OnAction or RunObject, so reading their Visible raises
+    //  TestActionNotFound before the first move and after the walk
+    //  (tests/al-language/datatypes/testfield/visible/TestPageLabelControlContracts.al:140); every other step equals
+    //  Ctl_RunModal_Refill_MovesRunNoTrigger.
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure ActionsRead_RunModal_Refill_VisibleRaisesActionNotFound()
+    procedure ActionsRead_RunModal_Refill_ActionWithNoOnActionOrRunObjectNotOnPage()
     begin
         InitializeReads('L2,Z,P,P,N,Z');
         RunModalHost(Page::"XA RFR Host");
@@ -1908,11 +1913,12 @@ codeunit 77693 "PAG RFW Moves Tests"
     end;
 
     // CLAIM: a read-only Again read, the added columns and the CardPart read, the extensions at work and the subscriber bound: the
-    //  reads run nothing, the moves answer days 99, 97, 99 with no trigger, and Visible() of an added action raises
-    //  TestActionNotFound although its variable is true.
+    //  reads run nothing, the moves answer days 99, 97, 99 with no trigger, and an added action, which declares no OnAction or
+    //  RunObject, is not on the TestPage although its variable is true
+    //  (tests/al-language/datatypes/testfield/visible/TestPageLabelControlContracts.al:140).
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure ReportedRun_RunModal_Refill_MovesRunNoTrigger_ActionReadRaises()
+    procedure ReportedRun_RunModal_Refill_MovesRunNoTrigger_NoOnActionOrRunObjectActionNotOnPage()
     var
         ManualSub: Codeunit "PAG RFR Manual Sub";
     begin
@@ -1935,10 +1941,11 @@ codeunit 77693 "PAG RFW Moves Tests"
     end;
 
     // CLAIM: a control read and then set, the columns and the CardPart read, a second refill and the walk: the moves answer days
-    //  99, 97, 99 with no trigger, and Visible() of an added action raises TestActionNotFound.
+    //  99, 97, 99 with no trigger, and an added action, which declares no OnAction or RunObject, is not on the TestPage
+    //  (tests/al-language/datatypes/testfield/visible/TestPageLabelControlContracts.al:140).
     [Test]
     [HandlerFunctions('HandlerReads')]
-    procedure ReportedStandard_RunModal_Refill_MovesRunNoTrigger_ActionReadRaises()
+    procedure ReportedStandard_RunModal_Refill_MovesRunNoTrigger_NoOnActionOrRunObjectActionNotOnPage()
     begin
         InitializeReads('QP,L3,QV,QS,L2,P,P,N,Z');
         RunModalHost(Page::"XA RFR Host");
