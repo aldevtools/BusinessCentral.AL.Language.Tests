@@ -130,6 +130,17 @@ page 68250 "FPE Find Lines"
         Rec.Get(10000);
     end;
 
+    procedure Unfilter()
+    begin
+        Rec.SetRange("Line No.");
+    end;
+
+    procedure Refill()
+    begin
+        Rec."Line No." := 10000;
+        Rec.Insert();
+    end;
+
     procedure FilterOut()
     begin
         Rec.SetRange("Line No.", 1);
@@ -195,6 +206,17 @@ page 68251 "FPE Plain Lines"
         Rec.Get(10000);
     end;
 
+    procedure Unfilter()
+    begin
+        Rec.SetRange("Line No.");
+    end;
+
+    procedure Refill()
+    begin
+        Rec."Line No." := 10000;
+        Rec.Insert();
+    end;
+
     procedure FilterOut()
     begin
         Rec.SetRange("Line No.", 1);
@@ -256,6 +278,17 @@ page 68252 "FPE Stored Lines"
         Rec."Line No." := 40000;
         Rec.Insert();
         Rec.Get(10000);
+    end;
+
+    procedure Unfilter()
+    begin
+        Rec.SetRange("Line No.");
+    end;
+
+    procedure Refill()
+    begin
+        Rec."Line No." := 10000;
+        Rec.Insert();
     end;
 
     procedure FilterOut()
@@ -354,6 +387,17 @@ page 68253 "FPE Row Lines"
         Rec."Line No." := 40000;
         Rec.Insert();
         Rec.Get(10000);
+    end;
+
+    procedure Unfilter()
+    begin
+        Rec.SetRange("Line No.");
+    end;
+
+    procedure Refill()
+    begin
+        Rec."Line No." := 10000;
+        Rec.Insert();
     end;
 
     procedure FilterOut()
@@ -528,6 +572,15 @@ page 68256 "FPE Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(ShowOnly; ShowOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Hide(false);
+                    end;
+                }
                 field(MoreRows; MoreRows)
                 {
                     ApplicationArea = All;
@@ -594,6 +647,24 @@ page 68256 "FPE Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(UnfilterOnly; UnfilterOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Unfilter();
+                    end;
+                }
+                field(RefillOnly; RefillOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill();
+                    end;
+                }
             }
             part(Lines; "FPE Find Lines") { ApplicationArea = All; }
         }
@@ -618,6 +689,7 @@ page 68256 "FPE Card"
         HideUpdTrue: Boolean;
         HideOnly: Boolean;
         ShowUpdFalse: Boolean;
+        ShowOnly: Boolean;
         MoreRows: Boolean;
         TwoRows: Boolean;
         FourRows: Boolean;
@@ -625,6 +697,8 @@ page 68256 "FPE Card"
         UpdTrue: Boolean;
         FilterUpdFalse: Boolean;
         DeleteUpdFalse: Boolean;
+        UnfilterOnly: Boolean;
+        RefillOnly: Boolean;
 }
 
 page 68257 "FPE Document"
@@ -679,6 +753,15 @@ page 68257 "FPE Document"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(ShowOnly; ShowOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Hide(false);
+                    end;
+                }
                 field(MoreRows; MoreRows)
                 {
                     ApplicationArea = All;
@@ -745,6 +828,24 @@ page 68257 "FPE Document"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(UnfilterOnly; UnfilterOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Unfilter();
+                    end;
+                }
+                field(RefillOnly; RefillOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill();
+                    end;
+                }
             }
             part(Lines; "FPE Find Lines") { ApplicationArea = All; }
         }
@@ -769,6 +870,7 @@ page 68257 "FPE Document"
         HideUpdTrue: Boolean;
         HideOnly: Boolean;
         ShowUpdFalse: Boolean;
+        ShowOnly: Boolean;
         MoreRows: Boolean;
         TwoRows: Boolean;
         FourRows: Boolean;
@@ -776,6 +878,8 @@ page 68257 "FPE Document"
         UpdTrue: Boolean;
         FilterUpdFalse: Boolean;
         DeleteUpdFalse: Boolean;
+        UnfilterOnly: Boolean;
+        RefillOnly: Boolean;
 }
 
 page 68258 "FPE Row Card"
@@ -830,6 +934,15 @@ page 68258 "FPE Row Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(ShowOnly; ShowOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Hide(false);
+                    end;
+                }
                 field(MoreRows; MoreRows)
                 {
                     ApplicationArea = All;
@@ -896,6 +1009,24 @@ page 68258 "FPE Row Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(UnfilterOnly; UnfilterOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Unfilter();
+                    end;
+                }
+                field(RefillOnly; RefillOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill();
+                    end;
+                }
             }
             part(Lines; "FPE Row Lines") { ApplicationArea = All; }
         }
@@ -920,6 +1051,7 @@ page 68258 "FPE Row Card"
         HideUpdTrue: Boolean;
         HideOnly: Boolean;
         ShowUpdFalse: Boolean;
+        ShowOnly: Boolean;
         MoreRows: Boolean;
         TwoRows: Boolean;
         FourRows: Boolean;
@@ -927,6 +1059,8 @@ page 68258 "FPE Row Card"
         UpdTrue: Boolean;
         FilterUpdFalse: Boolean;
         DeleteUpdFalse: Boolean;
+        UnfilterOnly: Boolean;
+        RefillOnly: Boolean;
 }
 
 page 68259 "FPE Plain Card"
@@ -980,6 +1114,24 @@ page 68259 "FPE Plain Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(UnfilterOnly; UnfilterOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Unfilter();
+                    end;
+                }
+                field(RefillOnly; RefillOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill();
+                    end;
+                }
             }
             part(Lines; "FPE Plain Lines") { ApplicationArea = All; }
         }
@@ -1004,6 +1156,8 @@ page 68259 "FPE Plain Card"
         UpdTrue: Boolean;
         FilterUpdFalse: Boolean;
         DeleteUpdFalse: Boolean;
+        UnfilterOnly: Boolean;
+        RefillOnly: Boolean;
 }
 
 page 68260 "FPE Stored Card"
@@ -1057,6 +1211,24 @@ page 68260 "FPE Stored Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(UnfilterOnly; UnfilterOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Unfilter();
+                    end;
+                }
+                field(RefillOnly; RefillOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill();
+                    end;
+                }
             }
             part(Lines; "FPE Stored Lines") { ApplicationArea = All; }
         }
@@ -1081,6 +1253,8 @@ page 68260 "FPE Stored Card"
         UpdTrue: Boolean;
         FilterUpdFalse: Boolean;
         DeleteUpdFalse: Boolean;
+        UnfilterOnly: Boolean;
+        RefillOnly: Boolean;
 }
 
 page 68261 "FPE Stored Box Card"
@@ -1135,6 +1309,15 @@ page 68261 "FPE Stored Box Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(ShowOnly; ShowOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Hide(false);
+                    end;
+                }
                 field(MoreRows; MoreRows)
                 {
                     ApplicationArea = All;
@@ -1201,6 +1384,24 @@ page 68261 "FPE Stored Box Card"
                         CurrPage.Lines.Page.Update(false);
                     end;
                 }
+                field(UnfilterOnly; UnfilterOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Unfilter();
+                    end;
+                }
+                field(RefillOnly; RefillOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill();
+                    end;
+                }
             }
             part(Lines; "FPE Find Lines") { ApplicationArea = All; }
         }
@@ -1225,6 +1426,7 @@ page 68261 "FPE Stored Box Card"
         HideUpdTrue: Boolean;
         HideOnly: Boolean;
         ShowUpdFalse: Boolean;
+        ShowOnly: Boolean;
         MoreRows: Boolean;
         TwoRows: Boolean;
         FourRows: Boolean;
@@ -1232,4 +1434,6 @@ page 68261 "FPE Stored Box Card"
         UpdTrue: Boolean;
         FilterUpdFalse: Boolean;
         DeleteUpdFalse: Boolean;
+        UnfilterOnly: Boolean;
+        RefillOnly: Boolean;
 }
