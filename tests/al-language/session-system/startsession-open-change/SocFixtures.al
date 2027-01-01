@@ -11,6 +11,7 @@ table 94928 "LT SOC Row"
     {
         field(1; PK; Code[10]) { }
         field(2; Val; Text[30]) { }
+        field(3; Amt; Decimal) { }
     }
     keys
     {
@@ -183,6 +184,20 @@ codeunit 94929 "LT SOC Ran"
                     Tool.Put('GONE', 'not committed');
                     Error('planned in the session');
                 end;
+            'FAILNOW':
+                begin
+                    Tool.Put('GONE', 'not committed');
+                    Error('planned in the session');
+                end;
+            'GETAFAILNOW':
+                begin
+                    S := Tool.Val('A');
+                    Tool.Put('READ', S);
+                    // Only a session that reads another value keeps what it logged.
+                    if S <> 'old' then
+                        Commit();
+                    Error('planned in the session');
+                end;
             'LOGTHENGET':
                 begin
                     Tool.Put('FIRST', 'x');
@@ -263,5 +278,111 @@ codeunit 94930 "LT SOC Idle"
 {
     trigger OnRun()
     begin
+    end;
+}
+
+// local object: FlowFields over the changed table
+table 94932 "LT SOC Holder"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; PK; Code[10]) { }
+        field(2; Looked; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT SOC Row".Val where(PK = field(PK)));
+        }
+        field(3; Summed; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = sum("LT SOC Row".Amt);
+        }
+        field(4; Counted; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT SOC Row");
+        }
+        field(5; There; Boolean)
+        {
+            FieldClass = FlowField;
+            CalcFormula = exist("LT SOC Row" where(PK = field(PK)));
+        }
+        field(6; Averaged; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = average("LT SOC Row".Amt);
+        }
+        field(7; Least; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = min("LT SOC Row".Amt);
+        }
+        field(8; Most; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = max("LT SOC Row".Amt);
+        }
+    }
+    keys
+    {
+        key(PK; PK) { Clustered = true; }
+    }
+}
+
+// local object: lets the company open of the started session fail when the committed row MODE says so. Without such a row
+// it does nothing.
+codeunit 94933 "LT SOC Open"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company Triggers", 'OnCompanyOpen', '', false, false)]
+    local procedure OnOpen()
+    var
+        Tool: Codeunit "LT SOC Tool";
+    begin
+        if CurrentClientType() <> ClientType::Background then
+            exit;
+        case Tool.Take('MODE') of
+            'OPENERROR':
+                Error('planned in the open');
+            'OPENWRITEERROR':
+                begin
+                    Tool.Put('GONE', 'not committed');
+                    Error('planned in the open');
+                end;
+            'OPENCOMMITERROR':
+                begin
+                    Tool.Put('READ', 'open');
+                    Commit();
+                    Error('planned in the open');
+                end;
+            'OPENREADERROR':
+                if Tool.Val('A') <> '' then
+                    Error('planned in the open');
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterInitialization', '', false, false)]
+    local procedure OnInit()
+    var
+        Tool: Codeunit "LT SOC Tool";
+    begin
+        if CurrentClientType() <> ClientType::Background then
+            exit;
+        case Tool.Take('MODE') of
+            'INITERROR':
+                Error('planned in the initialization');
+            'INITWRITEERROR':
+                begin
+                    Tool.Put('GONE', 'not committed');
+                    Error('planned in the initialization');
+                end;
+            'INITCOMMITERROR':
+                begin
+                    Tool.Put('READ', 'open');
+                    Commit();
+                    Error('planned in the initialization');
+                end;
+        end;
     end;
 }
