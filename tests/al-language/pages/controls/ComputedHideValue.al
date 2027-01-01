@@ -3,14 +3,18 @@
 // Scope: in-scope (Cloud-compatible)
 // BC versions: 27.5+
 //
-// al-runner issue 12839. BC 27.5, 28.5 and 29.0 read the same on a Card and a List:
-//   - a record field, `not` a record field and `Rec.Quantity = 0` are read for the row the TestPage stands on (a stored row,
-//     also after moves, GoToKey and writing the field; the new line; the blank record of an empty page);
-//   - a page variable set in OnAfterGetRecord or OnAfterGetCurrRecord reads the value the trigger left: writing the flag
-//     does not change it until the row is read again, and on the new line and an empty page it reads No.
+// al-runner issue 12839. BC 27.5, 28.5 and 29.0 read the same in these cells on a Card and a List:
+//   - a record field, `not` a record field and `Rec.Quantity = 0` are read for the row the TestPage stands on: a stored row,
+//     after the moves and GoToKey of the tests; after writing `Is Header`; on the OpenNew record, after New() on a list and
+//     on an empty page (the blank record);
+//   - a page variable set in OnOpenPage reads Yes in every cell;
+//   - a page variable set in OnAfterGetRecord or OnAfterGetCurrRecord reads the value the trigger left: writing `Is Header`
+//     does not change it until the row is read again, and on an OpenNew record and an empty page it reads No;
+//   - the list reads a field that no control shows.
 // Each HideValue()=Value() pair below: a hidden control reads an empty Value().
 // Not measured: pages opened by AL, parts, other page types, controls in a group, temporary source tables, page extensions,
-// other expression forms, calls other than the ones here (actions, filters, View()/Edit()).
+// other expression forms, writing Quantity, New() from a header row or on a Card, calls other than the ones here (actions,
+// filters, View()/Edit()).
 //
 // local object: the control property definitions are what the tests check
 
@@ -145,7 +149,7 @@ codeunit 69158 "HVC Computed HideValue Tests"
 
     [Test]
     procedure List_Moves_HideValueFollowsCurrentRow()
-    // CLAIM: what HideValue() and Value() read on each row of a list, before a move and after moves.
+    // CLAIM: HideValue() and Value() of a list answer for the current row after First, Next, Previous and Last.
     var
         List: TestPage "HVC List";
     begin
@@ -187,7 +191,7 @@ codeunit 69158 "HVC Computed HideValue Tests"
 
     [Test]
     procedure List_GoToKey_HideValueFollowsCurrentRow()
-    // CLAIM: what HideValue() and Value() read on a list row reached by GoToKey.
+    // CLAIM: HideValue() and Value() of a list answer for the row GoToKey reached.
     var
         List: TestPage "HVC List";
     begin
@@ -211,7 +215,7 @@ codeunit 69158 "HVC Computed HideValue Tests"
 
     [Test]
     procedure List_WriteFlag_FieldExprLive_TriggerVarsStayUntilMove()
-    // CLAIM: what HideValue() reads after the row's flag is written, before and after leaving the row.
+    // CLAIM: after Is Header is written, field expressions answer the new value and trigger variables the old one until a move.
     var
         List: TestPage "HVC List";
     begin
@@ -239,8 +243,8 @@ codeunit 69158 "HVC Computed HideValue Tests"
     end;
 
     [Test]
-    procedure List_OneRow_HideValueFollowsRow()
-    // CLAIM: what HideValue() reads on the only row of a list.
+    procedure List_OneRow_HideValueOfTheRow()
+    // CLAIM: the only row of a list answers for its own values.
     var
         List: TestPage "HVC List";
     begin
@@ -253,8 +257,8 @@ codeunit 69158 "HVC Computed HideValue Tests"
     end;
 
     [Test]
-    procedure List_Empty_HideValueOfBlankRecord()
-    // CLAIM: what HideValue() reads on a list with no rows.
+    procedure List_Empty_FieldExprBlankRecord_TriggerVarsNo()
+    // CLAIM: an empty list answers field expressions for the blank record and trigger variables No.
     var
         List: TestPage "HVC List";
     begin
@@ -267,8 +271,8 @@ codeunit 69158 "HVC Computed HideValue Tests"
     end;
 
     [Test]
-    procedure List_OpenNew_HideValueOfBlankRecord()
-    // CLAIM: what HideValue() reads on the new line of a list opened with OpenNew.
+    procedure List_OpenNew_FieldExprBlankRecord_TriggerVarsNo()
+    // CLAIM: the OpenNew line answers field expressions for the blank record and trigger variables No.
     var
         List: TestPage "HVC List";
     begin
@@ -281,8 +285,8 @@ codeunit 69158 "HVC Computed HideValue Tests"
     end;
 
     [Test]
-    procedure List_New_HideValueOfBlankRecord()
-    // CLAIM: what HideValue() reads after New() from the last row of a list.
+    procedure List_NewFromNonHeaderRow_BlankRecord()
+    // CLAIM: after New() from a row that is no header, field expressions answer the blank record and trigger variables No.
     var
         List: TestPage "HVC List";
     begin
@@ -301,7 +305,7 @@ codeunit 69158 "HVC Computed HideValue Tests"
 
     [Test]
     procedure BareList_UnshownField_HideValueFollowsRow()
-    // CLAIM: what HideValue() reads for a record field no control shows.
+    // CLAIM: a field no control shows is read for the current row.
     var
         Bare: TestPage "HVC Bare List";
     begin
@@ -331,7 +335,7 @@ codeunit 69158 "HVC Computed HideValue Tests"
 
     [Test]
     procedure Card_Moves_HideValueFollowsCurrentRow()
-    // CLAIM: what HideValue() and Value() read on a card, on the opened row and after moves.
+    // CLAIM: HideValue() and Value() of a card answer for the current row after moves.
     var
         Card: TestPage "HVC Card";
     begin
@@ -369,7 +373,7 @@ codeunit 69158 "HVC Computed HideValue Tests"
 
     [Test]
     procedure Card_WriteFlag_FieldExprLive_TriggerVarsStayUntilMove()
-    // CLAIM: what HideValue() reads on a card after GoToKey, after the flag is written and after leaving the row.
+    // CLAIM: after Is Header is written on a card, field expressions answer the new value and trigger variables the old one until a move.
     var
         Card: TestPage "HVC Card";
     begin
@@ -397,8 +401,8 @@ codeunit 69158 "HVC Computed HideValue Tests"
     end;
 
     [Test]
-    procedure Card_OpenNew_HideValueOfNewRecord()
-    // CLAIM: what HideValue() reads on a card opened with OpenNew, before and after the flag is written.
+    procedure Card_OpenNew_FieldExprLive_TriggerVarsNo()
+    // CLAIM: on an OpenNew card field expressions answer the new record, also after writing Is Header, and trigger variables No.
     var
         Card: TestPage "HVC Card";
     begin
@@ -417,8 +421,8 @@ codeunit 69158 "HVC Computed HideValue Tests"
     end;
 
     [Test]
-    procedure Card_Empty_HideValueOfBlankRecord()
-    // CLAIM: what HideValue() reads on a card over an empty table.
+    procedure Card_Empty_FieldExprBlankRecord_TriggerVarsNo()
+    // CLAIM: an empty card answers field expressions for the blank record and trigger variables No.
     var
         Card: TestPage "HVC Card";
     begin
