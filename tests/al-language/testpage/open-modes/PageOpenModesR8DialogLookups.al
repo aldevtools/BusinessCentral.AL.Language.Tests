@@ -6,12 +6,12 @@
 // missing row, FindFirst inside a filter that holds no row, FindFirst, FindSet and FindLast of an empty table), by the code that
 // opens the dialog. Measured on BC 28.5. Each test collects what it sees into one text and asserts it once.
 
-table 99260 "P8 Aux"
+table 60536 "P8 Aux"
 {
     fields { field(1; "No."; Code[20]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
-table 99261 "P8 Row"
+table 60537 "P8 Row"
 {
     fields
     {
@@ -20,12 +20,12 @@ table 99261 "P8 Row"
     }
     keys { key(PK; "No.") { Clustered = true; } }
 }
-table 99262 "P8 Host Row"
+table 60538 "P8 Host Row"
 {
     fields { field(1; "No."; Code[20]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
-table 99263 "P8 Trig"
+table 60539 "P8 Trig"
 {
     fields { field(1; "No."; Code[20]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
@@ -39,7 +39,7 @@ table 99263 "P8 Trig"
     end;
 }
 
-codeunit 99260 "P8 State"
+codeunit 60536 "P8 State"
 {
     SingleInstance = true;
 
@@ -95,7 +95,7 @@ codeunit 99260 "P8 State"
     end;
 }
 
-page 99260 "P8 Dlg"
+page 60536 "P8 Dlg"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -111,7 +111,7 @@ page 99260 "P8 Dlg"
         State.Act();
     end;
 }
-page 99261 "P8 Dlg List"
+page 60537 "P8 Dlg List"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -136,7 +136,7 @@ page 99261 "P8 Dlg List"
         State.Act();
     end;
 }
-page 99262 "P8 Launch"
+page 60538 "P8 Launch"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -156,7 +156,7 @@ page 99262 "P8 Launch"
     var
         X: Integer;
 }
-page 99263 "P8 Host"
+page 60539 "P8 Host"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -229,7 +229,7 @@ page 99263 "P8 Host"
         Z: Text;
         W: Text;
 }
-page 99264 "P8 Host Open"
+page 60540 "P8 Host Open"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -247,7 +247,7 @@ page 99264 "P8 Host Open"
         State.S('after', 'Ran');
     end;
 }
-page 99265 "P8 Host Rec"
+page 60541 "P8 Host Rec"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -263,7 +263,7 @@ page 99265 "P8 Host Rec"
         State.S('after', 'Ran');
     end;
 }
-page 99266 "P8 Host Val"
+page 60542 "P8 Host Val"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -291,7 +291,7 @@ page 99266 "P8 Host Val"
     var
         X: Integer;
 }
-page 99267 "P8 Host Val0"
+page 60543 "P8 Host Val0"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -318,7 +318,7 @@ page 99267 "P8 Host Val0"
     var
         X: Integer;
 }
-report 99260 "P8 Rep"
+report 60536 "P8 Rep"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -332,7 +332,7 @@ report 99260 "P8 Rep"
     end;
 }
 
-codeunit 99261 "P8 Lookup Tests"
+codeunit 60537 "P8 Lookup Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
