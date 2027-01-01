@@ -367,7 +367,7 @@ codeunit 62121 "LT SWNB Dis Control Tests"
     end;
 }
 
-// The two codeunits below are adjacent: the None test that tries to write is the only test of the codeunit before.
+// The two codeunits below are adjacent: the None test that tries to write is the last test of the codeunit before.
 codeunit 62122 "LT SWNB Dis Before Last Tests"
 {
     Subtype = Test;
@@ -377,13 +377,19 @@ codeunit 62122 "LT SWNB Dis Before Last Tests"
         Cells: Codeunit "LT SWNB Cells";
 
     [Test]
+    procedure M00_Seed()
+    begin
+        Cells.Seed();
+    end;
+
+    [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure Z_None_Insert()
+    procedure Z_None_GetModify()
     var
         Row: Record "LT SWNB Row";
     begin
-        Row.PK := 'I';
-        asserterror Row.Insert();
+        Row.Get('W');
+        asserterror Row.Modify();
         Cells.ExpectNoTransaction();
     end;
 }
