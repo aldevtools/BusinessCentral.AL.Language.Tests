@@ -32,7 +32,12 @@ codeunit 99624 "QCL Tests"
     end;
 
     local procedure Check(Expected: Text)
+    var
+        Row: Record "QCL Row";
     begin
+        // Start committed this row.
+        Row.DeleteAll();
+        Commit();
         Assert.AreEqual(Expected, State.Log(), 'log of the close');
     end;
 

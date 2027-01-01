@@ -114,6 +114,7 @@ codeunit 99853 "QCL Ext Tests"
         State.Add('h');
         if Path = 'caught' then begin
             asserterror RP.ChoiceCtl.SetValue('bad');
+            Assert.ExpectedError('bad choice');
             State.Add('caught');
         end;
         RP.ChoiceCtl.SetValue('a');
@@ -137,6 +138,7 @@ codeunit 99853 "QCL Ext Tests"
         State.Add('h');
         if Path = 'caught' then begin
             asserterror RP.ChoiceCtl.SetValue('bad');
+            Assert.ExpectedError('bad choice');
             State.Add('caught');
         end;
         RP.ChoiceCtl.SetValue('a');
