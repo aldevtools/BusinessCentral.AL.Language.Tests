@@ -201,6 +201,7 @@ codeunit 87789 "BKN Tests"
     end;
 
     [Test]
+    [HandlerFunctions('CodesModalHandler')]
     procedure MissingObjectUnderRunModal()
     var
         Kind: Integer;
@@ -209,6 +210,10 @@ codeunit 87789 "BKN Tests"
         // [GIVEN] The same page and view, OnNewRecord runs a codeunit (34) or opens a table (35) that does not exist
         // [WHEN]  The page opens with Page.RunModal
         // [THEN]  The open ends with a text that is not the text of the error itself
+        // Without an error the page opens: its handler runs.
+        Line.SetRange("Doc No.", 'D');
+        Log.SetKind(0);
+        Open(1);
         for Kind := 34 to 35 do begin
             Clear(Line);
             Line.SetRange("Doc No.", 'D');
@@ -224,6 +229,11 @@ codeunit 87789 "BKN Tests"
     end;
 
     // --- The page name in the text of a page that ends ---
+
+    local procedure RunPage(PageNo: Integer)
+    begin
+        Page.Run(PageNo, Line);
+    end;
 
     local procedure ExpectPageEnds(PageNo: Integer; PageName: Text)
     var
@@ -241,8 +251,20 @@ codeunit 87789 "BKN Tests"
                 Line.SetRange("Doc No.", 'D');
                 Log.SetKind(Kind);
                 ClearLastError();
-                asserterror Page.Run(PageNo, Line);
+                asserterror RunPage(PageNo);
                 Assert.AreEqual('Page ' + PageName + ' has to close.', GetLastErrorText(), 'The text of the page that ends');
+                // The open as the asserterror statement itself: the error keeps its own text and code.
+                Clear(Line);
+                Line.SetRange("Doc No.", 'D');
+                ClearLastError();
+                asserterror Page.Run(PageNo, Line);
+                if Kind = 14 then begin
+                    Assert.AreEqual('TestField:TargetInvocation', GetLastErrorCode(), 'The code of the TestField error');
+                    Assert.AreEqual(1, StrPos(GetLastErrorText(), 'Other must have a value in BKN Line: Doc No.=D'), 'The text: ' + GetLastErrorText());
+                end else begin
+                    Assert.AreEqual('AL:TargetInvocation', GetLastErrorCode(), 'The code of the division by zero');
+                    Assert.AreEqual('Attempted to divide by zero.', GetLastErrorText(), 'The text of the division by zero');
+                end;
             end;
         ClearLastError();
     end;
@@ -277,7 +299,8 @@ codeunit 87789 "BKN Tests"
     begin
         // [GIVEN] List pages whose OnNewRecord raises a TestField error (14) or divides by zero (16)
         // [WHEN]  Each opens with Page.Run over the empty filtered view
-        // [THEN]  The text names the Caption, or the ENU text of CaptionML, or the object name when CaptionML has no ENU text
+        // [THEN]  Opened in a called procedure, the text names the Caption, or the ENU text of CaptionML, or the object name when
+        //         CaptionML has no ENU text; opened as the asserterror statement itself, the error keeps its own text
         ExpectPageEnds(Page::"BKN Cap", 'Shown Caption');
         ExpectPageEnds(Page::"BKN Cap ENU", 'English Caption');
         ExpectPageEnds(Page::"BKN Cap Two", 'English Title');
