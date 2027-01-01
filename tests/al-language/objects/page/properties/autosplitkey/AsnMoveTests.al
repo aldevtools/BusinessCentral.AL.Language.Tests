@@ -12297,6 +12297,20 @@ codeunit 95401 "ASN R3 Tests"
             StrSubstNo('at=%1 then %2 log%3', At, GetLastErrorText(), Hook.Log()));
     end;
 
+    var
+        Hook: Codeunit "ASN R3 Hook";
+
+    local procedure Same(Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('BC gives <%1>, got <%2>', Expected, Actual);
+    end;
+}
+
+codeunit 95413 "ASN R3 Tests 2"
+{
+    Subtype = Test;
+
     [Test]
     procedure H1_D_Btw_Last_FPrev()
     var

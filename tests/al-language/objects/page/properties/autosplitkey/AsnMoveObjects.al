@@ -1,4 +1,7 @@
-// Objects of the "ASN R3 Tests" codeunit: moves after an action, the xRec of OnInsertRecord, table triggers on another order.
+// Objects of the "ASN R3 Tests" and "ASN R3 Tests 2" codeunits: moves after an action, the xRec of OnInsertRecord, table
+// triggers on another order.
+// singleinstance-shared-on-purpose: one test set in two codeunits (the CI reads at most 500 results of one codeunit). Every
+// test calls a Seed procedure of "ASN R3 Hook", which sets all its state again, so the run order does not matter.
 table 95400 "ASN R3 Row"
 {
     fields
