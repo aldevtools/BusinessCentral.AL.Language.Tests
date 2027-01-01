@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL Region Tests.
-table 99505 "QCL VR Row"
+table 99703 "QCL VR Row"
 {
     fields
     {
@@ -12,7 +12,7 @@ table 99505 "QCL VR Row"
     }
 }
 
-codeunit 99506 "QCL VR State"
+codeunit 99719 "QCL VR State"
 {
     SingleInstance = true;
 
@@ -49,7 +49,7 @@ codeunit 99506 "QCL VR State"
     end;
 }
 
-report 99509 "QCL VR Region"
+report 99709 "QCL VR Region"
 {
     ProcessingOnly = true;
     FormatRegion = 'de-DE';
@@ -115,7 +115,7 @@ report 99509 "QCL VR Region"
         Choice: Text;
 }
 
-report 99510 "QCL VR Items"
+report 99710 "QCL VR Items"
 {
     ProcessingOnly = true;
 
@@ -161,7 +161,7 @@ report 99510 "QCL VR Items"
         Choice: Text;
 }
 
-reportextension 99502 "QCL VR Items One" extends "QCL VR Items"
+reportextension 99702 "QCL VR Items One" extends "QCL VR Items"
 {
     dataset
     {
@@ -180,7 +180,7 @@ reportextension 99502 "QCL VR Items One" extends "QCL VR Items"
     }
 }
 
-reportextension 99503 "QCL VR Items Two" extends "QCL VR Items"
+reportextension 99703 "QCL VR Items Two" extends "QCL VR Items"
 {
     dataset
     {

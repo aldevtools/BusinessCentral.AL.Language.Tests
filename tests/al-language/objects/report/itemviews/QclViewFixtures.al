@@ -1,5 +1,5 @@
 // Reports, tables and log codeunit of QCL View Tests.
-table 99503 "QCL VS Row"
+table 99701 "QCL VS Row"
 {
     fields
     {
@@ -13,7 +13,7 @@ table 99503 "QCL VS Row"
     }
 }
 
-codeunit 99500 "QCL VS State"
+codeunit 99700 "QCL VS State"
 {
     SingleInstance = true;
 
@@ -50,14 +50,14 @@ codeunit 99500 "QCL VS State"
     end;
 }
 
-codeunit 99501 "QCL VS Target"
+codeunit 99701 "QCL VS Target"
 {
     procedure Nothing()
     begin
     end;
 }
 
-report 99500 "QCL VS Main"
+report 99700 "QCL VS Main"
 {
     ProcessingOnly = true;
 
@@ -205,13 +205,13 @@ report 99500 "QCL VS Main"
 
 // A report with output: a trigger of QCL VS Main saves it.
 
-permissionset 99500 "QCL VS No Report"
+permissionset 99700 "QCL VS No Report"
 {
     Assignable = true;
     Permissions = tabledata "QCL VS Row" = RIMD, table "QCL VS Row" = X, codeunit "QCL VS State" = X;
 }
 
-report 99501 "QCL VS Other"
+report 99701 "QCL VS Other"
 {
     dataset
     {
@@ -244,7 +244,7 @@ report 99501 "QCL VS Other"
 
 // The same steps without output: a trigger of QCL VS Main runs it.
 
-report 99502 "QCL VS Process"
+report 99702 "QCL VS Process"
 {
     ProcessingOnly = true;
 
@@ -292,7 +292,7 @@ report 99502 "QCL VS Process"
         Choice: Text;
 }
 
-report 99503 "QCL VS No Page"
+report 99703 "QCL VS No Page"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -340,7 +340,7 @@ report 99503 "QCL VS No Page"
         Choice: Text;
 }
 
-report 99504 "QCL VS Nested"
+report 99704 "QCL VS Nested"
 {
     ProcessingOnly = true;
 
@@ -429,7 +429,7 @@ report 99504 "QCL VS Nested"
     end;
 }
 
-report 99505 "QCL VS Added"
+report 99705 "QCL VS Added"
 {
     ProcessingOnly = true;
 
@@ -475,7 +475,7 @@ report 99505 "QCL VS Added"
         Choice: Text;
 }
 
-reportextension 99500 "QCL VS Added Ext" extends "QCL VS Added"
+reportextension 99700 "QCL VS Added Ext" extends "QCL VS Added"
 {
     dataset
     {
@@ -515,7 +515,7 @@ reportextension 99500 "QCL VS Added Ext" extends "QCL VS Added"
         ExtState: Codeunit "QCL VS State";
 }
 
-report 99506 "QCL VS Region"
+report 99706 "QCL VS Region"
 {
     ProcessingOnly = true;
     FormatRegion = 'de-DE';
@@ -563,7 +563,7 @@ report 99506 "QCL VS Region"
         Choice: Text;
 }
 
-report 99507 "QCL VS View"
+report 99707 "QCL VS View"
 {
     ProcessingOnly = true;
 

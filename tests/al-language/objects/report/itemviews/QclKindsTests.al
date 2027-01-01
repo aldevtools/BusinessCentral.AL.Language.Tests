@@ -1,6 +1,6 @@
 // A key that a trigger of the report set on a data item, by how the report is started: RunRequestPage with a refused
 // close, RunModal, a run that shows the request page, and Execute. BC 28.5 measured.
-codeunit 99505 "QCL Kinds Tests"
+codeunit 99718 "QCL Kinds Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14,7 +14,7 @@ codeunit 99505 "QCL Kinds Tests"
     [HandlerFunctions('Leave')]
     procedure Kinds_Veto_Key()
     begin
-        Want := 'Child k=Id Yes g=0 m=No f=;c1;c2;Added k=Id Yes g=0 m=No f=;a1;a2;Post k=Id Yes g=0 m=No f=;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VK Kinds" id="99508"><DataItems><DataItem name="Parent">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Child">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Added">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
+        Want := 'Child k=Id Yes g=0 m=No f=;c1;c2;Added k=Id Yes g=0 m=No f=;a1;a2;Post k=Id Yes g=0 m=No f=;|<?xml version="1.0" standalone="yes"?><ReportParameters name="QCL VK Kinds" id="99708"><DataItems><DataItem name="Parent">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Child">VERSION(1) SORTING(Field1)</DataItem><DataItem name="Added">VERSION(1) SORTING(Field1)</DataItem></DataItems></ReportParameters>';
         Veto('key');
     end;
 
