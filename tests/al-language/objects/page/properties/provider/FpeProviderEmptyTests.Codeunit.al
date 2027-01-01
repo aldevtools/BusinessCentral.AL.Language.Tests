@@ -1489,7 +1489,7 @@ codeunit 68171 "FPE Provider Empty Tests"
     begin
         Initialize();
         Page.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', Log.Take());
         Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
         if not TrySet_RefillOnly_FPEEmptyPlainCard(Page) then
             Observer.ObserveError('set0');
@@ -1519,7 +1519,7 @@ codeunit 68171 "FPE Provider Empty Tests"
     begin
         Initialize();
         Page.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', Log.Take());
         Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
         if not TrySet_RefillOnly_FPEEmptyPlainCard(Page) then
             Observer.ObserveError('set0');
@@ -1552,7 +1552,7 @@ codeunit 68171 "FPE Provider Empty Tests"
     begin
         Initialize();
         Page.OpenEdit();
-        Log.Take();
+        Observer.Observe('open', Log.Take());
         Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
         if not TrySet_RefillOnly_FPEEmptyCard(Page) then
             Observer.ObserveError('set0');

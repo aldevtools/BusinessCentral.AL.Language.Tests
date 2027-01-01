@@ -689,7 +689,6 @@ page 68256 "FPE Card"
         }
     }
 
-
     trigger OnOpenPage()
     begin
         CurrPage.Lines.Page.Fill();
@@ -881,7 +880,6 @@ page 68257 "FPE Document"
             }
         }
     }
-
 
     trigger OnOpenPage()
     begin
@@ -1075,7 +1073,6 @@ page 68258 "FPE Row Card"
         }
     }
 
-
     trigger OnOpenPage()
     begin
         CurrPage.Lines.Page.Fill();
@@ -1192,7 +1189,6 @@ page 68259 "FPE Plain Card"
         }
     }
 
-
     trigger OnOpenPage()
     begin
         CurrPage.Lines.Page.Fill();
@@ -1300,7 +1296,6 @@ page 68260 "FPE Stored Card"
             }
         }
     }
-
 
     trigger OnOpenPage()
     begin
@@ -1485,7 +1480,6 @@ page 68261 "FPE Stored Box Card"
             }
         }
     }
-
 
     trigger OnOpenPage()
     begin
@@ -1679,7 +1673,6 @@ page 68262 "FPE Empty Card"
         }
     }
 
-
     var
         HideUpdFalse: Boolean;
         HideUpdTrue: Boolean;
@@ -1790,7 +1783,6 @@ page 68263 "FPE Empty Plain Card"
             }
         }
     }
-
 
     var
         UpdFalse: Boolean;
