@@ -7,7 +7,7 @@
 // local object: the Cloud and the OnPrem DotNet test app build and use the same ErrorInfo through it.
 codeunit 77564 "ERR ErrorInfo History Paths"
 {
-    // An Internal ErrorInfo with the given history. LastBefore is the Message it was collected with before, or blank.
+    // An Internal ErrorInfo with the given history. LastBefore is the text it was raised or collected with before as an Internal error, or blank.
     procedure Make(History: Text; Collectible: Boolean) EI: ErrorInfo
     var
         Collected: ErrorInfo;
@@ -200,12 +200,14 @@ codeunit 77564 "ERR ErrorInfo History Paths"
                     EI.Message('internal');
                     EI.ErrorType(ErrorType::Internal);
                     if TryError(EI) then;
+                    Before := GetLastErrorText();
                 end;
             'RaisedThenTitle':
                 begin
                     EI.Message('internal');
                     EI.ErrorType(ErrorType::Internal);
                     if TryError(EI) then;
+                    Before := GetLastErrorText();
                     EI.Title('A title');
                 end;
             'RaisedThenDetailedMessage':
@@ -213,6 +215,7 @@ codeunit 77564 "ERR ErrorInfo History Paths"
                     EI.Message('internal');
                     EI.ErrorType(ErrorType::Internal);
                     if TryError(EI) then;
+                    Before := GetLastErrorText();
                     EI.DetailedMessage('detail');
                 end;
             'RaisedThenDataClassification':
@@ -220,6 +223,7 @@ codeunit 77564 "ERR ErrorInfo History Paths"
                     EI.Message('internal');
                     EI.ErrorType(ErrorType::Internal);
                     if TryError(EI) then;
+                    Before := GetLastErrorText();
                     EI.DataClassification(DataClassification::SystemMetadata);
                 end;
             'RaisedThenVerbosity':
@@ -227,12 +231,14 @@ codeunit 77564 "ERR ErrorInfo History Paths"
                     EI.Message('internal');
                     EI.ErrorType(ErrorType::Internal);
                     if TryError(EI) then;
+                    Before := GetLastErrorText();
                     EI.Verbosity(Verbosity::Verbose);
                 end;
             'RaisedThenMessage':
                 begin
                     EI.ErrorType(ErrorType::Internal);
                     if TryError(EI) then;
+                    Before := GetLastErrorText();
                     EI.Message('internal');
                 end;
             'RaisedBesideClient':
@@ -240,6 +246,7 @@ codeunit 77564 "ERR ErrorInfo History Paths"
                     EI.Message('internal');
                     EI.ErrorType(ErrorType::Internal);
                     if TryErrorInScope(EI) then;
+                    Before := GetLastErrorText();
                 end;
             'RaisedAsClient':
                 begin

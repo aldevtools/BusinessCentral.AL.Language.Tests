@@ -40,7 +40,7 @@ codeunit 77566 "JSON Yaml Forms Together"
 
     [Test]
     procedure ReadFromYaml_MissingComma_BesideAnchorTagAlias_Reads()
-    // CLAIM: a plain or quoted scalar after a flow mapping entry needs no comma when the entry starts with an anchor, a tag or an alias, or its value is an alias or an anchored value; after an anchored quoted value the scalar is lost.
+    // CLAIM: a plain or quoted scalar after a flow mapping entry needs no comma when the entry is an anchored or tagged quoted scalar, an anchored collection or an alias, or its value is an alias or an anchored value; after an anchored quoted value the scalar is lost, and after an anchored plain one it belongs to it.
     begin
         Initialize();
 
@@ -58,7 +58,7 @@ codeunit 77566 "JSON Yaml Forms Together"
 
     [Test]
     procedure ReadFromYaml_MissingComma_BesideAnchorTagAlias_Fails()
-    // CLAIM: an anchor, a tag or an alias directly after a flow entry, a scalar after a tagged quoted value, and any missing comma in a flow list are errors.
+    // CLAIM: an anchor, a tag or an alias directly after a flow entry, a scalar after a tagged quoted value, and a missing comma in a flow list beside an anchor, a tag or an alias are errors.
     begin
         Initialize();
 
@@ -306,7 +306,7 @@ codeunit 77566 "JSON Yaml Forms Together"
 
     [Test]
     procedure ReadFromYaml_FlowKey_ColonOnNextLine_Fails()
-    // CLAIM: the colon of a flow key on the next line is an error after a plain key, an alias, and a key with an anchor or a tag.
+    // CLAIM: the colon of a flow key on the next line is an error after a plain key, an alias, a key with an anchor or a tag, and any key of a pair in a flow list; so is a key on the line after its anchor.
     begin
         Initialize();
 
@@ -421,7 +421,7 @@ codeunit 77566 "JSON Yaml Forms Together"
 
     [Test]
     procedure ReadFromYaml_TagWithBracket_BeforeText_Fails()
-    // CLAIM: a tag with a closing bracket is an error on a value, as a verbatim tag and before a mapping on the same line.
+    // CLAIM: a tag with a closing bracket is an error on a value, as a verbatim tag and before a mapping on the same line; an open list after the tag does not change the error.
     begin
         Initialize();
 
