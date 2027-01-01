@@ -312,7 +312,7 @@ codeunit 87780 "BKN Log"
     end;
 }
 
-codeunit 87781 "BKN Fails"
+codeunit 87788 "BKN Fails"
 {
     trigger OnRun()
     begin

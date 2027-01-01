@@ -4,7 +4,7 @@
 // Scope: in-scope
 // Log: 'N' OnNewRecord ran; 'h[code|text]' the last error the handler sees on the open page (a trapped page: 'o[code]');
 // ' q=' the key value of Rec in OnQueryClosePage; '!code:text' the error that ended the open.
-codeunit 87782 "BKN Tests"
+codeunit 87789 "BKN Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
