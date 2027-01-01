@@ -1248,16 +1248,20 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TryVisible_FPEDocument(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        if not TrySet_UpdFalse_FPEDocument(Page) then
+            Observer.ObserveError('set2');
+        Observer.Observe('set2', Log.Take());
+        Shown := false;
+        if not TryFirst_FPEDocument(Page, Shown) then
+            Observer.ObserveError('first2');
+        Observer.Observe('first2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPEDocument(Page, Shown) then
+            Observer.ObserveError('box3');
+        Observer.Observe('box3', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Expect('openbox', 'true ');
-        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
-        Observer.Expect('set1', '');
-        Observer.Expect('first', 'false ');
-        Observer.Expect('box', 'false ');
-        Observer.Expect('box2', 'false ');
-        Observer.Expect('close', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1375,16 +1379,20 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TryVisible_FPECard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        if not TrySet_UpdFalse_FPECard(Page) then
+            Observer.ObserveError('set2');
+        Observer.Observe('set2', Log.Take());
+        Shown := false;
+        if not TryFirst_FPECard(Page, Shown) then
+            Observer.ObserveError('first2');
+        Observer.Observe('first2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryVisible_FPECard(Page, Shown) then
+            Observer.ObserveError('box3');
+        Observer.Observe('box3', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Expect('openbox', 'true ');
-        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
-        Observer.Expect('set1', '');
-        Observer.Expect('first', 'false ');
-        Observer.Expect('box', 'false ');
-        Observer.Expect('box2', 'false ');
-        Observer.Expect('close', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1502,16 +1510,13 @@ codeunit 68171 "FPE Provider Empty Tests"
         if not TryVisible_FPEPlainCard(Page, Shown) then
             Observer.ObserveError('box2');
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
+        Shown := false;
+        if not TryNextRow_FPEPlainCard(Page, Shown) then
+            Observer.ObserveError('next');
+        Observer.Observe('next', Format(Shown, 0, 9) + ' ' + Page.Lines."Line No.".Value() + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Expect('openbox', 'true ');
-        Observer.Expect('set0', 'B.curr:0[];');
-        Observer.Expect('set1', 'B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
-        Observer.Expect('first', 'true ');
-        Observer.Expect('box', 'true ');
-        Observer.Expect('box2', 'true ');
-        Observer.Expect('close', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -2021,5 +2026,11 @@ codeunit 68171 "FPE Provider Empty Tests"
     local procedure TrySet_UpdFalse_FPEEmptyCard(var Page: TestPage "FPE Empty Card")
     begin
         Page.UpdFalse.SetValue(true);
+    end;
+
+    [TryFunction]
+    local procedure TryNextRow_FPEPlainCard(var Page: TestPage "FPE Plain Card"; var Shown: Boolean)
+    begin
+        Shown := Page.Lines.Next();
     end;
 }
