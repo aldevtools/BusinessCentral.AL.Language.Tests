@@ -6,7 +6,7 @@
 // Result (BC 27.5, 28.5 and 29.0, identical): an Update of the part that then finds no row makes the part read again (OnFindRecord `=>`, then
 //   `=><`) and the FactBox run only OnAfterGetCurrRecord on a blank record with no link filter, so its group is hidden. Taking a part's rows away without an Update reads nothing and the FactBox stays. A part with no row at the open that gets one inserted makes the FactBox read it. A part left without a row that gets rows back without an Update: showing them (part with OnFindRecord) or removing the filter (part without) reads nothing and First() answers No until a following Update(false) shows the rows; inserting one or two rows (part without OnFindRecord) makes the FactBox read it and First() answers Yes.
 // After Update(false) (and Update(true) for one row), a part that still has rows reads again from the row it stands on, and the FactBox runs nothing.
-// The reads at the open are not asserted: the host fills the part before its first read, which al-runner issue 12634 measures.
+// Where the host fills the part before its first read, the reads at the open are not asserted; al-runner issue 12634 measures them.
 // Not measured: a part with five rows or more; a part that stands on a row other than the first of two or four; a part that keeps rows and has row triggers; a row inserted without an Update into an emptied part with OnFindRecord; a part without OnFindRecord getting rows back directly by the Update of the trigger that brings them back; rows returning after Update(true) on a Document host, on a stored part or on a part without OnFindRecord; a part that keeps more than one row after Update(true), on a Document host, over a stored table or without OnFindRecord; a stored part with OnFindRecord; an Update from a page action or a trigger other than a host page-variable field's OnValidate; other host page types than Card
 //   and Document; a host opened with OpenView or run by a handler; a Provider part that allows insert.
 // BC versions: 27.5+
@@ -1636,7 +1636,8 @@ codeunit 68171 "FPE Provider Empty Tests"
     end;
 
     [Test]
-    procedure EmptyAtOpen_Find_Refill_First()
+    procedure NoUpdate_RowInsertedIntoAFindProviderEmptyAtOpen_FactBoxGroupShows()
+    // CLAIM: a part with OnFindRecord without a row at the open gets one without an Update: it is asked OnFindRecord(=), the FactBox reads it and First() answers Yes.
     var
         Page: TestPage "FPE Empty Card";
         Shown: Boolean;
@@ -1662,7 +1663,14 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=><)=false:0;B.curr:0[];');
+        Observer.Expect('openbox', 'false ');
+        Observer.Expect('set0', 'L.find(=)=true:10000;B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
