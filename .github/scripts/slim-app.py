@@ -51,8 +51,9 @@ THE FULL PATH (mode full, the leg publishes the whole app, as master does) is ta
   and the ones that cannot be read; every other table of 2000000000..2000000999 reads the same in a slim app); more than `max_seeds` seeds; the slim
   app would keep more than `max_keep_ratio` of the files. Any error in this script also means the full path.
 
-The leg compiles the slim app; if the slim leg fails for any reason, bc-leg.yml runs the full app in the same leg and
-its result is the leg's result, provided it ran at least one test per shard (`slim-app.py check`, job slim_check). A missed
+The leg compiles the slim app. Its result is the leg's result when it is green and ran at least one test per shard
+(`slim-app.py check`, job slim_check), or when it is red with test failures and nothing else (`slim-app.py red`). Any
+other failure, and any re-run of a red one, runs the full app in the same leg and its result decides. A missed
 compile reference costs time (the full app runs). A dropped file with an effect the scan cannot see could still let a slim
 run pass where the full app fails; master builds the full app.
 """
@@ -536,6 +537,45 @@ def check_results(files, ranges):
     return True, 'slim run: %d JUnit files, every one of %d shards has a test result, no failure' % (len(files), len(ranges))
 
 
+def red_tests(files, ranges, texts, symbols):
+    """(failed tests or None, why): the slim shards failed their job; is it test failures and nothing else? Then the full
+    app is not run and the leg is red (bc-leg.yml). Only when every shard's range has a test among the results, every [Test]
+    of the ranges has one, no codeunit ended with an error (bc-linux writes <error> for that, <failure> for a failed test)
+    and at least one test failed. None for anything else: the full app runs. `files` as in check_results."""
+    import xml.etree.ElementTree as ET
+    shards = _ci_shards()
+    try:
+        _, suites = shards.newest_suites(files)
+    except (OSError, ET.ParseError) as e:
+        return None, 'a slim JUnit file cannot be read: %s' % e
+    failed, seen, ran = [], set(), []
+    for suite in suites:
+        m = re.search(r'\d+', suite.get('name') or '')
+        if not m or int(suite.get('errors') or 0) or suite.find('testcase/error') is not None:
+            return None, 'a codeunit did not run to its end: %s' % suite.get('name')
+        cid = int(m.group())
+        for case in suite.findall('testcase'):
+            ran.append(cid)
+            seen.add((cid, case.get('name')))
+            if case.find('failure') is not None:
+                failed.append('%d %s' % (cid, ' '.join((case.get('name') or '').split())))
+    within = lambda cid, r: not r or in_ranges(cid, r)
+    for r in ranges:
+        if not any(within(cid, r) for cid in ran):
+            return None, 'no test result for the shard %s' % (r or '(all codeunits)')
+    missing = [t for t in app_tests(texts, symbols) if t not in seen and any(within(t[0], r) for r in ranges)]
+    if missing:
+        return None, '%d tests without a result, the first: codeunit %d %s' % ((len(missing),) + min(missing))
+    if not failed:
+        return None, 'no test failed'
+    return failed, 'slim run: %d test failures, and every test has a result' % len(failed)
+
+
+def app_symbols(root, app, symbols):
+    with open(os.path.join(root, app, 'app.json'), encoding='utf-8-sig') as f:
+        return symbols.split(',') + json.load(f).get('preprocessorSymbols', [])
+
+
 def encode_seeds(seeds):
     return base64.b64encode(json.dumps(sorted(seeds)).encode()).decode()
 
@@ -551,8 +591,8 @@ def summary(p):
     if p['mode'] == 'full':
         return '## Slim app: full app\n\n' + '\n'.join('- %s' % r for r in p['reasons'][:20]) + '\n'
     out = ['## Slim app: %d of %d .al files\n' % (p['files_kept'], p['files_total']),
-           '%d seed files; the leg builds the same app without the other files and falls back to the full app when the '
-           'slim leg fails.\n' % len(p['seeds'])]
+           '%d seed files; the leg builds the same app without the other files and runs the full app when the '
+           'slim run fails for more than failed tests.\n' % len(p['seeds'])]
     why = collections.Counter(v.split(':')[0].split(' ')[0] if v.startswith('always') else v.split(' ')[0]
                               for v in p['why'].values())
     out.append('Kept because: ' + ', '.join('%s %d' % kv for kv in sorted(why.items())) + '\n')
@@ -594,7 +634,7 @@ def side_main(a, config):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('cmd', choices=['plan', 'apply', 'check', 'side', 'tests'])
+    ap.add_argument('cmd', choices=['plan', 'apply', 'check', 'red', 'side', 'tests'])
     ap.add_argument('--repo', default='.')
     ap.add_argument('--config')
     ap.add_argument('--selection')
@@ -617,9 +657,22 @@ def main(argv=None):
         ok, text = check_results(a.files, [a.range] if shards is None else [x['range'] for x in shards])
         print(text)
         return 0 if ok else 1
+    if a.cmd == 'red':
+        shards = json.loads(a.shards)
+        failed, text = red_tests(a.files, [a.range] if shards is None else [x['range'] for x in shards],
+                                 read_app(a.repo, a.apps), app_symbols(a.repo, a.apps, a.symbols))
+        print(text)
+        if failed is None:
+            return 1
+        for name in failed:
+            print('  failed: codeunit %s' % name)
+        if a.github:
+            line = ', '.join(failed[:20]) + (' and %d more (job slim_check lists all)' % (len(failed) - 20) if len(failed) > 20 else '')
+            with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+                f.write('red=true\nfailed=%s\n' % line)
+        return 0
     if a.cmd == 'tests':
-        with open(os.path.join(a.repo, a.apps, 'app.json'), encoding='utf-8-sig') as f:
-            symbols = a.symbols.split(',') + json.load(f).get('preprocessorSymbols', [])
+        symbols = app_symbols(a.repo, a.apps, a.symbols)
         total, missing = missing_tests(read_app(a.repo, a.apps), symbols, a.ranges, a.files[0])
         print('%s: %d tests expected from the source, %d without a result' % (a.apps, total, len(missing)))
         for cid, name in missing[:20]:

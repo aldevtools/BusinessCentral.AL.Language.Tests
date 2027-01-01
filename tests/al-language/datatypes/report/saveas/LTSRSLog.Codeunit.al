@@ -14,7 +14,9 @@
 //   last error, and OnDocumentReady is not raised. Report.Execute of a report without a layout raises the no-valid-layout error.
 //   The stream tests read the whole DocumentStream of ReportManagement.OnAfterDocumentReady after a static Xml SaveAs of a report with no
 //   layout and of one with an RDLC layout. The head of the DocumentStream of "Reporting Triggers".OnDocumentReady is read by
-//   datatypes/report/execute/LTREVMoreForms.Codeunit.al.
+//   datatypes/report/execute/LTREVMoreForms.Codeunit.al. "saved bytes are unsubscribed bytes" compares two saves without the clock values
+//   of the dataset header (DateAndTime, Year, MonthNumber, DayNumber, Hour, Minute): each SaveAs reads the clock again (local BC 28.5,
+//   standalone app: 5 of 39 saves made 100 ms apart differ from the one before, in DateAndTime).
 //   Related pins: reports/Y14ReportSubstitute.al, datatypes/report/data-type/PeVTests.al, events/platform-triggers/ReportEventsMoreCallForms.al.
 // BC versions: 27, 28, 29
 
@@ -841,11 +843,11 @@ codeunit 99597 "LT SRS Tests"
         Observer.Observe('stream length is saved length', Format(StreamSubs.StreamLength() = Length));
         Observer.Observe('stream bytes are saved bytes', Format(StreamSubs.StreamBase64() = Subscribed));
         Observer.Observe('stream head', StreamSubs.StreamHead());
-        // Two saves: the header of each holds the time of its own run.
         Observer.Observe('saved bytes are unsubscribed bytes', Format(WithoutClock(Subscribed) = WithoutClock(Unsubscribed)));
     end;
 
-    // The saved dataset with the header values that SaveAs takes from the clock replaced by x.
+    // The text of a saved Xml (given as Base64, the byte order mark stays) with the clock values of the dataset header replaced by x.
+    // Each SaveAs reads the clock again and DateAndTime counts seconds, so two saves can differ there and nowhere else.
     local procedure WithoutClock(SavedBase64: Text): Text
     var
         Base64: Codeunit "Base64 Convert";
@@ -857,10 +859,11 @@ codeunit 99597 "LT SRS Tests"
         Xml := MaskElement(Xml, 'MonthNumber');
         Xml := MaskElement(Xml, 'DayNumber');
         Xml := MaskElement(Xml, 'Hour');
-        exit(MaskElement(Xml, 'Minute'));
+        Xml := MaskElement(Xml, 'Minute');
+        exit(Xml);
     end;
 
-    // The first <Tag>...</Tag> of Xml with its content replaced by x: the header is before the data items.
+    // Xml with the content of the first <Tag> element replaced by x.
     local procedure MaskElement(Xml: Text; Tag: Text): Text
     var
         StartAt: Integer;

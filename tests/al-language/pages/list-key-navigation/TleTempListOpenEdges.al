@@ -8,6 +8,9 @@
 //   unread above or below the row (5 to 80 rows), and Previous() past the top row held and
 //   Next() onto the bottom row held with 1, 20, 21 and 40 rows left unread past it; 10 and 19 above;
 //   First() and Last() after a block read past an edge.
+// Round 2 (al-runner issue 12535): Rec left on row 1 of 21 and 45, the *Rows_RecOnRow1_* cells: with and without OnFindRecord
+//   the open reads rows 1 to 20, and the moves past them read the same rows on both pages. Last() there reads no current row
+//   first (R20..21 of 21, R20..45 of 45).
 // Log: F<row Rec stood on>(<which>)<1 or 0>@<row after> for OnFindRecord; R<from>..<to> for a run of OnAfterGetRecord.
 // Result (BC 27.5, 28.5, 29.0 alike): First() and Last() past the rows held read the current row, then from the edge of
 //   them to that end of the view; Previous() on the top row held with rows above reads up to 20 of them, and answers
@@ -3448,6 +3451,230 @@ codeunit 68987 "LT TE Temp List Edge Tests"
         Observer.Expect('2arrive', '1|24|R23..44;');
         Observer.Expect('3last', '1|64|R24;R44..64;');
         Observer.Expect('4prev', '1|63|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Find_21Rows_RecOnRow1_FirstThenNext()
+    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, First() then Next(): the open stands on 1 and reads 1..20, 1; First() shows 1 and reads nothing; Next() shows 2 and reads nothing
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'First', 1, '1first');
+        MoveFind(P, 'Next', 1, '2next');
+        P.Close();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Find_21Rows_RecOnRow1_LastThenPrevious()
+    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, Last() then Previous(): the open stands on 1 and reads 1..20, 1; Last() shows 21 and reads 20..21; Previous() shows 20 and reads nothing
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'Last', 1, '1last');
+        MoveFind(P, 'Previous', 1, '2prev');
+        P.Close();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1last', '1|21|R20..21;');
+        Observer.Expect('2prev', '1|20|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Find_21Rows_RecOnRow1_NextPastTheHeldRows()
+    // CLAIM: on a temporary list with OnFindRecord, 21 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on 1 and reads 1..20, 1; the walk shows 20 and reads 19..21; the next move shows 21 and reads nothing; the one after answers false, shows 21 and reads nothing
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'Next', 19, '1walk');
+        MoveFind(P, 'Next', 1, '2past');
+        MoveFind(P, 'Next', 1, '3past');
+        P.Close();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1walk', '1|20|R19..21;');
+        Observer.Expect('2past', '1|21|');
+        Observer.Expect('3past', '0|21|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Find_45Rows_RecOnRow1_FirstThenNext()
+    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, First() then Next(): the open stands on 1 and reads 1..20, 1; First() shows 1 and reads nothing; Next() shows 2 and reads nothing
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'First', 1, '1first');
+        MoveFind(P, 'Next', 1, '2next');
+        P.Close();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Find_45Rows_RecOnRow1_LastThenPrevious()
+    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, Last() then Previous(): the open stands on 1 and reads 1..20, 1; Last() shows 45 and reads 20..45; Previous() shows 44 and reads nothing
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'Last', 1, '1last');
+        MoveFind(P, 'Previous', 1, '2prev');
+        P.Close();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1last', '1|45|R20..45;');
+        Observer.Expect('2prev', '1|44|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Find_45Rows_RecOnRow1_NextPastTheHeldRows()
+    // CLAIM: on a temporary list with OnFindRecord, 45 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on 1 and reads 1..20, 1; the walk shows 20 and reads 19..40; the next move shows 21 and reads nothing; the one after shows 22 and reads nothing
+    var
+        P: TestPage "LT TE Find List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MoveFind(P, 'Next', 19, '1walk');
+        MoveFind(P, 'Next', 1, '2past');
+        MoveFind(P, 'Next', 1, '3past');
+        P.Close();
+        Observer.Expect('open', '1|F1(=>)1@1;R1..20;R1;');
+        Observer.Expect('1walk', '1|20|R19..40;');
+        Observer.Expect('2past', '1|21|');
+        Observer.Expect('3past', '1|22|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Plain_21Rows_RecOnRow1_FirstThenNext()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, First() then Next(): the open stands on 1 and reads 1..20, 1; First() shows 1 and reads nothing; Next() shows 2 and reads nothing
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'First', 1, '1first');
+        MovePlain(P, 'Next', 1, '2next');
+        P.Close();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Plain_21Rows_RecOnRow1_LastThenPrevious()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Last() then Previous(): the open stands on 1 and reads 1..20, 1; Last() shows 21 and reads 20..21; Previous() shows 20 and reads nothing
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Last', 1, '1last');
+        MovePlain(P, 'Previous', 1, '2prev');
+        P.Close();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1last', '1|21|R20..21;');
+        Observer.Expect('2prev', '1|20|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Plain_21Rows_RecOnRow1_NextPastTheHeldRows()
+    // CLAIM: on a temporary list without OnFindRecord, 21 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on 1 and reads 1..20, 1; the walk shows 20 and reads 19..21; the next move shows 21 and reads nothing; the one after answers false, shows 21 and reads nothing
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(21, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 19, '1walk');
+        MovePlain(P, 'Next', 1, '2past');
+        MovePlain(P, 'Next', 1, '3past');
+        P.Close();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1walk', '1|20|R19..21;');
+        Observer.Expect('2past', '1|21|');
+        Observer.Expect('3past', '0|21|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Plain_45Rows_RecOnRow1_FirstThenNext()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, First() then Next(): the open stands on 1 and reads 1..20, 1; First() shows 1 and reads nothing; Next() shows 2 and reads nothing
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'First', 1, '1first');
+        MovePlain(P, 'Next', 1, '2next');
+        P.Close();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1first', '1|1|');
+        Observer.Expect('2next', '1|2|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Plain_45Rows_RecOnRow1_LastThenPrevious()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Last() then Previous(): the open stands on 1 and reads 1..20, 1; Last() shows 45 and reads 20..45; Previous() shows 44 and reads nothing
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Last', 1, '1last');
+        MovePlain(P, 'Previous', 1, '2prev');
+        P.Close();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1last', '1|45|R20..45;');
+        Observer.Expect('2prev', '1|44|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Plain_45Rows_RecOnRow1_NextPastTheHeldRows()
+    // CLAIM: on a temporary list without OnFindRecord, 45 rows and Rec left on row 1, Next() 19 times, then twice more: the open stands on 1 and reads 1..20, 1; the walk shows 20 and reads 19..40; the next move shows 21 and reads nothing; the one after shows 22 and reads nothing
+    var
+        P: TestPage "LT TE Plain List";
+    begin
+        Initialize(45, 1);
+        P.OpenView();
+        Observer.Observe('open', P."No.".Value() + '|' + Trace.Take());
+        MovePlain(P, 'Next', 19, '1walk');
+        MovePlain(P, 'Next', 1, '2past');
+        MovePlain(P, 'Next', 1, '3past');
+        P.Close();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('1walk', '1|20|R19..40;');
+        Observer.Expect('2past', '1|21|');
+        Observer.Expect('3past', '1|22|');
         Observer.Verify();
     end;
 

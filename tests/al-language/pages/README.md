@@ -14,6 +14,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `../datatypes/page/data-type/`: page methods called without CurrPage (2 AL files).
 - `../datatypes/page/data-type/`, `../datatypes/testpage/data-type/`: client-only features seen in a test session (role centers, camera) (1 AL file).
 - `close-errors/`: where an error is raised when a page closes (OnQueryClosePage, OnClosePage, OnModifyRecord, table triggers, handlers, an unhandled Confirm) crossed with how the page closes and the page shape.
+- `control-trigger-row/`: what a page shows and saves after a drill-down, assist edit, lookup or action trigger changed its row, or did not (5 AL files).
 - `controls/`: page controls and their properties (11 AL files).
 - `../objects/page/properties/visible/`: visibility of cues (1 AL file).
 - `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (27 AL files).
@@ -51,7 +52,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `page-property-metadata/`: page properties read as metadata (search terms, captions, prompt modes) (2 AL files).
 - `../objects/page/properties/pagetype/`: page summary (1 AL file).
 - `pages-xmlports-upload-members/`: members of pages, xmlports, reports and Upload (7 AL files).
-- `parts/`: page parts and subpages (51 AL files).
+- `parts/`: page parts and subpages (52 AL files).
 - `../datatypes/testpage/new/` covers `New()`, relinking and nested validation on a trapped Card with multiple parts.
 - `properties/`: page properties (80 AL files).
 - `../datatypes/testpage/next/`: read-only repeaters (1 AL file).
