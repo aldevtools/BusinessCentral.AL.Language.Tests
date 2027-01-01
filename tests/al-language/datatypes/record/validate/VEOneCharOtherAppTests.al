@@ -159,7 +159,6 @@ codeunit 68892 "VE One Char Other App Tests"
     var
         SourceCode: Record "Source Code";
     begin
-        Observer.Reset();
         SourceCode.Validate(Z, 7);
         Observer.Observe('Z', SourceCode."VE Two Trace");
         SourceCode."VE Two Trace" := '';
@@ -176,7 +175,6 @@ codeunit 68892 "VE One Char Other App Tests"
     var
         Row: Record "VE Two Row";
     begin
-        Observer.Reset();
         Row.Validate("Ü", 7);
         Observer.Observe('U', Row.Trace);
         Observer.Expect('U', 'T');
@@ -189,7 +187,6 @@ codeunit 68892 "VE One Char Other App Tests"
     var
         Row: Record "VE Two Row";
     begin
-        Observer.Reset();
         Row.Validate(Q, 7);
         Observer.Observe('Q', Row.Trace);
         Row.Trace := '';
@@ -206,7 +203,6 @@ codeunit 68892 "VE One Char Other App Tests"
     var
         Card: TestPage "VE Two Card";
     begin
-        Observer.Reset();
         Card.OpenNew();
         Card.K.SetValue('A');
         Card.Q.SetValue(7);
