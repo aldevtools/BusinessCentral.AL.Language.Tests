@@ -17,14 +17,14 @@ table 90004 "RPM PB Doc"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 96007 "RPM PB Line"
+table 96101 "RPM PB Line"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "Entry No."; Integer) { } field(2; "Sell-to No."; Code[10]) { } field(3; Kind; Code[10]) { } }
     keys { key(PK; "Entry No.") { Clustered = true; } }
 }
 
-codeunit 96066 "RPM PB Log"
+codeunit 96104 "RPM PB Log"
 {
     SingleInstance = true;
 
@@ -104,7 +104,7 @@ page 90005 "RPM PB Sub Part"
     layout { area(Content) { repeater(R) { field(Kind; Rec.Kind) { } } } }
 }
 
-codeunit 96067 "RPM PB Subscriber"
+codeunit 96109 "RPM PB Subscriber"
 {
     [EventSubscriber(ObjectType::Page, Page::"RPM PB Sub Part", 'OnAfterGetCurrRecordEvent', '', false, false)]
     local procedure PartCur(var Rec: Record "RPM PB Line")
@@ -238,7 +238,7 @@ page 90010 "RPM PB Launcher"
     }
 }
 
-codeunit 96068 "RPM Create Part Blank Rows"
+codeunit 96113 "RPM Create Part Blank Rows"
 {
     Subtype = Test;
     TestPermissions = Disabled;

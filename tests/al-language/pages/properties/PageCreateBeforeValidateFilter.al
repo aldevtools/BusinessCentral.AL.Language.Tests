@@ -39,7 +39,7 @@ table 90003 "RPM BF Host"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 96063 "RPM BF Log"
+codeunit 96100 "RPM BF Log"
 {
     SingleInstance = true;
 
@@ -181,7 +181,7 @@ page 90001 "RPM BF Sub Card"
         Log: Codeunit "RPM BF Log";
 }
 
-codeunit 96064 "RPM BF Subscriber"
+codeunit 96102 "RPM BF Subscriber"
 {
     [EventSubscriber(ObjectType::Page, Page::"RPM BF Sub Card", 'OnBeforeValidateEvent', 'Memo', false, false)]
     local procedure BeforeMemo(var Rec: Record "RPM BF Doc")
@@ -218,7 +218,7 @@ page 90002 "RPM BF Launcher"
     }
 }
 
-codeunit 96065 "RPM Create BefValidate Filter"
+codeunit 96103 "RPM Create BefValidate Filter"
 {
     Subtype = Test;
     TestPermissions = Disabled;

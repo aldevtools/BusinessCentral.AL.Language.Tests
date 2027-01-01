@@ -27,7 +27,7 @@ table 90007 "RPM LL Doc"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 96069 "RPM LL Log"
+codeunit 96114 "RPM LL Log"
 {
     SingleInstance = true;
 
@@ -125,7 +125,7 @@ page 90013 "RPM LL Launcher"
     }
 }
 
-codeunit 96070 "RPM Create List Last"
+codeunit 96115 "RPM Create List Last"
 {
     Subtype = Test;
     TestPermissions = Disabled;
