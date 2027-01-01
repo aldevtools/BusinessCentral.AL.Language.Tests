@@ -12,7 +12,7 @@
 //   [MS.. state] one digit per noted media and per noted set item: does the Tenant Media row exist; then
 //               HasValue, ExportStream, MediaId not null, set Count, set MediaId not null, Tenant Media row of set item 1
 
-table 94340 "LT MDD Row"
+table 94353 "LT MDD Row"
 {
     fields
     {
@@ -57,7 +57,7 @@ tableextension 94341 "LT MDD Row Ext" extends "LT MDD Row"
     end;
 }
 
-table 94342 "LT MDD Blob"
+table 94354 "LT MDD Blob"
 {
     TableType = Temporary;
     fields
@@ -71,7 +71,7 @@ table 94342 "LT MDD Blob"
     }
 }
 
-page 94343 "LT MDD Card"
+page 94355 "LT MDD Card"
 {
     PageType = Card;
     SourceTable = "LT MDD Row";
@@ -98,7 +98,7 @@ page 94343 "LT MDD Card"
     }
 }
 
-codeunit 94344 "LT MDD Log"
+codeunit 94356 "LT MDD Log"
 {
     SingleInstance = true;
 
