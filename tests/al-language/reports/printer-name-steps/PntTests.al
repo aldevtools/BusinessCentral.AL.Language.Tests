@@ -5,8 +5,11 @@
 // Go(report, route, rows of A, rows of B, bound before the run, binding event, bound during it, expected).
 // Routes: 1 Report.Run, 2 RunModal, 3 Execute, 4 variable Run, 5 variable RunModal.
 // Expected: the log of events and triggers, then ok, or ERR EMPTY for the empty-report error text.
-// Not measured: order of GetFilename against the paper tray event; a subscriber bound by one that was itself bound
-// during the event; two static subscribers of one codeunit; PrintOnlyIfDetail with skipped child rows; SaveAs routes.
+// - Order: printer name, paper tray, merge strategy, SetupPrinters, GetFilename, OnPreReport. Execute of a Word report
+//   raises no SetupPrinters.
+// Not measured: a subscriber bound by one that was itself bound during the event; two static subscribers of one
+// codeunit; PrintOnlyIfDetail with skipped child rows; SaveAs routes; the payload values of GetFilename; the caption
+// argument of a report with a Caption property.
 codeunit 52290 "Test PNT Forward"
 {
     Subtype = Test;
@@ -42,6 +45,8 @@ codeunit 52290 "Test PNT Forward"
         L.UnbindAll();
         Actual := L.Take() + '|' + Res;
         Expected := Expected.Replace('ERR EMPTY', 'ERR The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        // KEYS: the names in the ObjectPayload of OnGetFilename, in order.
+        Expected := Expected.Replace('KEYS', 'filterviews version objectname objectid documenttype invokedby invokeddatetime companyname printername duplex color defaultcopies papertray intent layoutmodel layoutname layoutmimetype layoutapplicationid reportrunid');
         if Expected <> Actual then
             Error('expected %1, got %2', Expected, Actual);
     end;
@@ -164,57 +169,57 @@ codeunit 52290 "Test PNT Forward"
 
     // All_<report>_<route>_<rows>: a listener on every platform event. Reports: D = default UseRequestPage, N = UseRequestPage
     // false, W = Word with the default, X = Word with UseRequestPage false.
-    [Test] procedure All_D_run_1() begin Go(60150, 1, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A;A>;R;D;POST|ok'); end;
-    [Test] procedure All_D_modal_1() begin Go(60150, 2, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A;A>;R;D;POST|ok'); end;
-    [Test] procedure All_D_exec_1() begin Go(60150, 3, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A;A>;R;D;POST|ok'); end;
-    [Test] procedure All_D_var_1() begin Go(60150, 4, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A;A>;R;D;POST|ok'); end;
-    [Test] procedure All_D_varmodal_1() begin Go(60150, 5, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A;A>;R;D;POST|ok'); end;
-    [Test] procedure All_D_record_1() begin Go(60150, 6, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A;A>;R;D;POST|ok'); end;
-    [Test] procedure All_D_run_0() begin Go(60150, 1, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A>|ERR EMPTY'); end;
-    [Test] procedure All_D_modal_0() begin Go(60150, 2, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A>|ERR EMPTY'); end;
-    [Test] procedure All_D_exec_0() begin Go(60150, 3, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A>|ERR EMPTY'); end;
-    [Test] procedure All_D_var_0() begin Go(60150, 4, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A>|ERR EMPTY'); end;
-    [Test] procedure All_D_varmodal_0() begin Go(60150, 5, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A>|ERR EMPTY'); end;
-    [Test] procedure All_D_record_0() begin Go(60150, 6, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A<;A>|ERR EMPTY'); end;
-    [Test] procedure All_N_run_1() begin Go(60157, 1, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_N_modal_1() begin Go(60157, 2, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_N_exec_1() begin Go(60157, 3, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_N_var_1() begin Go(60157, 4, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_N_varmodal_1() begin Go(60157, 5, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_N_run_0() begin Go(60157, 1, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_N_modal_0() begin Go(60157, 2, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_N_exec_0() begin Go(60157, 3, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_N_var_0() begin Go(60157, 4, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_N_varmodal_0() begin Go(60157, 5, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_W_run_1() begin Go(60151, 1, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_W_modal_1() begin Go(60151, 2, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_W_exec_1() begin Go(60151, 3, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_W_var_1() begin Go(60151, 4, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_W_varmodal_1() begin Go(60151, 5, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_W_run_0() begin Go(60151, 1, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_W_modal_0() begin Go(60151, 2, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_W_exec_0() begin Go(60151, 3, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_W_var_0() begin Go(60151, 4, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_W_varmodal_0() begin Go(60151, 5, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_X_run_1() begin Go(60158, 1, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_X_modal_1() begin Go(60158, 2, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_X_exec_1() begin Go(60158, 3, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_X_var_1() begin Go(60158, 4, 1, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE;A;R;D;POST|ok'); end;
-    [Test] procedure All_X_run_0() begin Go(60158, 1, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_X_modal_0() begin Go(60158, 2, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
-    [Test] procedure All_X_var_0() begin Go(60158, 4, 0, 0, 'pAll', '', '', 'N;T;GF;M;S;PRE|ERR EMPTY'); end;
+    [Test] procedure All_D_run_1() begin Go(60150, 1, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A;A>;R;D;POST|ok'); end;
+    [Test] procedure All_D_modal_1() begin Go(60150, 2, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A;A>;R;D;POST|ok'); end;
+    [Test] procedure All_D_exec_1() begin Go(60150, 3, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A;A>;R;D;POST|ok'); end;
+    [Test] procedure All_D_var_1() begin Go(60150, 4, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A;A>;R;D;POST|ok'); end;
+    [Test] procedure All_D_varmodal_1() begin Go(60150, 5, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A;A>;R;D;POST|ok'); end;
+    [Test] procedure All_D_record_1() begin Go(60150, 6, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A;A>;R;D;POST|ok'); end;
+    [Test] procedure All_D_run_0() begin Go(60150, 1, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A>|ERR EMPTY'); end;
+    [Test] procedure All_D_modal_0() begin Go(60150, 2, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A>|ERR EMPTY'); end;
+    [Test] procedure All_D_exec_0() begin Go(60150, 3, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A>|ERR EMPTY'); end;
+    [Test] procedure All_D_var_0() begin Go(60150, 4, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A>|ERR EMPTY'); end;
+    [Test] procedure All_D_varmodal_0() begin Go(60150, 5, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A>|ERR EMPTY'); end;
+    [Test] procedure All_D_record_0() begin Go(60150, 6, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A<;A>|ERR EMPTY'); end;
+    [Test] procedure All_N_run_1() begin Go(60157, 1, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_N_modal_1() begin Go(60157, 2, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_N_exec_1() begin Go(60157, 3, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_N_var_1() begin Go(60157, 4, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_N_varmodal_1() begin Go(60157, 5, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_N_run_0() begin Go(60157, 1, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_N_modal_0() begin Go(60157, 2, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_N_exec_0() begin Go(60157, 3, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_N_var_0() begin Go(60157, 4, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_N_varmodal_0() begin Go(60157, 5, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_W_run_1() begin Go(60151, 1, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_W_modal_1() begin Go(60151, 2, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_W_exec_1() begin Go(60151, 3, 1, 0, 'pAll', '', '', 'N;T;M;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_W_var_1() begin Go(60151, 4, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_W_varmodal_1() begin Go(60151, 5, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_W_run_0() begin Go(60151, 1, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_W_modal_0() begin Go(60151, 2, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_W_exec_0() begin Go(60151, 3, 0, 0, 'pAll', '', '', 'N;T;M;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_W_var_0() begin Go(60151, 4, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_W_varmodal_0() begin Go(60151, 5, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_X_run_1() begin Go(60158, 1, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_X_modal_1() begin Go(60158, 2, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_X_exec_1() begin Go(60158, 3, 1, 0, 'pAll', '', '', 'N;T;M;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_X_var_1() begin Go(60158, 4, 1, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE;A;R;D;POST|ok'); end;
+    [Test] procedure All_X_run_0() begin Go(60158, 1, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_X_modal_0() begin Go(60158, 2, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
+    [Test] procedure All_X_var_0() begin Go(60158, 4, 0, 0, 'pAll', '', '', 'N;T;M;S;GF;PRE|ERR EMPTY'); end;
 
     // Fwd_: a listener on every forward of ReportManagement instead.
-    [Test] procedure Fwd_D_run_1() begin Go(60150, 1, 1, 0, 'fAll+OF', '', '', 'fN;fT;OF;fS;PRE;A<;A;A>;fR;fD;POST|ok'); end;
-    [Test] procedure Fwd_D_modal_1() begin Go(60150, 2, 1, 0, 'fAll+OF', '', '', 'fN;fT;OF;fS;PRE;A<;A;A>;fR;fD;POST|ok'); end;
-    [Test] procedure Fwd_D_exec_1() begin Go(60150, 3, 1, 0, 'fAll+OF', '', '', 'fN;fT;OF;fS;PRE;A<;A;A>;fR;fD;POST|ok'); end;
-    [Test] procedure Fwd_D_var_1() begin Go(60150, 4, 1, 0, 'fAll+OF', '', '', 'fN;fT;OF;fS;PRE;A<;A;A>;fR;fD;POST|ok'); end;
-    [Test] procedure Fwd_D_varmodal_1() begin Go(60150, 5, 1, 0, 'fAll+OF', '', '', 'fN;fT;OF;fS;PRE;A<;A;A>;fR;fD;POST|ok'); end;
-    [Test] procedure Fwd_D_run_0() begin Go(60150, 1, 0, 0, 'fAll+OF', '', '', 'fN;fT;OF;fS;PRE;A<;A>|ERR EMPTY'); end;
-    [Test] procedure Fwd_N_run_1() begin Go(60157, 1, 1, 0, 'fAll+OF', '', '', 'fN;fT;OF;fS;PRE;A;fR;fD;POST|ok'); end;
-    [Test] procedure Fwd_N_run_0() begin Go(60157, 1, 0, 0, 'fAll+OF', '', '', 'fN;fT;OF;fS;PRE|ERR EMPTY'); end;
-    [Test] procedure Fwd_W_run_1() begin Go(60151, 1, 1, 0, 'fAll+OF', '', '', 'fN;fT;OF;fS;PRE;A;fR;fD;POST|ok'); end;
-    [Test] procedure Fwd_X_run_1() begin Go(60158, 1, 1, 0, 'fAll+OF', '', '', 'fN;fT;OF;fS;PRE;A;fR;fD;POST|ok'); end;
+    [Test] procedure Fwd_D_run_1() begin Go(60150, 1, 1, 0, 'fAll+OF', '', '', 'fN;fT;fS;OF;PRE;A<;A;A>;fR;fD;POST|ok'); end;
+    [Test] procedure Fwd_D_modal_1() begin Go(60150, 2, 1, 0, 'fAll+OF', '', '', 'fN;fT;fS;OF;PRE;A<;A;A>;fR;fD;POST|ok'); end;
+    [Test] procedure Fwd_D_exec_1() begin Go(60150, 3, 1, 0, 'fAll+OF', '', '', 'fN;fT;fS;OF;PRE;A<;A;A>;fR;fD;POST|ok'); end;
+    [Test] procedure Fwd_D_var_1() begin Go(60150, 4, 1, 0, 'fAll+OF', '', '', 'fN;fT;fS;OF;PRE;A<;A;A>;fR;fD;POST|ok'); end;
+    [Test] procedure Fwd_D_varmodal_1() begin Go(60150, 5, 1, 0, 'fAll+OF', '', '', 'fN;fT;fS;OF;PRE;A<;A;A>;fR;fD;POST|ok'); end;
+    [Test] procedure Fwd_D_run_0() begin Go(60150, 1, 0, 0, 'fAll+OF', '', '', 'fN;fT;fS;OF;PRE;A<;A>|ERR EMPTY'); end;
+    [Test] procedure Fwd_N_run_1() begin Go(60157, 1, 1, 0, 'fAll+OF', '', '', 'fN;fT;fS;OF;PRE;A;fR;fD;POST|ok'); end;
+    [Test] procedure Fwd_N_run_0() begin Go(60157, 1, 0, 0, 'fAll+OF', '', '', 'fN;fT;fS;OF;PRE|ERR EMPTY'); end;
+    [Test] procedure Fwd_W_run_1() begin Go(60151, 1, 1, 0, 'fAll+OF', '', '', 'fN;fT;fS;OF;PRE;A;fR;fD;POST|ok'); end;
+    [Test] procedure Fwd_X_run_1() begin Go(60158, 1, 1, 0, 'fAll+OF', '', '', 'fN;fT;fS;OF;PRE;A;fR;fD;POST|ok'); end;
 
     // Only_<listener>_<report>_<rows>: nobody listens to another event.
     [Test] procedure Only_Strategy_D_1() begin Go(60150, 1, 1, 0, 'Strategy', '', '', 'Strategy;PRE;A<;A;A>;POST|ok'); end;
@@ -233,15 +238,15 @@ codeunit 52290 "Test PNT Forward"
     [Test] procedure Only_GF_W_1() begin Go(60151, 1, 1, 0, 'GF', '', '', 'GF;PRE;A;POST|ok'); end;
 
     // Args_<report>_<route>: what BC passes. Set_, Add_: what a subscriber's answer changes.
-    [Test] procedure Args_D_run() begin Go(60150, 1, 1, 0, 'pArgs', '', '', '?'); end;
-    [Test] procedure Args_D_modal() begin Go(60150, 2, 1, 0, 'pArgs', '', '', '?'); end;
-    [Test] procedure Args_D_exec() begin Go(60150, 3, 1, 0, 'pArgs', '', '', '?'); end;
-    [Test] procedure Args_D_var() begin Go(60150, 4, 1, 0, 'pArgs', '', '', '?'); end;
-    [Test] procedure Args_D_record() begin Go(60150, 6, 1, 0, 'pArgs', '', '', '?'); end;
-    [Test] procedure Args_N_run() begin Go(60157, 1, 1, 0, 'pArgs', '', '', '?'); end;
-    [Test] procedure Args_W_run() begin Go(60151, 1, 1, 0, 'pArgs', '', '', '?'); end;
-    [Test] procedure Args_X_run() begin Go(60158, 1, 1, 0, 'pArgs', '', '', '?'); end;
-    [Test] procedure Args_D_run_0() begin Go(60150, 1, 0, 0, 'pArgs', '', '', '?'); end;
+    [Test] procedure Args_D_run() begin Go(60150, 1, 1, 0, 'pArgs', '', '', 'M(60150,Lay,No);S(0);GF(60150,PNT One,KEYS,.pdf,none,PNT One.pdf,No);PRE;A<;A;A>;R(60150,application/pdf,No);D(60150,application/pdf,No);POST|ok'); end;
+    [Test] procedure Args_D_modal() begin Go(60150, 2, 1, 0, 'pArgs', '', '', 'M(60150,Lay,No);S(0);GF(60150,PNT One,KEYS,.pdf,none,PNT One.pdf,No);PRE;A<;A;A>;R(60150,application/pdf,No);D(60150,application/pdf,No);POST|ok'); end;
+    [Test] procedure Args_D_exec() begin Go(60150, 3, 1, 0, 'pArgs', '', '', 'M(60150,Lay,No);S(0);GF(60150,PNT One,KEYS,.pdf,none,PNT One.pdf,No);PRE;A<;A;A>;R(60150,application/pdf,No);D(60150,application/pdf,No);POST|ok'); end;
+    [Test] procedure Args_D_var() begin Go(60150, 4, 1, 0, 'pArgs', '', '', 'M(60150,Lay,No);S(0);GF(60150,PNT One,KEYS,.pdf,none,PNT One.pdf,No);PRE;A<;A;A>;R(60150,application/pdf,No);D(60150,application/pdf,No);POST|ok'); end;
+    [Test] procedure Args_D_record() begin Go(60150, 6, 1, 0, 'pArgs', '', '', 'M(60150,Lay,No);S(0);GF(60150,PNT One,KEYS,.pdf,60150/VERSION(1) SORTING(Field1) WHERE(Field1=1(1)),PNT One.pdf,No);PRE;A<;A;A>;R(60150,application/pdf,No);D(60150,application/pdf,No);POST|ok'); end;
+    [Test] procedure Args_N_run() begin Go(60157, 1, 1, 0, 'pArgs', '', '', 'M(60157,Lay,No);S(0);GF(60157,PNT No Page,KEYS,.pdf,none,PNT No Page.pdf,No);PRE;A;R(60157,application/pdf,No);D(60157,application/pdf,No);POST|ok'); end;
+    [Test] procedure Args_W_run() begin Go(60151, 1, 1, 0, 'pArgs', '', '', 'M(60151,Lay,No);S(0);GF(60151,PNT Word,KEYS,.pdf,none,PNT Word.pdf,No);PRE;A;R(60151,application/pdf,No);D(60151,application/pdf,No);POST|ok'); end;
+    [Test] procedure Args_X_run() begin Go(60158, 1, 1, 0, 'pArgs', '', '', 'M(60158,Lay,No);S(0);GF(60158,PNT Word No Page,KEYS,.pdf,none,PNT Word No Page.pdf,No);PRE;A;R(60158,application/pdf,No);D(60158,application/pdf,No);POST|ok'); end;
+    [Test] procedure Args_D_run_0() begin Go(60150, 1, 0, 0, 'pArgs', '', '', 'M(60150,Lay,No);S(0);GF(60150,PNT One,KEYS,.pdf,none,PNT One.pdf,No);PRE;A<;A>|ERR EMPTY'); end;
     [Test] procedure Set_File_1() begin Go(60150, 1, 1, 0, 'GFset+Download', '', '', 'GFset;PRE;A<;A;A>;Download;POST|ok'); end;
     [Test] procedure Set_File_0() begin Go(60150, 1, 0, 0, 'GFset', '', '', 'GFset;PRE;A<;A>|ERR EMPTY'); end;
     [Test] procedure Add_Printer_1() begin Go(60150, 1, 1, 0, 'SetupAdd+Download', '', '', 'Sadd;PRE;A<;A;A>;Download;POST|ok'); end;
@@ -257,7 +262,7 @@ codeunit 52290 "Test PNT Forward"
     [Test] procedure loF_SetupAdd() begin Go(60150, 1, 1, 0, 'bLo', 'F', 'SetupAdd', 'lo.F;bind;lo.TF;Sadd;PRE;A<;A;A>;POST|ok'); end;
     [Test] procedure loF_SetupArg_N() begin Go(60157, 1, 1, 0, 'bLo', 'F', 'SetupArg', 'lo.F;bind;lo.TF;S(0);PRE;A;POST|ok'); end;
     [Test] procedure loF_SetupArg_W() begin Go(60151, 1, 1, 0, 'bLo', 'F', 'SetupArg', 'lo.F;bind;lo.TF;S(0);PRE;A;POST|ok'); end;
-    [Test] procedure fileOF_fAll() begin Go(60150, 1, 1, 0, 'bOF', 'OF', 'fAll', 'bo.OF;bind;fS;PRE;A<;A;A>;fR;fD;POST|ok'); end;
-    [Test] procedure fileOF_pAll() begin Go(60150, 1, 1, 0, 'bOF', 'OF', 'pAll', 'bo.OF;bind;M;S;PRE;A<;A;A>;R;D;POST|ok'); end;
-    [Test] procedure fileOF_pAll_0() begin Go(60150, 1, 0, 0, 'bOF', 'OF', 'pAll', 'bo.OF;bind;M;S;PRE;A<;A>|ERR EMPTY'); end;
+    [Test] procedure fileOF_fAll() begin Go(60150, 1, 1, 0, 'bOF', 'OF', 'fAll', 'bo.OF;bind;PRE;A<;A;A>;fR;fD;POST|ok'); end;
+    [Test] procedure fileOF_pAll() begin Go(60150, 1, 1, 0, 'bOF', 'OF', 'pAll', 'bo.OF;bind;GF;PRE;A<;A;A>;R;D;POST|ok'); end;
+    [Test] procedure fileOF_pAll_0() begin Go(60150, 1, 0, 0, 'bOF', 'OF', 'pAll', 'bo.OF;bind;GF;PRE;A<;A>|ERR EMPTY'); end;
 }
