@@ -2137,6 +2137,9 @@ codeunit 95943 "DEC FieldWrite Tests"
         Observer.Verify();
     end;
 
+    // The "no row" value depends on the installed apps: ModifyAll goes row by row when an app turns database triggers on for
+    // the table, else it is one SQL statement. Measured in CI with the test apps installed; with only this file installed,
+    // a local BC 28.5 raised no error.
     [Test]
     // CLAIM: ModifyAll of a value past the range raises the range error, with and without triggers, also when no row is in the filter.
     procedure Stored_ModifyAll_PastRange()
