@@ -9,10 +9,10 @@
 //   starter has open is not touched by the session's end. Each answer is the same with no Record and with a Record handed over.
 //   StartSession in a test needs TestIsolation Disabled; BC 27 runs the test under 130450 and refuses it (the #else branch).
 //   Values: BC 28.5 (standalone apps); 27 and 29 by CI.
-// Object ids: tables 99950, 99951, codeunits 99950, 99951, 99952, 99953, 99954.
+// Object ids: tables 99934, 99935, codeunits 99934, 99935, 99936, 99937, 99938.
 // BC versions: 27, 28, 29
 
-table 99950 "LT UXN Row"
+table 99934 "LT UXN Row"
 {
     DataClassification = SystemMetadata;
 
@@ -27,7 +27,7 @@ table 99950 "LT UXN Row"
     }
 }
 
-table 99951 "LT UXN Mode"
+table 99935 "LT UXN Mode"
 {
     DataClassification = SystemMetadata;
 
@@ -44,7 +44,7 @@ table 99951 "LT UXN Mode"
 }
 
 // Runs the steps of the mode row, one letter each, and then fails the way the mode row says.
-codeunit 99950 "LT UXN Session"
+codeunit 99934 "LT UXN Session"
 {
     TableNo = "LT UXN Row";
 
@@ -117,7 +117,7 @@ codeunit 99950 "LT UXN Session"
     end;
 }
 
-codeunit 99951 "LT UXN Inner Fails"
+codeunit 99935 "LT UXN Inner Fails"
 {
     trigger OnRun()
     var
@@ -128,7 +128,7 @@ codeunit 99951 "LT UXN Inner Fails"
     end;
 }
 
-codeunit 99952 "LT UXN Inner Clean"
+codeunit 99936 "LT UXN Inner Clean"
 {
     trigger OnRun()
     var
@@ -141,7 +141,7 @@ codeunit 99952 "LT UXN Inner Clean"
     end;
 }
 
-codeunit 99953 "LT UXN Declares"
+codeunit 99937 "LT UXN Declares"
 {
     trigger OnRun()
     begin
@@ -156,7 +156,7 @@ codeunit 99953 "LT UXN Declares"
     end;
 }
 
-codeunit 99954 "LT UXN Xmlns Number Tests"
+codeunit 99938 "LT UXN Xmlns Number Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
