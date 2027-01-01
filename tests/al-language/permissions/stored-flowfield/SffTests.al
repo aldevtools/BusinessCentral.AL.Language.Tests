@@ -4,11 +4,12 @@
 // dependency.
 // Fact (al-runner issues 12173 and 12174): the assigned set gives no read on the CalcFormula table and none on User. A FlowField
 // filter on a stored record is applied by the record, RecordRef and table-code reads below, while CalcFields is refused. The
-// User Name FlowField of a stored Access Control record is calculated. Inserting a temporary Access Control record of the
+// User Name FlowField of a stored Access Control record is calculated by CalcFields and FieldRef.CalcField. Inserting a temporary Access Control record of the
 // session user is refused.
 // Result: BC 27.5, 28.5 and 29.0 agree.
 // #2856 (TffRouteTests.al) asserts the same stored Access Control CalcFields and temporary insert; they are the controls here.
-// Not measured: page code, a permission set with a license cap, other system tables.
+// FindLast and IsEmpty answer here as they would without the filter, so only their being accepted is shown.
+// Not measured: page code, the value an auto-calculated User Name holds, a permission set with a license cap, other system tables.
 // BC versions: 27, 28, 29
 
 codeunit 69998 "LT SFF Tests"
@@ -43,7 +44,7 @@ codeunit 69998 "LT SFF Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: Count, CountApprox, Find, FindFirst, FindSet, FindLast, IsEmpty and Next apply a FlowField filter without that read.
+    // CLAIM: Count, CountApprox, Find, FindFirst, FindSet and Next apply a FlowField filter without that read; FindLast and IsEmpty are not refused.
     [Test]
     procedure RecordMethodsAcceptAFlowFieldFilter()
     var
@@ -107,7 +108,7 @@ codeunit 69998 "LT SFF Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: The User Name FlowField of a stored Access Control record is calculated without read on User.
+    // CLAIM: CalcFields and FieldRef.CalcField calculate the User Name of a stored Access Control record without read on User; reading the record with it set to auto-calculate is not refused.
     [Test]
     procedure StoredAccessControlReadsUserNameWithoutReadOnUser()
     var
