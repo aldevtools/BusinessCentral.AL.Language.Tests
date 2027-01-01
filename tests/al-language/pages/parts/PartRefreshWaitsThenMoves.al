@@ -47,6 +47,11 @@
 //   Not measured with these facts: a refill with the subscriber alone or the reads alone, both facts with the lines
 //   extension alone, the Allocated change with the lines extension alone or with reads, OpenEdit, the plain part, the host
 //   extension alone, a top-level list, First, Last and Next() onto the last row held.
+// Observe round (al-runner issue 12767): the Close_ tests at the end of the codeunit record what BC does and assert nothing yet.
+//   They cross the route (Page.RunModal(Id, Rec) and OK; OpenEdit and Close) with the calls before the close, on a part that
+//   opens on day 100 of 200 (Long), day 195 of 200 (NearEnd), day 5 of 200 (NearStart) and day 3 of 4 (Few).
+//   Not measured: a descending view, Cancel, a second host row filtered out, Page.Run, OpenView, the other hosts of this file,
+//   Next() more than once, and calls after an update on these views.
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
@@ -247,6 +252,7 @@ codeunit 77693 "PAG RFW Moves Tests"
         Script: Text;
         StepNo: Integer;
         Subscriber: Codeunit "PAG RFS Line Subscriber";
+        Filtered: Boolean;
 
     local procedure Initialize(NewScript: Text)
     var
@@ -1423,5 +1429,859 @@ codeunit 77693 "PAG RFW Moves Tests"
         Observer.Expect('06_N', 'Yes|99|990|297|');
         Observer.Expect('07_closed', '|R99;E99;XR99;XC;');
         Observer.Verify();
+    end;
+
+    // The cells below (al-runner issue 12767): which rows the close reads after the part's calls, with no CurrPage.Update asked
+    // by the test. A script is a list of calls: P<k> is k part Previous(), N, F and L the part's Next(), First() and Last(),
+    // HN and HF the host's Next() and First().
+    local procedure InitializeCalls(NewScript: Text; LastDayNo: Integer; StartDayNo: Integer; HostRows: Integer; NewFiltered: Boolean)
+    var
+        HostRow: Record "XA RFW Host Row";
+    begin
+        Observer.Discard();
+        Initialize(NewScript);
+        Walker.SetDays(LastDayNo, StartDayNo);
+        if HostRows = 2 then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Filtered := NewFiltered;
+    end;
+
+    // The log with each run of "N(1)=1:d;Rd;" for rising d written "+first..last;", and of "N(-1)=-1:d;Rd;" for falling d
+    // written "-first..last;". Nothing else changes.
+    local procedure Compact(Log: Text) Result: Text
+    var
+        Entries: List of [Text];
+        Index: Integer;
+        FirstNo: Integer;
+        LastNo: Integer;
+        Direction: Integer;
+        NextDirection: Integer;
+        NextNo: Integer;
+    begin
+        Entries := Log.Split(';');
+        Index := 1;
+        while Index <= Entries.Count() do
+            if IsMove(Entries, Index, Direction, FirstNo) then begin
+                LastNo := FirstNo;
+                Index += 2;
+                while IsMove(Entries, Index, NextDirection, NextNo) and (NextDirection = Direction) and (NextNo = LastNo + Direction) do begin
+                    LastNo := NextNo;
+                    Index += 2;
+                end;
+                if Direction = 1 then
+                    Result += '+'
+                else
+                    Result += '-';
+                Result += Format(FirstNo) + '..' + Format(LastNo) + ';';
+            end else begin
+                if Entries.Get(Index) <> '' then
+                    Result += Entries.Get(Index) + ';';
+                Index += 1;
+            end;
+    end;
+
+    local procedure IsMove(var Entries: List of [Text]; Index: Integer; var Direction: Integer; var No: Integer): Boolean
+    var
+        Entry: Text;
+    begin
+        if Index >= Entries.Count() then
+            exit(false);
+        Entry := Entries.Get(Index);
+        case true of
+            Entry.StartsWith('N(1)=1:'):
+                begin
+                    Direction := 1;
+                    Evaluate(No, CopyStr(Entry, 8));
+                end;
+            Entry.StartsWith('N(-1)=-1:'):
+                begin
+                    Direction := -1;
+                    Evaluate(No, CopyStr(Entry, 10));
+                end;
+            else
+                exit(false);
+        end;
+        exit(Entries.Get(Index + 1) = 'R' + Format(No));
+    end;
+
+    local procedure CallStep(Op: Text; Value: Text)
+    var
+        Name: Text;
+    begin
+        StepNo += 1;
+        Name := Format(StepNo);
+        if StepNo < 10 then
+            Name := '0' + Name;
+        Observer.Observe(Name + '_' + Op, Value + '|' + Compact(Walker.Take()));
+    end;
+
+    // For P<k> the value is the day after each Previous() ('!' before it when Previous() answered false), each followed by
+    // {log} when that call ran a trigger, then the row after the last call.
+    local procedure DriveCalls(var P: TestPage "XA RFW Host")
+    var
+        Ops: List of [Text];
+        Op: Text;
+        Trail: Text;
+        Log: Text;
+        Count: Integer;
+        Index: Integer;
+        Result: Boolean;
+    begin
+        CallStep('open', CurrentPlain(P));
+        if Script = '' then
+            exit;
+        Ops := Script.Split(',');
+        foreach Op in Ops do
+            case true of
+                Op.StartsWith('P'):
+                    begin
+                        Evaluate(Count, CopyStr(Op, 2));
+                        Trail := '';
+                        for Index := 1 to Count do begin
+                            Result := P.Lines.Previous();
+                            if not Result then
+                                Trail += '!';
+                            Trail += P.Lines."Day No.".Value();
+                            Log := Compact(Walker.Take());
+                            if Log <> '' then
+                                Trail += '{' + Log + '}';
+                            Trail += ' ';
+                        end;
+                        CallStep(Op, Trail + '|' + CurrentPlain(P));
+                    end;
+                Op = 'N':
+                    begin
+                        Result := P.Lines.Next();
+                        CallStep(Op, Format(Result) + '|' + CurrentPlain(P));
+                    end;
+                Op = 'F':
+                    begin
+                        Result := P.Lines.First();
+                        CallStep(Op, Format(Result) + '|' + CurrentPlain(P));
+                    end;
+                Op = 'L':
+                    begin
+                        Result := P.Lines.Last();
+                        CallStep(Op, Format(Result) + '|' + CurrentPlain(P));
+                    end;
+                Op = 'HN':
+                    begin
+                        Result := P.Next();
+                        CallStep(Op, Format(Result) + '|' + CurrentPlain(P));
+                    end;
+                Op = 'HF':
+                    begin
+                        Result := P.First();
+                        CallStep(Op, Format(Result) + '|' + CurrentPlain(P));
+                    end;
+            end;
+    end;
+
+    local procedure CallsRunModal()
+    var
+        HostRow: Record "XA RFW Host Row";
+    begin
+        HostRow.Get('A');
+        if Filtered then
+            HostRow.SetRange(Code, 'A');
+        Page.RunModal(Page::"XA RFW Host", HostRow);
+        CallStep('closed', '');
+        Observer.Finish();
+    end;
+
+    local procedure CallsOpenEdit()
+    var
+        P: TestPage "XA RFW Host";
+    begin
+        P.OpenEdit();
+        DriveCalls(P);
+        P.Close();
+        CallStep('closed', '');
+        Observer.Finish();
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerCalls(var P: TestPage "XA RFW Host")
+    begin
+        DriveCalls(P);
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_NoCall()
+    begin
+        InitializeCalls('', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_NoCall()
+    begin
+        InitializeCalls('', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Previous1()
+    begin
+        InitializeCalls('P1', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Previous1()
+    begin
+        InitializeCalls('P1', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Previous2()
+    begin
+        InitializeCalls('P2', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Previous2()
+    begin
+        InitializeCalls('P2', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Previous3()
+    begin
+        InitializeCalls('P3', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Previous3()
+    begin
+        InitializeCalls('P3', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Previous19()
+    begin
+        InitializeCalls('P19', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Previous19()
+    begin
+        InitializeCalls('P19', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Previous20()
+    begin
+        InitializeCalls('P20', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Previous20()
+    begin
+        InitializeCalls('P20', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Previous21()
+    begin
+        InitializeCalls('P21', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Previous21()
+    begin
+        InitializeCalls('P21', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Previous39()
+    begin
+        InitializeCalls('P39', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Previous39()
+    begin
+        InitializeCalls('P39', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Next()
+    begin
+        InitializeCalls('N', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Next()
+    begin
+        InitializeCalls('N', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_First()
+    begin
+        InitializeCalls('F', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_First()
+    begin
+        InitializeCalls('F', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Last()
+    begin
+        InitializeCalls('L', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Last()
+    begin
+        InitializeCalls('L', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Next_Previous2()
+    begin
+        InitializeCalls('N,P2', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Next_Previous2()
+    begin
+        InitializeCalls('N,P2', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_First_Previous2()
+    begin
+        InitializeCalls('F,P2', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_First_Previous2()
+    begin
+        InitializeCalls('F,P2', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Last_Previous2()
+    begin
+        InitializeCalls('L,P2', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Last_Previous2()
+    begin
+        InitializeCalls('L,P2', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Last_Previous21()
+    begin
+        InitializeCalls('L,P21', 200, 100, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Last_Previous21()
+    begin
+        InitializeCalls('L,P21', 200, 100, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_HostNext()
+    begin
+        InitializeCalls('HN', 200, 100, 2, false);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_HostNext()
+    begin
+        InitializeCalls('HN', 200, 100, 2, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Previous2_HostNext()
+    begin
+        InitializeCalls('P2,HN', 200, 100, 2, false);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Previous2_HostNext()
+    begin
+        InitializeCalls('P2,HN', 200, 100, 2, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_HostNext_Previous2()
+    begin
+        InitializeCalls('HN,P2', 200, 100, 2, false);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_HostNext_Previous2()
+    begin
+        InitializeCalls('HN,P2', 200, 100, 2, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_HostNext_HostFirst()
+    begin
+        InitializeCalls('HN,HF', 200, 100, 2, false);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_HostNext_HostFirst()
+    begin
+        InitializeCalls('HN,HF', 200, 100, 2, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_TwoHostRows_NoCall()
+    begin
+        InitializeCalls('', 200, 100, 2, false);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_TwoHostRows_NoCall()
+    begin
+        InitializeCalls('', 200, 100, 2, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_TwoHostRows_Previous2()
+    begin
+        InitializeCalls('P2', 200, 100, 2, false);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_TwoHostRows_Previous2()
+    begin
+        InitializeCalls('P2', 200, 100, 2, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_UnfilteredRecord_NoCall()
+    begin
+        InitializeCalls('', 200, 100, 1, false);
+        CallsRunModal();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_UnfilteredRecord_Previous2()
+    begin
+        InitializeCalls('P2', 200, 100, 1, false);
+        CallsRunModal();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Few_RunModal_NoCall()
+    begin
+        InitializeCalls('', 4, 3, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Few_OpenEdit_NoCall()
+    begin
+        InitializeCalls('', 4, 3, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Few_RunModal_Previous1()
+    begin
+        InitializeCalls('P1', 4, 3, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Few_OpenEdit_Previous1()
+    begin
+        InitializeCalls('P1', 4, 3, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Few_RunModal_Previous2()
+    begin
+        InitializeCalls('P2', 4, 3, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Few_OpenEdit_Previous2()
+    begin
+        InitializeCalls('P2', 4, 3, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Few_RunModal_Previous3()
+    begin
+        InitializeCalls('P3', 4, 3, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Few_OpenEdit_Previous3()
+    begin
+        InitializeCalls('P3', 4, 3, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Few_RunModal_Previous39()
+    begin
+        InitializeCalls('P39', 4, 3, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Few_OpenEdit_Previous39()
+    begin
+        InitializeCalls('P39', 4, 3, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Few_RunModal_Next()
+    begin
+        InitializeCalls('N', 4, 3, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Few_OpenEdit_Next()
+    begin
+        InitializeCalls('N', 4, 3, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Few_RunModal_First()
+    begin
+        InitializeCalls('F', 4, 3, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Few_OpenEdit_First()
+    begin
+        InitializeCalls('F', 4, 3, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Few_RunModal_Last()
+    begin
+        InitializeCalls('L', 4, 3, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Few_OpenEdit_Last()
+    begin
+        InitializeCalls('L', 4, 3, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Few_RunModal_HostNext()
+    begin
+        InitializeCalls('HN', 4, 3, 2, false);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_Few_OpenEdit_HostNext()
+    begin
+        InitializeCalls('HN', 4, 3, 2, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearEnd_RunModal_NoCall()
+    begin
+        InitializeCalls('', 200, 195, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearEnd_OpenEdit_NoCall()
+    begin
+        InitializeCalls('', 200, 195, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearEnd_RunModal_Previous2()
+    begin
+        InitializeCalls('P2', 200, 195, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearEnd_OpenEdit_Previous2()
+    begin
+        InitializeCalls('P2', 200, 195, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearEnd_RunModal_Previous21()
+    begin
+        InitializeCalls('P21', 200, 195, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearEnd_OpenEdit_Previous21()
+    begin
+        InitializeCalls('P21', 200, 195, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearEnd_RunModal_Previous39()
+    begin
+        InitializeCalls('P39', 200, 195, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearEnd_OpenEdit_Previous39()
+    begin
+        InitializeCalls('P39', 200, 195, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearEnd_RunModal_Previous65()
+    begin
+        InitializeCalls('P65', 200, 195, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearEnd_OpenEdit_Previous65()
+    begin
+        InitializeCalls('P65', 200, 195, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearEnd_RunModal_Next()
+    begin
+        InitializeCalls('N', 200, 195, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearEnd_OpenEdit_Next()
+    begin
+        InitializeCalls('N', 200, 195, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearEnd_RunModal_First()
+    begin
+        InitializeCalls('F', 200, 195, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearEnd_OpenEdit_First()
+    begin
+        InitializeCalls('F', 200, 195, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearEnd_RunModal_Last()
+    begin
+        InitializeCalls('L', 200, 195, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearEnd_OpenEdit_Last()
+    begin
+        InitializeCalls('L', 200, 195, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearStart_RunModal_NoCall()
+    begin
+        InitializeCalls('', 200, 5, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearStart_OpenEdit_NoCall()
+    begin
+        InitializeCalls('', 200, 5, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearStart_RunModal_Previous2()
+    begin
+        InitializeCalls('P2', 200, 5, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearStart_OpenEdit_Previous2()
+    begin
+        InitializeCalls('P2', 200, 5, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearStart_RunModal_Previous5()
+    begin
+        InitializeCalls('P5', 200, 5, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearStart_OpenEdit_Previous5()
+    begin
+        InitializeCalls('P5', 200, 5, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearStart_RunModal_Next()
+    begin
+        InitializeCalls('N', 200, 5, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearStart_OpenEdit_Next()
+    begin
+        InitializeCalls('N', 200, 5, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearStart_RunModal_First()
+    begin
+        InitializeCalls('F', 200, 5, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearStart_OpenEdit_First()
+    begin
+        InitializeCalls('F', 200, 5, 1, false);
+        CallsOpenEdit();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_NearStart_RunModal_Last()
+    begin
+        InitializeCalls('L', 200, 5, 1, true);
+        CallsRunModal();
+    end;
+
+    [Test]
+    procedure Close_NearStart_OpenEdit_Last()
+    begin
+        InitializeCalls('L', 200, 5, 1, false);
+        CallsOpenEdit();
     end;
 }
