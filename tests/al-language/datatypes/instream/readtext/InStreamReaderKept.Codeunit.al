@@ -29,7 +29,7 @@ table 99977 "LT ISR Blob"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 99979 "LT ISR Tests"
+codeunit 99899 "LT ISR Tests"
 {
     Subtype = Test;
 
