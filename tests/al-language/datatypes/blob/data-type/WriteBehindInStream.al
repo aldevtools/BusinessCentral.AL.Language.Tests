@@ -131,6 +131,7 @@ codeunit 67438 "WBI Write Behind InStream"
         InS: InStream;
         Part: Text;
     begin
+        Stored.DeleteAll();
         Stored.PK := 1;
         Stored.Insert();
         Stored.B.CreateOutStream(OutS);

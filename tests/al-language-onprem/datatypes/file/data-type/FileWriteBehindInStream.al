@@ -56,7 +56,7 @@ codeunit 98930 "WBI File Behind InStream"
         asserterror OutS.WriteText('ZZ');
         Assert.ExpectedError('Unable to write data to stream.');
         asserterror InS.ReadText(Part);
-        Assert.ExpectedError(NotSupportedTok);
+        Assert.ExpectedError('The current setting of the WriteMode property is incompatible with the operation.');
     end;
 
     [Test]
