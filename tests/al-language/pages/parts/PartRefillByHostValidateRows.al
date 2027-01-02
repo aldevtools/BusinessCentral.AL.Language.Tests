@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 67940..67944
 // local object: a ListPart on a temporary table and the host page shapes over it are what is under test.
-// Probe (follow-up of PartRefillByHostValidate.al; al-runner issue 13065): a Card host's control over a page variable fills the
+// Probe, measured the same on BC 27.5, 28.5 and 29.0 (follow-up of PartRefillByHostValidate.al; al-runner issue 13065): a Card host's control over a page variable fills the
 //   temporary rows of its ListPart again with another number of rows. Which rows does the part show next?
 // Cells: a host whose OnAfterGetRecord fills the part and a host with a SubPageLink; row counts 3 to 0, 0 to 2, 3 to 2,
 //   3 to 25, 25 to 2, 25 to 30, and a lookup instead of SetValue.
@@ -238,7 +238,8 @@ codeunit 67944 "PAG RN Tests"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    procedure Read_NoRows_PartRows()
+    procedure Read_FilledWithNoRows_ShowsNone()
+    // CLAIM: after SetValue on a host that fills the part in OnAfterGetRecord, the part shows no row.
     var
         Card: TestPage "PAG RN Read Card";
     begin
@@ -247,11 +248,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(0);
         if not TryRowsRead(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Read_NoneThenTwo_PartRows()
+    procedure Read_NoneThenTwoRows_ShowsTwo()
+    // CLAIM: after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Read Card";
     begin
@@ -261,11 +264,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(2);
         if not TryRowsRead(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '1=2010 2=2020 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Read_TwoRows_PartRows()
+    procedure Read_FewerRows_ShowsTwo()
+    // CLAIM: after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Read Card";
     begin
@@ -274,11 +279,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(2);
         if not TryRowsRead(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '1=2010 2=2020 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Read_Many_PartRows()
+    procedure Read_TwentyFiveRows_ShowsAll()
+    // CLAIM: after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 25 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Read Card";
     begin
@@ -287,11 +294,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(25);
         if not TryRowsRead(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '1=25010 2=25020 3=25030 4=25040 5=25050 6=25060 7=25070 8=25080 9=25090 10=25100 11=25110 12=25120 13=25130 14=25140 15=25150 16=25160 17=25170 18=25180 19=25190 20=25200 21=25210 22=25220 23=25230 24=25240 25=25250 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Read_ManyThenTwo_PartRows()
+    procedure Read_TwentyFiveThenTwo_ShowsTwo()
+    // CLAIM: after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Read Card";
     begin
@@ -301,11 +310,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(2);
         if not TryRowsRead(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '1=2010 2=2020 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Read_ManyThenMore_PartRows()
+    procedure Read_TwentyFiveThenThirty_ShowsThirty()
+    // CLAIM: after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 30 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Read Card";
     begin
@@ -315,11 +326,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(30);
         if not TryRowsRead(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '1=30010 2=30020 3=30030 4=30040 5=30050 6=30060 7=30070 8=30080 9=30090 10=30100 11=30110 12=30120 13=30130 14=30140 15=30150 16=30160 17=30170 18=30180 19=30190 20=30200 21=30210 22=30220 23=30230 24=30240 25=30250 26=30260 27=30270 28=30280 29=30290 30=30300 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Linked_NoRows_PartRows()
+    procedure Linked_FilledWithNoRows_ShowsNone()
+    // CLAIM: after SetValue on a host with a SubPageLink, the part shows no row.
     var
         Card: TestPage "PAG RN Linked Card";
     begin
@@ -328,11 +341,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(0);
         if not TryRowsLinked(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Linked_NoneThenTwo_PartRows()
+    procedure Linked_NoneThenTwoRows_ShowsTwo()
+    // CLAIM: after SetValue on a host with a SubPageLink, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Linked Card";
     begin
@@ -342,11 +357,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(2);
         if not TryRowsLinked(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '1=2010 2=2020 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Linked_TwoRows_PartRows()
+    procedure Linked_FewerRows_ShowsTwo()
+    // CLAIM: after SetValue on a host with a SubPageLink, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Linked Card";
     begin
@@ -355,11 +372,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(2);
         if not TryRowsLinked(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '1=2010 2=2020 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Linked_Many_PartRows()
+    procedure Linked_TwentyFiveRows_ShowsAll()
+    // CLAIM: after SetValue on a host with a SubPageLink, the part shows the 25 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Linked Card";
     begin
@@ -368,11 +387,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(25);
         if not TryRowsLinked(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '1=25010 2=25020 3=25030 4=25040 5=25050 6=25060 7=25070 8=25080 9=25090 10=25100 11=25110 12=25120 13=25130 14=25140 15=25150 16=25160 17=25170 18=25180 19=25190 20=25200 21=25210 22=25220 23=25230 24=25240 25=25250 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Linked_ManyThenTwo_PartRows()
+    procedure Linked_TwentyFiveThenTwo_ShowsTwo()
+    // CLAIM: after SetValue on a host with a SubPageLink, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Linked Card";
     begin
@@ -382,11 +403,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(2);
         if not TryRowsLinked(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '1=2010 2=2020 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Linked_ManyThenMore_PartRows()
+    procedure Linked_TwentyFiveThenThirty_ShowsThirty()
+    // CLAIM: after SetValue on a host with a SubPageLink, the part shows the 30 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Linked Card";
     begin
@@ -396,11 +419,13 @@ codeunit 67944 "PAG RN Tests"
         Card.RowCount.SetValue(30);
         if not TryRowsLinked(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('rows', '1=30010 2=30020 3=30030 4=30040 5=30050 6=30060 7=30070 8=30080 9=30090 10=30100 11=30110 12=30120 13=30130 14=30140 15=30150 16=30160 17=30170 18=30180 19=30190 20=30200 21=30210 22=30220 23=30230 24=30240 25=30250 26=30260 27=30270 28=30280 29=30290 30=30300 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Read_LookupTwo_PartRows()
+    procedure Read_LookupTwoRows_ShowsTwo()
+    // CLAIM: after a Lookup() on a host that fills the part in OnAfterGetRecord, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Read Card";
     begin
@@ -410,11 +435,14 @@ codeunit 67944 "PAG RN Tests"
         Observer.Observe('count', Card.RowCount.Value());
         if not TryRowsRead(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('count', '2');
+        Observer.Expect('rows', '1=2010 2=2020 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Linked_LookupMany_PartRows()
+    procedure Linked_LookupTwentyFive_ShowsAll()
+    // CLAIM: after a Lookup() on a host with a SubPageLink, the part shows the 25 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Linked Card";
     begin
@@ -424,11 +452,14 @@ codeunit 67944 "PAG RN Tests"
         Observer.Observe('count', Card.RowCount.Value());
         if not TryRowsLinked(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('count', '25');
+        Observer.Expect('rows', '1=25010 2=25020 3=25030 4=25040 5=25050 6=25060 7=25070 8=25080 9=25090 10=25100 11=25110 12=25120 13=25130 14=25140 15=25150 16=25160 17=25170 18=25180 19=25190 20=25200 21=25210 22=25220 23=25230 24=25240 25=25250 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure None_LookupNoRows_PartRows()
+    procedure Linked_LookupNoRows_ShowsNone()
+    // CLAIM: after a Lookup() on a host with a SubPageLink, the part shows no row.
     var
         Card: TestPage "PAG RN Lookup None Card";
     begin
@@ -438,7 +469,9 @@ codeunit 67944 "PAG RN Tests"
         Observer.Observe('count', Card.RowCount.Value());
         if not TryRowsNone(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('count', '0');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
