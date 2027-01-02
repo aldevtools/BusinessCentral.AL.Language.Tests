@@ -5,10 +5,10 @@
 // BC versions: 27.5+
 //
 // Area: who still holds the Blob of the row after a temporary record was inserted with an empty Blob and got the value 'abc'
-//   (al-runner issue 11730). Six families: a copy of the record by 7 routes, TransferFields into the record from 6 sources, another
+//   (al-runner issue 11730). Seven families: a copy of the record by 7 routes, TransferFields into the record from 6 sources, another
 //   variable on the same temporary rows that changed the row in 6 ways before or after the value came, and 10 ways to open or write an
 //   OutStream after the record left the row, a copy of the record by 8 routes after it left the row, and streams opened before or after
-//   it left, used after 9 steps. Cells give the Blob in hand as text[Length], then the rows with key 1 and key 2 after Get
+//   it left, used after 11 steps, and what an Insert after the record left stores, after 6 steps, and who gets a later write. Cells give the Blob in hand as text[Length], then the rows with key 1 and key 2 after Get
 //   and CalcFields; '-' is a Blob without a value, 'none' no row.
 // Facts: a copy never held the row's Blob: another key or a failed Insert leaves its value as it is. TransferFields that changes the key
 //   and does not bring the Blob field parts the record from the row as `:=` on the key does: Length 3, no text, not stored by an Insert.
@@ -2141,6 +2141,430 @@ codeunit 96328 "REC Blob Left Row Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Blob_LeftRow_Streams_KeyChanged_OpenedBefore_FirstKeyAssigned()
+    // Streams opened before the record left its row by another key; used after: the first key again, CalcFields, and a value is assigned to the Blob.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        StreamCells(Observer, 'another key', 'first key, assign', true);
+        Observer.Expect('read', 'read abc | xyz[3] | abc[3] | none');
+        Observer.Expect('write nothing', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write empty', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write shorter', 'xyz[3] | Zbc[3] | none');
+        Observer.Expect('write longer', 'xyz[3] | 0123456[7] | none');
+        Observer.Expect('write twice', 'xyz[3] | ZYc[3] | none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Streams_KeyChanged_OpenedAfter_FirstKeyAssigned()
+    // Streams opened after the record left its row by another key; used after: the first key again, CalcFields, and a value is assigned to the Blob.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        StreamCells(Observer, 'another key', 'first key, assign', false);
+        Observer.Expect('read', 'read xyz | xyz[3] | abc[3] | none');
+        Observer.Expect('write nothing', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write empty', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write shorter', 'Zyz[3] | abc[3] | none');
+        Observer.Expect('write longer', '0123456[7] | abc[3] | none');
+        Observer.Expect('write twice', 'ZYz[3] | abc[3] | none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Streams_KeyChanged_OpenedBefore_FirstKeyRecord()
+    // Streams opened before the record left its row by another key; used after: the first key again, CalcFields, and another record is assigned.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        StreamCells(Observer, 'another key', 'first key, record', true);
+        Observer.Expect('read', 'read abc | xyz[3] | abc[3] | none');
+        Observer.Expect('write nothing', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write empty', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write shorter', 'xyz[3] | Zbc[3] | none');
+        Observer.Expect('write longer', 'xyz[3] | 0123456[7] | none');
+        Observer.Expect('write twice', 'xyz[3] | ZYc[3] | none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Streams_KeyChanged_OpenedAfter_FirstKeyRecord()
+    // Streams opened after the record left its row by another key; used after: the first key again, CalcFields, and another record is assigned.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        StreamCells(Observer, 'another key', 'first key, record', false);
+        Observer.Expect('read', 'read abc | xyz[3] | abc[3] | none');
+        Observer.Expect('write nothing', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write empty', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write shorter', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write longer', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write twice', 'xyz[3] | abc[3] | none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Streams_FailedInsert_OpenedBefore_FirstKeyAssigned()
+    // Streams opened before the record left its row because its Insert failed; used after: the first key again, CalcFields, and a value is assigned to the Blob.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        StreamCells(Observer, 'failed insert', 'first key, assign', true);
+        Observer.Expect('read', 'read abc | xyz[3] | abc[3] | none');
+        Observer.Expect('write nothing', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write empty', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write shorter', 'xyz[3] | Zbc[3] | none');
+        Observer.Expect('write longer', 'xyz[3] | 0123456[7] | none');
+        Observer.Expect('write twice', 'xyz[3] | ZYc[3] | none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Streams_FailedInsert_OpenedAfter_FirstKeyAssigned()
+    // Streams opened after the record left its row because its Insert failed; used after: the first key again, CalcFields, and a value is assigned to the Blob.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        StreamCells(Observer, 'failed insert', 'first key, assign', false);
+        Observer.Expect('read', 'read xyz | xyz[3] | abc[3] | none');
+        Observer.Expect('write nothing', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write empty', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write shorter', 'Zyz[3] | abc[3] | none');
+        Observer.Expect('write longer', '0123456[7] | abc[3] | none');
+        Observer.Expect('write twice', 'ZYz[3] | abc[3] | none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Streams_FailedInsert_OpenedBefore_FirstKeyRecord()
+    // Streams opened before the record left its row because its Insert failed; used after: the first key again, CalcFields, and another record is assigned.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        StreamCells(Observer, 'failed insert', 'first key, record', true);
+        Observer.Expect('read', 'read abc | xyz[3] | abc[3] | none');
+        Observer.Expect('write nothing', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write empty', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write shorter', 'xyz[3] | Zbc[3] | none');
+        Observer.Expect('write longer', 'xyz[3] | 0123456[7] | none');
+        Observer.Expect('write twice', 'xyz[3] | ZYc[3] | none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Streams_FailedInsert_OpenedAfter_FirstKeyRecord()
+    // Streams opened after the record left its row because its Insert failed; used after: the first key again, CalcFields, and another record is assigned.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        StreamCells(Observer, 'failed insert', 'first key, record', false);
+        Observer.Expect('read', 'read abc | xyz[3] | abc[3] | none');
+        Observer.Expect('write nothing', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write empty', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write shorter', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write longer', 'xyz[3] | abc[3] | none');
+        Observer.Expect('write twice', 'xyz[3] | abc[3] | none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_KeyChanged_Unchanged()
+    // The record left its row by another key; before its Insert: nothing else.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'another key', 'nothing');
+        Observer.Expect('nothing', '[3] | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('assign', 'Q[1] | abc[3] | Q[1]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_KeyChanged_Cleared()
+    // The record left its row by another key; before its Insert: the Blob cleared.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'another key', 'clear');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_KeyChanged_EmptyText()
+    // The record left its row by another key; before its Insert: an empty text written.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'another key', 'empty text');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_KeyChanged_CalcFields()
+    // The record left its row by another key; before its Insert: CalcFields without a row.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'another key', 'calc');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_KeyChanged_EmptyAssigned()
+    // The record left its row by another key; before its Insert: an empty Blob assigned.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'another key', 'assign empty');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_KeyChanged_Init()
+    // The record left its row by another key; before its Insert: Init.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'another key', 'init');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('assign', 'Q[1] | abc[3] | Q[1]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedInsert_Unchanged()
+    // The record left its row because its Insert failed; before its Insert: nothing else.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed insert', 'nothing');
+        Observer.Expect('nothing', '[3] | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('assign', 'Q[1] | abc[3] | Q[1]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedInsert_Cleared()
+    // The record left its row because its Insert failed; before its Insert: the Blob cleared.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed insert', 'clear');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedInsert_EmptyText()
+    // The record left its row because its Insert failed; before its Insert: an empty text written.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed insert', 'empty text');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedInsert_CalcFields()
+    // The record left its row because its Insert failed; before its Insert: CalcFields without a row.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed insert', 'calc');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedInsert_EmptyAssigned()
+    // The record left its row because its Insert failed; before its Insert: an empty Blob assigned.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed insert', 'assign empty');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedInsert_Init()
+    // The record left its row because its Insert failed; before its Insert: Init.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed insert', 'init');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('assign', 'Q[1] | abc[3] | Q[1]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedRun_Unchanged()
+    // The record left its row at a failed Codeunit.Run, and another key; before its Insert: nothing else.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed run', 'nothing');
+        Observer.Expect('nothing', 'abc[3] | abc[3] | abc[3]');
+        Observer.Expect('write', 'Qbc[3] | abc[3] | abc[3]');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | abc[3]');
+        Observer.Expect('stream opened before', 'Qbc[3] | abc[3] | abc[3]');
+        Observer.Expect('assign', 'Q[1] | abc[3] | abc[3]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedRun_Cleared()
+    // The record left its row at a failed Codeunit.Run, and another key; before its Insert: the Blob cleared.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed run', 'clear');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedRun_EmptyText()
+    // The record left its row at a failed Codeunit.Run, and another key; before its Insert: an empty text written.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed run', 'empty text');
+        Observer.Expect('nothing', 'abc[3] | abc[3] | abc[3]');
+        Observer.Expect('write', 'Qbc[3] | abc[3] | abc[3]');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | abc[3]');
+        Observer.Expect('stream opened before', 'Qbc[3] | abc[3] | abc[3]');
+        Observer.Expect('assign', 'Q[1] | abc[3] | abc[3]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedRun_CalcFields()
+    // The record left its row at a failed Codeunit.Run, and another key; before its Insert: CalcFields without a row.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed run', 'calc');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedRun_EmptyAssigned()
+    // The record left its row at a failed Codeunit.Run, and another key; before its Insert: an empty Blob assigned.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed run', 'assign empty');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | -');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | -');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | -');
+        Observer.Expect('assign', 'Q[1] | abc[3] | -');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Insert_FailedRun_Init()
+    // The record left its row at a failed Codeunit.Run, and another key; before its Insert: Init.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        InsertCells(Observer, 'failed run', 'init');
+        Observer.Expect('nothing', '- | abc[3] | -');
+        Observer.Expect('write', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('clear, write', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('stream opened before', 'Q[1] | abc[3] | Q[1]');
+        Observer.Expect('assign', 'Q[1] | abc[3] | Q[1]');
+        Observer.Verify();
+    end;
+
     local procedure CopyCells(var Observer: Codeunit "Probe Observer"; State: Text; Fill: Text; Route: Text)
     var
         Step: Text;
@@ -2523,6 +2947,19 @@ codeunit 96328 "REC Blob Left Row Tests"
                     Row.Key1 := 1;
                     Row.CalcFields(Content);
                 end;
+            'first key, assign':
+                begin
+                    Row.Key1 := 1;
+                    Row.CalcFields(Content);
+                    FillBlob(Row, 'assigned', 'xyz');
+                end;
+            'first key, record':
+                begin
+                    Row.Key1 := 1;
+                    Row.CalcFields(Content);
+                    FillBlob(Other, 'written', 'xyz');
+                    Row := Other;
+                end;
             'open':
                 Row.Content.CreateOutStream(SecondOS);
             'write':
@@ -2558,6 +2995,60 @@ codeunit 96328 "REC Blob Left Row Tests"
                     OS.WriteText('Z');
                     OS.WriteText('Y');
                 end;
+        end;
+        Result += ValueOf(Row) + ' | ' + RowValue(Row, 1) + ' | ' + RowValue(Row, 2);
+    end;
+
+    local procedure InsertCells(var Observer: Codeunit "Probe Observer"; Leave: Text; Step: Text)
+    var
+        Usage: Text;
+    begin
+        foreach Usage in Split('nothing|write|clear, write|stream opened before|assign') do
+            Observer.Observe(Usage, InsertCell(Leave, Step, Usage));
+    end;
+
+    local procedure InsertCell(Leave: Text; Step: Text; Usage: Text) Result: Text
+    var
+        Row: Record "REC CalcFields Blob Row" temporary;
+        Empty: Record "REC CalcFields Blob Row" temporary;
+        OS: OutStream;
+    begin
+        Prepare(Row, 'inserted');
+        FillBlob(Row, 'written', 'abc');
+        if Leave = 'failed run' then begin
+            // A Codeunit.Run whose result is used needs a closed write transaction: Initialize deleted rows.
+            Commit();
+            if Codeunit.Run(Codeunit::"REC CalcFields Blob Run", Row) then
+                Result := 'run ';
+        end;
+        LeaveRow(Row, Leave);
+        case Step of
+            'clear':
+                Clear(Row.Content);
+            'empty text':
+                FillBlob(Row, 'written', '');
+            'calc':
+                Row.CalcFields(Content);
+            'assign empty':
+                Row.Content := Empty.Content;
+            'init':
+                Row.Init();
+        end;
+        if Usage = 'stream opened before' then
+            Row.Content.CreateOutStream(OS);
+        Row.Insert();
+        case Usage of
+            'write':
+                FillBlob(Row, 'written', 'Q');
+            'clear, write':
+                begin
+                    Clear(Row.Content);
+                    FillBlob(Row, 'written', 'Q');
+                end;
+            'stream opened before':
+                OS.WriteText('Q');
+            'assign':
+                FillBlob(Row, 'assigned', 'Q');
         end;
         Result += ValueOf(Row) + ' | ' + RowValue(Row, 1) + ' | ' + RowValue(Row, 2);
     end;
