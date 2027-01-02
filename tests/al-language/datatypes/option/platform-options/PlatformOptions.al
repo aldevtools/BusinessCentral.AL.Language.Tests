@@ -7,7 +7,7 @@
 //   ("LT SO Eval ..." hold the other texts). The type Action has its own codeunit, "DTY Action Values Tests".
 // Not here: PageStyle and HttpRequestType.
 
-codeunit 88171 "DTY Platform Option Tests"
+codeunit 88191 "DTY Platform Option Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2202,9 +2202,17 @@ codeunit 88171 "DTY Platform Option Tests"
         Observer.Expect('ideographic space', 'Yes/Normal');
         Observer.Expect('zero width space and number', 'No/FlowFilter');
         Observer.Expect('unit separator and number', 'No/FlowFilter');
+#if BC28PLUS // FieldClass has KeyFieldReference from BC 28
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: Normal, FlowField, FlowFilter, KeyFieldReference');
+#else
         Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: Normal, FlowField, FlowFilter');
+#endif
         Observer.Expect('statement|code', 'InvalidOptionString');
+#if BC28PLUS // FieldClass has KeyFieldReference from BC 28
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, FlowField, FlowFilter, KeyFieldReference');
+#else
         Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, FlowField, FlowFilter');
+#endif
         Observer.Verify();
     end;
 

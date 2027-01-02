@@ -11,7 +11,7 @@
 // Not here: comparisons other than = and <>, arithmetic and assignments between Action and another type do not compile (AL0175, AL0122).
 // Left out: the format string '<Standard Format,-1>' raises an overflow error of the platform.
 
-codeunit 88170 "DTY Action Values Tests"
+codeunit 88190 "DTY Action Values Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -570,14 +570,43 @@ codeunit 88170 "DTY Action Values Tests"
         Ok := ReadVar(A, 'FormHelp');
         Observer.Observe('var parameter', Format(Ok) + '/' + Shown(A));
         Observer.Observe('function result', Shown(Given('RunObject')));
-        Held := Action::OK;
-        Ok := Evaluate(Held, 'Print');
-        Observer.Observe('Variant that holds an Action', Format(Ok) + '/' + Format(Held) + '/' + Format(Held.IsAction()));
         Observer.Expect('array element', 'Yes/Print/None');
         Observer.Expect('global', 'Yes/Preview=12');
         Observer.Expect('var parameter', 'Yes/FormHelp=8');
         Observer.Expect('function result', 'RunObject=9');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Evaluate_VariantThatHoldsAnAction_IsRejected()
+    var
+        Observer: Codeunit "Probe Observer";
+        Held: Variant;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Held := Action::OK;
+        Ok := Evaluate(Held, 'Print');
+        Observer.Observe('Variant that holds an Action', Format(Ok) + '/' + Format(Held) + '/' + Format(Held.IsAction()));
+        Ok := Evaluate(Held, 'OK');
+        Observer.Observe('[OK]', Format(Ok) + '/' + Format(Held) + '/' + Format(Held.IsAction()));
+        Ok := Evaluate(Held, '1');
+        Observer.Observe('[1]', Format(Ok) + '/' + Format(Held) + '/' + Format(Held.IsAction()));
+        Ok := Evaluate(Held, '');
+        Observer.Observe('[]', Format(Ok) + '/' + Format(Held) + '/' + Format(Held.IsAction()));
+        Ok := Evaluate(Held, 'OK', 2);
+        Observer.Observe('format number 2', Format(Ok) + '/' + Format(Held));
+        ClearLastError();
+        asserterror Evaluate(Held, 'Print');
+        Observer.Observe('statement', GetLastErrorCode() + '/' + GetLastErrorText());
+        Observer.Observe('after the error', Format(Held) + '/' + Format(Held.IsAction()));
         Observer.Expect('Variant that holds an Action', 'No/OK/Yes');
+        Observer.Expect('[OK]', 'No/OK/Yes');
+        Observer.Expect('[1]', 'No/OK/Yes');
+        Observer.Expect('[]', 'No/OK/Yes');
+        Observer.Expect('format number 2', 'No/OK');
+        Observer.Expect('statement', 'NotSupportedType/The type Variant is unknown.');
+        Observer.Expect('after the error', 'OK/Yes');
         Observer.Verify();
     end;
 
@@ -659,24 +688,56 @@ codeunit 88170 "DTY Action Values Tests"
         Converted(Observer, '7');
         Converted(Observer, 'Print');
         Converted(Observer, 'Preview');
-        Observer.Expect('None', '0/0/0/0/a/No');
+        Observer.Expect('None', '0/0/0/0/a');
         Observer.Expect('None into Text|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.');
         Observer.Expect('None into Text|code', 'TypeConversion');
-        Observer.Expect('RunObject', '9/9/9/9/j/Yes');
+        Observer.Expect('RunObject', '9/9/9/9/j');
         Observer.Expect('RunObject into Text|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.');
         Observer.Expect('RunObject into Text|code', 'TypeConversion');
-        Observer.Expect('RunSystem', '10/10/10/10/k/Yes');
+        Observer.Expect('RunSystem', '10/10/10/10/k');
         Observer.Expect('RunSystem into Text|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.');
         Observer.Expect('RunSystem into Text|code', 'TypeConversion');
-        Observer.Expect('7', '7/7/7/7/h/Yes');
+        Observer.Expect('7', '7/7/7/7/h');
         Observer.Expect('7 into Text|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.');
         Observer.Expect('7 into Text|code', 'TypeConversion');
-        Observer.Expect('Print', '11/11/11/11/11/Yes');
+        Observer.Expect('Print', '11/11/11/11/11');
         Observer.Expect('Print into Text|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.');
         Observer.Expect('Print into Text|code', 'TypeConversion');
-        Observer.Expect('Preview', '12/12/12/12/12/Yes');
+        Observer.Expect('Preview', '12/12/12/12/12');
         Observer.Expect('Preview into Text|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.');
         Observer.Expect('Preview into Text|code', 'TypeConversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Members_VariantToBoolean()
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Action;
+        Held: Variant;
+        Bool: Boolean;
+    begin
+        Initialize();
+        Evaluate(A, 'None');
+        Held := A;
+        Bool := Held;
+        Observer.Observe('None', Format(Bool));
+        Evaluate(A, 'OK');
+        Held := A;
+        Bool := Held;
+        Observer.Observe('OK', Format(Bool));
+        Evaluate(A, 'RunObject');
+        Held := A;
+        Bool := Held;
+        Observer.Observe('RunObject', Format(Bool));
+        Evaluate(A, 'Print');
+        Held := A;
+        Bool := Held;
+        Observer.Observe('Print', Format(Bool));
+        Observer.Expect('None', 'No');
+        Observer.Expect('OK', 'Yes');
+        Observer.Expect('RunObject', 'Yes');
+        Observer.Expect('Print', 'Yes');
         Observer.Verify();
     end;
 
@@ -1704,7 +1765,6 @@ codeunit 88170 "DTY Action Values Tests"
         Dec: Decimal;
         Opt: Option;
         Members: Option a,b,c,d,e,f,g,h,i,j,k;
-        Bool: Boolean;
         Txt2: Text;
     begin
         Evaluate(A, Txt);
@@ -1714,8 +1774,7 @@ codeunit 88170 "DTY Action Values Tests"
         Dec := Held;
         Opt := Held;
         Members := Held;
-        Bool := Held;
-        Observer.Observe(Txt, Format(Num) + '/' + Format(Big) + '/' + Format(Dec) + '/' + Format(Opt) + '/' + Format(Members) + '/' + Format(Bool));
+        Observer.Observe(Txt, Format(Num) + '/' + Format(Big) + '/' + Format(Dec) + '/' + Format(Opt) + '/' + Format(Members));
         asserterror Txt2 := Held;
         Observer.ObserveError(Txt + ' into Text');
     end;
