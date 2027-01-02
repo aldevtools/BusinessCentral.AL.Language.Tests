@@ -84,7 +84,7 @@ page 68813 "VE One Char Card"
     }
 }
 
-codeunit 68814 "VE One Char Name Tests"
+codeunit 68973 "VE One Char Name Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
