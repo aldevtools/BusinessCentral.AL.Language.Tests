@@ -576,6 +576,38 @@ codeunit 92497 "SRS First Tests"
     end;
 
     [Test]
+    procedure FirstRow_List_GoToKeyLowercase_ThenNext()
+    // CLAIM: GoToKey with a lowercase text for a Code key finds no row: it answers No and saves the edit of the first row.
+    var
+        Rows: TestPage "SRS First List";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('1 SetValue', Rows."No.".Value() + '/' + Rows.Value.Value() + '/' + Rows.Note.Value() + Stored());
+        Observer.Observe('2 GoToKey a', Format(Rows.GoToKey('a')) + ' ' + Rows."No.".Value() + '/' + Rows.Value.Value() + '/' + Rows.Note.Value() + Stored());
+        Observer.Observe('3 Next', Format(Rows.Next()) + ' ' + Rows."No.".Value() + '/' + Rows.Value.Value() + '/' + Rows.Note.Value() + Stored());
+        Observer.Expect('1 SetValue', 'A/new/||');
+        Observer.Expect('2 GoToKey a', 'No A/new/modified new|A new/modified new;|');
+        Observer.Expect('3 Next', 'Yes B/old/|A new/modified new;|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FirstRow_List_ActionModifiesRec_RowNotEdited()
+    // CLAIM: An action that modifies Rec itself on a row the test did not edit: the page saves nothing after it.
+    var
+        Rows: TestPage "SRS First List";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.ModifyRec.Invoke();
+        Observer.Observe('1 ModifyRec', Rows."No.".Value() + '/' + Rows.Value.Value() + '/' + Rows.Note.Value() + Stored());
+        Observer.Expect('1 ModifyRec', 'A/old/by action|A old/by action;|');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure FirstRow_List_PreviousAndGoToRecord_ThenClose()
     // CLAIM: Close saves the edit that Previous and GoToRecord left unsaved.
     var
@@ -1122,6 +1154,20 @@ codeunit 92497 "SRS First Tests"
         Observer.Expect('1 SetValue', 'A/new/||');
         Observer.Expect('2 First', 'Yes A/new/||');
         Observer.Expect('3 ModifyRec', 'A/new/by action|A new/by action;|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FirstRow_Served_ActionModifiesRec_RowNotEdited()
+    // CLAIM: The same on a list served by OnFindRecord and OnNextRecord.
+    var
+        Rows: TestPage "SRS First Served";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.ModifyRec.Invoke();
+        Observer.Observe('1 ModifyRec', Rows."No.".Value() + '/' + Rows.Value.Value() + '/' + Rows.Note.Value() + Stored());
+        Observer.Expect('1 ModifyRec', 'A/old/by action|A old/by action;|');
         Observer.Verify();
     end;
 
