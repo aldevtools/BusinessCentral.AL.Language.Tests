@@ -56,7 +56,7 @@ tableextension 53624 "LNG KwSegment Row Ext" extends LNG.If.Lookup.Table.Local."
     }
 }
 
-table 53626 "Key"
+table 53626 "FieldElement"
 {
     DataClassification = CustomerContent;
 
@@ -67,9 +67,9 @@ table 53626 "Key"
         field(3; "Amt Sum"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum(Key.Amt);
+            CalcFormula = sum(FieldElement.Amt);
         }
-        field(4; Other; Code[20]) { TableRelation = Key.Code; }
+        field(4; Other; Code[20]) { TableRelation = FieldElement.Code; }
     }
     keys
     {
@@ -147,7 +147,7 @@ codeunit 53625 "LNG KwSegment Tests"
         Cleanup: Codeunit ALTFixtureCleanup;
         Row: Record "LNG KwSegment Row";
         Total: Record "LNG KwSegment Total";
-        KeyRow: Record "Key";
+        KeyRow: Record "FieldElement";
     begin
         Cleanup.DeleteAll();
         Row.DeleteAll();
@@ -258,19 +258,19 @@ codeunit 53625 "LNG KwSegment Tests"
     end;
 
     [Test]
-    procedure Namespace_KeywordTable_KeyBeforeAField_SumsAndRelates()
-    // CLAIM: Key, which is no segment of a namespace line, is a table name before a field in CalcFormula and TableRelation.
+    procedure Namespace_KeywordTable_FieldElementBeforeAField_SumsAndRelates()
+    // CLAIM: FieldElement, which is no segment of a namespace line, is a table name before a field in CalcFormula and TableRelation.
     var
-        Row: Record "Key";
+        Row: Record "FieldElement";
     begin
         Initialize();
         Row.Code := 'E';
         Row.Amt := 17;
         Row.Insert(false);
         Row.CalcFields("Amt Sum");
-        Assert.AreEqual(17, Row."Amt Sum", 'the sum over Key.Amt');
+        Assert.AreEqual(17, Row."Amt Sum", 'the sum over FieldElement.Amt');
         asserterror Row.Validate(Other, 'MISSING');
-        Assert.ExpectedError('Key');
+        Assert.ExpectedError('FieldElement');
     end;
 
     [Test]
