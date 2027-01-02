@@ -4,7 +4,7 @@
 // BC versions: 27.5+
 //
 // Area: the implicit `with Rec do` around the code of a page, a page extension, the OnRun trigger of a codeunit with
-// TableNo and the triggers of a report data item. A bare name that both the record and the calling object have, by access
+// TableNo, and the triggers and columns of a report data item. A bare name that both the record and the calling object have, by access
 // of the table's procedure, by form of the call and by place of the code. Switched off: ImplicitWithSwitchedOff.al.
 
 // local object: the access of its own procedures is under test
@@ -78,6 +78,11 @@ table 94677 "LT ImplWith Row"
     procedure OfBasePage(): Text
     begin
         exit('table');
+    end;
+
+    [TryFunction]
+    procedure TryBoth()
+    begin
     end;
 
     procedure NoteCaller()
@@ -156,6 +161,16 @@ codeunit 94672 "LT ImplWith Code"
                 Rec.Result := Overloaded('x');
             'visible overload':
                 Rec.Result := HalfHidden(5);
+            'try condition':
+                if TryBoth() then
+                    Rec.Result := 'table succeeds'
+                else
+                    Rec.Result := 'own fails';
+            'try assigned':
+                begin
+                    Succeeded := TryBoth();
+                    Rec.Result := Format(Succeeded, 0, 9);
+                end;
             'built-in':
                 Rec.Result := Format(Count());
             'built-in only':
@@ -237,6 +252,12 @@ codeunit 94672 "LT ImplWith Code"
         exit(77);
     end;
 
+    [TryFunction]
+    local procedure TryBoth()
+    begin
+        Error('own');
+    end;
+
     local procedure NoteCaller()
     begin
         Found := 'own';
@@ -249,6 +270,7 @@ codeunit 94672 "LT ImplWith Code"
 
     var
         Found: Text;
+        Succeeded: Boolean;
 }
 
 // local object: a page is the caller under test
@@ -338,6 +360,16 @@ page 94675 "LT ImplWith Page"
                 Answer := Overloaded('x');
             'visible overload':
                 Answer := HalfHidden(5);
+            'try condition':
+                if TryBoth() then
+                    Answer := 'table succeeds'
+                else
+                    Answer := 'own fails';
+            'try assigned':
+                begin
+                    Succeeded := TryBoth();
+                    Answer := Format(Succeeded, 0, 9);
+                end;
             'built-in':
                 Answer := Format(Count());
             'built-in only':
@@ -421,6 +453,12 @@ page 94675 "LT ImplWith Page"
         exit(77);
     end;
 
+    [TryFunction]
+    local procedure TryBoth()
+    begin
+        Error('own');
+    end;
+
     local procedure NoteCaller()
     begin
         Found := 'own';
@@ -438,6 +476,7 @@ page 94675 "LT ImplWith Page"
 
     var
         Found: Text;
+        Succeeded: Boolean;
         FoundInTrigger: Text;
         Entered: Text;
 }
@@ -494,6 +533,16 @@ pageextension 94676 "LT ImplWith Page Ext" extends "LT ImplWith Base"
                 Answer := Overloaded('x');
             'visible overload':
                 Answer := HalfHidden(5);
+            'try condition':
+                if TryBoth() then
+                    Answer := 'table succeeds'
+                else
+                    Answer := 'own fails';
+            'try assigned':
+                begin
+                    Succeeded := TryBoth();
+                    Answer := Format(Succeeded, 0, 9);
+                end;
             'built-in':
                 Answer := Format(Count());
             'built-in only':
@@ -579,6 +628,12 @@ pageextension 94676 "LT ImplWith Page Ext" extends "LT ImplWith Base"
         exit(77);
     end;
 
+    [TryFunction]
+    local procedure TryBoth()
+    begin
+        Error('own');
+    end;
+
     local procedure NoteCaller()
     begin
         Found := 'own';
@@ -596,6 +651,7 @@ pageextension 94676 "LT ImplWith Page Ext" extends "LT ImplWith Base"
 
     var
         Found: Text;
+        Succeeded: Boolean;
 }
 
 // local object: the data item of a report is the caller under test
@@ -645,6 +701,16 @@ report 94677 "LT ImplWith Report"
                         Answer := Overloaded('x');
                     'visible overload':
                         Answer := HalfHidden(5);
+                    'try condition':
+                        if TryBoth() then
+                            Answer := 'table succeeds'
+                        else
+                            Answer := 'own fails';
+                    'try assigned':
+                        begin
+                            Succeeded := TryBoth();
+                            Answer := Format(Succeeded, 0, 9);
+                        end;
                     'built-in':
                         Answer := Format(Count());
                     'built-in only':
@@ -726,6 +792,12 @@ report 94677 "LT ImplWith Report"
         exit(77);
     end;
 
+    [TryFunction]
+    local procedure TryBoth()
+    begin
+        Error('own');
+    end;
+
     local procedure NoteCaller()
     begin
         Found := 'own';
@@ -739,6 +811,97 @@ report 94677 "LT ImplWith Report"
     var
         Form: Text;
         Answer: Text;
+        Found: Text;
+        Succeeded: Boolean;
+}
+// local object: the column source expressions of a report are the caller under test
+report 94676 "LT ImplWith Columns"
+{
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Item; "LT ImplWith Row")
+        {
+            column(Call; Both()) { }
+            column(Parameter; BothWithParameter(5)) { }
+            column(Extension; BothInExtension()) { }
+            column(Internal; BothInternal()) { }
+            column(Protected; BothProtected()) { }
+            column(Local; BothLocal()) { }
+            column(OneOverload; Overloaded('x')) { }
+            column(BuiltIn; Count()) { }
+            column(SystemFunction; Random(1)) { }
+        }
+    }
+
+    local procedure Both(): Text
+    begin
+        exit('own');
+    end;
+
+    local procedure BothWithParameter(Value: Integer): Text
+    begin
+        exit('own' + Format(Value));
+    end;
+
+    local procedure BothNumber(): Integer
+    begin
+        exit(2);
+    end;
+
+    local procedure BothInternal(): Text
+    begin
+        exit('own');
+    end;
+
+    local procedure BothProtected(): Text
+    begin
+        exit('own');
+    end;
+
+    local procedure BothLocal(): Text
+    begin
+        exit('own');
+    end;
+
+    local procedure BothInExtension(): Text
+    begin
+        exit('own');
+    end;
+
+    local procedure Overloaded(Value: Text): Text
+    begin
+        exit('own');
+    end;
+
+    local procedure HalfHidden(Value: Integer): Text
+    begin
+        exit('own');
+    end;
+
+    local procedure Count(): Integer
+    begin
+        exit(77);
+    end;
+
+    [TryFunction]
+    local procedure TryBoth()
+    begin
+        Error('own');
+    end;
+
+    local procedure NoteCaller()
+    begin
+        Found := 'own';
+    end;
+
+    local procedure DeleteAll()
+    begin
+        Found := 'own';
+    end;
+
+    var
         Found: Text;
 }
 
@@ -955,6 +1118,36 @@ codeunit 94671 "LT ImplWith Tests"
         Codeunit.Run(Codeunit::"LT ImplWith Code", Row);
 
         Assert.AreEqual('table', Row.Result, 'visible overload');
+    end;
+
+    [Test]
+    procedure ImplicitWith_OnRun_TryFunctionInCondition_RunsTheTables()
+    // CLAIM: in OnRun, a TryFunction in a condition: what runs when the record and the object both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+    begin
+        Initialize();
+
+        Row.Result := 'try condition';
+        Row.Insert();
+        Codeunit.Run(Codeunit::"LT ImplWith Code", Row);
+
+        Assert.AreEqual('table succeeds', Row.Result, 'try condition');
+    end;
+
+    [Test]
+    procedure ImplicitWith_OnRun_TryFunctionAssigned_RunsTheTables()
+    // CLAIM: in OnRun, a TryFunction whose result is assigned: what runs when the record and the object both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+    begin
+        Initialize();
+
+        Row.Result := 'try assigned';
+        Row.Insert();
+        Codeunit.Run(Codeunit::"LT ImplWith Code", Row);
+
+        Assert.AreEqual('true', Row.Result, 'try assigned');
     end;
 
     [Test]
@@ -1244,6 +1437,34 @@ codeunit 94671 "LT ImplWith Tests"
     end;
 
     [Test]
+    procedure ImplicitWith_Page_TryFunctionInCondition_RunsTheTables()
+    // CLAIM: in a page procedure, a TryFunction in a condition: what runs when the record and the object both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Page "LT ImplWith Page";
+    begin
+        Initialize();
+
+        Row.Insert();
+
+        Assert.AreEqual('table succeeds', Caller.Calculate('try condition'), 'try condition');
+    end;
+
+    [Test]
+    procedure ImplicitWith_Page_TryFunctionAssigned_RunsTheTables()
+    // CLAIM: in a page procedure, a TryFunction whose result is assigned: what runs when the record and the object both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Page "LT ImplWith Page";
+    begin
+        Initialize();
+
+        Row.Insert();
+
+        Assert.AreEqual('true', Caller.Calculate('try assigned'), 'try assigned');
+    end;
+
+    [Test]
     procedure ImplicitWith_Page_BuiltIn_RunsTheBuiltIn()
     // CLAIM: in a page procedure, a built-in method: what runs when the record and the object both have the name.
     var
@@ -1521,6 +1742,34 @@ codeunit 94671 "LT ImplWith Tests"
         Row.Insert();
 
         Assert.AreEqual('table', Caller.Calculate('visible overload'), 'visible overload');
+    end;
+
+    [Test]
+    procedure ImplicitWith_PageExtension_TryFunctionInCondition_RunsTheTables()
+    // CLAIM: in a page extension, a TryFunction in a condition: what runs when the record and the object both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Page "LT ImplWith Base";
+    begin
+        Initialize();
+
+        Row.Insert();
+
+        Assert.AreEqual('table succeeds', Caller.Calculate('try condition'), 'try condition');
+    end;
+
+    [Test]
+    procedure ImplicitWith_PageExtension_TryFunctionAssigned_RunsTheTables()
+    // CLAIM: in a page extension, a TryFunction whose result is assigned: what runs when the record and the object both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Page "LT ImplWith Base";
+    begin
+        Initialize();
+
+        Row.Insert();
+
+        Assert.AreEqual('true', Caller.Calculate('try assigned'), 'try assigned');
     end;
 
     [Test]
@@ -1846,6 +2095,38 @@ codeunit 94671 "LT ImplWith Tests"
     end;
 
     [Test]
+    procedure ImplicitWith_Report_TryFunctionInCondition_RunsTheTables()
+    // CLAIM: in a report data item trigger, a TryFunction in a condition: what runs when the record and the object both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Report";
+    begin
+        Initialize();
+
+        Row.Insert();
+        Caller.SetForm('try condition');
+        asserterror Caller.Run();
+
+        Assert.AreEqual('table succeeds', GetLastErrorText(), 'try condition');
+    end;
+
+    [Test]
+    procedure ImplicitWith_Report_TryFunctionAssigned_RunsTheTables()
+    // CLAIM: in a report data item trigger, a TryFunction whose result is assigned: what runs when the record and the object both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Report";
+    begin
+        Initialize();
+
+        Row.Insert();
+        Caller.SetForm('try assigned');
+        asserterror Caller.Run();
+
+        Assert.AreEqual('true', GetLastErrorText(), 'try assigned');
+    end;
+
+    [Test]
     procedure ImplicitWith_Report_BuiltIn_RunsTheBuiltIn()
     // CLAIM: in a report data item trigger, a built-in method: what runs when the record and the object both have the name.
     var
@@ -1907,6 +2188,150 @@ codeunit 94671 "LT ImplWith Tests"
         asserterror Caller.Run();
 
         Assert.AreEqual('gone', GetLastErrorText(), 'built-in statement');
+    end;
+
+    [Test]
+    procedure ImplicitWith_ReportColumn_Call_RunsTheTables()
+    // CLAIM: in the source expression of a report column, Call: what runs when the record and the report both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Columns";
+        Xml: Text;
+    begin
+        Initialize();
+
+        Row.Insert();
+        Xml := SaveAsXml(Caller);
+
+        Assert.AreEqual('table', ValueOf(Xml, 'Call'), 'Call');
+    end;
+
+    [Test]
+    procedure ImplicitWith_ReportColumn_Parameter_RunsTheTables()
+    // CLAIM: in the source expression of a report column, Parameter: what runs when the record and the report both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Columns";
+        Xml: Text;
+    begin
+        Initialize();
+
+        Row.Insert();
+        Xml := SaveAsXml(Caller);
+
+        Assert.AreEqual('table5', ValueOf(Xml, 'Parameter'), 'Parameter');
+    end;
+
+    [Test]
+    procedure ImplicitWith_ReportColumn_TableExtensionProcedure_RunsTheTables()
+    // CLAIM: in the source expression of a report column, Extension: what runs when the record and the report both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Columns";
+        Xml: Text;
+    begin
+        Initialize();
+
+        Row.Insert();
+        Xml := SaveAsXml(Caller);
+
+        Assert.AreEqual('table', ValueOf(Xml, 'Extension'), 'Extension');
+    end;
+
+    [Test]
+    procedure ImplicitWith_ReportColumn_InternalProcedure_RunsTheTables()
+    // CLAIM: in the source expression of a report column, Internal: what runs when the record and the report both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Columns";
+        Xml: Text;
+    begin
+        Initialize();
+
+        Row.Insert();
+        Xml := SaveAsXml(Caller);
+
+        Assert.AreEqual('table', ValueOf(Xml, 'Internal'), 'Internal');
+    end;
+
+    [Test]
+    procedure ImplicitWith_ReportColumn_ProtectedProcedure_RunsTheOwn()
+    // CLAIM: in the source expression of a report column, Protected: what runs when the record and the report both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Columns";
+        Xml: Text;
+    begin
+        Initialize();
+
+        Row.Insert();
+        Xml := SaveAsXml(Caller);
+
+        Assert.AreEqual('own', ValueOf(Xml, 'Protected'), 'Protected');
+    end;
+
+    [Test]
+    procedure ImplicitWith_ReportColumn_LocalProcedure_RunsTheOwn()
+    // CLAIM: in the source expression of a report column, Local: what runs when the record and the report both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Columns";
+        Xml: Text;
+    begin
+        Initialize();
+
+        Row.Insert();
+        Xml := SaveAsXml(Caller);
+
+        Assert.AreEqual('own', ValueOf(Xml, 'Local'), 'Local');
+    end;
+
+    [Test]
+    procedure ImplicitWith_ReportColumn_Overloads_RunsTheTables()
+    // CLAIM: in the source expression of a report column, OneOverload: what runs when the record and the report both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Columns";
+        Xml: Text;
+    begin
+        Initialize();
+
+        Row.Insert();
+        Xml := SaveAsXml(Caller);
+
+        Assert.AreEqual('table text', ValueOf(Xml, 'OneOverload'), 'OneOverload');
+    end;
+
+    [Test]
+    procedure ImplicitWith_ReportColumn_BuiltIn_RunsTheBuiltIn()
+    // CLAIM: in the source expression of a report column, BuiltIn: what runs when the record and the report both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Columns";
+        Xml: Text;
+    begin
+        Initialize();
+
+        Row.Insert();
+        Xml := SaveAsXml(Caller);
+
+        Assert.AreEqual('1', ValueOf(Xml, 'BuiltIn'), 'BuiltIn');
+    end;
+
+    [Test]
+    procedure ImplicitWith_ReportColumn_SystemFunction_RunsTheTables()
+    // CLAIM: in the source expression of a report column, SystemFunction: what runs when the record and the report both have the name.
+    var
+        Row: Record "LT ImplWith Row";
+        Caller: Report "LT ImplWith Columns";
+        Xml: Text;
+    begin
+        Initialize();
+
+        Row.Insert();
+        Xml := SaveAsXml(Caller);
+
+        Assert.AreEqual('1000', ValueOf(Xml, 'SystemFunction'), 'SystemFunction');
     end;
 
     [Test]
@@ -1977,6 +2402,29 @@ codeunit 94671 "LT ImplWith Tests"
     begin
         Cleanup.DeleteAll();
         Row.DeleteAll();
+    end;
+
+    local procedure SaveAsXml(var Caller: Report "LT ImplWith Columns"): Text
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Out: OutStream;
+        Source: InStream;
+        Xml: Text;
+    begin
+        TempBlob.CreateOutStream(Out, TextEncoding::UTF8);
+        Caller.SaveAs('', ReportFormat::Xml, Out);
+        TempBlob.CreateInStream(Source, TextEncoding::UTF8);
+        Source.Read(Xml);
+        exit(Xml);
+    end;
+
+    local procedure ValueOf(Xml: Text; Column: Text): Text
+    var
+        Start: Text;
+    begin
+        Start := '<Column name="' + Column + '">';
+        Xml := CopyStr(Xml, StrPos(Xml, Start) + StrLen(Start));
+        exit(CopyStr(Xml, 1, StrPos(Xml, '<') - 1));
     end;
 
     var
