@@ -323,4 +323,29 @@ codeunit 68986 "PERR Sentence Tests"
         Assert.AreEqual('The PERR Row Cap does not exist. Identification fields and values: PERR Code Cap=''NOPE'',PERR Choice Cap=''Gamma Cap''', InCaller, 'raised in the caller');
         Assert.AreEqual('PERR Row Cap findes ikke. Id-felter og -værdier: PERR Code Cap=''NOPE'',PERR Choice Cap=''Gamma Cap''', InSetter, 'raised in the setting procedure');
     end;
+
+    local procedure ReadMissingRow(): Text
+    var
+        Row: Record "PERR Row";
+    begin
+        asserterror Row.Get('NOPE', Row.Choice::Gamma);
+        exit(GetLastErrorText());
+    end;
+
+    [Test]
+    procedure Record_Get_LanguageSetByTheCaller_CalledProcedureRaisesDanishSentence()
+    // CLAIM: after the caller set 1030, an error raised in a procedure it calls is Danish.
+    var
+        SavedLanguage: Integer;
+        InCallee: Text;
+    begin
+        Initialize();
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        GlobalLanguage(1030);
+        InCallee := ReadMissingRow();
+        GlobalLanguage(SavedLanguage);
+
+        Assert.AreEqual('PERR Row Cap findes ikke. Id-felter og -værdier: PERR Code Cap=''NOPE'',PERR Choice Cap=''Gamma Cap''', InCallee, 'raised in the called procedure');
+    end;
 }
