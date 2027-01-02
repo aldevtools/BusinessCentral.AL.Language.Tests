@@ -48,6 +48,7 @@ page 86467 "SRS First List"
                 field("No."; Rec."No.") { ApplicationArea = All; }
                 field(Value; Rec.Value) { ApplicationArea = All; }
                 field(Note; Rec.Note) { ApplicationArea = All; }
+                field("Same Value"; Rec."Same Value") { ApplicationArea = All; }
                 field(Checked; Rec.Value)
                 {
                     ApplicationArea = All;
@@ -138,6 +139,7 @@ page 86468 "SRS First Served"
                 field("No."; Rec."No.") { ApplicationArea = All; }
                 field(Value; Rec.Value) { ApplicationArea = All; }
                 field(Note; Rec.Note) { ApplicationArea = All; }
+                field("Same Value"; Rec."Same Value") { ApplicationArea = All; }
             }
         }
     }
@@ -203,6 +205,7 @@ page 92496 "SRS First Current"
                 field("No."; Rec."No.") { ApplicationArea = All; }
                 field(Value; Rec.Value) { ApplicationArea = All; }
                 field(Note; Rec.Note) { ApplicationArea = All; }
+                field("Same Value"; Rec."Same Value") { ApplicationArea = All; }
                 field(Checked; Rec.Value)
                 {
                     ApplicationArea = All;
@@ -317,6 +320,7 @@ page 92498 "SRS First Part"
                 field("No."; Rec."No.") { ApplicationArea = All; }
                 field(Value; Rec.Value) { ApplicationArea = All; }
                 field(Note; Rec.Note) { ApplicationArea = All; }
+                field("Same Value"; Rec."Same Value") { ApplicationArea = All; }
                 field(Checked; Rec.Value)
                 {
                     ApplicationArea = All;
