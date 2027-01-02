@@ -40,6 +40,9 @@
 //   above and the BC versions below speak of the other cells; these expect the same and are measured by this pull request's CI.
 //   Not measured for these: OpenView with GoToRecord, and
 //   SetTableView with a local record.
+// Follow-up cells (al-runner issue 13037): a filter on "No." alone handed to the part from a field's OnValidate, and a
+//   part procedure marked Obsolete. Measured by their pull request's CI; the facts and BC versions below speak of the
+//   other cells, these expect the same.
 // Skipped cells: a filter in another filter group, a secondary key, descending order, marks, SetLoadFields or
 //   SetAutoCalcFields on the caller's record, and other page types and triggers (ByValuePageProcedureView.al measures
 //   several of them for a page's own Rec); the reported shapes have none of them.
@@ -222,6 +225,11 @@ page 79055 "REC BVPP Item Card"
                             ShowRows();
                         13:
                             CurrPage.Lines.Page.DescribeItem(Rec);
+                        14:
+                            begin
+                                Rec.SetRange("Location Filter");
+                                CurrPage.Lines.Page.DescribeItem(Rec);
+                            end;
                     end;
                     Log.SetSlot('validate caller', Callee.CallerView(Rec));
                 end;
@@ -454,6 +462,14 @@ page 79056 "REC BVPP Lines Part"
 
     // One parameter, as the partner's procedure: the slot comes from SetSlot.
     procedure DescribeItem(Copy: Record "REC BVPP Item")
+    var
+        Callee: Codeunit "REC BVPP Callee";
+    begin
+        Log.SetSlot(Slot, Callee.Describe(Copy));
+    end;
+
+    [Obsolete('A probe cell: the callee carries this attribute.', '1.0')]
+    procedure DescribeItemObsolete(Copy: Record "REC BVPP Item")
     var
         Callee: Codeunit "REC BVPP Callee";
     begin
@@ -1633,6 +1649,37 @@ codeunit 79057 "REC BVPP Tests"
         FlowFilteredItem(Item, 'L1', 'V1', false);
         Part.SetSlot('test');
         Part.DescribeItem(Item);
+        Log.SetSlot('test caller', Callee.CallerView(Item));
+        ExpectFreshCopy('test', 'Location Filter: L1, Variant Filter: V1', 5);
+    end;
+
+    [Test]
+    procedure ByValue_NoOnly_HostRecToPartProc_FromFieldOnValidate_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filter on "No.".
+    var
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        RunCard(14, '', '', true, Card);
+        Card.PickLocation.SetValue('L1');
+        ExpectFreshCopy('validate', 'No.: I1', 1);
+        Card.Close();
+    end;
+
+    [Test]
+    procedure ByValue_FlowFilters_LocalToObsoletePartProc_FromTestMethod_CopyIsFresh()
+    // CLAIM: the by-value copy of a procedure marked Obsolete has no filter, while the caller keeps its filters.
+    var
+        Item: Record "REC BVPP Item";
+        Callee: Codeunit "REC BVPP Callee";
+        Part: Page "REC BVPP Lines Part";
+    begin
+        Initialize();
+        FlowFilteredItem(Item, 'L1', 'V1', false);
+        Part.SetSlot('test');
+#pragma warning disable AL0432
+        Part.DescribeItemObsolete(Item);
+#pragma warning restore AL0432
         Log.SetSlot('test caller', Callee.CallerView(Item));
         ExpectFreshCopy('test', 'Location Filter: L1, Variant Filter: V1', 5);
     end;
