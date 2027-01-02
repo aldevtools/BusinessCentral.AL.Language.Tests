@@ -860,5 +860,7 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 6331 to 6334 | AL0305 | A name of 31 characters on a CRM table (6331), a temporary table (6332), a Normal table (6333) and a tableextension of a CDS table (6334). Only the CDS table itself may have a longer name. |
 | 6335 | AL0304 | A CDS table name of 119 characters. |
 | 6336 | AL0185 | An EventSubscriber with ObjectType::Codeunit and a Report:: constant when no codeunit has the report's id, although a codeunit of that name publishes the event. |
+| 6530 | AL0440 | A codeunit procedure named `Run` without parameters: local, public, internal, with a return value, other case (al-runner 11754). |
+| 6531 | AL0155 | A codeunit global variable named `Run`, also in a test codeunit (al-runner 11754). |
 
 Legacy Statistics compatibility: cases 2971 (extension anchor, AL0271) and 2972 (TestPage member, AL0132) apply from BC29. The public replacements are SalesOrderStatistics and SalesStatistics.

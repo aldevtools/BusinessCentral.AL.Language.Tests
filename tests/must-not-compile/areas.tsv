@@ -2986,3 +2986,5 @@ stem	area
 6334-cds-tableextension-name-31-characters	table-objects
 6335-cds-table-name-119-characters	table-objects
 6336-event-subscriber-report-constant-as-codeunit-id	events
+6530-codeunit-procedure-named-run	codeunits
+6531-codeunit-global-var-named-run	codeunits

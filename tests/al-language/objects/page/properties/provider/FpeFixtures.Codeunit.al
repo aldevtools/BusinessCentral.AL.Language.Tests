@@ -211,6 +211,12 @@ page 68251 "FPE Plain Lines"
         Rec.SetRange("Line No.");
     end;
 
+    procedure InsertSecond()
+    begin
+        Rec."Line No." := 20000;
+        Rec.Insert();
+    end;
+
     procedure Refill()
     begin
         Rec."Line No." := 10000;
@@ -1175,6 +1181,16 @@ page 68259 "FPE Plain Card"
                         CurrPage.Lines.Page.OneMore();
                     end;
                 }
+                field(RefillTwoStayOnly; RefillTwoStayOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill();
+                        CurrPage.Lines.Page.InsertSecond();
+                    end;
+                }
             }
             part(Lines; "FPE Plain Lines") { ApplicationArea = All; }
         }
@@ -1202,6 +1218,7 @@ page 68259 "FPE Plain Card"
         UnfilterOnly: Boolean;
         RefillOnly: Boolean;
         RefillTwoOnly: Boolean;
+        RefillTwoStayOnly: Boolean;
 }
 
 page 68260 "FPE Stored Card"
@@ -1535,6 +1552,16 @@ page 68262 "FPE Empty Card"
                         CurrPage.Lines.Page.Refill();
                     end;
                 }
+                field(HideRefillOnly; HideRefillOnly)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Hide(true);
+                        CurrPage.Lines.Page.Refill();
+                    end;
+                }
             }
             part(Lines; "FPE Find Lines") { ApplicationArea = All; }
         }
@@ -1552,6 +1579,7 @@ page 68262 "FPE Empty Card"
     var
         UpdFalse: Boolean;
         RefillOnly: Boolean;
+        HideRefillOnly: Boolean;
 }
 
 page 68263 "FPE Empty Plain Card"

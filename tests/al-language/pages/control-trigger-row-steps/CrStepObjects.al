@@ -88,6 +88,24 @@ codeunit 95000 "LT CRN Log"
         Rec.Modify(true);
     end;
 
+    procedure GoAgain(var Rec: Record "LT CRN Row")
+    begin
+        Add('t');
+        Rec.Status := 'again';
+        Rec.Modify(true);
+    end;
+
+    procedure GoUnsaved(var Rec: Record "LT CRN Row")
+    begin
+        Add('t');
+        Rec.Status := 'unsaved';
+    end;
+
+    procedure GoQuiet()
+    begin
+        Add('t');
+    end;
+
     procedure Fill(var Rec: Record "LT CRN Row")
     var
         I: Integer;
@@ -178,12 +196,27 @@ page 95006 "LT CRN LR"
                 field(No; Rec."No.") { }
                 field(Status; Rec.Status) { }
                 field(DD; 'dd') { trigger OnDrillDown() begin L.Go(Rec); end; }
+                field(DM; 'dm') { trigger OnDrillDown() begin L.GoAgain(Rec); end; }
+                field(DN; 'dn') { trigger OnDrillDown() begin L.GoQuiet(); end; }
+                field(DU; 'du') { trigger OnDrillDown() begin L.GoUnsaved(Rec); end; }
+                field(AM; V1) { trigger OnAssistEdit() begin L.GoAgain(Rec); end; }
+                field(AN; V2) { trigger OnAssistEdit() begin L.GoQuiet(); end; }
+                field(AU; V3) { trigger OnAssistEdit() begin L.GoUnsaved(Rec); end; }
+                field(KM; V4) { trigger OnLookup(var Text: Text): Boolean begin L.GoAgain(Rec); exit(false); end; }
+                field(KN; V5) { trigger OnLookup(var Text: Text): Boolean begin L.GoQuiet(); exit(false); end; }
+                field(KU; V6) { trigger OnLookup(var Text: Text): Boolean begin L.GoUnsaved(Rec); exit(false); end; }
             }
         }
     }
     actions { area(Processing) { action(X) { trigger OnAction() begin L.Add('x' + Rec.Status); end; } } }
     var
         L: Codeunit "LT CRN Log";
+        V1: Text;
+        V2: Text;
+        V3: Text;
+        V4: Text;
+        V5: Text;
+        V6: Text;
 
     trigger OnOpenPage() begin L.Fill(Rec); end;
 
@@ -361,11 +394,26 @@ page 95014 "LT CRN CR"
             field(No; Rec."No.") { }
             field(Status; Rec.Status) { }
             field(DD; 'dd') { trigger OnDrillDown() begin L.Go(Rec); end; }
+            field(DM; 'dm') { trigger OnDrillDown() begin L.GoAgain(Rec); end; }
+            field(DN; 'dn') { trigger OnDrillDown() begin L.GoQuiet(); end; }
+            field(DU; 'du') { trigger OnDrillDown() begin L.GoUnsaved(Rec); end; }
+            field(AM; V1) { trigger OnAssistEdit() begin L.GoAgain(Rec); end; }
+            field(AN; V2) { trigger OnAssistEdit() begin L.GoQuiet(); end; }
+            field(AU; V3) { trigger OnAssistEdit() begin L.GoUnsaved(Rec); end; }
+            field(KM; V4) { trigger OnLookup(var Text: Text): Boolean begin L.GoAgain(Rec); exit(false); end; }
+            field(KN; V5) { trigger OnLookup(var Text: Text): Boolean begin L.GoQuiet(); exit(false); end; }
+            field(KU; V6) { trigger OnLookup(var Text: Text): Boolean begin L.GoUnsaved(Rec); exit(false); end; }
         }
     }
     actions { area(Processing) { action(X) { trigger OnAction() begin L.Add('x' + Rec.Status); end; } } }
     var
         L: Codeunit "LT CRN Log";
+        V1: Text;
+        V2: Text;
+        V3: Text;
+        V4: Text;
+        V5: Text;
+        V6: Text;
 
     trigger OnOpenPage() begin L.Fill(Rec); end;
 

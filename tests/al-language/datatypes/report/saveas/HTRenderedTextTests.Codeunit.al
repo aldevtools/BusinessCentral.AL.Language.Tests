@@ -19,6 +19,8 @@
 // The FieldValue_* tests were measured by the corpus CI run (identical on 27.5, 28.5 and 29.0): every control returns the text unchanged,
 //   except the plain control for the long text with line breaks (Value <> text, other length); reading the hidden MultiLine control
 //   raises TestFieldNotFound.
+// Html_Body_FormatWithNumber, Html_Stream_LengthComparisons and FieldValue_LineBreakRunsInPlainField were added later: measured on
+//   BC 28.5 (2026-12-24); 27.5 and 29.0: the CI run of the pull request.
 // BC versions: 27 - 29
 
 codeunit 75210 "HT Rendered Text Tests"
@@ -95,6 +97,225 @@ codeunit 75210 "HT Rendered Text Tests"
         if not TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved) then
             exit('<save failed>');
         exit(ReadBody(TempBlob));
+    end;
+
+    // Format with format number 0, 1, 2 or 9 gives the text of a rendered body unchanged, on a Text and on a Variant.
+    // Cell on BC 28.5: Html_Body_FormatWithNumber, run in a standalone app.
+    [Test]
+    procedure Html_Body_FormatWithNumber()
+    var
+        Observer: Codeunit "Probe Observer";
+        Body: Text;
+        V: Variant;
+    begin
+        Body := RenderBody();
+        V := Body;
+        Observer.Observe('saved', Format((Body <> '<save failed>') and (Body <> '')));
+        Observer.Observe('variant', Format(Format(V) = Body));
+        Observer.Observe('variant 0', Format(Format(V, 0, 0) = Body));
+        Observer.Observe('variant 1', Format(Format(V, 0, 1) = Body));
+        Observer.Observe('variant 2', Format(Format(V, 0, 2) = Body));
+        Observer.Observe('variant 9', Format(Format(V, 0, 9) = Body));
+        Observer.Observe('text 0', Format(Format(Body, 0, 0) = Body));
+        Observer.Observe('text 1', Format(Format(Body, 0, 1) = Body));
+        Observer.Observe('text 2', Format(Format(Body, 0, 2) = Body));
+        Observer.Observe('text 9', Format(Format(Body, 0, 9) = Body));
+        Observer.Expect('saved', 'Yes');
+        Observer.Expect('variant', 'Yes');
+        Observer.Expect('variant 0', 'Yes');
+        Observer.Expect('variant 1', 'Yes');
+        Observer.Expect('variant 2', 'Yes');
+        Observer.Expect('variant 9', 'Yes');
+        Observer.Expect('text 0', 'Yes');
+        Observer.Expect('text 1', 'Yes');
+        Observer.Expect('text 2', 'Yes');
+        Observer.Expect('text 9', 'Yes');
+        Observer.Verify();
+    end;
+
+    // The stream of a saved Html body has a length above zero.
+    // Cell on BC 28.5: Html_Stream_LengthComparisons, run in a standalone app.
+    [Test]
+    procedure Html_Stream_LengthComparisons()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        Saved: Boolean;
+    begin
+        Rows(2);
+        TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        Observer.Observe('< 1', Format(InS.Length() < 1));
+        Observer.Observe('<= 0', Format(InS.Length() <= 0));
+        Observer.Observe('>= 1', Format(InS.Length() >= 1));
+        Observer.Observe('> 0', Format(InS.Length() > 0));
+        Observer.Observe('= 0', Format(InS.Length() = 0));
+        Observer.Observe('<> 0', Format(InS.Length() <> 0));
+        Observer.Expect('< 1', 'No');
+        Observer.Expect('<= 0', 'No');
+        Observer.Expect('>= 1', 'Yes');
+        Observer.Expect('> 0', 'Yes');
+        Observer.Expect('= 0', 'No');
+        Observer.Expect('<> 0', 'Yes');
+        Observer.Verify();
+    end;
+
+    // A copy of the length of the saved body's stream compares equal to it, with all six operators.
+    // Cell on BC 28.5: Html_Stream_LengthCopies, run in a standalone app.
+    [Test]
+    procedure Html_Stream_LengthCopies()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        Saved: Boolean;
+        A: BigInteger;
+        B: BigInteger;
+        N: Integer;
+        D: Decimal;
+    begin
+        Rows(2);
+        TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        if not Saved or (TempBlob.Length() = 0) then
+            Error('the report body was not saved');
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        A := InS.Length();
+        B := A;
+        N := A;
+        D := A;
+        Observer.Observe('copy =', Format(A = B));
+        Observer.Observe('copy <>', Format(A <> B));
+        Observer.Observe('copy <', Format(A < B));
+        Observer.Observe('copy <=', Format(A <= B));
+        Observer.Observe('copy >', Format(A > B));
+        Observer.Observe('copy >=', Format(A >= B));
+        Observer.Observe('Integer copy =', Format(N = A));
+        Observer.Observe('Integer copy <>', Format(N <> A));
+        Observer.Observe('Integer copy <', Format(N < A));
+        Observer.Observe('Integer copy <=', Format(N <= A));
+        Observer.Observe('Integer copy >', Format(N > A));
+        Observer.Observe('Integer copy >=', Format(N >= A));
+        Observer.Observe('Decimal copy =', Format(D = A));
+        Observer.Observe('Decimal copy <>', Format(D <> A));
+        Observer.Observe('Decimal copy <', Format(D < A));
+        Observer.Observe('Decimal copy <=', Format(D <= A));
+        Observer.Observe('Decimal copy >', Format(D > A));
+        Observer.Observe('Decimal copy >=', Format(D >= A));
+        Observer.Expect('copy =', 'Yes');
+        Observer.Expect('copy <>', 'No');
+        Observer.Expect('copy <', 'No');
+        Observer.Expect('copy <=', 'Yes');
+        Observer.Expect('copy >', 'No');
+        Observer.Expect('copy >=', 'Yes');
+        Observer.Expect('Integer copy =', 'Yes');
+        Observer.Expect('Integer copy <>', 'No');
+        Observer.Expect('Integer copy <', 'No');
+        Observer.Expect('Integer copy <=', 'Yes');
+        Observer.Expect('Integer copy >', 'No');
+        Observer.Expect('Integer copy >=', 'Yes');
+        Observer.Expect('Decimal copy =', 'Yes');
+        Observer.Expect('Decimal copy <>', 'No');
+        Observer.Expect('Decimal copy <', 'No');
+        Observer.Expect('Decimal copy <=', 'Yes');
+        Observer.Expect('Decimal copy >', 'No');
+        Observer.Expect('Decimal copy >=', 'Yes');
+        Observer.Verify();
+    end;
+
+    // Two reads of the length are equal, their difference is zero and neither is above the largest Integer.
+    // Cell on BC 28.5: Html_Stream_LengthTwoReads, run in a standalone app.
+    [Test]
+    procedure Html_Stream_LengthTwoReads()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        Saved: Boolean;
+        A: BigInteger;
+        B: BigInteger;
+    begin
+        Rows(2);
+        TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        if not Saved or (TempBlob.Length() = 0) then
+            Error('the report body was not saved');
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        A := InS.Length();
+        B := A;
+        Observer.Observe('= itself', Format(InS.Length() = InS.Length()));
+        Observer.Observe('< itself', Format(InS.Length() < InS.Length()));
+        Observer.Observe('A - B = 0', Format(A - B = 0));
+        Observer.Observe('> MaxInt', Format(A > 2147483647));
+        Observer.Observe('<= MaxInt', Format(InS.Length() <= 2147483647));
+        Observer.Expect('= itself', 'Yes');
+        Observer.Expect('< itself', 'No');
+        Observer.Expect('A - B = 0', 'Yes');
+        Observer.Expect('> MaxInt', 'No');
+        Observer.Expect('<= MaxInt', 'Yes');
+        Observer.Verify();
+    end;
+
+    // Modify of another field of a stored row that holds the byte size of the saved body writes the row and keeps the size.
+    // Cell on BC 28.5: ModifyRowHoldingSize, run in a standalone app with Blob.Length of the same save.
+    [Test]
+    procedure Size_ModifyRowHoldingIt()
+    var
+        SizeRow: Record "HT Size Row";
+        Observer: Codeunit "Probe Observer";
+        N: Integer;
+    begin
+        N := StoreSize(SizeRow);
+        SizeRow.Get(1);
+        SizeRow.Txt := 'x';
+        SizeRow.Modify();
+        ObserveSizeRow(Observer, N);
+    end;
+
+    // The same with ModifyAll.
+    // Cell on BC 28.5: ModifyAllOfRowHoldingSize, run in a standalone app with Blob.Length of the same save.
+    [Test]
+    procedure Size_ModifyAllOfRowHoldingIt()
+    var
+        SizeRow: Record "HT Size Row";
+        Observer: Codeunit "Probe Observer";
+        N: Integer;
+    begin
+        N := StoreSize(SizeRow);
+        SizeRow.ModifyAll(Txt, 'x');
+        ObserveSizeRow(Observer, N);
+    end;
+
+    local procedure StoreSize(var SizeRow: Record "HT Size Row"): Integer
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Saved: Boolean;
+        N: Integer;
+    begin
+        Rows(2);
+        TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        if not Saved or (TempBlob.Length() = 0) then
+            Error('the report body was not saved');
+        N := TempBlob.Length();
+        SizeRow.DeleteAll();
+        SizeRow.Init();
+        SizeRow.Id := 1;
+        SizeRow.Amount := N;
+        SizeRow.Insert();
+        exit(N);
+    end;
+
+    local procedure ObserveSizeRow(var Observer: Codeunit "Probe Observer"; N: Integer)
+    var
+        SizeRow: Record "HT Size Row";
+    begin
+        Observer.Observe('rows', Format(SizeRow.Count()));
+        SizeRow.Get(1);
+        Observer.Observe('Txt', SizeRow.Txt);
+        Observer.Observe('size kept', Format(SizeRow.Amount = N));
+        Observer.Expect('rows', '1');
+        Observer.Expect('Txt', 'x');
+        Observer.Expect('size kept', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -684,6 +905,46 @@ codeunit 75210 "HT Rendered Text Tests"
         Observer.Expect('multiline StrLen equal', 'Yes');
         Observer.Expect('richcontent Value = text', 'Yes');
         Observer.Expect('richcontent StrLen equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    // A plain control (not MultiLine) over a page variable shows each run of adjacent CR (13) and LF (10) characters as
+    // one space: in the middle, at the start and at the end. A tab stays. A MultiLine control shows the text unchanged.
+    local procedure BreakFacts(var Observer: Codeunit "Probe Observer"; Name: Text; Value: Text; Shown: Text)
+    var
+        BodyPage: TestPage "HT Body Page";
+    begin
+        HtLog.SetPageText(Value);
+        BodyPage.OpenEdit();
+        Observer.Observe(Name + ' plain shown', Format(BodyPage.PlainField.Value() = Shown));
+        Observer.Observe(Name + ' multiline unchanged', Format(BodyPage.MultiField.Value() = Value));
+        BodyPage.Close();
+        HtLog.SetPageText('');
+        Observer.Expect(Name + ' plain shown', 'Yes');
+        Observer.Expect(Name + ' multiline unchanged', 'Yes');
+    end;
+
+    local procedure Chr(Code: Integer): Text
+    var
+        C: Text[1];
+    begin
+        C := '.';
+        C[1] := Code;
+        exit(C);
+    end;
+
+    [Test]
+    procedure FieldValue_LineBreakRunsInPlainField()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        BreakFacts(Observer, 'LF', 'abc' + Chr(10) + 'zz', 'abc zz');
+        BreakFacts(Observer, 'CR', 'abc' + Chr(13) + 'zz', 'abc zz');
+        BreakFacts(Observer, 'CRLF CRLF', 'abc' + Chr(13) + Chr(10) + Chr(13) + Chr(10) + 'zz', 'abc zz');
+        BreakFacts(Observer, 'LF CR', 'abc' + Chr(10) + Chr(13) + 'zz', 'abc zz');
+        BreakFacts(Observer, 'start CRLF', Chr(13) + Chr(10) + 'abc', ' abc');
+        BreakFacts(Observer, 'end CRLF', 'abc' + Chr(13) + Chr(10), 'abc ');
+        BreakFacts(Observer, 'tab', 'abc' + Chr(9) + 'zz', 'abc' + Chr(9) + 'zz');
         Observer.Verify();
     end;
 

@@ -1,6 +1,7 @@
 // A stale write of a committed row right after a TransactionModel None test of the same codeunit, TestPermissions Disabled
-// (AL Runner issue 12735). BC 28 and later accept it only when the None test tried to write without a transaction
-// (DB:BWTMissing). The method order is part of every cell.
+// (AL Runner issue 12735). On BC 28 and later the CI runs these codeunits on BC's TestRunnerHub: BC takes the write only when
+// the None test tried to write without a transaction (DB:BWTMissing). On BC 27 they run under the page runner, where BC
+// raises. The route decides, not TestPermissions itself. The method order is part of every cell.
 codeunit 62112 "LT SWNB Dis GetModify Tests"
 {
     Subtype = Test;
