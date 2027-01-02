@@ -12,12 +12,16 @@
 //     InsertAllowed = false, OnAfterGetRecord in a page extension, OnModifyRecord that stores the row itself, a Card with a repeater
 //   the first row of a list: its place after the save in a view sorted by the edited field (Previous at once, after a page action, after Last),
 //     and a second edit followed by Previous
-//   not covered: a part whose host moves or updates in between, Page.RunModal, rename of the primary key
+//   OnAfterGetCurrRecord in a page extension, Page.RunModal with a handler, Page.Run with Trap, ShowAsTree, a linked part whose host moves
+//     and returns, each with and without a change of the row by test code
+//   page actions that insert a row, assign Rec or change the row, and a page action while a saved row that test code changed is not current
+//   a view sorted by the edited field: a second edit and Previous by page shape, Last and Previous at 19, 20, 21 and 45 rows
+//   not covered: a part whose host updates it in between, rename of the primary key
 // BC versions: 27.5+
 // Every expected value was measured on BC 28.5 with the observing form of Probe Observer.
 
 // local object: a SingleInstance log keeps its state for the session, so this test codeunit has one of its own.
-codeunit 93536 "SRS Again Log"
+codeunit 86466 "SRS Again Log"
 {
     SingleInstance = true;
 
@@ -37,7 +41,7 @@ codeunit 93536 "SRS Again Log"
 }
 
 // local object: its definition is under test.
-page 93521 "SRS Again List"
+page 86451 "SRS Again List"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -99,7 +103,7 @@ page 93521 "SRS Again List"
 }
 
 // local object: its definition is under test.
-page 93522 "SRS Again Plain"
+page 86452 "SRS Again Plain"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -154,7 +158,7 @@ page 93522 "SRS Again Plain"
 }
 
 // local object: its definition is under test.
-page 93523 "SRS Again Find"
+page 86453 "SRS Again Find"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -210,7 +214,7 @@ page 93523 "SRS Again Find"
 }
 
 // local object: its definition is under test.
-page 93524 "SRS Again Temp"
+page 86454 "SRS Again Temp"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -257,7 +261,7 @@ page 93524 "SRS Again Temp"
 }
 
 // local object: its definition is under test.
-page 93525 "SRS Again ListPlus"
+page 86455 "SRS Again ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "SRS Row";
@@ -291,7 +295,7 @@ page 93525 "SRS Again ListPlus"
 }
 
 // local object: its definition is under test.
-page 93526 "SRS Again FindNext"
+page 86456 "SRS Again FindNext"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -335,7 +339,7 @@ page 93526 "SRS Again FindNext"
 }
 
 // local object: its definition is under test.
-page 93527 "SRS Again Key"
+page 86457 "SRS Again Key"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -387,7 +391,7 @@ page 93527 "SRS Again Key"
 }
 
 // local object: its definition is under test.
-page 93528 "SRS Again Desc"
+page 86458 "SRS Again Desc"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -422,7 +426,7 @@ page 93528 "SRS Again Desc"
 }
 
 // local object: its definition is under test.
-page 93529 "SRS Again Delayed"
+page 86459 "SRS Again Delayed"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -457,7 +461,7 @@ page 93529 "SRS Again Delayed"
 }
 
 // local object: its definition is under test.
-page 93530 "SRS Again NoInsert"
+page 86460 "SRS Again NoInsert"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -492,7 +496,7 @@ page 93530 "SRS Again NoInsert"
 }
 
 // local object: its page extension is under test.
-page 93531 "SRS Again ExtBase"
+page 86461 "SRS Again ExtBase"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -517,7 +521,7 @@ page 93531 "SRS Again ExtBase"
 }
 
 // local object: its definition is under test.
-page 93532 "SRS Again ModOwn"
+page 86462 "SRS Again ModOwn"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -557,7 +561,7 @@ page 93532 "SRS Again ModOwn"
 }
 
 // local object: its definition is under test.
-page 93533 "SRS Again Card"
+page 86463 "SRS Again Card"
 {
     PageType = Card;
     SourceTable = "SRS Row";
@@ -591,7 +595,7 @@ page 93533 "SRS Again Card"
 }
 
 // local object: its OnAfterGetRecord is under test.
-pageextension 93534 "SRS Again Ext" extends "SRS Again ExtBase"
+pageextension 86464 "SRS Again Ext" extends "SRS Again ExtBase"
 {
     trigger OnAfterGetRecord()
     begin
@@ -602,7 +606,418 @@ pageextension 93534 "SRS Again Ext" extends "SRS Again ExtBase"
         Reads: Integer;
 }
 
-codeunit 93535 "SRS Again Tests"
+// local object: its page extension is under test.
+page 92482 "SRS Again CurrBase"
+{
+    PageType = List;
+    SourceTable = "SRS Row";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+// local object: its OnAfterGetCurrRecord is under test.
+pageextension 92483 "SRS Again CurrExt" extends "SRS Again CurrBase"
+{
+    layout
+    {
+        addlast(Rows)
+        {
+            field(Current; Current) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Current := 'current ' + Rec.Value;
+    end;
+
+    var
+        Current: Text;
+}
+
+// local object: its definition is under test.
+page 92484 "SRS Again Tree"
+{
+    PageType = List;
+    SourceTable = "SRS Row";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                IndentationColumn = Level;
+                ShowAsTree = true;
+                IndentationControls = "No.";
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Shown; Shown) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Shown := 'read ' + Rec.Value;
+        Level := 0;
+        if Rec."No." = 'B' then
+            Level := 1;
+    end;
+
+    var
+        Shown: Text;
+        Level: Integer;
+}
+
+// local object: its definition is under test.
+page 92485 "SRS Again Key Worksheet"
+{
+    PageType = Worksheet;
+    SourceTable = "SRS Row";
+    SourceTableView = sorting(Value, "No.");
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Shown; Shown) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Shown := 'read ' + Rec.Value;
+    end;
+
+    var
+        Shown: Text;
+}
+
+// local object: its definition is under test.
+page 92486 "SRS Again Key Card"
+{
+    PageType = Card;
+    SourceTable = "SRS Row";
+    SourceTableView = sorting(Value, "No.");
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Shown; Shown) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Shown := 'read ' + Rec.Value;
+    end;
+
+    var
+        Shown: Text;
+}
+
+// local object: its definition is under test.
+page 92487 "SRS Again Key Quiet"
+{
+    PageType = List;
+    SourceTable = "SRS Row";
+    SourceTableView = sorting(Value, "No.");
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+// local object: its definition is under test.
+page 92488 "SRS Again Key FindNext"
+{
+    PageType = List;
+    SourceTable = "SRS Row";
+    SourceTableView = sorting(Value, "No.");
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Shown; Shown) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Shown := 'read ' + Rec.Value;
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Rec.Next(Steps));
+    end;
+
+    var
+        Shown: Text;
+}
+
+// local object: a part needs a link field and the trigger of its own rows.
+table 92490 "SRS Again Line"
+{
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; Value; Text[20]) { }
+        field(3; Note; Text[40]) { }
+        field(4; "Host No."; Code[10]) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnModify()
+    begin
+        Note := 'modified ' + Value;
+    end;
+}
+
+// local object: its definition is under test.
+page 92491 "SRS Again Part"
+{
+    PageType = ListPart;
+    SourceTable = "SRS Again Line";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Shown; Shown) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Shown := 'read ' + Rec.Value;
+    end;
+
+    var
+        Shown: Text;
+}
+
+// local object: the host of the part under test.
+page 92492 "SRS Again Host"
+{
+    PageType = Document;
+    SourceTable = "SRS Row";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "SRS Again Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Host No." = field("No.");
+            }
+        }
+    }
+}
+
+// local object: its definition is under test.
+page 92493 "SRS Again Key Part"
+{
+    PageType = ListPart;
+    SourceTable = "SRS Row";
+    SourceTableView = sorting(Value, "No.");
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Shown; Shown) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Shown := 'read ' + Rec.Value;
+    end;
+
+    var
+        Shown: Text;
+}
+
+// local object: the host of the part under test.
+page 92494 "SRS Again Key Host"
+{
+    PageType = Document;
+    SourceTable = "SRS Row";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "SRS Again Key Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+}
+
+// local object: its definition is under test.
+page 92495 "SRS Again Actions"
+{
+    PageType = List;
+    SourceTable = "SRS Row";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Shown; Shown) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(InsertInside)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Row: Record "SRS Row";
+                begin
+                    Row.Init();
+                    Row."No." := 'AA';
+                    Row.Insert(false);
+                end;
+            }
+            action(InsertLast)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Row: Record "SRS Row";
+                begin
+                    Row.Init();
+                    Row."No." := 'X';
+                    Row.Insert(false);
+                end;
+            }
+            action(AssignRec)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Value := 'assigned';
+                end;
+            }
+            action(ChangeStored)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Row: Record "SRS Row";
+                begin
+                    Row.Get(Rec."No.");
+                    Row.Value := 'by action';
+                    Row.Modify(false);
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Shown := 'read ' + Rec.Value;
+    end;
+
+    var
+        Shown: Text;
+}
+
+codeunit 86465 "SRS Again Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -611,6 +1026,7 @@ codeunit 93535 "SRS Again Tests"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SRS Again Log";
         Cleanup: Codeunit ALTFixtureCleanup;
+        Lines: Record "SRS Again Line";
 
     local procedure Initialize()
     var
@@ -618,6 +1034,7 @@ codeunit 93535 "SRS Again Tests"
     begin
         Cleanup.Initialize();
         Row.DeleteAll();
+        Lines.DeleteAll();
         AddRow('A');
         AddRow('B');
         AddRow('C');
@@ -1669,6 +2086,1053 @@ codeunit 93535 "SRS Again Tests"
         Rows.Look.Invoke();
         Observer.Observe('after the action', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows."Same Value".Value() + '|' + Rows.Shown.Value());
         Observer.Expect('after the action', 'B|new|modified new|1|read new');
+        Observer.Verify();
+    end;
+
+    // Lines A, B and C belong to host row A, D and E to B, F to C.
+    local procedure AddLines()
+    begin
+        AddLine('A', 'A');
+        AddLine('B', 'A');
+        AddLine('C', 'A');
+        AddLine('D', 'B');
+        AddLine('E', 'B');
+        AddLine('F', 'C');
+    end;
+
+    local procedure AddLine(No: Code[10]; HostNo: Code[10])
+    begin
+        Lines.Init();
+        Lines."No." := No;
+        Lines."Host No." := HostNo;
+        Lines.Insert(false);
+    end;
+
+    local procedure ChangeLine(No: Code[10])
+    begin
+        Lines.Get(No);
+        Lines.Value := 'other';
+        Lines.Note := 'by test code';
+        Lines.Modify(false);
+    end;
+
+    local procedure StoredLine(No: Code[10]): Text
+    begin
+        Lines.Get(No);
+        exit(Lines.Value + '|' + Lines.Note);
+    end;
+
+    [Test]
+    procedure SavedRow_ExtensionOnAfterGetCurrRecord_NextPrevious()
+    // CLAIM: on a List whose page extension has OnAfterGetCurrRecord: the row a move saved, when the cursor comes back.
+    var
+        Rows: TestPage "SRS Again CurrBase";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Current.Value());
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Current.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|||current ');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|new|modified new|current new');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SavedRow_RunModalHandler_NextPrevious_Handler')]
+    procedure SavedRow_RunModalHandler_NextPrevious()
+    // CLAIM: in the handler of Page.RunModal: the row a move saved, when the cursor comes back.
+    begin
+        Initialize();
+        Page.RunModal(Page::"SRS Again List");
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|||read ');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|new|modified new|read ');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure SavedRow_RunModalHandler_NextPrevious_Handler(var Rows: TestPage "SRS Again List")
+    begin
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+    end;
+
+    [Test]
+    procedure SavedRow_TrappedPageRun_NextPrevious()
+    // CLAIM: on a page that Page.Run opened and the test trapped: the row a move saved, when the cursor comes back.
+    var
+        Rows: TestPage "SRS Again List";
+    begin
+        Initialize();
+        Rows.Trap();
+        Page.Run(Page::"SRS Again List");
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|||read ');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|new|modified new|read ');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Tree_NextPrevious()
+    // CLAIM: on a List with ShowAsTree, where Next goes from the first row to the next row that is not indented: the row a move saved, when the cursor comes back.
+    var
+        Rows: TestPage "SRS Again Tree";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('C'));
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|||read ');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'C|new|modified new|read ');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_List_GoToKeyOffTheRow_Next()
+    // CLAIM: GoToKey leaves the edited row and Next of the row above comes back.
+    var
+        Rows: TestPage "SRS Again List";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Rows.GoToKey('A');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|new|modified new|read ');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Part_HostMovesAndReturns()
+    // CLAIM: on a linked ListPart: the row a move of the part saved, when the host went to the next row and came back.
+    var
+        Rows: TestPage "SRS Again Host";
+    begin
+        Initialize();
+        AddLines();
+        Rows.OpenEdit();
+        Rows.Lines.Next();
+        Rows.Lines.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Next of the host', Format(Rows.Next()));
+        Observer.Observe('row after Next of the host', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Previous of the host', Format(Rows.Previous()));
+        Observer.Observe('row after Previous of the host', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Previous 2', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous 2', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('stored', StoredLine('B'));
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|||read ');
+        Observer.Expect('Next of the host', 'Yes');
+        Observer.Expect('row after Next of the host', 'D|||read ');
+        Observer.Expect('Previous of the host', 'Yes');
+        Observer.Expect('row after Previous of the host', 'C|||read ');
+        Observer.Expect('Previous 2', 'Yes');
+        Observer.Expect('row after Previous 2', 'B|new|modified new|read new');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_ExtensionOnAfterGetCurrRecord_ChangedByTestCode_NextPrevious()
+    // CLAIM: on a List whose page extension has OnAfterGetCurrRecord: the row a move saved, when the cursor comes back after test code changed it.
+    var
+        Rows: TestPage "SRS Again CurrBase";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Current.Value());
+        ChangeRow('B');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Current.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|||current ');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|other|by test code|current other');
+        Observer.Expect('stored', 'other|by test code');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SavedRow_RunModalHandler_ChangedByTestCode_NextPrevious_Handler')]
+    procedure SavedRow_RunModalHandler_ChangedByTestCode_NextPrevious()
+    // CLAIM: in the handler of Page.RunModal: the row a move saved, when the cursor comes back after test code changed it.
+    begin
+        Initialize();
+        Page.RunModal(Page::"SRS Again List");
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|||read ');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|new|modified new|read ');
+        Observer.Expect('stored', 'other|by test code');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure SavedRow_RunModalHandler_ChangedByTestCode_NextPrevious_Handler(var Rows: TestPage "SRS Again List")
+    begin
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        ChangeRow('B');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+    end;
+
+    [Test]
+    procedure SavedRow_TrappedPageRun_ChangedByTestCode_NextPrevious()
+    // CLAIM: on a page that Page.Run opened and the test trapped: the row a move saved, when the cursor comes back after test code changed it.
+    var
+        Rows: TestPage "SRS Again List";
+    begin
+        Initialize();
+        Rows.Trap();
+        Page.Run(Page::"SRS Again List");
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        ChangeRow('B');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|||read ');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|new|modified new|read ');
+        Observer.Expect('stored', 'other|by test code');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Tree_ChangedByTestCode_NextPrevious()
+    // CLAIM: on a List with ShowAsTree, where Next goes from the first row to the next row that is not indented: the row a move saved, when the cursor comes back after test code changed it.
+    var
+        Rows: TestPage "SRS Again Tree";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        ChangeRow('C');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('C'));
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|||read ');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'C|new|modified new|read ');
+        Observer.Expect('stored', 'other|by test code');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_List_ChangedByTestCode_GoToKeyOffTheRow_Next()
+    // CLAIM: GoToKey leaves the edited row and Next of the row above comes back after test code changed it.
+    var
+        Rows: TestPage "SRS Again List";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Rows.GoToKey('A');
+        ChangeRow('B');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|new|modified new|read ');
+        Observer.Expect('stored', 'other|by test code');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Part_ChangedByTestCode_HostMovesAndReturns()
+    // CLAIM: on a linked ListPart: the row a move of the part saved, when the host went to the next row and came back after test code changed it.
+    var
+        Rows: TestPage "SRS Again Host";
+    begin
+        Initialize();
+        AddLines();
+        Rows.OpenEdit();
+        Rows.Lines.Next();
+        Rows.Lines.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        ChangeLine('B');
+        Observer.Observe('Next of the host', Format(Rows.Next()));
+        Observer.Observe('row after Next of the host', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Previous of the host', Format(Rows.Previous()));
+        Observer.Observe('row after Previous of the host', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Previous 2', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous 2', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('stored', StoredLine('B'));
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|||read ');
+        Observer.Expect('Next of the host', 'Yes');
+        Observer.Expect('row after Next of the host', 'D|||read ');
+        Observer.Expect('Previous of the host', 'Yes');
+        Observer.Expect('row after Previous of the host', 'C|||read ');
+        Observer.Expect('Previous 2', 'Yes');
+        Observer.Expect('row after Previous 2', 'B|other|by test code|read other');
+        Observer.Expect('stored', 'other|by test code');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Part_HostMoveSavesTheRow()
+    // CLAIM: on a linked ListPart: the edited row, when a move of the host saved it and the host came back.
+    var
+        Rows: TestPage "SRS Again Host";
+    begin
+        Initialize();
+        AddLines();
+        Rows.OpenEdit();
+        Rows.Lines.Next();
+        Rows.Lines.Value.SetValue('new');
+        Observer.Observe('Next of the host', Format(Rows.Next()));
+        Observer.Observe('row after Next of the host', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Previous of the host', Format(Rows.Previous()));
+        Observer.Observe('row after Previous of the host', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('stored', StoredLine('B'));
+        Observer.Expect('Next of the host', 'Yes');
+        Observer.Expect('row after Next of the host', 'D|||read ');
+        Observer.Expect('Previous of the host', 'Yes');
+        Observer.Expect('row after Previous of the host', 'C|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'B|new|modified new|read new');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_List_OtherRowChangedByTestCode_Action_ShowsTheStoredRow()
+    // CLAIM: a page action makes a List read a saved row that test code changed and that is not the current one.
+    var
+        Rows: TestPage "SRS Again List";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        ChangeRow('C');
+        Rows.Look.Invoke();
+        Observer.Observe('row after the action', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('C'));
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'B|||read ');
+        Observer.Expect('row after the action', 'B|||read ');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'C|other|by test code|read other');
+        Observer.Expect('stored', 'other|by test code');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Plain_OtherRowChangedByTestCode_Action_ShowsTheStoredRow()
+    // CLAIM: the same on a List without OnAfterGetRecord.
+    var
+        Rows: TestPage "SRS Again Plain";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        ChangeRow('C');
+        Rows.Look.Invoke();
+        Observer.Observe('row after the action', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('stored', StoredRow('C'));
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'B||');
+        Observer.Expect('row after the action', 'B||');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'C|other|by test code');
+        Observer.Expect('stored', 'other|by test code');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Actions_ChangedByTestCode_ActionInsertsARowAbove_ShowsTheStoredRow()
+    // CLAIM: an action that inserts a row above the current one makes a List read a saved row that test code changed.
+    var
+        Rows: TestPage "SRS Again Actions";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        ChangeRow('B');
+        Rows.InsertInside.Invoke();
+        Observer.Observe('row after the action', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'C|||read ');
+        Observer.Expect('row after the action', 'C|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'B|other|by test code|read other');
+        Observer.Expect('stored', 'other|by test code');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Actions_ChangedByTestCode_ActionInsertsTheLastRow_ShowsTheStoredRow()
+    // CLAIM: an action that inserts a last row makes a List read a saved row that test code changed.
+    var
+        Rows: TestPage "SRS Again Actions";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        ChangeRow('B');
+        Rows.InsertLast.Invoke();
+        Observer.Observe('row after the action', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'C|||read ');
+        Observer.Expect('row after the action', 'C|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'B|other|by test code|read other');
+        Observer.Expect('stored', 'other|by test code');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Actions_ActionAssignsRec_ShowsTheStoredRow()
+    // CLAIM: an action that only assigns a field of Rec, on a saved row the cursor came back to, and the row after one more move away and back.
+    var
+        Rows: TestPage "SRS Again Actions";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Rows.AssignRec.Invoke();
+        Observer.Observe('row after the action', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next 2', Format(Rows.Next()));
+        Observer.Observe('row after Next 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'C|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'B|new|modified new|read ');
+        Observer.Expect('row after the action', 'B|assigned|modified assigned|read assigned');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'C|||read ');
+        Observer.Expect('Previous 2', 'Yes');
+        Observer.Expect('row after Previous 2', 'B|assigned|modified assigned|read assigned');
+        Observer.Expect('stored', 'assigned|modified assigned');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Actions_ActionChangesTheRow_ShowsTheStoredRow()
+    // CLAIM: an action that changes the saved row through a record variable of its own.
+    var
+        Rows: TestPage "SRS Again Actions";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Rows.ChangeStored.Invoke();
+        Observer.Observe('row after the action', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next 2', Format(Rows.Next()));
+        Observer.Observe('row after Next 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'C|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'B|new|modified new|read ');
+        Observer.Expect('row after the action', 'B|by action|modified new|read by action');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'C|||read ');
+        Observer.Expect('Previous 2', 'Yes');
+        Observer.Expect('row after Previous 2', 'B|by action|modified new|read by action');
+        Observer.Expect('stored', 'by action|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKey_FirstRow_SecondEdit_Previous()
+    // CLAIM: on a List sorted by the edited field: a second edit of the saved first row, Previous, and the row after one more move away and back.
+    var
+        Rows: TestPage "SRS Again Key";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Rows.Value.SetValue('second');
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next 2', Format(Rows.Next()));
+        Observer.Observe('row after Next 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 3', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 3', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new|read ');
+        Observer.Expect('Previous 2', 'No');
+        Observer.Expect('row after Previous 2', 'A|second|modified new|read ');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'B|||read ');
+        Observer.Expect('Previous 3', 'Yes');
+        Observer.Expect('row after Previous 3', 'A|second|modified second|read ');
+        Observer.Expect('stored', 'second|modified second');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKeyWorksheet_FirstRow_SecondEdit_Previous()
+    // CLAIM: on a Worksheet sorted by the edited field: a second edit of the saved first row, Previous, and the row after one more move away and back.
+    var
+        Rows: TestPage "SRS Again Key Worksheet";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Rows.Value.SetValue('second');
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next 2', Format(Rows.Next()));
+        Observer.Observe('row after Next 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 3', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 3', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new|read ');
+        Observer.Expect('Previous 2', 'No');
+        Observer.Expect('row after Previous 2', 'A|second|modified new|read ');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'B|||read ');
+        Observer.Expect('Previous 3', 'Yes');
+        Observer.Expect('row after Previous 3', 'A|second|modified second|read ');
+        Observer.Expect('stored', 'second|modified second');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKeyCard_FirstRow_SecondEdit_Previous()
+    // CLAIM: on a Card with a repeater sorted by the edited field: a second edit of the saved first row, Previous, and the row after one more move away and back.
+    var
+        Rows: TestPage "SRS Again Key Card";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Rows.Value.SetValue('second');
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next 2', Format(Rows.Next()));
+        Observer.Observe('row after Next 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 3', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 3', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new|read ');
+        Observer.Expect('Previous 2', 'No');
+        Observer.Expect('row after Previous 2', 'A|second|modified new|read ');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'B|||read ');
+        Observer.Expect('Previous 3', 'Yes');
+        Observer.Expect('row after Previous 3', 'A|second|modified second|read ');
+        Observer.Expect('stored', 'second|modified second');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKeyQuiet_FirstRow_SecondEdit_Previous()
+    // CLAIM: on a List sorted by the edited field, without OnAfterGetRecord: a second edit of the saved first row, Previous, and the row after one more move away and back.
+    var
+        Rows: TestPage "SRS Again Key Quiet";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Rows.Value.SetValue('second');
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('Next 2', Format(Rows.Next()));
+        Observer.Observe('row after Next 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('Previous 3', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 3', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B||');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new');
+        Observer.Expect('Previous 2', 'No');
+        Observer.Expect('row after Previous 2', 'A|second|modified new');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'B||');
+        Observer.Expect('Previous 3', 'Yes');
+        Observer.Expect('row after Previous 3', 'A|second|modified second');
+        Observer.Expect('stored', 'second|modified second');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKeyFindNext_FirstRow_SecondEdit_Previous()
+    // CLAIM: on a List sorted by the edited field, with OnFindRecord and OnNextRecord: a second edit of the saved first row, Previous, and the row after one more move away and back.
+    var
+        Rows: TestPage "SRS Again Key FindNext";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Rows.Value.SetValue('second');
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next 2', Format(Rows.Next()));
+        Observer.Observe('row after Next 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 3', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 3', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new|read ');
+        Observer.Expect('Previous 2', 'No');
+        Observer.Expect('row after Previous 2', 'A|second|modified new|read ');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'B|||read ');
+        Observer.Expect('Previous 3', 'Yes');
+        Observer.Expect('row after Previous 3', 'A|second|modified second|read ');
+        Observer.Expect('stored', 'second|modified second');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKeyPart_FirstRow_SecondEdit_Previous()
+    // CLAIM: on a ListPart sorted by the edited field: a second edit of the saved first row, Previous, and the row after one more move away and back.
+    var
+        Rows: TestPage "SRS Again Key Host";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Lines.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Lines.Next()));
+        Observer.Observe('row after Next', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Rows.Lines.Value.SetValue('second');
+        Observer.Observe('Previous 2', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous 2', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Next 2', Format(Rows.Lines.Next()));
+        Observer.Observe('row after Next 2', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Previous 3', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous 3', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new|read ');
+        Observer.Expect('Previous 2', 'No');
+        Observer.Expect('row after Previous 2', 'A|second|modified new|read ');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'B|||read ');
+        Observer.Expect('Previous 3', 'Yes');
+        Observer.Expect('row after Previous 3', 'A|second|modified second|read ');
+        Observer.Expect('stored', 'second|modified second');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_FindNext_FirstRow_SecondEdit_Previous()
+    // CLAIM: on a List with OnFindRecord and OnNextRecord: a second edit of the saved first row, Previous, and the row after one more move away and back.
+    var
+        Rows: TestPage "SRS Again FindNext";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Rows.Value.SetValue('second');
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('Next 2', Format(Rows.Next()));
+        Observer.Observe('row after Next 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('Previous 3', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 3', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B||');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new');
+        Observer.Expect('Previous 2', 'No');
+        Observer.Expect('row after Previous 2', 'A|second|modified new');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'B||');
+        Observer.Expect('Previous 3', 'Yes');
+        Observer.Expect('row after Previous 3', 'A|second|modified second');
+        Observer.Expect('stored', 'second|modified second');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_Part_FirstRow_SecondEdit_Previous()
+    // CLAIM: on a ListPart: a second edit of the saved first row, Previous, and the row after one more move away and back.
+    var
+        Rows: TestPage "SRS Again Host";
+    begin
+        Initialize();
+        AddLines();
+        Rows.OpenEdit();
+        Rows.Lines.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Lines.Next()));
+        Observer.Observe('row after Next', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Rows.Lines.Value.SetValue('second');
+        Observer.Observe('Previous 2', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous 2', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Next 2', Format(Rows.Lines.Next()));
+        Observer.Observe('row after Next 2', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('Previous 3', Format(Rows.Lines.Previous()));
+        Observer.Observe('row after Previous 3', Rows.Lines."No.".Value() + '|' + Rows.Lines.Value.Value() + '|' + Rows.Lines.Note.Value() + '|' + Rows.Lines.Shown.Value());
+        Observer.Observe('stored', StoredLine('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new|read ');
+        Observer.Expect('Previous 2', 'No');
+        Observer.Expect('row after Previous 2', 'A|second|modified new|read ');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'B|||read ');
+        Observer.Expect('Previous 3', 'Yes');
+        Observer.Expect('row after Previous 3', 'A|second|modified second|read ');
+        Observer.Expect('stored', 'second|modified second');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKey_19Rows_FirstRow_LastPrevious()
+    // CLAIM: on a List sorted by the edited field with 19 rows: where Last and then Previous go after the save of the first row.
+    var
+        Rows: TestPage "SRS Again Key";
+    begin
+        Initialize();
+        AddRows(19);
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Last', Format(Rows.Last()));
+        Observer.Observe('row after Last', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new|read ');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('row after Last', 'C1019|||read ');
+        Observer.Expect('Previous 2', 'Yes');
+        Observer.Expect('row after Previous 2', 'C1018|||read ');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKey_20Rows_FirstRow_LastPrevious()
+    // CLAIM: on a List sorted by the edited field with 20 rows: where Last and then Previous go after the save of the first row.
+    var
+        Rows: TestPage "SRS Again Key";
+    begin
+        Initialize();
+        AddRows(20);
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Last', Format(Rows.Last()));
+        Observer.Observe('row after Last', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new|read ');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('row after Last', 'C1020|||read ');
+        Observer.Expect('Previous 2', 'Yes');
+        Observer.Expect('row after Previous 2', 'C1019|||read ');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKey_21Rows_FirstRow_LastPrevious()
+    // CLAIM: on a List sorted by the edited field with 21 rows: where Last and then Previous go after the save of the first row.
+    var
+        Rows: TestPage "SRS Again Key";
+    begin
+        Initialize();
+        AddRows(21);
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Last', Format(Rows.Last()));
+        Observer.Observe('row after Last', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new|read ');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('row after Last', 'A|new|modified new|read new');
+        Observer.Expect('Previous 2', 'Yes');
+        Observer.Expect('row after Previous 2', 'C1021|||read ');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKey_45Rows_FirstRow_LastTwicePrevious()
+    // CLAIM: on a List sorted by the edited field with 45 rows: Last twice and then Previous after the save of the first row.
+    var
+        Rows: TestPage "SRS Again Key";
+    begin
+        Initialize();
+        AddRows(45);
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Last', Format(Rows.Last()));
+        Observer.Observe('row after Last', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Last 2', Format(Rows.Last()));
+        Observer.Observe('row after Last 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new|read ');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('row after Last', 'A|new|modified new|read new');
+        Observer.Expect('Last 2', 'Yes');
+        Observer.Expect('row after Last 2', 'A|new|modified new|read new');
+        Observer.Expect('Previous 2', 'Yes');
+        Observer.Expect('row after Previous 2', 'C1045|||read ');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKeyQuiet_19Rows_FirstRow_LastPrevious()
+    // CLAIM: the same without OnAfterGetRecord and with 19 rows: where Last and then Previous go.
+    var
+        Rows: TestPage "SRS Again Key Quiet";
+    begin
+        Initialize();
+        AddRows(19);
+        Rows.OpenEdit();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('Last', Format(Rows.Last()));
+        Observer.Observe('row after Last', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value());
+        Observer.Observe('stored', StoredRow('A'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'B||');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'A|new|modified new');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('row after Last', 'C1019||');
+        Observer.Expect('Previous 2', 'Yes');
+        Observer.Expect('row after Previous 2', 'C1018||');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKey_Action_NextOffTheRow()
+    // CLAIM: on a List sorted by the edited field: a page action on the next row, then Next and Previous twice.
+    var
+        Rows: TestPage "SRS Again Key";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Rows.Look.Invoke();
+        Observer.Observe('row after the action', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next 2', Format(Rows.Next()));
+        Observer.Observe('row after Next 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous 2', Format(Rows.Previous()));
+        Observer.Observe('row after Previous 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'C|||read ');
+        Observer.Expect('row after the action', 'C|||read ');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', 'B|new|modified new|read new');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'C|||read ');
+        Observer.Expect('Previous 2', 'Yes');
+        Observer.Expect('row after Previous 2', 'A|||read ');
+        Observer.Expect('stored', 'new|modified new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SavedRow_OtherKey_ActionOnTheRow_Next()
+    // CLAIM: on a List sorted by the edited field: a page action on the saved row the cursor came back to, then Next.
+    var
+        Rows: TestPage "SRS Again Key";
+    begin
+        Initialize();
+        Rows.OpenEdit();
+        Rows.Next();
+        Rows.Value.SetValue('new');
+        Observer.Observe('Next', Format(Rows.Next()));
+        Observer.Observe('row after Next', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Previous', Format(Rows.Previous()));
+        Observer.Observe('row after Previous', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Rows.Look.Invoke();
+        Observer.Observe('row after the action', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('Next 2', Format(Rows.Next()));
+        Observer.Observe('row after Next 2', Rows."No.".Value() + '|' + Rows.Value.Value() + '|' + Rows.Note.Value() + '|' + Rows.Shown.Value());
+        Observer.Observe('stored', StoredRow('B'));
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('row after Next', 'C|||read ');
+        Observer.Expect('Previous', 'Yes');
+        Observer.Expect('row after Previous', 'B|new|modified new|read ');
+        Observer.Expect('row after the action', 'B|new|modified new|read new');
+        Observer.Expect('Next 2', 'Yes');
+        Observer.Expect('row after Next 2', '|||read ');
+        Observer.Expect('stored', 'new|modified new');
         Observer.Verify();
     end;
 }
