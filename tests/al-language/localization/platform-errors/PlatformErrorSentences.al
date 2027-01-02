@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-globallanguage-method
 // Scope: in-scope. The platform error sentences of record functions follow the session language.
-// Fixtures used: Library Assert; tables 68984 and 68991, codeunit 68986 (this file)
+// Fixtures used: Assert; tables 68984 and 68991, codeunit 68986 (this file)
 // local object: the sentences name the table, its fields and a related table, so the captions have to be known.
 // The objects have no translation unit: table and field captions stay the source captions while the sentence around them changes.
 // The language of a sentence is the one set in the procedure that raises it or in one of its callers: each test sets it in its own body.
