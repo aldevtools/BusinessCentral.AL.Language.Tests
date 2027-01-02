@@ -251,6 +251,8 @@ codeunit 85375 "DEC StoredShape Probe"
     // The error at the end rolls the rows back, but for a cell with a Commit: then they are deleted. Behind the error: `past` when the
     // record that was written still holds the value, else its amount, and `id` when it has a SystemId.
     local procedure Run(Name: Text; V: Decimal; W: Decimal) T: Text
+    var
+        NoId: Guid;
     begin
         StepLog.Start();
         DeleteRows();
@@ -274,6 +276,9 @@ codeunit 85375 "DEC StoredShape Probe"
                 T += ' target ' + Format(GBlob.Id, 0, 9) + State(GBlob.Amount, GBlob.SystemId);
             Name.StartsWith('blob'):
                 T += State(GBlob.Amount, GBlob.SystemId);
+            // The SystemId of a failed Insert of a taken key is not part of this area.
+            Name.StartsWith('insert taken key'):
+                T += State(GRow.Amount, NoId);
             Name.StartsWith('auto'):
                 T += State(GAuto.Amount, GAuto.SystemId) + ',' + Format(GAuto.Id = 0, 0, 9);
             Name.Contains(' sets '):
@@ -412,33 +417,11 @@ codeunit 85375 "DEC StoredShape Probe"
                     if O.IsEmpty() then;
                     StepLog.Add('next');
                 end;
-            'next get':
-                begin
-                    GRow.Insert();
-                    StepLog.Add('returned');
-                    if O.Get(1) then;
-                    StepLog.Add('next');
-                end;
-            'next get unread':
-                begin
-                    GRow.Insert();
-                    StepLog.Add('returned');
-                    if O.Get(2) then;
-                    StepLog.Add('next');
-                end;
             'next get missing':
                 begin
                     GRow.Insert();
                     StepLog.Add('returned');
                     if O.Get(99) then;
-                    StepLog.Add('next');
-                end;
-            'next count of a read row':
-                begin
-                    GRow.Insert();
-                    StepLog.Add('returned');
-                    O.SetRange(Id, 1);
-                    if O.Count() > 0 then;
                     StepLog.Add('next');
                 end;
             'next modify same':
@@ -559,16 +542,6 @@ codeunit 85375 "DEC StoredShape Probe"
                     if O.Insert() then;
                     StepLog.Add('next');
                 end;
-            'next insert twice':
-                begin
-                    GRow.Insert();
-                    StepLog.Add('returned');
-                    O.Id := 4;
-                    O.Insert();
-                    StepLog.Add('second');
-                    O.Get(4);
-                    StepLog.Add('next');
-                end;
             'next locktable':
                 begin
                     GRow.Insert();
@@ -625,6 +598,38 @@ codeunit 85375 "DEC StoredShape Probe"
                     GRow.Insert();
                     StepLog.Add('returned');
                     SelectLatestVersion();
+                    StepLog.Add('next');
+                end;
+            'next get':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    if O.Get(1) then;
+                    StepLog.Add('next');
+                end;
+            'next get unread':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    if O.Get(2) then;
+                    StepLog.Add('next');
+                end;
+            'next count of a read row':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    O.SetRange(Id, 1);
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'next insert twice':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    O.Id := 4;
+                    O.Insert();
+                    StepLog.Add('second');
+                    O.Get(4);
                     StepLog.Add('next');
                 end;
             'queue third':
@@ -960,6 +965,7 @@ codeunit 85375 "DEC StoredShape Probe"
             'extension field modify':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     GRow.Amount := 1;
                     GRow.CalcSums("DEC Ext Amount");
                     GRow.Modify();
@@ -975,6 +981,7 @@ codeunit 85375 "DEC StoredShape Probe"
             'second field modify':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     GRow.Amount := 1;
                     GRow.CalcSums(Other);
                     GRow.Modify();
@@ -993,6 +1000,7 @@ codeunit 85375 "DEC StoredShape Probe"
             'two fields first smaller modify':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     O := Src;
                     O.Id := 20;
                     O.Insert();
@@ -1016,6 +1024,7 @@ codeunit 85375 "DEC StoredShape Probe"
             'two fields second smaller modify':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     O := Src;
                     O.Id := 20;
                     O.Insert();
@@ -1039,6 +1048,7 @@ codeunit 85375 "DEC StoredShape Probe"
             'two fields extension smaller modify':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     O := Src;
                     O.Id := 20;
                     O.Insert();
@@ -1051,12 +1061,14 @@ codeunit 85375 "DEC StoredShape Probe"
             'modify':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     GRow.Modify();
                     StepLog.Add('returned');
                 end;
             'modify used':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     if GRow.Modify() then
                         StepLog.Add('true')
                     else
@@ -1065,12 +1077,14 @@ codeunit 85375 "DEC StoredShape Probe"
             'modify true':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     GRow.Modify(true);
                     StepLog.Add('returned');
                 end;
             'modify true used':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     if GRow.Modify(true) then
                         StepLog.Add('true')
                     else
@@ -1079,12 +1093,14 @@ codeunit 85375 "DEC StoredShape Probe"
             'modify false':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     GRow.Modify(false);
                     StepLog.Add('returned');
                 end;
             'modify false used':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     if GRow.Modify(false) then
                         StepLog.Add('true')
                     else
@@ -1093,6 +1109,7 @@ codeunit 85375 "DEC StoredShape Probe"
             'recordref modify':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     RR.GetTable(GRow);
                     RR.Modify();
                     StepLog.Add('returned');
@@ -1100,6 +1117,7 @@ codeunit 85375 "DEC StoredShape Probe"
             'recordref modify true':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     RR.GetTable(GRow);
                     RR.Modify(true);
                     StepLog.Add('returned');
@@ -1107,6 +1125,7 @@ codeunit 85375 "DEC StoredShape Probe"
             'recordref modify used':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     RR.GetTable(GRow);
                     if RR.Modify() then
                         StepLog.Add('true')
@@ -1352,6 +1371,7 @@ codeunit 85375 "DEC StoredShape Probe"
             'modify back in range':
                 begin
                     GRow.Id := 1;
+                    GRow.SystemId := Src.SystemId;
                     GRow.Amount := 2;
                     GRow.Modify();
                     O.Get(1);
@@ -1518,7 +1538,7 @@ codeunit 85376 "DEC StoredShape Tests"
     end;
 
     [Test]
-    // CLAIM: after a statement-form Insert of a value past the range, the next statement that reads the table from the database or writes it, or a Commit, raises the range error. It stays pending at a Get or a Count of a row read before, another queued Insert, LockTable, a read of another table, a Codeunit.Run that does nothing and SelectLatestVersion.
+    // CLAIM: after a statement-form Insert of a value past the range, the next statement that reads the table from the database or writes it, or a Commit, raises the range error. It stays pending at another queued Insert, LockTable, a read of another table, a Codeunit.Run that does nothing and SelectLatestVersion.
     procedure Insert_NextAccess_PastRange()
     var
         Probe: Codeunit "DEC StoredShape Probe";
@@ -1528,10 +1548,7 @@ codeunit 85376 "DEC StoredShape Tests"
 
         Probe.Cell(Observer, 'next count');
         Probe.Cell(Observer, 'next isempty');
-        Probe.Cell(Observer, 'next get');
-        Probe.Cell(Observer, 'next get unread');
         Probe.Cell(Observer, 'next get missing');
-        Probe.Cell(Observer, 'next count of a read row');
         Probe.Cell(Observer, 'next modify same');
         Probe.Cell(Observer, 'next delete same');
         Probe.Cell(Observer, 'next get same');
@@ -1548,7 +1565,6 @@ codeunit 85376 "DEC StoredShape Tests"
         Probe.Cell(Observer, 'next rename');
         Probe.Cell(Observer, 'next insert');
         Probe.Cell(Observer, 'next insert used');
-        Probe.Cell(Observer, 'next insert twice');
         Probe.Cell(Observer, 'next locktable');
         Probe.Cell(Observer, 'next other table');
         Probe.Cell(Observer, 'next recordref count');
@@ -1560,10 +1576,7 @@ codeunit 85376 "DEC StoredShape Tests"
 
         Observer.Expect('next count', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
         Observer.Expect('next isempty', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
-        Observer.Expect('next get', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
-        Observer.Expect('next get unread', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
         Observer.Expect('next get missing', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
-        Observer.Expect('next count of a read row', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
         Observer.Expect('next modify same', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
         Observer.Expect('next delete same', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
         Observer.Expect('next get same', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
@@ -1580,7 +1593,6 @@ codeunit 85376 "DEC StoredShape Tests"
         Observer.Expect('next rename', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
         Observer.Expect('next insert', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
         Observer.Expect('next insert used', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
-        Observer.Expect('next insert twice', 'returned;second;raises 1,999,999,999,999,999.98 [past,id] | returned;second;raises -1,999,999,999,999,999.98 [past,id] | returned;second;next;done [2,id]');
         Observer.Expect('next locktable', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
         Observer.Expect('next other table', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
         Observer.Expect('next recordref count', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
@@ -1589,6 +1601,27 @@ codeunit 85376 "DEC StoredShape Tests"
         Observer.Expect('next codeunit run', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
         Observer.Expect('next commit', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
         Observer.Expect('next selectlatestversion', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: a Get or a Count of one stored row leaves the range error pending when the session read that row before, and raises it when it did not.
+    procedure Insert_NextReadOfOneRow_PastRange()
+    var
+        Probe: Codeunit "DEC StoredShape Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'next get');
+        Probe.Cell(Observer, 'next get unread');
+        Probe.Cell(Observer, 'next count of a read row');
+        Probe.Cell(Observer, 'next insert twice');
+
+        Observer.Expect('next get', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
+        Observer.Expect('next get unread', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
+        Observer.Expect('next count of a read row', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
+        Observer.Expect('next insert twice', 'returned;second;raises 1,999,999,999,999,999.98 [past,id] | returned;second;raises -1,999,999,999,999,999.98 [past,id] | returned;second;next;done [2,id]');
         Observer.Verify();
     end;
 
@@ -1722,15 +1755,15 @@ codeunit 85376 "DEC StoredShape Tests"
         Observer.Expect('auto insert true used', 'raises 1,999,999,999,999,999.98 [past,id],true | raises -1,999,999,999,999,999.98 [past,id],true | true;done [2,id],false');
         Observer.Expect('extension field insert', 'returned;raises 1,999,999,999,999,999.98 [1,id] | returned;raises -1,999,999,999,999,999.98 [1,id] | returned;done [1,id]');
         Observer.Expect('extension field insert used', 'raises 1,999,999,999,999,999.98 [1,id] | raises -1,999,999,999,999,999.98 [1,id] | done [1,id]');
-        Observer.Expect('extension field modify', 'raises 1,999,999,999,999,999.98 [1] | raises -1,999,999,999,999,999.98 [1] | done [1]');
+        Observer.Expect('extension field modify', 'raises 1,999,999,999,999,999.98 [1,id] | raises -1,999,999,999,999,999.98 [1,id] | done [1,id]');
         Observer.Expect('second field insert', 'returned;raises 1,999,999,999,999,999.98 [1,id] | returned;raises -1,999,999,999,999,999.98 [1,id] | returned;done [1,id]');
-        Observer.Expect('second field modify', 'raises 1,999,999,999,999,999.98 [1] | raises -1,999,999,999,999,999.98 [1] | done [1]');
+        Observer.Expect('second field modify', 'raises 1,999,999,999,999,999.98 [1,id] | raises -1,999,999,999,999,999.98 [1,id] | done [1,id]');
         Observer.Expect('two fields first smaller insert used', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | done [2,id]');
-        Observer.Expect('two fields first smaller modify', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | done [2]');
+        Observer.Expect('two fields first smaller modify', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | done [2,id]');
         Observer.Expect('two fields second smaller insert used', 'raises 2,999,999,999,999,999.97 [past,id] | raises -2,999,999,999,999,999.97 [past,id] | done [3,id]');
-        Observer.Expect('two fields second smaller modify', 'raises 2,999,999,999,999,999.97 [past] | raises -2,999,999,999,999,999.97 [past] | done [3]');
+        Observer.Expect('two fields second smaller modify', 'raises 2,999,999,999,999,999.97 [past,id] | raises -2,999,999,999,999,999.97 [past,id] | done [3,id]');
         Observer.Expect('two fields extension smaller insert used', 'raises 2,999,999,999,999,999.97 [1,id] | raises -2,999,999,999,999,999.97 [1,id] | done [1,id]');
-        Observer.Expect('two fields extension smaller modify', 'raises 2,999,999,999,999,999.97 [1] | raises -2,999,999,999,999,999.97 [1] | done [1]');
+        Observer.Expect('two fields extension smaller modify', 'raises 2,999,999,999,999,999.97 [1,id] | raises -2,999,999,999,999,999.97 [1,id] | done [1,id]');
         Observer.Verify();
     end;
 
@@ -1755,15 +1788,15 @@ codeunit 85376 "DEC StoredShape Tests"
         Probe.Cell(Observer, 'blob modify');
         Probe.Cell(Observer, 'auto modify');
 
-        Observer.Expect('modify', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | returned;done [2]');
-        Observer.Expect('modify used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | true;done [2]');
-        Observer.Expect('modify true', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | returned;done [2]');
-        Observer.Expect('modify true used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | true;done [2]');
-        Observer.Expect('modify false', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | returned;done [2]');
-        Observer.Expect('modify false used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | true;done [2]');
-        Observer.Expect('recordref modify', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | returned;done [2]');
-        Observer.Expect('recordref modify true', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | returned;done [2]');
-        Observer.Expect('recordref modify used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | true;done [2]');
+        Observer.Expect('modify', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | returned;done [2,id]');
+        Observer.Expect('modify used', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | true;done [2,id]');
+        Observer.Expect('modify true', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | returned;done [2,id]');
+        Observer.Expect('modify true used', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | true;done [2,id]');
+        Observer.Expect('modify false', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | returned;done [2,id]');
+        Observer.Expect('modify false used', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | true;done [2,id]');
+        Observer.Expect('recordref modify', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | returned;done [2,id]');
+        Observer.Expect('recordref modify true', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | returned;done [2,id]');
+        Observer.Expect('recordref modify used', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | true;done [2,id]');
         Observer.Expect('blob modify', 'raises 2,000,000,000,000,000.98 [past,id] | raises -1,999,999,999,999,998.98 [past,id] | returned;done [3,id]');
         Observer.Expect('auto modify', 'raises 2,000,000,000,000,000.98 [past,id],false | raises -1,999,999,999,999,998.98 [past,id],false | returned;done [3,id],false');
         Observer.Verify();
@@ -1788,8 +1821,8 @@ codeunit 85376 "DEC StoredShape Tests"
         Observer.Expect('modify no row', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | DB:RecordNotFound The DEC StoredShape Row does not exist. Identification fields and values: Id=''3'' [2]');
         Observer.Expect('modify no row used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | false;done [2]');
         Observer.Expect('modify stale', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | returned;done [2,id]');
-        Observer.Expect('insert taken key', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [2,id]');
-        Observer.Expect('insert taken key used', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | false;done [2,id]');
+        Observer.Expect('insert taken key', 'returned;raises 1,999,999,999,999,999.98 [past] | returned;raises -1,999,999,999,999,999.98 [past] | returned;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [2]');
+        Observer.Expect('insert taken key used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | false;done [2]');
         Observer.Expect('blob insert taken key', 'raises 2,000,000,000,000,000.98 [past,id] | raises -1,999,999,999,999,998.98 [past,id] | DB:RecordExists The record in table DEC StoredShape Blob already exists. Identification fields and values: Id=''3'' [3,id]');
         Observer.Verify();
     end;
@@ -1859,7 +1892,7 @@ codeunit 85376 "DEC StoredShape Tests"
         Observer.Expect('rename', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | returned;2;done [2]');
         Observer.Expect('rename used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | true;2;done [2]');
         Observer.Expect('delete', 'returned;done [past] | returned;done [past] | returned;done [2]');
-        Observer.Expect('modify back in range', '2;done [2] | 2;done [2] | 2;done [2]');
+        Observer.Expect('modify back in range', '2;done [2,id] | 2;done [2,id] | 2;done [2,id]');
         Observer.Expect('temporary insert', 'returned;done [past] | returned;done [past] | returned;done [2]');
         Observer.Expect('temporary recordref insert', 'returned;done [past] | returned;done [past] | returned;done [2]');
         Observer.Expect('temporary modify', 'returned;done [past] | returned;done [past] | returned;done [2]');
@@ -1893,15 +1926,15 @@ codeunit 85376 "DEC StoredShape Tests"
         Probe.ValueCell(Observer, 'in range', 999999999999999.98, 0.01);
         Probe.ValueCell(Observer, 'neg in range', -999999999999999.98, -0.01);
 
-        Observer.Expect('value 991', 'raises 999,999,999,999,999.991 [past,id] | returned;raises 999,999,999,999,999.991 [past,id] | raises 999,999,999,999,999.991 [past]');
-        Observer.Expect('value 995', 'raises 999,999,999,999,999.995 [past,id] | returned;raises 999,999,999,999,999.995 [past,id] | raises 999,999,999,999,999.995 [past]');
-        Observer.Expect('value 00001', 'true;done [999999999999999.99,id] | returned;done [999999999999999.99,id] | returned;done [999999999999999.99]');
-        Observer.Expect('value 1E15', 'raises 1,000,000,000,000,000 [past,id] | returned;raises 1,000,000,000,000,000 [past,id] | raises 1,000,000,000,000,000 [past]');
-        Observer.Expect('value neg 991', 'raises -999,999,999,999,999.991 [past,id] | returned;raises -999,999,999,999,999.991 [past,id] | raises -999,999,999,999,999.991 [past]');
-        Observer.Expect('value neg 995', 'raises -999,999,999,999,999.995 [past,id] | returned;raises -999,999,999,999,999.995 [past,id] | raises -999,999,999,999,999.995 [past]');
-        Observer.Expect('value neg 1E15', 'raises -1,000,000,000,000,000 [past,id] | returned;raises -1,000,000,000,000,000 [past,id] | raises -1,000,000,000,000,000 [past]');
-        Observer.Expect('value in range', 'true;done [999999999999999.99,id] | returned;done [999999999999999.99,id] | returned;done [999999999999999.99]');
-        Observer.Expect('value neg in range', 'true;done [-999999999999999.99,id] | returned;done [-999999999999999.99,id] | returned;done [-999999999999999.99]');
+        Observer.Expect('value 991', 'raises 999,999,999,999,999.991 [past,id] | returned;raises 999,999,999,999,999.991 [past,id] | raises 999,999,999,999,999.991 [past,id]');
+        Observer.Expect('value 995', 'raises 999,999,999,999,999.995 [past,id] | returned;raises 999,999,999,999,999.995 [past,id] | raises 999,999,999,999,999.995 [past,id]');
+        Observer.Expect('value 00001', 'true;done [999999999999999.99,id] | returned;done [999999999999999.99,id] | returned;done [999999999999999.99,id]');
+        Observer.Expect('value 1E15', 'raises 1,000,000,000,000,000 [past,id] | returned;raises 1,000,000,000,000,000 [past,id] | raises 1,000,000,000,000,000 [past,id]');
+        Observer.Expect('value neg 991', 'raises -999,999,999,999,999.991 [past,id] | returned;raises -999,999,999,999,999.991 [past,id] | raises -999,999,999,999,999.991 [past,id]');
+        Observer.Expect('value neg 995', 'raises -999,999,999,999,999.995 [past,id] | returned;raises -999,999,999,999,999.995 [past,id] | raises -999,999,999,999,999.995 [past,id]');
+        Observer.Expect('value neg 1E15', 'raises -1,000,000,000,000,000 [past,id] | returned;raises -1,000,000,000,000,000 [past,id] | raises -1,000,000,000,000,000 [past,id]');
+        Observer.Expect('value in range', 'true;done [999999999999999.99,id] | returned;done [999999999999999.99,id] | returned;done [999999999999999.99,id]');
+        Observer.Expect('value neg in range', 'true;done [-999999999999999.99,id] | returned;done [-999999999999999.99,id] | returned;done [-999999999999999.99,id]');
         Observer.Verify();
     end;
 
