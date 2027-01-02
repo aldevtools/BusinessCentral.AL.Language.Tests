@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 67940..67944
+// Fixtures used: Probe Observer (codeunit 69160); own objects 67940..67946
 // local object: a ListPart on a temporary table and the host page shapes over it are what is under test.
 // Probe, measured the same on BC 27.5, 28.5 and 29.0 (follow-up of PartRefillByHostValidate.al in pull request 3349; al-runner issue 13065): a Card host's control over a page variable fills the
 //   temporary rows of its ListPart again with another number of rows. Which rows does the part show next?
@@ -215,6 +215,96 @@ page 67943 "PAG RN Lookup None Card"
             {
                 ApplicationArea = All;
                 SubPageLink = "Header No." = field("No.");
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        RowCount := 3;
+        CurrPage.Lines.Page.Fill(RowCount);
+    end;
+
+    var
+        RowCount: Integer;
+}
+
+page 67945 "PAG RN Bare Many Card"
+{
+    PageType = Card;
+    SourceTable = "PAG RN Header";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowCount; RowCount)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnLookup(var Text: Text): Boolean
+                    begin
+                        Text := '25';
+                        exit(true);
+                    end;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Fill(RowCount);
+                    end;
+                }
+            }
+            part(Lines; "PAG RN Lines")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        RowCount := 3;
+        CurrPage.Lines.Page.Fill(RowCount);
+    end;
+
+    var
+        RowCount: Integer;
+}
+
+page 67946 "PAG RN Bare None Card"
+{
+    PageType = Card;
+    SourceTable = "PAG RN Header";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowCount; RowCount)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnLookup(var Text: Text): Boolean
+                    begin
+                        Text := '0';
+                        exit(true);
+                    end;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Fill(RowCount);
+                    end;
+                }
+            }
+            part(Lines; "PAG RN Lines")
+            {
+                ApplicationArea = All;
             }
         }
     }
@@ -474,6 +564,34 @@ codeunit 67944 "PAG RN Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure BareMany()
+    var
+        Card: TestPage "PAG RN Bare Many Card";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.RowCount.Lookup();
+        Observer.Observe('count', Card.RowCount.Value());
+        if not TryRowsBareMany(Card) then
+            Observer.ObserveError('error');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BareNone()
+    var
+        Card: TestPage "PAG RN Bare None Card";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.RowCount.Lookup();
+        Observer.Observe('count', Card.RowCount.Value());
+        if not TryRowsBareNone(Card) then
+            Observer.ObserveError('error');
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Header: Record "PAG RN Header";
@@ -516,6 +634,34 @@ codeunit 67944 "PAG RN Tests"
     // Skips the blank new line an editable part offers after its last row.
     [TryFunction]
     local procedure TryRowsNone(var Card: TestPage "PAG RN Lookup None Card")
+    var
+        Result: Text;
+    begin
+        if Card.Lines.First() then
+            repeat
+                if not (Card.Lines.Num.Value() in ['', '0']) then
+                    Result += Card.Lines.Num.Value() + '=' + Card.Lines.Computed.Value() + ' ';
+            until not Card.Lines.Next();
+        Observer.Observe('rows', Result);
+    end;
+
+    // Skips the blank new line an editable part offers after its last row.
+    [TryFunction]
+    local procedure TryRowsBareMany(var Card: TestPage "PAG RN Bare Many Card")
+    var
+        Result: Text;
+    begin
+        if Card.Lines.First() then
+            repeat
+                if not (Card.Lines.Num.Value() in ['', '0']) then
+                    Result += Card.Lines.Num.Value() + '=' + Card.Lines.Computed.Value() + ' ';
+            until not Card.Lines.Next();
+        Observer.Observe('rows', Result);
+    end;
+
+    // Skips the blank new line an editable part offers after its last row.
+    [TryFunction]
+    local procedure TryRowsBareNone(var Card: TestPage "PAG RN Bare None Card")
     var
         Result: Text;
     begin
