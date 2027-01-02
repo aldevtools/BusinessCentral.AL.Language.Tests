@@ -6,11 +6,15 @@
 // Area: a Card or Document opens on a stored row, and the value a part's SubPageLink puts on its blank line fails its validation
 //   (al-runner issue 7392). The test types into the host and the save of that row fails. The matrix:
 //   - the failure: TestField, an empty Error, FieldError, a missing Get, Error, Error after an Insert, OnModifyRecord answers false;
-//   - the step that saves: each kind of call on the part with the refused value and on the part beside it, or Close;
+//   - the row: the one of the host or the typed row of the part beside it;
+//   - DelayedInsert: on no page, on the part beside it, with AutoSplitKey (`DelayedLine`), or on the host (`DelayedHost`);
+//   - the step that saves: each kind of call on the part with the refused value and on the part beside it, GoToKey, GoToRecord, a
+//     filter, a key, an order and OK of the host, or Close;
+//   - the steps after it: a second call, First, Next, Previous and Last of the host, OpenEdit, GetLastErrorText;
 //   - the history: no call, a call before typing, a second edit in the same or in another field, a typed row of the other part.
-// Observed at every step: log = the runs of OnModifyRecord with Note and Kind; stored = Note and Kind of the stored host, H9 when the row
+// Observed at every step: log = the runs of OnModifyRecord with Note and Kind, QMOD those of the part with Descr; stored = Note and Kind of the stored host, H9 when the row
 //   the save inserted before its error is there, x when the typed row of the other part is stored.
-// Skipped: Next and Previous of the host after a save that did not fail, which end the test in BC with a CLR exception.
+// Skipped: Next, Previous and a GoToKey to another row after a save that did not fail, which end the test in BC with a CLR exception.
 // local object: the host's own OnModifyRecord is what the tests check
 codeunit 56291 "PGF Host Save Error Tests"
 {
@@ -23,7 +27,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_TestField_LinesLast()
-    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -47,7 +51,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_TestField_Close()
-    // CLAIM: The test types testfield into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -66,7 +70,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Empty_LinesLast()
-    // CLAIM: The test types empty into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types empty into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -90,7 +94,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Empty_Close()
-    // CLAIM: The test types empty into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types empty into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -109,7 +113,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_FieldError_LinesLast()
-    // CLAIM: The test types fielderror into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types fielderror into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -133,7 +137,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_FieldError_Close()
-    // CLAIM: The test types fielderror into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types fielderror into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -152,7 +156,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_MissingGet_LinesLast()
-    // CLAIM: The test types get into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types get into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -176,7 +180,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_MissingGet_Close()
-    // CLAIM: The test types get into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types get into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -195,7 +199,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_AfterWrite_LinesLast()
-    // CLAIM: The test types write into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types write into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -219,7 +223,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_AfterWrite_LinesLast_Commit()
-    // CLAIM: The test types write into Note, then Last on the part with the refused link value, then Commit, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types write into Note, then Last on the part with the refused link value, then Commit, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -247,7 +251,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_AfterWrite_Close()
-    // CLAIM: The test types write into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types write into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -266,7 +270,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_LinesRead()
-    // CLAIM: The test types error into Note, then Value read on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Value read on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -290,7 +294,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_LinesSetValue()
-    // CLAIM: The test types error into Note, then SetValue on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then SetValue on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -314,7 +318,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_QuietSetValue()
-    // CLAIM: The test types error into Note, then SetValue on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -337,7 +341,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_QuietActivate()
-    // CLAIM: The test types error into Note, then Activate on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Activate on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -360,7 +364,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_BothParts()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -389,7 +393,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_LinesLast_Error_LinesLast()
-    // CLAIM: Last on the part with the refused link value, then the test types error into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: Last on the part with the refused link value, then the test types error into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -418,7 +422,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_LinesLast_Error_Close()
-    // CLAIM: Last on the part with the refused link value, then the test types error into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: Last on the part with the refused link value, then the test types error into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -442,7 +446,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_QuietLast_Error_LinesLast()
-    // CLAIM: Last on the other part, then the test types error into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: Last on the other part, then the test types error into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -471,7 +475,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_TypedAgain_QuietLast()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then the test types fine into Note, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then the test types fine into Note, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -504,7 +508,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_OtherField_QuietLast()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -537,7 +541,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_HostLast()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Last on the host, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Last on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -566,7 +570,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_QuietTyped_OK()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then SetValue on the other part, then OK, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then SetValue on the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -598,7 +602,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_QuietTyped_LinesSetValue()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then SetValue on the other part, then SetValue on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then SetValue on the other part, then SetValue on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -631,7 +635,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Error_QuietSetValue_LinesLast()
-    // CLAIM: The test types error into Note, then SetValue on the other part, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then SetValue on the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -659,7 +663,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_TestField_QuietLast_LinesLast()
-    // CLAIM: The test types testfield into Note, then Last on the other part, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then Last on the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -688,7 +692,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_TestField_QuietSetValue()
-    // CLAIM: The test types testfield into Note, then SetValue on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -711,7 +715,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_TestField_QuietSetValue_LinesLast()
-    // CLAIM: The test types testfield into Note, then SetValue on the other part, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then SetValue on the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -739,7 +743,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_TestField_TypedAgain_QuietLast()
-    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then the test types fine into Note, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then the test types fine into Note, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -772,7 +776,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_TestField_OtherField_QuietLast()
-    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -805,7 +809,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_TestField_LinesSetValue_TypedAgain_QuietLast()
-    // CLAIM: The test types testfield into Note, then SetValue on the part without a row, then the test types fine into Note, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then SetValue on the part without a row, then the test types fine into Note, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -838,7 +842,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Veto_QuietSetValue()
-    // CLAIM: The test types veto into Note, then SetValue on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types veto into Note, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -861,7 +865,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Veto_SameValue_QuietLast()
-    // CLAIM: The test types veto into Note, then SetValue on the part without a row, then the test types veto into Note, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types veto into Note, then SetValue on the part without a row, then the test types veto into Note, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -894,7 +898,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Veto_OtherField_QuietLast()
-    // CLAIM: The test types veto into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types veto into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -927,7 +931,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_Again_LinesSetValue()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then SetValue on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then SetValue on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -960,7 +964,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_Again_LinesActivate()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Activate on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Activate on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -992,7 +996,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_Again_LinesAssign()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Value assigned on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Value assigned on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1025,7 +1029,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_Again_QuietSetValue()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then SetValue on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1057,7 +1061,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_Again_QuietActivate()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Activate on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Activate on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1089,7 +1093,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_Again_QuietAssign()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Value assigned on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Value assigned on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1121,7 +1125,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_OtherField_LinesSetValue()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then SetValue on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then SetValue on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1154,7 +1158,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_OtherField_LinesActivate()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Activate on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Activate on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1186,7 +1190,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_OtherField_LinesAssign()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Value assigned on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Value assigned on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1219,7 +1223,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_OtherField_QuietSetValue()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then SetValue on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1251,7 +1255,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_OtherField_QuietActivate()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Activate on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Activate on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1283,7 +1287,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesLast_OtherField_LinesLast()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1316,7 +1320,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesSetValue_Again_QuietLast()
-    // CLAIM: The test types one into Note, then SetValue on the part without a row, then the test types two into Note, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then SetValue on the part without a row, then the test types two into Note, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1349,7 +1353,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesSetValue_Again_LinesLast()
-    // CLAIM: The test types one into Note, then SetValue on the part without a row, then the test types two into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then SetValue on the part without a row, then the test types two into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1382,7 +1386,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Card_Typed_LinesActivate_Again_LinesSetValue()
-    // CLAIM: The test types one into Note, then Activate on the part without a row, then the test types two into Note, then SetValue on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Activate on the part without a row, then the test types two into Note, then SetValue on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Card Save Host";
     begin
@@ -1413,8 +1417,1692 @@ codeunit 56291 "PGF Host Save Error Tests"
     end;
 
     [Test]
+    procedure Card_Error_HostKeyShown()
+    // CLAIM: The test types error into Note, then GoToKey of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key', Format(P.GoToKey('H1')));
+        ObserveSaves('2 host key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key', 'Yes');
+        Observer.Expect('log 2 host key', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host key', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_HostKeyOther()
+    // CLAIM: The test types error into Note, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'No');
+        Observer.Expect('log 2 host key other', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_HostKeyOther_Statement()
+    // CLAIM: The test types error into Note, then GoToKey of the host to another row as a statement, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', GoToCard(P, false));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'TestRowNotFound');
+        Observer.Expect('log 2 host key other', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_HostRecordShown()
+    // CLAIM: The test types error into Note, then GoToRecord of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+        HostRow: Record "PGF Host Row";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        HostRow.Get('H1');
+        Observer.Observe('2 host record', Format(P.GoToRecord(HostRow)));
+        ObserveSaves('2 host record');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host record', 'Yes');
+        Observer.Expect('log 2 host record', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host record', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_HostRecordOther()
+    // CLAIM: The test types error into Note, then GoToRecord of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+        HostRow: Record "PGF Host Row";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        HostRow.Get('H2');
+        Observer.Observe('2 host record other', Format(P.GoToRecord(HostRow)));
+        ObserveSaves('2 host record other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host record other', 'No');
+        Observer.Expect('log 2 host record other', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host record other', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_HostFilter()
+    // CLAIM: The test types error into Note, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_HostFilter_Read()
+    // CLAIM: The test types error into Note, then a filter of the host, then the fields of the host are read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        Observer.Observe('3 host row', P."Code".Value() + '/' + P.Note.Value());
+        ObserveSaves('3 host row');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('3 host row', 'H1/error');
+        Observer.Expect('log 3 host row', '');
+        Observer.Expect('stored 3 host row', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_HostSortKey()
+    // CLAIM: The test types error into Note, then another key of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Filter.SetCurrentKey("Code");
+        ObserveSaves('2 host sort key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host sort key', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host sort key', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_HostAscending()
+    // CLAIM: The test types error into Note, then a descending order of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Filter.Ascending(false);
+        ObserveSaves('2 host ascending');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host ascending', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host ascending', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_Ok()
+    // CLAIM: The test types error into Note, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(error,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_Ok_TypedAgain_LinesLast()
+    // CLAIM: The test types error into Note, then OK, then the test types fine into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Note.SetValue('fine');
+        ObserveSaves('3 note');
+        Observer.Observe('4 lines last', Format(P.Lines.Last()));
+        ObserveSaves('4 lines last');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(error,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 note', '');
+        Observer.Expect('stored 3 note', 'n1:K1');
+        Observer.Expect('4 lines last', 'No');
+        Observer.Expect('log 4 lines last', '');
+        Observer.Expect('stored 4 lines last', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostKeyShown()
+    // CLAIM: The test types testfield into Note, then GoToKey of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key', Format(P.GoToKey('H1')));
+        ObserveSaves('2 host key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key', 'Yes');
+        Observer.Expect('log 2 host key', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host key', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostKeyShown_Statement()
+    // CLAIM: The test types testfield into Note, then the same GoToKey as a statement, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.GoToKey('H1');
+        ObserveSaves('2 host key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host key', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host key', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostKeyOther()
+    // CLAIM: The test types testfield into Note, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'No');
+        Observer.Expect('log 2 host key other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostKeyOther_Statement()
+    // CLAIM: The test types testfield into Note, then GoToKey of the host to another row as a statement, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', GoToCard(P, false));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'TestRowNotFound');
+        Observer.Expect('log 2 host key other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostRecordShown()
+    // CLAIM: The test types testfield into Note, then GoToRecord of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+        HostRow: Record "PGF Host Row";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        HostRow.Get('H1');
+        Observer.Observe('2 host record', Format(P.GoToRecord(HostRow)));
+        ObserveSaves('2 host record');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host record', 'Yes');
+        Observer.Expect('log 2 host record', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host record', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostRecordOther()
+    // CLAIM: The test types testfield into Note, then GoToRecord of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+        HostRow: Record "PGF Host Row";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        HostRow.Get('H2');
+        Observer.Observe('2 host record other', Format(P.GoToRecord(HostRow)));
+        ObserveSaves('2 host record other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host record other', 'No');
+        Observer.Expect('log 2 host record other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 host record other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostRecordOther_Statement()
+    // CLAIM: The test types testfield into Note, then GoToRecord of the host to another row as a statement, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host record other', GoToCard(P, true));
+        ObserveSaves('2 host record other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host record other', 'TestRowNotFound');
+        Observer.Expect('log 2 host record other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 host record other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostFilter()
+    // CLAIM: The test types testfield into Note, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostFilter_Read()
+    // CLAIM: The test types testfield into Note, then a filter of the host, then the fields of the host are read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        Observer.Observe('3 host row', P."Code".Value() + '/' + P.Note.Value());
+        ObserveSaves('3 host row');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('3 host row', 'H1/testfield');
+        Observer.Expect('log 3 host row', '');
+        Observer.Expect('stored 3 host row', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostSortKey()
+    // CLAIM: The test types testfield into Note, then another key of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Filter.SetCurrentKey("Code");
+        ObserveSaves('2 host sort key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host sort key', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host sort key', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_HostAscending()
+    // CLAIM: The test types testfield into Note, then a descending order of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Filter.Ascending(false);
+        ObserveSaves('2 host ascending');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host ascending', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host ascending', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_Ok()
+    // CLAIM: The test types testfield into Note, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_Ok_TypedAgain_LinesLast()
+    // CLAIM: The test types testfield into Note, then OK, then the test types fine into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Note.SetValue('fine');
+        ObserveSaves('3 note');
+        Observer.Observe('4 lines last', Format(P.Lines.Last()));
+        ObserveSaves('4 lines last');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 note', '');
+        Observer.Expect('stored 3 note', 'n1:K1');
+        Observer.Expect('4 lines last', 'No');
+        Observer.Expect('log 4 lines last', 'MOD(fine,K1)');
+        Observer.Expect('stored 4 lines last', 'fine:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'fine:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Empty_HostKeyOther()
+    // CLAIM: The test types empty into Note, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'No');
+        Observer.Expect('log 2 host key other', 'MOD(empty,K1) MOD(empty,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Empty_HostFilter()
+    // CLAIM: The test types empty into Note, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(empty,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Empty_Ok()
+    // CLAIM: The test types empty into Note, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(empty,K1) MOD(empty,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_HostKeyShown()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then GoToKey of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key', Format(P.GoToKey('H1')));
+        ObserveSaves('3 host key');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key', 'Yes');
+        Observer.Expect('log 3 host key', '');
+        Observer.Expect('stored 3 host key', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_HostKeyOther()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('3 host key other');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key other', 'No');
+        Observer.Expect('log 3 host key other', '');
+        Observer.Expect('stored 3 host key other', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_HostKeyOther_Statement()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then GoToKey of the host to another row as a statement, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key other', GoToCard(P, false));
+        ObserveSaves('3 host key other');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key other', 'TestRowNotFound');
+        Observer.Expect('log 3 host key other', '');
+        Observer.Expect('stored 3 host key other', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_HostFilter()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('3 host filter');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 host filter', '');
+        Observer.Expect('stored 3 host filter', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_HostAscending()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then a descending order of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Filter.Ascending(false);
+        ObserveSaves('3 host ascending');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 host ascending', '');
+        Observer.Expect('stored 3 host ascending', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_Ok()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', '');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_HostFirst()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then First on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host first', Format(P.First()));
+        ObserveSaves('3 host first');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host first', 'Yes');
+        Observer.Expect('log 3 host first', '');
+        Observer.Expect('stored 3 host first', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_HostNext()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Next on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host next', Format(P.Next()));
+        ObserveSaves('3 host next');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host next', 'No');
+        Observer.Expect('log 3 host next', '');
+        Observer.Expect('stored 3 host next', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_HostPrevious()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Previous on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host previous', Format(P.Previous()));
+        ObserveSaves('3 host previous');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host previous', 'No');
+        Observer.Expect('log 3 host previous', '');
+        Observer.Expect('stored 3 host previous', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_LinesLast_HostKeyShown()
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then GoToKey of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key', Format(P.GoToKey('H1')));
+        ObserveSaves('3 host key');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key', 'Yes');
+        Observer.Expect('log 3 host key', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 host key', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_LinesLast_HostKeyOther()
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('3 host key other');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key other', 'No');
+        Observer.Expect('log 3 host key other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 3 host key other', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_LinesLast_HostFilter()
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('3 host filter');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 host filter', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 host filter', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_LinesLast_Ok()
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_QuietTyped_Ok()
+    // CLAIM: The test types testfield into Note, then the test types ok into a row of the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('2 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('log 3 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 3 ok', 'n1:K1 x');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TestField_LinesLast_QuietTyped_Ok()
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then the test types ok into a row of the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('3 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('4 ok');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 quiet typed', '');
+        Observer.Expect('stored 3 quiet typed', 'n1:K1');
+        Observer.Expect('log 4 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 4 ok', 'n1:K1 x');
+        Observer.Expect('log 5 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 5 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_Ok_Reopen()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then OK, then OpenEdit again, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        Observer.Observe('4 open', ReopenCard(P));
+        ObserveSaves('4 open');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', '');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('4 open', 'TestPageAlreadyOpen');
+        Observer.Expect('log 4 open', '');
+        Observer.Expect('stored 4 open', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LinesLast_Close_Reopen()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Close, then OpenEdit again, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        P.OpenEdit();
+        ObserveSaves('4 open');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Expect('log 4 open', '');
+        Observer.Expect('stored 4 open', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Veto_HostPrevious()
+    // CLAIM: The test types veto into Note, then Previous on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('veto');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host previous', Format(P.Previous()));
+        ObserveSaves('2 host previous');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host previous', 'No');
+        Observer.Expect('log 2 host previous', 'MOD(veto,K1)');
+        Observer.Expect('stored 2 host previous', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineError_LinesLast()
+    // CLAIM: The test types error into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineError_Close()
+    // CLAIM: The test types error into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        P.Close();
+        ObserveSaves('2 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 close', 'QMOD(error)');
+        Observer.Expect('stored 2 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineError_TypedAgain_LinesLast()
+    // CLAIM: The test types error into a row of the other part, then Last on the part with the refused link value, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('3 quiet typed');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 quiet typed', '');
+        Observer.Expect('stored 3 quiet typed', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineTestField_LinesLast()
+    // CLAIM: The test types testfield into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(testfield)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineTestField_Close()
+    // CLAIM: The test types testfield into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        P.Close();
+        ObserveSaves('2 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 close', 'QMOD(testfield)');
+        Observer.Expect('stored 2 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineEmpty_LinesLast()
+    // CLAIM: The test types empty into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('empty');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(empty)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(empty)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineWrite_LinesLast()
+    // CLAIM: The test types write into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('write');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(write)');
+        Observer.Expect('stored 2 lines last', 'n1:K1 H9');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1 H9');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineVeto_LinesLast()
+    // CLAIM: The test types veto into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('veto');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(veto)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Typed_LineError_LinesLast()
+    // CLAIM: The test types ok into Note, then the test types error into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('ok');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', 'MOD(ok,K1)');
+        Observer.Expect('stored 2 quiet typed', 'ok:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'QMOD(error)');
+        Observer.Expect('stored 3 lines last', 'ok:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'ok:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Error_LineError_LinesLast()
+    // CLAIM: The test types error into Note, then the test types error into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', 'MOD(error,K1)');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'QMOD(error)');
+        Observer.Expect('stored 3 lines last', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineError_Ok()
+    // CLAIM: The test types error into a row of the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 ok', 'QMOD(error)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineTestField_Ok()
+    // CLAIM: The test types testfield into a row of the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 ok', 'QMOD(testfield) QMOD(testfield)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(testfield)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineError_LinesLast_Ok()
+    // CLAIM: The test types error into a row of the other part, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', '');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineTestField_LinesLast_Ok()
+    // CLAIM: The test types testfield into a row of the other part, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', 'QMOD(testfield)');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', 'QMOD(testfield)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LineError_LinesLast_HostLast()
+    // CLAIM: The test types error into a row of the other part, then Last on the part with the refused link value, then Last on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host last', Format(P.Last()));
+        ObserveSaves('3 host last');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host last', 'Yes');
+        Observer.Expect('log 3 host last', '');
+        Observer.Expect('stored 3 host last', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LastError_LinesLast()
+    // CLAIM: The last error is cleared, then the test types error into Note, then Last on the part with the refused link value, then the last error is read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ClearLastError();
+        ObserveSaves('1 clear');
+        P.Note.SetValue('error');
+        ObserveSaves('2 note');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        Observer.Observe('4 last error', GetLastErrorCode() + '/' + GetLastErrorText());
+        ObserveSaves('4 last error');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 clear', '');
+        Observer.Expect('stored 1 clear', 'n1:K1');
+        Observer.Expect('log 2 note', '');
+        Observer.Expect('stored 2 note', 'n1:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 3 lines last', 'n1:K1');
+        Observer.Expect('4 last error', 'Dialog/The save is refused.');
+        Observer.Expect('log 4 last error', '');
+        Observer.Expect('stored 4 last error', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LastError_Close()
+    // CLAIM: The last error is cleared, then the test types error into Note, then Close, then the last error is read: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ClearLastError();
+        ObserveSaves('1 clear');
+        P.Note.SetValue('error');
+        ObserveSaves('2 note');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Observe('4 last error', GetLastErrorCode() + '/' + GetLastErrorText());
+        ObserveSaves('4 last error');
+        Observer.Expect('log 1 clear', '');
+        Observer.Expect('stored 1 clear', 'n1:K1');
+        Observer.Expect('log 2 note', '');
+        Observer.Expect('stored 2 note', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Expect('4 last error', 'Dialog/The save is refused.');
+        Observer.Expect('log 4 last error', '');
+        Observer.Expect('stored 4 last error', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LastError_Line_LinesLast()
+    // CLAIM: The last error is cleared, then the test types error into a row of the other part, then Last on the part with the refused link value, then the last error is read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ClearLastError();
+        ObserveSaves('1 clear');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        Observer.Observe('4 last error', GetLastErrorCode() + '/' + GetLastErrorText());
+        ObserveSaves('4 last error');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 clear', '');
+        Observer.Expect('stored 1 clear', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'QMOD(error)');
+        Observer.Expect('stored 3 lines last', 'n1:K1');
+        Observer.Expect('4 last error', 'Dialog/The line is refused.');
+        Observer.Expect('log 4 last error', '');
+        Observer.Expect('stored 4 last error', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_LastError_Line_Close()
+    // CLAIM: The last error is cleared, then the test types error into a row of the other part, then Close, then the last error is read: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ClearLastError();
+        ObserveSaves('1 clear');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Observe('4 last error', GetLastErrorCode() + '/' + GetLastErrorText());
+        ObserveSaves('4 last error');
+        Observer.Expect('log 1 clear', '');
+        Observer.Expect('stored 1 clear', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(error)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Expect('4 last error', 'Dialog/The line is refused.');
+        Observer.Expect('log 4 last error', '');
+        Observer.Expect('stored 4 last error', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Document_TestField_LinesLast()
-    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1438,7 +3126,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_TestField_Close()
-    // CLAIM: The test types testfield into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1457,7 +3145,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Empty_LinesLast()
-    // CLAIM: The test types empty into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types empty into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1481,7 +3169,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Empty_Close()
-    // CLAIM: The test types empty into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types empty into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1500,7 +3188,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_FieldError_LinesLast()
-    // CLAIM: The test types fielderror into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types fielderror into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1524,7 +3212,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_FieldError_Close()
-    // CLAIM: The test types fielderror into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types fielderror into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1543,7 +3231,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_MissingGet_LinesLast()
-    // CLAIM: The test types get into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types get into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1567,7 +3255,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_MissingGet_Close()
-    // CLAIM: The test types get into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types get into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1586,7 +3274,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_AfterWrite_LinesLast()
-    // CLAIM: The test types write into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types write into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1610,7 +3298,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_AfterWrite_LinesLast_Commit()
-    // CLAIM: The test types write into Note, then Last on the part with the refused link value, then Commit, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types write into Note, then Last on the part with the refused link value, then Commit, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1638,7 +3326,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_AfterWrite_Close()
-    // CLAIM: The test types write into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types write into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1657,7 +3345,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_LinesRead()
-    // CLAIM: The test types error into Note, then Value read on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Value read on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1681,7 +3369,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_LinesSetValue()
-    // CLAIM: The test types error into Note, then SetValue on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then SetValue on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1705,7 +3393,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_QuietSetValue()
-    // CLAIM: The test types error into Note, then SetValue on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1728,7 +3416,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_QuietActivate()
-    // CLAIM: The test types error into Note, then Activate on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Activate on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1751,7 +3439,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_BothParts()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1780,7 +3468,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_LinesLast_Error_LinesLast()
-    // CLAIM: Last on the part with the refused link value, then the test types error into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: Last on the part with the refused link value, then the test types error into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1809,7 +3497,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_LinesLast_Error_Close()
-    // CLAIM: Last on the part with the refused link value, then the test types error into Note, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: Last on the part with the refused link value, then the test types error into Note, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1833,7 +3521,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_QuietLast_Error_LinesLast()
-    // CLAIM: Last on the other part, then the test types error into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: Last on the other part, then the test types error into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1862,7 +3550,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_TypedAgain_QuietLast()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then the test types fine into Note, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then the test types fine into Note, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1895,7 +3583,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_OtherField_QuietLast()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1928,7 +3616,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_HostLast()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Last on the host, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Last on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1957,7 +3645,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_QuietTyped_OK()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then SetValue on the other part, then OK, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then SetValue on the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -1989,7 +3677,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_QuietTyped_LinesSetValue()
-    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then SetValue on the other part, then SetValue on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then SetValue on the other part, then SetValue on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2022,7 +3710,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Error_QuietSetValue_LinesLast()
-    // CLAIM: The test types error into Note, then SetValue on the other part, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types error into Note, then SetValue on the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2050,7 +3738,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_TestField_QuietLast_LinesLast()
-    // CLAIM: The test types testfield into Note, then Last on the other part, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then Last on the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2079,7 +3767,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_TestField_QuietSetValue()
-    // CLAIM: The test types testfield into Note, then SetValue on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2102,7 +3790,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_TestField_QuietSetValue_LinesLast()
-    // CLAIM: The test types testfield into Note, then SetValue on the other part, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then SetValue on the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2130,7 +3818,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_TestField_TypedAgain_QuietLast()
-    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then the test types fine into Note, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then the test types fine into Note, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2163,7 +3851,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_TestField_OtherField_QuietLast()
-    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2196,7 +3884,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_TestField_LinesSetValue_TypedAgain_QuietLast()
-    // CLAIM: The test types testfield into Note, then SetValue on the part without a row, then the test types fine into Note, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types testfield into Note, then SetValue on the part without a row, then the test types fine into Note, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2229,7 +3917,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Veto_QuietSetValue()
-    // CLAIM: The test types veto into Note, then SetValue on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types veto into Note, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2252,7 +3940,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Veto_SameValue_QuietLast()
-    // CLAIM: The test types veto into Note, then SetValue on the part without a row, then the test types veto into Note, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types veto into Note, then SetValue on the part without a row, then the test types veto into Note, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2285,7 +3973,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Veto_OtherField_QuietLast()
-    // CLAIM: The test types veto into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types veto into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2318,7 +4006,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_Again_LinesSetValue()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then SetValue on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then SetValue on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2351,7 +4039,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_Again_LinesActivate()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Activate on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Activate on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2383,7 +4071,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_Again_LinesAssign()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Value assigned on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Value assigned on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2416,7 +4104,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_Again_QuietSetValue()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then SetValue on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2448,7 +4136,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_Again_QuietActivate()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Activate on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Activate on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2480,7 +4168,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_Again_QuietAssign()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Value assigned on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types two into Note, then Value assigned on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2512,7 +4200,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_OtherField_LinesSetValue()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then SetValue on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then SetValue on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2545,7 +4233,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_OtherField_LinesActivate()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Activate on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Activate on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2577,7 +4265,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_OtherField_LinesAssign()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Value assigned on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Value assigned on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2610,7 +4298,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_OtherField_QuietSetValue()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then SetValue on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2642,7 +4330,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_OtherField_QuietActivate()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Activate on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Activate on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2674,7 +4362,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesLast_OtherField_LinesLast()
-    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Last on the part with the refused link value, then the test types into Kind, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2707,7 +4395,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesSetValue_Again_QuietLast()
-    // CLAIM: The test types one into Note, then SetValue on the part without a row, then the test types two into Note, then Last on the other part, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then SetValue on the part without a row, then the test types two into Note, then Last on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2740,7 +4428,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesSetValue_Again_LinesLast()
-    // CLAIM: The test types one into Note, then SetValue on the part without a row, then the test types two into Note, then Last on the part with the refused link value, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then SetValue on the part without a row, then the test types two into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2773,7 +4461,7 @@ codeunit 56291 "PGF Host Save Error Tests"
 
     [Test]
     procedure Document_Typed_LinesActivate_Again_LinesSetValue()
-    // CLAIM: The test types one into Note, then Activate on the part without a row, then the test types two into Note, then SetValue on the part without a row, then Close: the save of the host runs at the steps whose log is not empty and no error of it reaches the test.
+    // CLAIM: The test types one into Note, then Activate on the part without a row, then the test types two into Note, then SetValue on the part without a row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
     var
         P: TestPage "PGF Document Save Host";
     begin
@@ -2803,6 +4491,2640 @@ codeunit 56291 "PGF Host Save Error Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Document_Error_HostKeyShown()
+    // CLAIM: The test types error into Note, then GoToKey of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key', Format(P.GoToKey('H1')));
+        ObserveSaves('2 host key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key', 'Yes');
+        Observer.Expect('log 2 host key', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host key', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_HostKeyOther()
+    // CLAIM: The test types error into Note, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'No');
+        Observer.Expect('log 2 host key other', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_HostKeyOther_Statement()
+    // CLAIM: The test types error into Note, then GoToKey of the host to another row as a statement, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', GoToDocument(P, false));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'TestRowNotFound');
+        Observer.Expect('log 2 host key other', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_HostRecordShown()
+    // CLAIM: The test types error into Note, then GoToRecord of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+        HostRow: Record "PGF Host Row";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        HostRow.Get('H1');
+        Observer.Observe('2 host record', Format(P.GoToRecord(HostRow)));
+        ObserveSaves('2 host record');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host record', 'Yes');
+        Observer.Expect('log 2 host record', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host record', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_HostRecordOther()
+    // CLAIM: The test types error into Note, then GoToRecord of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+        HostRow: Record "PGF Host Row";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        HostRow.Get('H2');
+        Observer.Observe('2 host record other', Format(P.GoToRecord(HostRow)));
+        ObserveSaves('2 host record other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host record other', 'No');
+        Observer.Expect('log 2 host record other', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host record other', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_HostFilter()
+    // CLAIM: The test types error into Note, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_HostFilter_Read()
+    // CLAIM: The test types error into Note, then a filter of the host, then the fields of the host are read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        Observer.Observe('3 host row', P."Code".Value() + '/' + P.Note.Value());
+        ObserveSaves('3 host row');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('3 host row', 'H1/error');
+        Observer.Expect('log 3 host row', '');
+        Observer.Expect('stored 3 host row', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_HostSortKey()
+    // CLAIM: The test types error into Note, then another key of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Filter.SetCurrentKey("Code");
+        ObserveSaves('2 host sort key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host sort key', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host sort key', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_HostAscending()
+    // CLAIM: The test types error into Note, then a descending order of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Filter.Ascending(false);
+        ObserveSaves('2 host ascending');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host ascending', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host ascending', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_Ok()
+    // CLAIM: The test types error into Note, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(error,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_Ok_TypedAgain_LinesLast()
+    // CLAIM: The test types error into Note, then OK, then the test types fine into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Note.SetValue('fine');
+        ObserveSaves('3 note');
+        Observer.Observe('4 lines last', Format(P.Lines.Last()));
+        ObserveSaves('4 lines last');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(error,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 note', '');
+        Observer.Expect('stored 3 note', 'n1:K1');
+        Observer.Expect('4 lines last', 'No');
+        Observer.Expect('log 4 lines last', '');
+        Observer.Expect('stored 4 lines last', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostKeyShown()
+    // CLAIM: The test types testfield into Note, then GoToKey of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key', Format(P.GoToKey('H1')));
+        ObserveSaves('2 host key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key', 'Yes');
+        Observer.Expect('log 2 host key', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host key', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostKeyShown_Statement()
+    // CLAIM: The test types testfield into Note, then the same GoToKey as a statement, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.GoToKey('H1');
+        ObserveSaves('2 host key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host key', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host key', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostKeyOther()
+    // CLAIM: The test types testfield into Note, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'No');
+        Observer.Expect('log 2 host key other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostKeyOther_Statement()
+    // CLAIM: The test types testfield into Note, then GoToKey of the host to another row as a statement, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', GoToDocument(P, false));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'TestRowNotFound');
+        Observer.Expect('log 2 host key other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostRecordShown()
+    // CLAIM: The test types testfield into Note, then GoToRecord of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+        HostRow: Record "PGF Host Row";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        HostRow.Get('H1');
+        Observer.Observe('2 host record', Format(P.GoToRecord(HostRow)));
+        ObserveSaves('2 host record');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host record', 'Yes');
+        Observer.Expect('log 2 host record', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host record', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostRecordOther()
+    // CLAIM: The test types testfield into Note, then GoToRecord of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+        HostRow: Record "PGF Host Row";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        HostRow.Get('H2');
+        Observer.Observe('2 host record other', Format(P.GoToRecord(HostRow)));
+        ObserveSaves('2 host record other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host record other', 'No');
+        Observer.Expect('log 2 host record other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 host record other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostRecordOther_Statement()
+    // CLAIM: The test types testfield into Note, then GoToRecord of the host to another row as a statement, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host record other', GoToDocument(P, true));
+        ObserveSaves('2 host record other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host record other', 'TestRowNotFound');
+        Observer.Expect('log 2 host record other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 host record other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostFilter()
+    // CLAIM: The test types testfield into Note, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostFilter_Read()
+    // CLAIM: The test types testfield into Note, then a filter of the host, then the fields of the host are read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        Observer.Observe('3 host row', P."Code".Value() + '/' + P.Note.Value());
+        ObserveSaves('3 host row');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('3 host row', 'H1/testfield');
+        Observer.Expect('log 3 host row', '');
+        Observer.Expect('stored 3 host row', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostSortKey()
+    // CLAIM: The test types testfield into Note, then another key of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Filter.SetCurrentKey("Code");
+        ObserveSaves('2 host sort key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host sort key', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host sort key', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_HostAscending()
+    // CLAIM: The test types testfield into Note, then a descending order of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Filter.Ascending(false);
+        ObserveSaves('2 host ascending');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host ascending', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host ascending', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_Ok()
+    // CLAIM: The test types testfield into Note, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_Ok_TypedAgain_LinesLast()
+    // CLAIM: The test types testfield into Note, then OK, then the test types fine into Note, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Note.SetValue('fine');
+        ObserveSaves('3 note');
+        Observer.Observe('4 lines last', Format(P.Lines.Last()));
+        ObserveSaves('4 lines last');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 note', '');
+        Observer.Expect('stored 3 note', 'n1:K1');
+        Observer.Expect('4 lines last', 'No');
+        Observer.Expect('log 4 lines last', 'MOD(fine,K1)');
+        Observer.Expect('stored 4 lines last', 'fine:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'fine:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Empty_HostKeyOther()
+    // CLAIM: The test types empty into Note, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'No');
+        Observer.Expect('log 2 host key other', 'MOD(empty,K1) MOD(empty,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Empty_HostFilter()
+    // CLAIM: The test types empty into Note, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(empty,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Empty_Ok()
+    // CLAIM: The test types empty into Note, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(empty,K1) MOD(empty,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_HostKeyShown()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then GoToKey of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key', Format(P.GoToKey('H1')));
+        ObserveSaves('3 host key');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key', 'Yes');
+        Observer.Expect('log 3 host key', '');
+        Observer.Expect('stored 3 host key', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_HostKeyOther()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('3 host key other');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key other', 'No');
+        Observer.Expect('log 3 host key other', '');
+        Observer.Expect('stored 3 host key other', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_HostKeyOther_Statement()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then GoToKey of the host to another row as a statement, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key other', GoToDocument(P, false));
+        ObserveSaves('3 host key other');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key other', 'TestRowNotFound');
+        Observer.Expect('log 3 host key other', '');
+        Observer.Expect('stored 3 host key other', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_HostFilter()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('3 host filter');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 host filter', '');
+        Observer.Expect('stored 3 host filter', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_HostAscending()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then a descending order of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Filter.Ascending(false);
+        ObserveSaves('3 host ascending');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 host ascending', '');
+        Observer.Expect('stored 3 host ascending', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_Ok()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', '');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_HostFirst()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then First on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host first', Format(P.First()));
+        ObserveSaves('3 host first');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host first', 'Yes');
+        Observer.Expect('log 3 host first', '');
+        Observer.Expect('stored 3 host first', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_HostNext()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Next on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host next', Format(P.Next()));
+        ObserveSaves('3 host next');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host next', 'No');
+        Observer.Expect('log 3 host next', '');
+        Observer.Expect('stored 3 host next', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_HostPrevious()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Previous on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host previous', Format(P.Previous()));
+        ObserveSaves('3 host previous');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host previous', 'No');
+        Observer.Expect('log 3 host previous', '');
+        Observer.Expect('stored 3 host previous', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_LinesLast_HostKeyShown()
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then GoToKey of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key', Format(P.GoToKey('H1')));
+        ObserveSaves('3 host key');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key', 'Yes');
+        Observer.Expect('log 3 host key', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 host key', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_LinesLast_HostKeyOther()
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('3 host key other');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key other', 'No');
+        Observer.Expect('log 3 host key other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 3 host key other', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_LinesLast_HostFilter()
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('3 host filter');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 host filter', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 host filter', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_LinesLast_Ok()
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_QuietTyped_Ok()
+    // CLAIM: The test types testfield into Note, then the test types ok into a row of the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('2 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('log 3 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 3 ok', 'n1:K1 x');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TestField_LinesLast_QuietTyped_Ok()
+    // CLAIM: The test types testfield into Note, then Last on the part with the refused link value, then the test types ok into a row of the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('3 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('4 ok');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 quiet typed', '');
+        Observer.Expect('stored 3 quiet typed', 'n1:K1');
+        Observer.Expect('log 4 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 4 ok', 'n1:K1 x');
+        Observer.Expect('log 5 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 5 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_Ok_Reopen()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then OK, then OpenEdit again, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        Observer.Observe('4 open', ReopenDocument(P));
+        ObserveSaves('4 open');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', '');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('4 open', 'TestPageAlreadyOpen');
+        Observer.Expect('log 4 open', '');
+        Observer.Expect('stored 4 open', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LinesLast_Close_Reopen()
+    // CLAIM: The test types error into Note, then Last on the part with the refused link value, then Close, then OpenEdit again, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        P.OpenEdit();
+        ObserveSaves('4 open');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Expect('log 4 open', '');
+        Observer.Expect('stored 4 open', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Veto_HostPrevious()
+    // CLAIM: The test types veto into Note, then Previous on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('veto');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host previous', Format(P.Previous()));
+        ObserveSaves('2 host previous');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host previous', 'No');
+        Observer.Expect('log 2 host previous', 'MOD(veto,K1)');
+        Observer.Expect('stored 2 host previous', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineError_LinesLast()
+    // CLAIM: The test types error into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineError_Close()
+    // CLAIM: The test types error into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        P.Close();
+        ObserveSaves('2 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 close', 'QMOD(error)');
+        Observer.Expect('stored 2 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineError_TypedAgain_LinesLast()
+    // CLAIM: The test types error into a row of the other part, then Last on the part with the refused link value, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('3 quiet typed');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 quiet typed', '');
+        Observer.Expect('stored 3 quiet typed', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineTestField_LinesLast()
+    // CLAIM: The test types testfield into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(testfield)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineTestField_Close()
+    // CLAIM: The test types testfield into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        P.Close();
+        ObserveSaves('2 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 close', 'QMOD(testfield)');
+        Observer.Expect('stored 2 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineEmpty_LinesLast()
+    // CLAIM: The test types empty into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('empty');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(empty)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(empty)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineWrite_LinesLast()
+    // CLAIM: The test types write into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('write');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(write)');
+        Observer.Expect('stored 2 lines last', 'n1:K1 H9');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1 H9');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineVeto_LinesLast()
+    // CLAIM: The test types veto into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('veto');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(veto)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Typed_LineError_LinesLast()
+    // CLAIM: The test types ok into Note, then the test types error into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('ok');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', 'MOD(ok,K1)');
+        Observer.Expect('stored 2 quiet typed', 'ok:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'QMOD(error)');
+        Observer.Expect('stored 3 lines last', 'ok:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'ok:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Error_LineError_LinesLast()
+    // CLAIM: The test types error into Note, then the test types error into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', 'MOD(error,K1)');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'QMOD(error)');
+        Observer.Expect('stored 3 lines last', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineError_Ok()
+    // CLAIM: The test types error into a row of the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 ok', 'QMOD(error)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineTestField_Ok()
+    // CLAIM: The test types testfield into a row of the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 ok', 'QMOD(testfield) QMOD(testfield)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(testfield)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineError_LinesLast_Ok()
+    // CLAIM: The test types error into a row of the other part, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', '');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineTestField_LinesLast_Ok()
+    // CLAIM: The test types testfield into a row of the other part, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', 'QMOD(testfield)');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', 'QMOD(testfield)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LineError_LinesLast_HostLast()
+    // CLAIM: The test types error into a row of the other part, then Last on the part with the refused link value, then Last on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host last', Format(P.Last()));
+        ObserveSaves('3 host last');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host last', 'Yes');
+        Observer.Expect('log 3 host last', '');
+        Observer.Expect('stored 3 host last', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LastError_LinesLast()
+    // CLAIM: The last error is cleared, then the test types error into Note, then Last on the part with the refused link value, then the last error is read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ClearLastError();
+        ObserveSaves('1 clear');
+        P.Note.SetValue('error');
+        ObserveSaves('2 note');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        Observer.Observe('4 last error', GetLastErrorCode() + '/' + GetLastErrorText());
+        ObserveSaves('4 last error');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 clear', '');
+        Observer.Expect('stored 1 clear', 'n1:K1');
+        Observer.Expect('log 2 note', '');
+        Observer.Expect('stored 2 note', 'n1:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 3 lines last', 'n1:K1');
+        Observer.Expect('4 last error', 'Dialog/The save is refused.');
+        Observer.Expect('log 4 last error', '');
+        Observer.Expect('stored 4 last error', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LastError_Close()
+    // CLAIM: The last error is cleared, then the test types error into Note, then Close, then the last error is read: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ClearLastError();
+        ObserveSaves('1 clear');
+        P.Note.SetValue('error');
+        ObserveSaves('2 note');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Observe('4 last error', GetLastErrorCode() + '/' + GetLastErrorText());
+        ObserveSaves('4 last error');
+        Observer.Expect('log 1 clear', '');
+        Observer.Expect('stored 1 clear', 'n1:K1');
+        Observer.Expect('log 2 note', '');
+        Observer.Expect('stored 2 note', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Expect('4 last error', 'Dialog/The save is refused.');
+        Observer.Expect('log 4 last error', '');
+        Observer.Expect('stored 4 last error', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LastError_Line_LinesLast()
+    // CLAIM: The last error is cleared, then the test types error into a row of the other part, then Last on the part with the refused link value, then the last error is read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ClearLastError();
+        ObserveSaves('1 clear');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        Observer.Observe('4 last error', GetLastErrorCode() + '/' + GetLastErrorText());
+        ObserveSaves('4 last error');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 clear', '');
+        Observer.Expect('stored 1 clear', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'QMOD(error)');
+        Observer.Expect('stored 3 lines last', 'n1:K1');
+        Observer.Expect('4 last error', 'Dialog/The line is refused.');
+        Observer.Expect('log 4 last error', '');
+        Observer.Expect('stored 4 last error', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_LastError_Line_Close()
+    // CLAIM: The last error is cleared, then the test types error into a row of the other part, then Close, then the last error is read: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        ClearLastError();
+        ObserveSaves('1 clear');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Observe('4 last error', GetLastErrorCode() + '/' + GetLastErrorText());
+        ObserveSaves('4 last error');
+        Observer.Expect('log 1 clear', '');
+        Observer.Expect('stored 1 clear', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(error)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Expect('4 last error', 'Dialog/The line is refused.');
+        Observer.Expect('log 4 last error', '');
+        Observer.Expect('stored 4 last error', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineError_LinesLast()
+    // CLAIM: The test types error into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(error)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineError_Close()
+    // CLAIM: The test types error into a row of the other part, which has DelayedInsert, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        P.Close();
+        ObserveSaves('2 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 close', 'QMOD(error)');
+        Observer.Expect('stored 2 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineError_TypedAgain_LinesLast()
+    // CLAIM: The test types error into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('3 quiet typed');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 quiet typed', '');
+        Observer.Expect('stored 3 quiet typed', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineTestField_LinesLast()
+    // CLAIM: The test types testfield into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(testfield)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineTestField_Close()
+    // CLAIM: The test types testfield into a row of the other part, which has DelayedInsert, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        P.Close();
+        ObserveSaves('2 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 close', 'QMOD(testfield)');
+        Observer.Expect('stored 2 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineEmpty_LinesLast()
+    // CLAIM: The test types empty into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('empty');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(empty)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(empty)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineVeto_LinesLast()
+    // CLAIM: The test types veto into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('veto');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(veto)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineError_Ok()
+    // CLAIM: The test types error into a row of the other part, which has DelayedInsert, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 ok', 'QMOD(error) QMOD(error)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(error)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineTestField_Ok()
+    // CLAIM: The test types testfield into a row of the other part, which has DelayedInsert, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 ok', 'QMOD(testfield) QMOD(testfield)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(testfield)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineError_LinesLast_Ok()
+    // CLAIM: The test types error into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', 'QMOD(error)');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', 'QMOD(error)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineTestField_LinesLast_Ok()
+    // CLAIM: The test types testfield into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', 'QMOD(testfield)');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', 'QMOD(testfield)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedLineError_LinesLast_HostLast()
+    // CLAIM: The test types error into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then Last on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Delayed Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host last', Format(P.Last()));
+        ObserveSaves('3 host last');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host last', 'Yes');
+        Observer.Expect('log 3 host last', '');
+        Observer.Expect('stored 3 host last', 'n1:K1');
+        Observer.Expect('log 4 close', 'QMOD(error)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostTestField_LinesLast()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostTestField_Close()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Close();
+        ObserveSaves('2 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostEmpty_LinesLast()
+    // CLAIM: The test types empty into Note of a host with DelayedInsert, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(empty,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostEmpty_Close()
+    // CLAIM: The test types empty into Note of a host with DelayedInsert, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        P.Close();
+        ObserveSaves('2 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 2 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostAfterWrite_Close()
+    // CLAIM: The test types write into Note of a host with DelayedInsert, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('write');
+        ObserveSaves('1 note');
+        P.Close();
+        ObserveSaves('2 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 close', 'MOD(write,K1)');
+        Observer.Expect('stored 2 close', 'n1:K1 H9');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostError_QuietSetValue()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('2 quiet setvalue');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet setvalue', 'MOD(error,K1)');
+        Observer.Expect('stored 2 quiet setvalue', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostError_QuietActivate()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then Activate on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.Activate();
+        ObserveSaves('2 quiet activate');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet activate', 'MOD(error,K1)');
+        Observer.Expect('stored 2 quiet activate', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostError_HostLast()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then Last on the part with the refused link value, then Last on the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host last', Format(P.Last()));
+        ObserveSaves('3 host last');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host last', 'Yes');
+        Observer.Expect('log 3 host last', 'MOD(error,K1)');
+        Observer.Expect('stored 3 host last', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(error,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostTestField_QuietSetValue()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('2 quiet setvalue');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet setvalue', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 quiet setvalue', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostVeto_QuietSetValue()
+    // CLAIM: The test types veto into Note of a host with DelayedInsert, then SetValue on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('veto');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('2 quiet setvalue');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet setvalue', 'MOD(veto,K1)');
+        Observer.Expect('stored 2 quiet setvalue', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostError_HostKeyShown()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then GoToKey of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key', Format(P.GoToKey('H1')));
+        ObserveSaves('2 host key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key', 'Yes');
+        Observer.Expect('log 2 host key', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host key', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostError_HostKeyOther()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'No');
+        Observer.Expect('log 2 host key other', 'MOD(error,K1) MOD(error,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostError_HostFilter()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(error,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostError_Ok()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(error,K1) MOD(error,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostTestField_HostKeyShown()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then GoToKey of the host to the row it shows, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key', Format(P.GoToKey('H1')));
+        ObserveSaves('2 host key');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key', 'Yes');
+        Observer.Expect('log 2 host key', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host key', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostTestField_HostKeyOther()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'No');
+        Observer.Expect('log 2 host key other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostTestField_HostFilter()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostTestField_Ok()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostEmpty_HostKeyOther()
+    // CLAIM: The test types empty into Note of a host with DelayedInsert, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'No');
+        Observer.Expect('log 2 host key other', 'MOD(empty,K1) MOD(empty,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostEmpty_HostFilter()
+    // CLAIM: The test types empty into Note of a host with DelayedInsert, then a filter of the host, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        P.Filter.SetFilter("Code", 'H1');
+        ObserveSaves('2 host filter');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 host filter', 'MOD(empty,K1)');
+        Observer.Expect('stored 2 host filter', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostEmpty_Ok()
+    // CLAIM: The test types empty into Note of a host with DelayedInsert, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('empty');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(empty,K1) MOD(empty,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(empty,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostError_LinesLast_HostKeyOther()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then Last on the part with the refused link value, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('3 host key other');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key other', 'No');
+        Observer.Expect('log 3 host key other', 'MOD(error,K1) MOD(error,K1)');
+        Observer.Expect('stored 3 host key other', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(error,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostError_LinesLast_Ok()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(error,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', 'MOD(error,K1) MOD(error,K1)');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(error,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostTestField_LinesLast_HostKeyOther()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then Last on the part with the refused link value, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('3 host key other');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 host key other', 'No');
+        Observer.Expect('log 3 host key other', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 3 host key other', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostTestField_LinesLast_Ok()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then Last on the part with the refused link value, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 3 ok', 'n1:K1');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_DelayedHostTestField_QuietTyped_Ok()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then the test types ok into a row of the other part, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedHost Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('2 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('3 ok');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('log 3 ok', 'MOD(testfield,K1) MOD(testfield,K1)');
+        Observer.Expect('stored 3 ok', 'n1:K1 x');
+        Observer.Expect('log 4 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 4 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    local procedure GoToCard(var P: TestPage "PGF Card Save Host"; ByRecord: Boolean): Text
+    begin
+        if TryGoToCard(P, ByRecord) then
+            exit('done');
+        exit(GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryGoToCard(var P: TestPage "PGF Card Save Host"; ByRecord: Boolean)
+    var
+        HostRow: Record "PGF Host Row";
+    begin
+        HostRow.Get('H2');
+        if ByRecord then
+            P.GoToRecord(HostRow)
+        else
+            P.GoToKey('H2');
+    end;
+
+    local procedure ReopenCard(var P: TestPage "PGF Card Save Host"): Text
+    begin
+        if TryReopenCard(P) then
+            exit('done');
+        exit(GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryReopenCard(var P: TestPage "PGF Card Save Host")
+    begin
+        P.OpenEdit();
+    end;
+
     local procedure WriteCardLines(var P: TestPage "PGF Card Save Host"; Assign: Boolean): Text
     begin
         if TryWriteCardLines(P, Assign) then
@@ -2817,6 +7139,38 @@ codeunit 56291 "PGF Host Save Error Tests"
             P.Lines.Descr.Value := 'x'
         else
             P.Lines.Descr.SetValue('x');
+    end;
+
+    local procedure GoToDocument(var P: TestPage "PGF Document Save Host"; ByRecord: Boolean): Text
+    begin
+        if TryGoToDocument(P, ByRecord) then
+            exit('done');
+        exit(GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryGoToDocument(var P: TestPage "PGF Document Save Host"; ByRecord: Boolean)
+    var
+        HostRow: Record "PGF Host Row";
+    begin
+        HostRow.Get('H2');
+        if ByRecord then
+            P.GoToRecord(HostRow)
+        else
+            P.GoToKey('H2');
+    end;
+
+    local procedure ReopenDocument(var P: TestPage "PGF Document Save Host"): Text
+    begin
+        if TryReopenDocument(P) then
+            exit('done');
+        exit(GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryReopenDocument(var P: TestPage "PGF Document Save Host")
+    begin
+        P.OpenEdit();
     end;
 
     local procedure WriteDocumentLines(var P: TestPage "PGF Document Save Host"; Assign: Boolean): Text
@@ -2900,7 +7254,7 @@ page 56289 "PGF Card Save Host"
                 ApplicationArea = All;
                 SubPageLink = "Head Code" = field("Code");
             }
-            part(Quiet; "PGF Quiet Part")
+            part(Quiet; "PGF Quiet Save Part")
             {
                 ApplicationArea = All;
                 SubPageLink = "Head Code" = field("Code");
@@ -2916,6 +7270,76 @@ page 56289 "PGF Card Save Host"
     trigger OnModifyRecord(): Boolean
     begin
         exit(SaveLog.Save(OpenedInTest, Rec));
+    end;
+
+    var
+        SaveLog: Codeunit "PGF Host Save Log";
+        OpenedInTest: Integer;
+}
+
+// local object: its OnModifyRecord, which fails, is under test.
+page 56293 "PGF Quiet Save Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Quiet Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := SaveLog.CurrentTest();
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        exit(SaveLog.SaveLine(OpenedInTest, Rec));
+    end;
+
+    var
+        SaveLog: Codeunit "PGF Host Save Log";
+        OpenedInTest: Integer;
+}
+
+// local object: its OnModifyRecord, which fails, and DelayedInsert are under test.
+page 56294 "PGF Delayed Save Part"
+{
+    PageType = ListPart;
+    SourceTable = "PGF Quiet Row";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := SaveLog.CurrentTest();
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        exit(SaveLog.SaveLine(OpenedInTest, Rec));
     end;
 
     var
@@ -2943,7 +7367,94 @@ page 56290 "PGF Document Save Host"
                 ApplicationArea = All;
                 SubPageLink = "Head Code" = field("Code");
             }
-            part(Quiet; "PGF Quiet Part")
+            part(Quiet; "PGF Quiet Save Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := SaveLog.CurrentTest();
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        exit(SaveLog.Save(OpenedInTest, Rec));
+    end;
+
+    var
+        SaveLog: Codeunit "PGF Host Save Log";
+        OpenedInTest: Integer;
+}
+
+// local object: its OnModifyRecord, which fails, is under test.
+page 56295 "PGF Delayed Save Host"
+{
+    PageType = Document;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+            }
+            part(Quiet; "PGF Delayed Save Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := SaveLog.CurrentTest();
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        exit(SaveLog.Save(OpenedInTest, Rec));
+    end;
+
+    var
+        SaveLog: Codeunit "PGF Host Save Log";
+        OpenedInTest: Integer;
+}
+
+// local object: its OnModifyRecord, which fails, is under test.
+page 56296 "PGF DelayedHost Save Host"
+{
+    PageType = Document;
+    DelayedInsert = true;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+            }
+            part(Quiet; "PGF Quiet Save Part")
             {
                 ApplicationArea = All;
                 SubPageLink = "Head Code" = field("Code");
@@ -3017,6 +7528,35 @@ codeunit 56292 "PGF Host Save Log"
                     OtherRow."Code" := 'H9';
                     OtherRow.Insert();
                     Error('The save is refused after a write.');
+                end;
+            'veto':
+                exit(false);
+        end;
+        exit(true);
+    end;
+
+    // The value x is the one that the save takes: it is not logged, the stored row shows it.
+    procedure SaveLine(OpenedInTest: Integer; var QuietRow: Record "PGF Quiet Row"): Boolean
+    var
+        OtherRow: Record "PGF Host Row";
+    begin
+        if OpenedInTest <> TestNo then
+            exit(false);
+        if QuietRow.Descr = 'x' then
+            exit(true);
+        Entries += 'QMOD(' + QuietRow.Descr + ') ';
+        case QuietRow.Descr of
+            'error':
+                Error('The line is refused.');
+            'testfield':
+                QuietRow.TestField(Descr, '');
+            'empty':
+                Error('');
+            'write':
+                begin
+                    OtherRow."Code" := 'H9';
+                    OtherRow.Insert();
+                    Error('The line is refused after a write.');
                 end;
             'veto':
                 exit(false);
