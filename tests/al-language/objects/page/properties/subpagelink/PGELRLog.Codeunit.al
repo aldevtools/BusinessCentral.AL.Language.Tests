@@ -2102,7 +2102,7 @@ page 88755 "PG ELR H Same Card"
     }
 }
 
-page 93920 "PG ELR List Temp"
+page 93520 "PG ELR List Temp"
 {
     PageType = ListPart;
     SourceTable = "PG ELR Row";
@@ -2169,7 +2169,7 @@ page 93920 "PG ELR List Temp"
     end;
 }
 
-page 93921 "PG ELR H List Temp"
+page 93521 "PG ELR H List Temp"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -2220,7 +2220,7 @@ page 93921 "PG ELR H List Temp"
     }
 }
 
-page 93922 "PG ELR List View"
+page 93522 "PG ELR List View"
 {
     PageType = ListPart;
     SourceTable = "PG ELR Row";
@@ -2287,7 +2287,7 @@ page 93922 "PG ELR List View"
     end;
 }
 
-page 93923 "PG ELR H List View"
+page 93523 "PG ELR H List View"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -2338,7 +2338,7 @@ page 93923 "PG ELR H List View"
     }
 }
 
-page 93924 "PG ELR List Pop"
+page 93524 "PG ELR List Pop"
 {
     PageType = ListPart;
     SourceTable = "PG ELR Row";
@@ -2405,7 +2405,7 @@ page 93924 "PG ELR List Pop"
     end;
 }
 
-page 93925 "PG ELR H List Pop"
+page 93525 "PG ELR H List Pop"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -2456,7 +2456,7 @@ page 93925 "PG ELR H List Pop"
     }
 }
 
-page 93926 "PG ELR List Auto"
+page 93526 "PG ELR List Auto"
 {
     PageType = ListPart;
     SourceTable = "PG ELR Row";
@@ -2523,7 +2523,7 @@ page 93926 "PG ELR List Auto"
     end;
 }
 
-page 93927 "PG ELR H List Auto"
+page 93527 "PG ELR H List Auto"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -2574,7 +2574,7 @@ page 93927 "PG ELR H List Auto"
     }
 }
 
-page 93928 "PG ELR List Delay"
+page 93528 "PG ELR List Delay"
 {
     PageType = ListPart;
     SourceTable = "PG ELR Row";
@@ -2641,7 +2641,7 @@ page 93928 "PG ELR List Delay"
     end;
 }
 
-page 93929 "PG ELR H List Delay"
+page 93529 "PG ELR H List Delay"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -2692,7 +2692,7 @@ page 93929 "PG ELR H List Delay"
     }
 }
 
-page 93930 "PG ELR List NoMod"
+page 93530 "PG ELR List NoMod"
 {
     PageType = ListPart;
     SourceTable = "PG ELR Row";
@@ -2760,7 +2760,7 @@ page 93930 "PG ELR List NoMod"
     end;
 }
 
-page 93931 "PG ELR H List NoMod"
+page 93531 "PG ELR H List NoMod"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -2811,7 +2811,7 @@ page 93931 "PG ELR H List NoMod"
     }
 }
 
-page 93932 "PG ELR List Find"
+page 93532 "PG ELR List Find"
 {
     PageType = ListPart;
     SourceTable = "PG ELR Row";
@@ -2883,7 +2883,7 @@ page 93932 "PG ELR List Find"
     end;
 }
 
-page 93933 "PG ELR H List Find"
+page 93533 "PG ELR H List Find"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -2934,7 +2934,7 @@ page 93933 "PG ELR H List Find"
     }
 }
 
-page 93934 "PG ELR Card Temp"
+page 93534 "PG ELR Card Temp"
 {
     PageType = CardPart;
     SourceTable = "PG ELR Row";
@@ -3000,7 +3000,7 @@ page 93934 "PG ELR Card Temp"
     end;
 }
 
-page 93935 "PG ELR H Card Temp"
+page 93535 "PG ELR H Card Temp"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -3051,7 +3051,7 @@ page 93935 "PG ELR H Card Temp"
     }
 }
 
-page 93936 "PG ELR Card NoIns"
+page 93536 "PG ELR Card NoIns"
 {
     PageType = CardPart;
     SourceTable = "PG ELR Row";
@@ -3117,7 +3117,7 @@ page 93936 "PG ELR Card NoIns"
     end;
 }
 
-page 93937 "PG ELR H Card NoIns"
+page 93537 "PG ELR H Card NoIns"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -3168,7 +3168,7 @@ page 93937 "PG ELR H Card NoIns"
     }
 }
 
-page 93938 "PG ELR Card Find"
+page 93538 "PG ELR Card Find"
 {
     PageType = CardPart;
     SourceTable = "PG ELR Row";
@@ -3239,7 +3239,7 @@ page 93938 "PG ELR Card Find"
     end;
 }
 
-page 93939 "PG ELR H Card Find"
+page 93539 "PG ELR H Card Find"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -3290,7 +3290,7 @@ page 93939 "PG ELR H Card Find"
     }
 }
 
-page 93940 "PG ELR List TempRow"
+page 93540 "PG ELR List TempRow"
 {
     PageType = ListPart;
     SourceTable = "PG ELR Row";
@@ -3365,7 +3365,7 @@ page 93940 "PG ELR List TempRow"
     end;
 }
 
-page 93941 "PG ELR H List TempRow"
+page 93541 "PG ELR H List TempRow"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -3416,7 +3416,7 @@ page 93941 "PG ELR H List TempRow"
     }
 }
 
-page 93942 "PG ELR Card TempRow"
+page 93542 "PG ELR Card TempRow"
 {
     PageType = CardPart;
     SourceTable = "PG ELR Row";
@@ -3490,7 +3490,7 @@ page 93942 "PG ELR Card TempRow"
     end;
 }
 
-page 93943 "PG ELR H Card TempRow"
+page 93543 "PG ELR H Card TempRow"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -3541,7 +3541,7 @@ page 93943 "PG ELR H Card TempRow"
     }
 }
 
-page 93944 "PG ELR H Host NoInsertOnly"
+page 93544 "PG ELR H Host NoInsertOnly"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -3593,7 +3593,7 @@ page 93944 "PG ELR H Host NoInsertOnly"
     }
 }
 
-page 93945 "PG ELR H Host NoMod"
+page 93545 "PG ELR H Host NoMod"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -3645,7 +3645,7 @@ page 93945 "PG ELR H Host NoMod"
     }
 }
 
-page 93946 "PG ELR H Host Trig"
+page 93546 "PG ELR H Host Trig"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -3709,7 +3709,7 @@ page 93946 "PG ELR H Host Trig"
         HostLog: Codeunit "PG ELR Log";
 }
 
-page 93947 "PG ELR H Two Parts"
+page 93547 "PG ELR H Two Parts"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -3765,7 +3765,7 @@ page 93947 "PG ELR H Two Parts"
     }
 }
 
-page 93948 "PG ELR List TempRows"
+page 93548 "PG ELR List TempRows"
 {
     PageType = ListPart;
     SourceTable = "PG ELR Row";
@@ -3846,7 +3846,7 @@ page 93948 "PG ELR List TempRows"
     end;
 }
 
-page 93949 "PG ELR H List TempRows"
+page 93549 "PG ELR H List TempRows"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -3897,7 +3897,7 @@ page 93949 "PG ELR H List TempRows"
     }
 }
 
-page 93955 "PG ELR Card TempRows"
+page 93555 "PG ELR Card TempRows"
 {
     PageType = CardPart;
     SourceTable = "PG ELR Row";
@@ -3977,7 +3977,7 @@ page 93955 "PG ELR Card TempRows"
     end;
 }
 
-page 93956 "PG ELR H Card TempRows"
+page 93556 "PG ELR H Card TempRows"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -4028,7 +4028,7 @@ page 93956 "PG ELR H Card TempRows"
     }
 }
 
-page 93957 "PG ELR H Const TempRow"
+page 93557 "PG ELR H Const TempRow"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -4079,7 +4079,7 @@ page 93957 "PG ELR H Const TempRow"
     }
 }
 
-page 93958 "PG ELR H Const Temp"
+page 93558 "PG ELR H Const Temp"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -4130,7 +4130,7 @@ page 93958 "PG ELR H Const Temp"
     }
 }
 
-page 93959 "PG ELR H Same Temp"
+page 93559 "PG ELR H Same Temp"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -4181,7 +4181,7 @@ page 93959 "PG ELR H Same Temp"
     }
 }
 
-page 93960 "PG ELR H Two Links"
+page 93560 "PG ELR H Two Links"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -4232,7 +4232,7 @@ page 93960 "PG ELR H Two Links"
     }
 }
 
-page 93961 "PG ELR H Text Link"
+page 93561 "PG ELR H Text Link"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -4283,7 +4283,7 @@ page 93961 "PG ELR H Text Link"
     }
 }
 
-page 93962 "PG ELR H Three Links"
+page 93562 "PG ELR H Three Links"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -4334,7 +4334,7 @@ page 93962 "PG ELR H Three Links"
     }
 }
 
-page 93963 "PG ELR H Host Off"
+page 93563 "PG ELR H Host Off"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -4390,7 +4390,7 @@ page 93963 "PG ELR H Host Off"
     end;
 }
 
-page 93964 "PG ELR H Host Temp"
+page 93564 "PG ELR H Host Temp"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
@@ -4453,7 +4453,7 @@ page 93964 "PG ELR H Host Temp"
     end;
 }
 
-page 93965 "PG ELR H Hidden"
+page 93565 "PG ELR H Hidden"
 {
     PageType = Card;
     SourceTable = "PG ELR Host";
