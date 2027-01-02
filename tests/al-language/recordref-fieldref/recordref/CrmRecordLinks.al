@@ -143,7 +143,7 @@ codeunit 59456 "REC CrmLinks Tests"
         end;
         Reading := Outcome() + '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {00000000-0000-0000-0000-000000000001}http://aa<>');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {x}http://aa<>');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -459,7 +459,7 @@ codeunit 59456 "REC CrmLinks Tests"
         end;
         Reading := Outcome() + '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {00000000-0000-0000-0000-000000000001}http://aa<>');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {x}http://aa<>');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -786,7 +786,7 @@ codeunit 59456 "REC CrmLinks Tests"
         end;
         Reading := Outcome() + '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {00000000-0000-0000-0000-000000000001}http://aa<>');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {x}http://aa<>');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -2101,6 +2101,84 @@ codeunit 59456 "REC CrmLinks Tests"
     end;
 
     [Test]
+    procedure Record_GetBySystemIdNullStatement()
+    // CLAIM: On a record variable: GetBySystemId of the null Guid as a statement: no error, reads one.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmLinks Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRL');
+        Seed();
+        Clear(Row);
+        Row.FindFirst();
+        asserterror begin
+            Row.GetBySystemId(IdOf(0));
+            Held := Row.Name;
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=one');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_GetBySystemIdOtherStatement()
+    // CLAIM: On a record variable: GetBySystemId of an id no row has as a statement: raises DB:RecordNotFound.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmLinks Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRL');
+        Seed();
+        Clear(Row);
+        Row.FindFirst();
+        asserterror begin
+            Row.GetBySystemId(IdOf(8));
+            Held := Row.Name;
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=DB:RecordNotFound; text=The REC CrmLinks Row Caption does not exist. Identification fields and values: {x}; value=');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_CalcSumNullId()
+    // CLAIM: On a record variable: the sum under a filter on the null SystemId: no error, reads 30.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmLinks Row";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRL');
+        Seed();
+        Row.FindFirst();
+        Row.SetRange(SystemId, IdOf(0));
+        asserterror begin
+            Row.CalcSums(Amount);
+            Held := Format(Row.Amount);
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=30');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Opened_GetBySystemIdKept()
     // CLAIM: On an opened RecordRef: GetBySystemId of an id InsertWithSystemId kept: no error, reads Yeskept.
     var
@@ -2185,6 +2263,89 @@ codeunit 59456 "REC CrmLinks Tests"
         Reading := Outcome() + '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yesone');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Opened_GetBySystemIdNullStatement()
+    // CLAIM: On an opened RecordRef: GetBySystemId of the null Guid as a statement: no error, reads one.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmLinks Row";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRL');
+        Seed();
+        Clear(Row);
+        Ref.Open(59456);
+        Ref.FindFirst();
+        asserterror begin
+            Ref.GetBySystemId(IdOf(0));
+            Held := Format(Ref.Field(2).Value());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=one');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Opened_GetBySystemIdOtherStatement()
+    // CLAIM: On an opened RecordRef: GetBySystemId of an id no row has as a statement: raises DB:RecordNotFound.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmLinks Row";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRL');
+        Seed();
+        Clear(Row);
+        Ref.Open(59456);
+        Ref.FindFirst();
+        asserterror begin
+            Ref.GetBySystemId(IdOf(8));
+            Held := Format(Ref.Field(2).Value());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=DB:RecordNotFound; text=The REC CrmLinks Row Caption does not exist. Identification fields and values: {x}; value=');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Opened_CalcSumNullId()
+    // CLAIM: On an opened RecordRef: the sum under a filter on the null SystemId: no error, reads 30.
+    var
+        Observer: Codeunit "Probe Observer";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRL');
+        Seed();
+        Ref.Open(59456);
+        Ref.FindFirst();
+        Ref.Field(Ref.SystemIdNo()).SetRange(IdOf(0));
+        asserterror begin
+            Ref.Field(3).CalcSum();
+            Held := Format(Ref.Field(3).Value());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=30');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -2275,6 +2436,90 @@ codeunit 59456 "REC CrmLinks Tests"
         Reading := Outcome() + '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yesone');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Bound_GetBySystemIdNullStatement()
+    // CLAIM: On a RecordRef that took a record by GetTable: GetBySystemId of the null Guid as a statement: no error, reads one.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmLinks Row";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRL');
+        Seed();
+        Clear(Row);
+        Row.FindFirst();
+        Ref.GetTable(Row);
+        asserterror begin
+            Ref.GetBySystemId(IdOf(0));
+            Held := Format(Ref.Field(2).Value());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=one');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Bound_GetBySystemIdOtherStatement()
+    // CLAIM: On a RecordRef that took a record by GetTable: GetBySystemId of an id no row has as a statement: raises DB:RecordNotFound.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmLinks Row";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRL');
+        Seed();
+        Clear(Row);
+        Row.FindFirst();
+        Ref.GetTable(Row);
+        asserterror begin
+            Ref.GetBySystemId(IdOf(8));
+            Held := Format(Ref.Field(2).Value());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=DB:RecordNotFound; text=The REC CrmLinks Row Caption does not exist. Identification fields and values: {x}; value=');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Bound_CalcSumNullId()
+    // CLAIM: On a RecordRef that took a record by GetTable: the sum under a filter on the null SystemId: no error, reads 30.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmLinks Row";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect('LTCRL');
+        Seed();
+        Row.FindFirst();
+        Ref.GetTable(Row);
+        Ref.Field(Ref.SystemIdNo()).SetRange(IdOf(0));
+        asserterror begin
+            Ref.Field(3).CalcSum();
+            Held := Format(Ref.Field(3).Value());
+            Error('cell done');
+        end;
+        Reading := Outcome() + '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=30');
         LeaveDisconnected();
         Observer.Verify();
     end;
