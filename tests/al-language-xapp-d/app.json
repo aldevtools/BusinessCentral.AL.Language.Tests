@@ -34,6 +34,7 @@
   "screenshots": [],
   "idRanges": [
     { "from": 86540, "to": 86540 },
+    { "from": 94765, "to": 94768 },
     { "from": 54160, "to": 54179 },
     {
       "from": 61160,
@@ -72,7 +73,7 @@
     { "from": 52603, "to": 52603 },
     { "from": 78944, "to": 78945 }
   ],
-  "features": [],
+  "features": ["NoImplicitWith"],
   "runtime": "18.0",
   "target": "Cloud"
 }
