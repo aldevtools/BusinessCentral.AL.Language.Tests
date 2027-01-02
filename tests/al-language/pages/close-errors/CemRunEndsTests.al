@@ -20,6 +20,7 @@
 // Not written: a MessageHandler beside a refused close. BC never calls it there, and a handler that is not called fails the test.
 // The endings that raise a plain Error or ask a Confirm in OnClosePage without a handler are in CemRunBesideTests.al.
 // BC versions: 28.5 (local W1 container).
+// singleinstance-shared-on-purpose: "CEM Ends" switches the pages for both test codeunits; Initialize() of every test sets all its state.
 codeunit 88316 "CEM Run Ends Tests"
 {
     Subtype = Test;

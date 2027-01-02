@@ -9290,7 +9290,7 @@ codeunit 88315 "CEM Run Beside Own Row Tests"
 }
 
 // What a handler, or the test before the run, does beside the close.
-codeunit 88309 "CEM Beside"
+codeunit 88312 "CEM Beside"
 {
     procedure Act(What: Integer)
     var
@@ -9444,7 +9444,7 @@ codeunit 88311 "CEM Beside Runs"
     end;
 }
 
-codeunit 88310 "CEM Beside Writes"
+codeunit 88313 "CEM Beside Writes"
 {
     trigger OnRun()
     var
