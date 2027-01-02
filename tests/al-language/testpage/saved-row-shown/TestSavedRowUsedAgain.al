@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-next-method
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (codeunit 69160), ALTFixtureCleanup, and "SRS Row", "SRS Log", "SRS List" of TestSavedRowShown.al
+// Fixtures used: Probe Observer (codeunit 69160), ALTFixtureCleanup, and "SRS Row", "SRS List" of TestSavedRowShown.al
 // Area: a list row that the test edited, left (a move saved it) and came back to is used again. TestSavedRowShown.al measures what it shows.
 //   what page code sees in Rec and xRec, on a List with OnAfterGetRecord and one without row triggers, each with and without a change
 //     of the row by test code before the cursor comes back: a second edit, SetValue of the value from before the first edit, a page action
@@ -16,8 +16,28 @@
 // BC versions: 27.5+
 // Every expected value was measured on BC 28.5 with the observing form of Probe Observer.
 
+// local object: a SingleInstance log keeps its state for the session, so this test codeunit has one of its own.
+codeunit 93536 "SRS Again Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+}
+
 // local object: its definition is under test.
-page 95272 "SRS Again List"
+page 93521 "SRS Again List"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -74,12 +94,12 @@ page 95272 "SRS Again List"
     end;
 
     var
-        Log: Codeunit "SRS Log";
+        Log: Codeunit "SRS Again Log";
         Shown: Text;
 }
 
 // local object: its definition is under test.
-page 95273 "SRS Again Plain"
+page 93522 "SRS Again Plain"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -130,11 +150,11 @@ page 95273 "SRS Again Plain"
     end;
 
     var
-        Log: Codeunit "SRS Log";
+        Log: Codeunit "SRS Again Log";
 }
 
 // local object: its definition is under test.
-page 95274 "SRS Again Find"
+page 93523 "SRS Again Find"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -185,12 +205,12 @@ page 95274 "SRS Again Find"
     end;
 
     var
-        Log: Codeunit "SRS Log";
+        Log: Codeunit "SRS Again Log";
         Shown: Text;
 }
 
 // local object: its definition is under test.
-page 95275 "SRS Again Temp"
+page 93524 "SRS Again Temp"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -237,7 +257,7 @@ page 95275 "SRS Again Temp"
 }
 
 // local object: its definition is under test.
-page 95276 "SRS Again ListPlus"
+page 93525 "SRS Again ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "SRS Row";
@@ -271,7 +291,7 @@ page 95276 "SRS Again ListPlus"
 }
 
 // local object: its definition is under test.
-page 95277 "SRS Again FindNext"
+page 93526 "SRS Again FindNext"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -315,7 +335,7 @@ page 95277 "SRS Again FindNext"
 }
 
 // local object: its definition is under test.
-page 95278 "SRS Again Key"
+page 93527 "SRS Again Key"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -362,12 +382,12 @@ page 95278 "SRS Again Key"
     end;
 
     var
-        Log: Codeunit "SRS Log";
+        Log: Codeunit "SRS Again Log";
         Shown: Text;
 }
 
 // local object: its definition is under test.
-page 95279 "SRS Again Desc"
+page 93528 "SRS Again Desc"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -402,7 +422,7 @@ page 95279 "SRS Again Desc"
 }
 
 // local object: its definition is under test.
-page 95280 "SRS Again Delayed"
+page 93529 "SRS Again Delayed"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -437,7 +457,7 @@ page 95280 "SRS Again Delayed"
 }
 
 // local object: its definition is under test.
-page 95281 "SRS Again NoInsert"
+page 93530 "SRS Again NoInsert"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -472,7 +492,7 @@ page 95281 "SRS Again NoInsert"
 }
 
 // local object: its page extension is under test.
-page 95282 "SRS Again ExtBase"
+page 93531 "SRS Again ExtBase"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -497,7 +517,7 @@ page 95282 "SRS Again ExtBase"
 }
 
 // local object: its definition is under test.
-page 95283 "SRS Again ModOwn"
+page 93532 "SRS Again ModOwn"
 {
     PageType = List;
     SourceTable = "SRS Row";
@@ -537,7 +557,7 @@ page 95283 "SRS Again ModOwn"
 }
 
 // local object: its definition is under test.
-page 95284 "SRS Again Card"
+page 93533 "SRS Again Card"
 {
     PageType = Card;
     SourceTable = "SRS Row";
@@ -571,7 +591,7 @@ page 95284 "SRS Again Card"
 }
 
 // local object: its OnAfterGetRecord is under test.
-pageextension 95285 "SRS Again Ext" extends "SRS Again ExtBase"
+pageextension 93534 "SRS Again Ext" extends "SRS Again ExtBase"
 {
     trigger OnAfterGetRecord()
     begin
@@ -582,14 +602,14 @@ pageextension 95285 "SRS Again Ext" extends "SRS Again ExtBase"
         Reads: Integer;
 }
 
-codeunit 95286 "SRS Again Tests"
+codeunit 93535 "SRS Again Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "SRS Log";
+        Log: Codeunit "SRS Again Log";
         Cleanup: Codeunit ALTFixtureCleanup;
 
     local procedure Initialize()
