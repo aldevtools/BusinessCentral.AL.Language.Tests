@@ -1,11 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 92010-92050 (EvaluateRecordIdEmptyKeyValues.al)
+// Fixtures used: Probe Observer (codeunit 69160); tables 92010-92050 (EvaluateRecordIdEmptyKeyValues.al); own tables 92051, 92053, 92055
 // Probe: written against BC 27.5, 28.5 and 29.0 (standalone app observed locally on all three); every literal asserted below is what BC produced.
 // Facts: Evaluate(RecordId, '<table>: <key>') with a key text the table rejects (wrong type, out of range, too long, too many values) and with an
 //   unclosed or stray quote, by table number and by table name: with the result used (result, Format(R), last error code and text) and as a
 //   statement (error code and text). For the unclosed quote also asserterror and the frames of this codeunit in the error call stack.
-//   Runner issue 10128, sections 3 and 4.
+//   Runner issue 10128, sections 3 and 4. The tests named after a key layout (Integer-Text, Text-Integer, three Code fields, Code-Integer
+//   with blanks) also with format numbers 0 and 9 (Runner PR 12015, review round 1).
 // BC versions: 27, 28, 29
 
 codeunit 92054 "ERK Key Errors"
@@ -728,4 +729,1212 @@ codeunit 92054 "ERK Key Errors"
         O.Expect('R after', '0');
         O.Verify();
     end;
+
+    local procedure Initialize()
+    var
+        Cleanup: Codeunit ALTFixtureCleanup;
+    begin
+        Cleanup.Initialize();
+    end;
+
+    // Used, Stmt and Used with format numbers 0 and 9 of the key text by the table number and by the table name.
+    local procedure EveryForm(var O: Codeunit "Probe Observer"; TableNo: Text; TableName: Text; KeyText: Text)
+    begin
+        Used(O, 'num', TableNo + ': ' + KeyText);
+        Stmt(O, 'num', TableNo + ': ' + KeyText);
+        Used(O, 'name', TableName + ': ' + KeyText);
+        Stmt(O, 'name', TableName + ': ' + KeyText);
+        Numbered(O, 'num', TableNo + ': ' + KeyText, 0);
+        Numbered(O, 'num', TableNo + ': ' + KeyText, 9);
+        Numbered(O, 'name', TableName + ': ' + KeyText, 0);
+        Numbered(O, 'name', TableName + ': ' + KeyText, 9);
+    end;
+
+    // Used with a format number.
+    local procedure Numbered(var O: Codeunit "Probe Observer"; Name: Text; Txt: Text; Number: Integer)
+    var
+        R: RecordId;
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := Evaluate(R, Txt, Number);
+        O.Observe(Name + ' ' + Format(Number), Format(Ok) + '|' + Format(R) + '|' + GetLastErrorCode() + '|' + GetLastErrorText());
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_BothValues()
+    // CLAIM: what Evaluate gives for `5,A` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,A');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5,A');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5,A');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5,A||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_LowerCase()
+    // CLAIM: what Evaluate gives for `5,ab` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,ab');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5,ab||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5,ab');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5,ab||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5,ab');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5,ab||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5,ab||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5,ab||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5,ab||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_FirstValueOnly()
+    // CLAIM: what Evaluate gives for `5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_EmptyText()
+    // CLAIM: what Evaluate gives for `5,` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_EmptyInteger()
+    // CLAIM: what Evaluate gives for `,A` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', ',A');
+        O.Expect('num used', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('num stmt', 'err:Evaluate|The value "" can''t be evaluated into type Integer.|0');
+        O.Expect('name used', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name stmt', 'err:Evaluate|The value "" can''t be evaluated into type Integer.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('num 9', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name 0', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name 9', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_OnlyComma()
+    // CLAIM: what Evaluate gives for `,` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', ',');
+        O.Expect('num used', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('num stmt', 'err:Evaluate|The value "" can''t be evaluated into type Integer.|0');
+        O.Expect('name used', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name stmt', 'err:Evaluate|The value "" can''t be evaluated into type Integer.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('num 9', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name 0', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name 9', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_QuotedEmptyText()
+    // CLAIM: what Evaluate gives for `5,""` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,""');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5,""||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5,""');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5,""||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5,""');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5,""||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5,""||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5,""||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5,""||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_QuotedBlankText()
+    // CLAIM: what Evaluate gives for `5," "` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5," "');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5," "||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5," "');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5," "||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5," "');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5," "||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5," "||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5," "||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5," "||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_QuotedComma()
+    // CLAIM: what Evaluate gives for `5,"A,B"` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,"A,B"');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5,"A,B"||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5,"A,B"');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5,"A,B"||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5,"A,B"');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5,"A,B"||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5,"A,B"||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5,"A,B"||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5,"A,B"||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_UnclosedQuote()
+    // CLAIM: what Evaluate gives for `5,"A` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,"A');
+        O.Expect('num used', 'No||Evaluate|The value "92051: 5,"A" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92051: 5,"A" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Integer Text: 5,"A" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Integer Text: 5,"A" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92051: 5,"A" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92051: 5,"A" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Integer Text: 5,"A" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Integer Text: 5,"A" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_AfterClosingQuote()
+    // CLAIM: what Evaluate gives for `5,"A"x` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,"A"x');
+        O.Expect('num used', 'No||Evaluate|The value "92051: 5,"A"x" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92051: 5,"A"x" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Integer Text: 5,"A"x" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Integer Text: 5,"A"x" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92051: 5,"A"x" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92051: 5,"A"x" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Integer Text: 5,"A"x" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Integer Text: 5,"A"x" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_NoInteger()
+    // CLAIM: what Evaluate gives for `abc,A` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', 'abc,A');
+        O.Expect('num used', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('num stmt', 'err:Evaluate|The value "abc" can''t be evaluated into type Integer.|0');
+        O.Expect('name used', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name stmt', 'err:Evaluate|The value "abc" can''t be evaluated into type Integer.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('num 9', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name 0', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name 9', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_TooManyValues()
+    // CLAIM: what Evaluate gives for `5,A,B` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,A,B');
+        O.Expect('num used', 'No||Evaluate|The value "92051: 5,A,B" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92051: 5,A,B" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Integer Text: 5,A,B" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Integer Text: 5,A,B" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92051: 5,A,B" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92051: 5,A,B" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Integer Text: 5,A,B" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Integer Text: 5,A,B" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_TrailingComma()
+    // CLAIM: what Evaluate gives for `5,A,` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,A,');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5,A');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5,A');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5,A||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_BlankAfterComma()
+    // CLAIM: what Evaluate gives for `5, A` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5, A');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5,A');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5,A');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5,A||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_BlankBeforeComma()
+    // CLAIM: what Evaluate gives for `5 ,A` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5 ,A');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5,A');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5,A');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5,A||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_BlankForInteger()
+    // CLAIM: what Evaluate gives for ` ,A` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', ' ,A');
+        O.Expect('num used', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('num stmt', 'err:Evaluate|The value "" can''t be evaluated into type Integer.|0');
+        O.Expect('name used', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name stmt', 'err:Evaluate|The value "" can''t be evaluated into type Integer.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('num 9', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name 0', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name 9', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_BlankForText()
+    // CLAIM: what Evaluate gives for `5, ` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5, ');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5,""||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5,""');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5,""||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5,""');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5,""||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5,""||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5,""||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5,""||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_BlankAfterQuote()
+    // CLAIM: what Evaluate gives for `5,"A" ` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,"A" ');
+        O.Expect('num used', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('num stmt', 'ok|ERK Integer Text: 5,A');
+        O.Expect('name used', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name stmt', 'ok|ERK Integer Text: 5,A');
+        O.Expect('num 0', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('num 9', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name 0', 'Yes|ERK Integer Text: 5,A||');
+        O.Expect('name 9', 'Yes|ERK Integer Text: 5,A||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_IntegerText_TextTooLong()
+    // CLAIM: what Evaluate gives for `5,ABCDEFGHIJKLMNOPQRSTU` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92051', 'ERK Integer Text', '5,ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('num used', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('num stmt', 'err:StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU|0');
+        O.Expect('name used', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name stmt', 'err:StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU|0');
+        O.Expect('num 0', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('num 9', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name 0', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name 9', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_BothValues()
+    // CLAIM: what Evaluate gives for `Ab,5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', 'Ab,5');
+        O.Expect('num used', 'Yes|ERK Text Integer: Ab,5||');
+        O.Expect('num stmt', 'ok|ERK Text Integer: Ab,5');
+        O.Expect('name used', 'Yes|ERK Text Integer: Ab,5||');
+        O.Expect('name stmt', 'ok|ERK Text Integer: Ab,5');
+        O.Expect('num 0', 'Yes|ERK Text Integer: Ab,5||');
+        O.Expect('num 9', 'Yes|ERK Text Integer: Ab,5||');
+        O.Expect('name 0', 'Yes|ERK Text Integer: Ab,5||');
+        O.Expect('name 9', 'Yes|ERK Text Integer: Ab,5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_FirstValueOnly()
+    // CLAIM: what Evaluate gives for `Ab` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', 'Ab');
+        O.Expect('num used', 'Yes|ERK Text Integer: Ab||');
+        O.Expect('num stmt', 'ok|ERK Text Integer: Ab');
+        O.Expect('name used', 'Yes|ERK Text Integer: Ab||');
+        O.Expect('name stmt', 'ok|ERK Text Integer: Ab');
+        O.Expect('num 0', 'Yes|ERK Text Integer: Ab||');
+        O.Expect('num 9', 'Yes|ERK Text Integer: Ab||');
+        O.Expect('name 0', 'Yes|ERK Text Integer: Ab||');
+        O.Expect('name 9', 'Yes|ERK Text Integer: Ab||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_EmptyText()
+    // CLAIM: what Evaluate gives for `,5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', ',5');
+        O.Expect('num used', 'Yes|ERK Text Integer: "",5||');
+        O.Expect('num stmt', 'ok|ERK Text Integer: "",5');
+        O.Expect('name used', 'Yes|ERK Text Integer: "",5||');
+        O.Expect('name stmt', 'ok|ERK Text Integer: "",5');
+        O.Expect('num 0', 'Yes|ERK Text Integer: "",5||');
+        O.Expect('num 9', 'Yes|ERK Text Integer: "",5||');
+        O.Expect('name 0', 'Yes|ERK Text Integer: "",5||');
+        O.Expect('name 9', 'Yes|ERK Text Integer: "",5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_EmptyInteger()
+    // CLAIM: what Evaluate gives for `Ab,` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', 'Ab,');
+        O.Expect('num used', 'Yes|ERK Text Integer: Ab||');
+        O.Expect('num stmt', 'ok|ERK Text Integer: Ab');
+        O.Expect('name used', 'Yes|ERK Text Integer: Ab||');
+        O.Expect('name stmt', 'ok|ERK Text Integer: Ab');
+        O.Expect('num 0', 'Yes|ERK Text Integer: Ab||');
+        O.Expect('num 9', 'Yes|ERK Text Integer: Ab||');
+        O.Expect('name 0', 'Yes|ERK Text Integer: Ab||');
+        O.Expect('name 9', 'Yes|ERK Text Integer: Ab||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_QuotedText()
+    // CLAIM: what Evaluate gives for `"A,B",5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', '"A,B",5');
+        O.Expect('num used', 'Yes|ERK Text Integer: "A,B",5||');
+        O.Expect('num stmt', 'ok|ERK Text Integer: "A,B",5');
+        O.Expect('name used', 'Yes|ERK Text Integer: "A,B",5||');
+        O.Expect('name stmt', 'ok|ERK Text Integer: "A,B",5');
+        O.Expect('num 0', 'Yes|ERK Text Integer: "A,B",5||');
+        O.Expect('num 9', 'Yes|ERK Text Integer: "A,B",5||');
+        O.Expect('name 0', 'Yes|ERK Text Integer: "A,B",5||');
+        O.Expect('name 9', 'Yes|ERK Text Integer: "A,B",5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_UnclosedQuote()
+    // CLAIM: what Evaluate gives for `"A,5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', '"A,5');
+        O.Expect('num used', 'No||Evaluate|The value "92053: "A,5" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92053: "A,5" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Text Integer: "A,5" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Text Integer: "A,5" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92053: "A,5" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92053: "A,5" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Text Integer: "A,5" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Text Integer: "A,5" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_AfterClosingQuote()
+    // CLAIM: what Evaluate gives for `"A"x,5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', '"A"x,5');
+        O.Expect('num used', 'No||Evaluate|The value "92053: "A"x,5" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92053: "A"x,5" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Text Integer: "A"x,5" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Text Integer: "A"x,5" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92053: "A"x,5" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92053: "A"x,5" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Text Integer: "A"x,5" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Text Integer: "A"x,5" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_NoInteger()
+    // CLAIM: what Evaluate gives for `A,abc` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', 'A,abc');
+        O.Expect('num used', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('num stmt', 'err:Evaluate|The value "abc" can''t be evaluated into type Integer.|0');
+        O.Expect('name used', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name stmt', 'err:Evaluate|The value "abc" can''t be evaluated into type Integer.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('num 9', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name 0', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name 9', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_TooManyValues()
+    // CLAIM: what Evaluate gives for `A,5,6` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', 'A,5,6');
+        O.Expect('num used', 'No||Evaluate|The value "92053: A,5,6" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92053: A,5,6" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Text Integer: A,5,6" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Text Integer: A,5,6" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92053: A,5,6" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92053: A,5,6" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Text Integer: A,5,6" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Text Integer: A,5,6" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_BlanksAroundText()
+    // CLAIM: what Evaluate gives for ` Ab ,5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', ' Ab ,5');
+        O.Expect('num used', 'Yes|ERK Text Integer: Ab,5||');
+        O.Expect('num stmt', 'ok|ERK Text Integer: Ab,5');
+        O.Expect('name used', 'Yes|ERK Text Integer: Ab,5||');
+        O.Expect('name stmt', 'ok|ERK Text Integer: Ab,5');
+        O.Expect('num 0', 'Yes|ERK Text Integer: Ab,5||');
+        O.Expect('num 9', 'Yes|ERK Text Integer: Ab,5||');
+        O.Expect('name 0', 'Yes|ERK Text Integer: Ab,5||');
+        O.Expect('name 9', 'Yes|ERK Text Integer: Ab,5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_BlankForText()
+    // CLAIM: what Evaluate gives for ` ,5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', ' ,5');
+        O.Expect('num used', 'Yes|ERK Text Integer: "",5||');
+        O.Expect('num stmt', 'ok|ERK Text Integer: "",5');
+        O.Expect('name used', 'Yes|ERK Text Integer: "",5||');
+        O.Expect('name stmt', 'ok|ERK Text Integer: "",5');
+        O.Expect('num 0', 'Yes|ERK Text Integer: "",5||');
+        O.Expect('num 9', 'Yes|ERK Text Integer: "",5||');
+        O.Expect('name 0', 'Yes|ERK Text Integer: "",5||');
+        O.Expect('name 9', 'Yes|ERK Text Integer: "",5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_BlankForInteger()
+    // CLAIM: what Evaluate gives for `Ab, ` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', 'Ab, ');
+        O.Expect('num used', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('num stmt', 'err:Evaluate|The value "" can''t be evaluated into type Integer.|0');
+        O.Expect('name used', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name stmt', 'err:Evaluate|The value "" can''t be evaluated into type Integer.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('num 9', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name 0', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name 9', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_TextInteger_TextTooLong()
+    // CLAIM: what Evaluate gives for `ABCDEFGHIJKLMNOPQRSTU,5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92053', 'ERK Text Integer', 'ABCDEFGHIJKLMNOPQRSTU,5');
+        O.Expect('num used', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('num stmt', 'err:StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU|0');
+        O.Expect('name used', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name stmt', 'err:StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU|0');
+        O.Expect('num 0', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('num 9', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name 0', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name 9', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_AllValues()
+    // CLAIM: what Evaluate gives for `A,b,C` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,b,C');
+        O.Expect('num used', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: A,B,C');
+        O.Expect('name used', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: A,B,C');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_TwoValues()
+    // CLAIM: what Evaluate gives for `A,B` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,B');
+        O.Expect('num used', 'Yes|ERK Code Code Code: A,B||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: A,B');
+        O.Expect('name used', 'Yes|ERK Code Code Code: A,B||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: A,B');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: A,B||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: A,B||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: A,B||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: A,B||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_OneValue()
+    // CLAIM: what Evaluate gives for `A` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A');
+        O.Expect('num used', 'Yes|ERK Code Code Code: A||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: A');
+        O.Expect('name used', 'Yes|ERK Code Code Code: A||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: A');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: A||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: A||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: A||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: A||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_EmptyFirst()
+    // CLAIM: what Evaluate gives for `,B,C` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', ',B,C');
+        O.Expect('num used', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: "",B,C');
+        O.Expect('name used', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: "",B,C');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_EmptySecond()
+    // CLAIM: what Evaluate gives for `A,,C` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,,C');
+        O.Expect('num used', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: A,"",C');
+        O.Expect('name used', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: A,"",C');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_EmptyLast()
+    // CLAIM: what Evaluate gives for `A,B,` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,B,');
+        O.Expect('num used', 'Yes|ERK Code Code Code: A,B||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: A,B');
+        O.Expect('name used', 'Yes|ERK Code Code Code: A,B||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: A,B');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: A,B||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: A,B||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: A,B||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: A,B||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_EmptyLastTwo()
+    // CLAIM: what Evaluate gives for `A,,` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,,');
+        O.Expect('num used', 'Yes|ERK Code Code Code: A,""||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: A,""');
+        O.Expect('name used', 'Yes|ERK Code Code Code: A,""||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: A,""');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: A,""||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: A,""||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: A,""||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: A,""||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_OnlyCommas()
+    // CLAIM: what Evaluate gives for `,,` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', ',,');
+        O.Expect('num used', 'Yes|ERK Code Code Code: "",""||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: "",""');
+        O.Expect('name used', 'Yes|ERK Code Code Code: "",""||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: "",""');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: "",""||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: "",""||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: "",""||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: "",""||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_QuotedEmptyFirst()
+    // CLAIM: what Evaluate gives for `"",B,C` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', '"",B,C');
+        O.Expect('num used', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: "",B,C');
+        O.Expect('name used', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: "",B,C');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: "",B,C||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_QuotedEmptyLast()
+    // CLAIM: what Evaluate gives for `A,B,""` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,B,""');
+        O.Expect('num used', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: A,B,""');
+        O.Expect('name used', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: A,B,""');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_UnclosedQuote()
+    // CLAIM: what Evaluate gives for `A,"B,C` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,"B,C');
+        O.Expect('num used', 'No||Evaluate|The value "92055: A,"B,C" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92055: A,"B,C" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Code Code Code: A,"B,C" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Code Code Code: A,"B,C" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92055: A,"B,C" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92055: A,"B,C" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Code Code Code: A,"B,C" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Code Code Code: A,"B,C" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_AfterClosingQuote()
+    // CLAIM: what Evaluate gives for `A,"B"x,C` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,"B"x,C');
+        O.Expect('num used', 'No||Evaluate|The value "92055: A,"B"x,C" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92055: A,"B"x,C" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Code Code Code: A,"B"x,C" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Code Code Code: A,"B"x,C" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92055: A,"B"x,C" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92055: A,"B"x,C" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Code Code Code: A,"B"x,C" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Code Code Code: A,"B"x,C" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_TooManyValues()
+    // CLAIM: what Evaluate gives for `A,B,C,D` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,B,C,D');
+        O.Expect('num used', 'No||Evaluate|The value "92055: A,B,C,D" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92055: A,B,C,D" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Code Code Code: A,B,C,D" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Code Code Code: A,B,C,D" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92055: A,B,C,D" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92055: A,B,C,D" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Code Code Code: A,B,C,D" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Code Code Code: A,B,C,D" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_Blanks()
+    // CLAIM: what Evaluate gives for ` A , B , C ` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', ' A , B , C ');
+        O.Expect('num used', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: A,B,C');
+        O.Expect('name used', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: A,B,C');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: A,B,C||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_BlankForSecond()
+    // CLAIM: what Evaluate gives for `A, ,C` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A, ,C');
+        O.Expect('num used', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: A,"",C');
+        O.Expect('name used', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: A,"",C');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: A,"",C||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_BlankForLast()
+    // CLAIM: what Evaluate gives for `A,B, ` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,B, ');
+        O.Expect('num used', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Expect('num stmt', 'ok|ERK Code Code Code: A,B,""');
+        O.Expect('name used', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Expect('name stmt', 'ok|ERK Code Code Code: A,B,""');
+        O.Expect('num 0', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Expect('num 9', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Expect('name 0', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Expect('name 9', 'Yes|ERK Code Code Code: A,B,""||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_ThreeCodes_CodeTooLong()
+    // CLAIM: what Evaluate gives for `A,B,ABCDEFGHIJKLMNOPQRSTU` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92055', 'ERK Code Code Code', 'A,B,ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('num used', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('num stmt', 'err:StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU|0');
+        O.Expect('name used', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name stmt', 'err:StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU|0');
+        O.Expect('num 0', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('num 9', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name 0', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name 9', 'No||StringLengthExceeded|The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_CodeInteger_Blanks_UnclosedQuote()
+    // CLAIM: what Evaluate gives for ` A ,"5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92034', 'ERK Code Integer', ' A ,"5');
+        O.Expect('num used', 'No||Evaluate|The value "92034:  A ,"5" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92034:  A ,"5" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Code Integer:  A ,"5" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Code Integer:  A ,"5" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92034:  A ,"5" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92034:  A ,"5" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Code Integer:  A ,"5" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Code Integer:  A ,"5" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_CodeInteger_Blanks_AfterClosingQuote()
+    // CLAIM: what Evaluate gives for ` A ,"5"x` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92034', 'ERK Code Integer', ' A ,"5"x');
+        O.Expect('num used', 'No||Evaluate|The value "92034:  A ,"5"x" can''t be evaluated into type RecordID.');
+        O.Expect('num stmt', 'err:Evaluate|The value "92034:  A ,"5"x" can''t be evaluated into type RecordID.|0');
+        O.Expect('name used', 'No||Evaluate|The value "ERK Code Integer:  A ,"5"x" can''t be evaluated into type RecordID.');
+        O.Expect('name stmt', 'err:Evaluate|The value "ERK Code Integer:  A ,"5"x" can''t be evaluated into type RecordID.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "92034:  A ,"5"x" can''t be evaluated into type RecordID.');
+        O.Expect('num 9', 'No||Evaluate|The value "92034:  A ,"5"x" can''t be evaluated into type RecordID.');
+        O.Expect('name 0', 'No||Evaluate|The value "ERK Code Integer:  A ,"5"x" can''t be evaluated into type RecordID.');
+        O.Expect('name 9', 'No||Evaluate|The value "ERK Code Integer:  A ,"5"x" can''t be evaluated into type RecordID.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_CodeInteger_Blanks()
+    // CLAIM: what Evaluate gives for ` A ,5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92034', 'ERK Code Integer', ' A ,5');
+        O.Expect('num used', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('num stmt', 'ok|ERK Code Integer: A,5');
+        O.Expect('name used', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name stmt', 'ok|ERK Code Integer: A,5');
+        O.Expect('num 0', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('num 9', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name 0', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name 9', 'Yes|ERK Code Integer: A,5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_CodeInteger_BlankBeforeInteger()
+    // CLAIM: what Evaluate gives for `A, 5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92034', 'ERK Code Integer', 'A, 5');
+        O.Expect('num used', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('num stmt', 'ok|ERK Code Integer: A,5');
+        O.Expect('name used', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name stmt', 'ok|ERK Code Integer: A,5');
+        O.Expect('num 0', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('num 9', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name 0', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name 9', 'Yes|ERK Code Integer: A,5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_CodeInteger_BlankAfterInteger()
+    // CLAIM: what Evaluate gives for `A,5 ` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92034', 'ERK Code Integer', 'A,5 ');
+        O.Expect('num used', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('num stmt', 'ok|ERK Code Integer: A,5');
+        O.Expect('name used', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name stmt', 'ok|ERK Code Integer: A,5');
+        O.Expect('num 0', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('num 9', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name 0', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name 9', 'Yes|ERK Code Integer: A,5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_CodeInteger_BlankBeforeQuote()
+    // CLAIM: what Evaluate gives for `A, "5"` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92034', 'ERK Code Integer', 'A, "5"');
+        O.Expect('num used', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('num stmt', 'ok|ERK Code Integer: A,5');
+        O.Expect('name used', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name stmt', 'ok|ERK Code Integer: A,5');
+        O.Expect('num 0', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('num 9', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name 0', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name 9', 'Yes|ERK Code Integer: A,5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_CodeInteger_BlankForCode()
+    // CLAIM: what Evaluate gives for ` ,5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92034', 'ERK Code Integer', ' ,5');
+        O.Expect('num used', 'Yes|ERK Code Integer: "",5||');
+        O.Expect('num stmt', 'ok|ERK Code Integer: "",5');
+        O.Expect('name used', 'Yes|ERK Code Integer: "",5||');
+        O.Expect('name stmt', 'ok|ERK Code Integer: "",5');
+        O.Expect('num 0', 'Yes|ERK Code Integer: "",5||');
+        O.Expect('num 9', 'Yes|ERK Code Integer: "",5||');
+        O.Expect('name 0', 'Yes|ERK Code Integer: "",5||');
+        O.Expect('name 9', 'Yes|ERK Code Integer: "",5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_CodeInteger_BlankForInteger()
+    // CLAIM: what Evaluate gives for `A, ` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92034', 'ERK Code Integer', 'A, ');
+        O.Expect('num used', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('num stmt', 'err:Evaluate|The value "" can''t be evaluated into type Integer.|0');
+        O.Expect('name used', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name stmt', 'err:Evaluate|The value "" can''t be evaluated into type Integer.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('num 9', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name 0', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Expect('name 9', 'No||Evaluate|The value "" can''t be evaluated into type Integer.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_CodeInteger_BlankAfterQuote()
+    // CLAIM: what Evaluate gives for `"A" ,5` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92034', 'ERK Code Integer', '"A" ,5');
+        O.Expect('num used', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('num stmt', 'ok|ERK Code Integer: A,5');
+        O.Expect('name used', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name stmt', 'ok|ERK Code Integer: A,5');
+        O.Expect('num 0', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('num 9', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name 0', 'Yes|ERK Code Integer: A,5||');
+        O.Expect('name 9', 'Yes|ERK Code Integer: A,5||');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_CodeInteger_BlankAndNoInteger()
+    // CLAIM: what Evaluate gives for `A, abc` as the key text of a table with this key, by number and by name, used, as a statement and with format numbers 0 and 9.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        EveryForm(O, '92034', 'ERK Code Integer', 'A, abc');
+        O.Expect('num used', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('num stmt', 'err:Evaluate|The value "abc" can''t be evaluated into type Integer.|0');
+        O.Expect('name used', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name stmt', 'err:Evaluate|The value "abc" can''t be evaluated into type Integer.|0');
+        O.Expect('num 0', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('num 9', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name 0', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name 9', 'No||Evaluate|The value "abc" can''t be evaluated into type Integer.');
+        O.Verify();
+    end;
+}
+
+// local object: the layout of the primary key is what the tests above check.
+table 92051 "ERK Integer Text"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; F1; Integer) { }
+        field(2; F2; Text[20]) { }
+    }
+    keys { key(PK; F1, F2) { Clustered = true; } }
+}
+
+// local object: the layout of the primary key is what the tests above check.
+table 92053 "ERK Text Integer"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; F1; Text[20]) { }
+        field(2; F2; Integer) { }
+    }
+    keys { key(PK; F1, F2) { Clustered = true; } }
+}
+
+// local object: the layout of the primary key is what the tests above check.
+table 92055 "ERK Code Code Code"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; F1; Code[20]) { }
+        field(2; F2; Code[20]) { }
+        field(3; F3; Code[20]) { }
+    }
+    keys { key(PK; F1, F2, F3) { Clustered = true; } }
 }
