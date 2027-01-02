@@ -5,9 +5,10 @@
 //   nothing ran in the same transaction. StaleWriteCommittedRowTests.al measures the same write without such a Modify.
 // Axes: what runs between the read of B and the other write (or before the read); who makes the other write (another variable, or a RecordRef
 //   made from B); how B writes (Modify, RecordRef.Modify, Delete, Rename); how B read the row; a table without code, with an OnModify trigger,
-//   with a modify subscriber, and "Company Information", whose own OnModify changes a field.
+//   with a modify subscriber, and "Company Information" (base application; what its own OnModify does is not asserted here).
 // Every cell runs in one transaction that asserterror rolls back; in the ModifySameCommit cells a Commit ends the first transaction before
-//   the other write. The value is the error code of a refused write, or what is stored after an accepted one.
+//   the other write. The value is the error code of a refused write, or what is stored after an accepted one. A flag set right before
+//   the write through B shows that the refused statement is that write, and not an earlier one.
 // No TestPermissions property: the codeunit runs on the page runner on every version.
 // Probe: al-runner issue 6924. Results: measured on 27.5, 28.5 and 29.0, the same on all three.
 //   Accepted: B itself called Modify before the other write, with or without a changed field, also when a Commit follows that Modify; or the
@@ -22,6 +23,7 @@ codeunit 92241 "LT SWO Own Write Tests"
     var
         Assert: Codeunit Assert;
         Cells: Codeunit "LT SW Cells";
+        WriteThroughBReached: Boolean;
 
     local procedure RowCell(Read: Text; Own: Text; Other: Text; Write: Text): Text
     var
@@ -31,6 +33,7 @@ codeunit 92241 "LT SWO Own Write Tests"
         WriteRef: RecordRef;
     begin
         Cells.Seed();
+        WriteThroughBReached := false;
         asserterror
         begin
             if Own in ['BeforeReadSame', 'BeforeReadOtherRowSame'] then
@@ -46,6 +49,7 @@ codeunit 92241 "LT SWO Own Write Tests"
                 A.N += 1;
                 A.Modify();
             end;
+            WriteThroughBReached := true;
             case Write of
                 'Modify':
                     begin
@@ -192,6 +196,7 @@ codeunit 92241 "LT SWO Own Write Tests"
         WriteRef: RecordRef;
     begin
         Cells.Seed();
+        WriteThroughBReached := false;
         asserterror
         begin
             B.Get('A');
@@ -200,6 +205,7 @@ codeunit 92241 "LT SWO Own Write Tests"
             OtherRef.GetTable(B);
             AddToN(OtherRef, 1);
             WriteRef.GetTable(B);
+            WriteThroughBReached := true;
             AddToN(WriteRef, 10);
             Stored.Get('A');
             Error('N=%1', Stored.N);
@@ -215,6 +221,7 @@ codeunit 92241 "LT SWO Own Write Tests"
         WriteRef: RecordRef;
     begin
         Cells.Seed();
+        WriteThroughBReached := false;
         asserterror
         begin
             B.Get('A');
@@ -223,6 +230,7 @@ codeunit 92241 "LT SWO Own Write Tests"
             OtherRef.GetTable(B);
             AddToN(OtherRef, 1);
             WriteRef.GetTable(B);
+            WriteThroughBReached := true;
             AddToN(WriteRef, 10);
             Stored.Get('A');
             Error('N=%1', Stored.N);
@@ -238,6 +246,7 @@ codeunit 92241 "LT SWO Own Write Tests"
         WriteRef: RecordRef;
     begin
         // The row exists and is committed in the test company; asserterror rolls back every change.
+        WriteThroughBReached := false;
         asserterror
         begin
             B.Get();
@@ -248,6 +257,7 @@ codeunit 92241 "LT SWO Own Write Tests"
             OtherRef.Modify(true);
             WriteRef.GetTable(B);
             WriteRef.Field(B.FieldNo("Name 2")).Value := 'second';
+            WriteThroughBReached := true;
             WriteRef.Modify(true);
             Stored.Get();
             Error('Name 2=%1', Stored."Name 2");
@@ -257,15 +267,19 @@ codeunit 92241 "LT SWO Own Write Tests"
 
     local procedure Outcome(): Text
     begin
-        if GetLastErrorCode() = 'DB:RecordChanged' then
+        // WriteThroughBReached keeps its value through asserterror: a RecordChanged raised by an earlier statement gives another text.
+        if GetLastErrorCode() = 'DB:RecordChanged' then begin
+            if not WriteThroughBReached then
+                exit('DB:RecordChanged before the write through B');
             exit(GetLastErrorCode());
+        end;
         exit(GetLastErrorText());
     end;
 
     [Test]
     procedure Row_None_Var_Modify_Refused()
     begin
-        // CLAIM: B reads by Get; between: nothing; then another variable changes the row by Get and Modify; then B changes N and calls Modify(): B's write raises DB:RecordChanged.
+        // CLAIM: B reads by Get; between: nothing; then another variable changes the row by Get and Modify; then B changes N and calls Modify(): B's write raises DB:RecordChanged (control of this matrix: same steps as Source_Get_RaisesRecordChanged in codeunit 94124).
         Assert.AreEqual('DB:RecordChanged', RowCell('get', 'None', 'Var', 'Modify'), 'Outcome of the write through B');
     end;
 
@@ -867,21 +881,21 @@ codeunit 92241 "LT SWO Own Write Tests"
     [Test]
     procedure CompanyInformation_None_Ref_RefModify_Refused()
     begin
-        // CLAIM: Company Information, whose OnModify changes a field: B reads by Get; between: nothing; then a RecordRef made from B writes Name 2 by Modify(true); then another RecordRef made from B does: B's write raises DB:RecordChanged.
+        // CLAIM: Company Information: B reads by Get; between: nothing; then a RecordRef made from B writes Name 2 by Modify(true); then another RecordRef made from B does: B's write raises DB:RecordChanged.
         Assert.AreEqual('DB:RecordChanged', CompanyCell('None'), 'Outcome of the write through B');
     end;
 
     [Test]
     procedure CompanyInformation_ModifySame_Ref_RefModify_Accepted()
     begin
-        // CLAIM: Company Information, whose OnModify changes a field: B reads by Get; between: B calls Modify() with no field changed; then a RecordRef made from B writes Name 2 by Modify(true); then another RecordRef made from B does: B's write is accepted, stored: Name 2=second.
+        // CLAIM: Company Information: B reads by Get; between: B calls Modify() with no field changed; then a RecordRef made from B writes Name 2 by Modify(true); then another RecordRef made from B does: B's write is accepted, stored: Name 2=second.
         Assert.AreEqual('Name 2=second', CompanyCell('ModifySame'), 'Outcome of the write through B');
     end;
 
     [Test]
     procedure CompanyInformation_ModifyTrueSame_Ref_RefModify_Accepted()
     begin
-        // CLAIM: Company Information, whose OnModify changes a field: B reads by Get; between: B calls Modify(true) with no field changed; then a RecordRef made from B writes Name 2 by Modify(true); then another RecordRef made from B does: B's write is accepted, stored: Name 2=second.
+        // CLAIM: Company Information: B reads by Get; between: B calls Modify(true) with no field changed; then a RecordRef made from B writes Name 2 by Modify(true); then another RecordRef made from B does: B's write is accepted, stored: Name 2=second.
         Assert.AreEqual('Name 2=second', CompanyCell('ModifyTrueSame'), 'Outcome of the write through B');
     end;
 }
