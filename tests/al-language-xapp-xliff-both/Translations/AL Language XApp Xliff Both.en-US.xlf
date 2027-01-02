@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="en-US" original="AL Language XApp Xliff Both">
+    <body>
+      <group id="body">
+        <trans-unit id="Codeunit 3866125031 - NamedType 187289679" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Every</source>
+          <target>US Every</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType EveryLockedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - NamedType 2107227893" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Every</source>
+          <target>US Every</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType EveryFreeLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - NamedType 2612440086" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S UsOnly</source>
+          <target>US UsOnly</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType UsOnlyLockedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - NamedType 3355668256" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S UsOnly</source>
+          <target>US UsOnly</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType UsOnlyFreeLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - NamedType 808242617" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Old</source>
+          <target>US Old</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType OldLockedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - NamedType 4283922699" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Old</source>
+          <target>US Old</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType OldFreeLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - NamedType 1563451597" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S CommentFirst</source>
+          <target>US CommentFirst</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType CommentFirstLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - NamedType 4232253957" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S CommentLast</source>
+          <target>US CommentLast</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType CommentLastLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - NamedType 1194584768" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S LengthFirst</source>
+          <target>US LengthFirst</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType LengthFirstLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - NamedType 1648685344" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S LengthLast</source>
+          <target>US LengthLast</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType LengthLastLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - NamedType 2589918719" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S NotLocked</source>
+          <target>US NotLocked</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - NamedType NotLockedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - Method 1665861916 - NamedType 2072839894" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S OnRun</source>
+          <target>US OnRun</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - Method OnRun - NamedType OnRunLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866125031 - Method 4142110115 - NamedType 357034779" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Use</source>
+          <target>US Use</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XS Both Locked Labels - Method ReadUse - NamedType UseLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - Field 616528711 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Every</source>
+          <target>US Every</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - Field Every - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - Field 2812739367 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Every first,S Every second</source>
+          <target>US Every first,US Every second</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - Field Every Kind - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - Field 3652569574 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S UsOnly</source>
+          <target>US UsOnly</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - Field UsOnly - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - Field 2069282494 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S UsOnly first,S UsOnly second</source>
+          <target>US UsOnly first,US UsOnly second</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - Field UsOnly Kind - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - Field 2729926939 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S SeOld</source>
+          <target>US SeOld</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - Field SeOld - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - Field 3304322651 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S SeOld first,S SeOld second</source>
+          <target>US SeOld first,US SeOld second</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - Field SeOld Kind - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - Field 2638965409 - Method 2126772001 - NamedType 837107400" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Validate</source>
+          <target>US Validate</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - Field Checked - Method OnValidate - NamedType ValidateLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S table global</source>
+          <target>US table global</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - Method 938371627 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S table local</source>
+          <target>US table local</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - Method ReadPlace - NamedType LocalLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 3110430635 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S page global</source>
+          <target>US page global</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT XS Both Locale Page - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 3110430635 - Method 938371627 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S page local</source>
+          <target>US page local</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT XS Both Locale Page - Method ReadPlace - NamedType LocalLbl</note>
+        </trans-unit>
+        <trans-unit id="Report 3874785344 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S report global</source>
+          <target>US report global</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Both Locale Report - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="Report 3874785344 - Method 938371627 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S report local</source>
+          <target>US report local</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Both Locale Report - Method ReadPlace - NamedType LocalLbl</note>
+        </trans-unit>
+        <trans-unit id="XmlPort 282920349 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S xmlport global</source>
+          <target>US xmlport global</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">XmlPort LT XS Both Locale Port - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="XmlPort 282920349 - Method 938371627 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S xmlport local</source>
+          <target>US xmlport local</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">XmlPort LT XS Both Locale Port - Method ReadPlace - NamedType LocalLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - NamedType 1480619388" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Exttableextension global</source>
+          <target>US Exttableextension global</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - NamedType ExtGlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 438667220 - Method 3581235036 - NamedType 2553320162" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Exttableextension local</source>
+          <target>US Exttableextension local</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Row - Method ExtReadPlace - NamedType ExtLocalLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 3110430635 - NamedType 1480619388" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Extpageextension global</source>
+          <target>US Extpageextension global</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT XS Both Locale Page - NamedType ExtGlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 3110430635 - Method 3581235036 - NamedType 2553320162" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Extpageextension local</source>
+          <target>US Extpageextension local</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT XS Both Locale Page - Method ExtReadPlace - NamedType ExtLocalLbl</note>
+        </trans-unit>
+        <trans-unit id="Report 3874785344 - NamedType 1480619388" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Extreportextension global</source>
+          <target>US Extreportextension global</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Both Locale Report - NamedType ExtGlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="Report 3874785344 - Method 3581235036 - NamedType 2553320162" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Extreportextension local</source>
+          <target>US Extreportextension local</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Both Locale Report - Method ExtReadPlace - NamedType ExtLocalLbl</note>
+        </trans-unit>
+        <trans-unit id="Enum 3185856718 - EnumValue 616528711 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Every</source>
+          <target>US Every</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XS Both Locale Kind - EnumValue Every - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3185856718 - EnumValue 3652569574 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S UsOnly</source>
+          <target>US UsOnly</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XS Both Locale Kind - EnumValue UsOnly - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3185856718 - EnumValue 2729926939 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S SeOld</source>
+          <target>US SeOld</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XS Both Locale Kind - EnumValue SeOld - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2480033394 - Control 897691861 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Every Own</source>
+          <target>US Every Own</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT XS Both Locale Card - Control Every Own - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2480033394 - Control 1711579000 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S UsOnly Own</source>
+          <target>US UsOnly Own</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT XS Both Locale Card - Control UsOnly Own - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2480033394 - Control 135058561 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S SeOld Own</source>
+          <target>US SeOld Own</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT XS Both Locale Card - Control SeOld Own - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3795289993 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Base</source>
+          <target>US Base</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Base - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3795289993 - Field 616528711 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Every</source>
+          <target>US Every</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Base - Field Every - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3795289993 - Field 3652569574 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S UsOnly</source>
+          <target>US UsOnly</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Base - Field UsOnly - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3795289993 - Field 2729926939 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S SeOld</source>
+          <target>US SeOld</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Both Locale Base - Field SeOld - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>
