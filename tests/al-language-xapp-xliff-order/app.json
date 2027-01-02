@@ -3,8 +3,8 @@
   "name": "AL Language XApp Xliff Order",
   "publisher": "Xliff Probe Publisher",
   "version": "1.0.0.0",
-  "brief": "Cross-app fixture: labels, field captions and enum value captions with units in thirteen translation files, for the file order probe.",
-  "description": "Ships de-AT, de-DE, nl, nl-NL, fr-FR, it-IT, sv-SE, pl-PL, zh, zh-CN, zh-Hans, zh-TW and en-US translation files for the objects in XoFixture.al. Read by tests/al-language/localization/app-xliff/XliffSiblingCulture.al. No app depends on it except the main test app.",
+  "brief": "Cross-app fixture: labels, field captions and enum value captions with units in fourteen translation files, for the file order probe.",
+  "description": "Ships de-AT, de-DE, nl, nl-NL, fr-FR, it-IT, sv-SE, pl-PL, zh, zh-CN, zh-Hans, zh-Hant, zh-TW and en-US translation files for the objects in XoFixture.al. Read by tests/al-language/localization/app-xliff/XliffSiblingCulture.al. No app depends on it except the main test app.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",
@@ -28,8 +28,8 @@
   "screenshots": [],
   "idRanges": [
     {
-      "from": 65194,
-      "to": 65199
+      "from": 66980,
+      "to": 66989
     }
   ],
   "features": [],

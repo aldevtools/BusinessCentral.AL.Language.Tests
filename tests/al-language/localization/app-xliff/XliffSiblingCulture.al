@@ -10,10 +10,12 @@
 //   - Captions_*: FieldCaption of a field with a Caption, Format and RecordRef OptionCaption of an Option field, under GlobalLanguage;
 //   - Report_*: a Label that is a report column, and the labels entry of the report, both from the XML of Report.SaveAs: r*/s* with
 //     CurrReport.Language set in OnAfterGetRecord (GlobalLanguage 1033), g*/h* with GlobalLanguage set and CurrReport.Language 1033.
-//   - <reader>_Read_OwnFiles*, *NeutralFile*, *AnotherApp*, *EnglishFile*, *SameFilesAndUnits and Evaluate_Enum_*: the app tests/al-language-xapp-xliff-order (objects 65194-65199) with
-//     units in up to seven files: the order of the files of one app, and which units count. The texts of the cases are in its XoFixture.al.
+//   - <reader>_Read_OwnFiles*, *NeutralFile*, *AnotherApp*, *EnglishFile*, *SameFilesAndUnits and Evaluate_Enum_*: the app tests/al-language-xapp-xliff-order (objects 66980-66985) with
+//     units in up to fourteen files: the order of the files of one app, and which units count. The texts of the cases are in its XoFixture.al.
 //     Languages: 3079, 1031 and 2055 (de-AT and de-DE file), 1043 and 2067 (nl and nl-NL), 1036 (fr-FR, written for another app), 1040
 //     (it-IT without `original`), 1033 (en-US) and 1030 (no file).
+//   - *RepeatedAndBlankUnits, *ChineseFiles, *MaxLength*, *ExtendedEnum*, *CaptionML* and the other tests at the end: the same app, units in odd
+//     forms (1053 sv-SE, 1045 pl-PL written for another app) and the files for Chinese (2052).
 // Related: app-xliff/TaXliff.al (an app's own file under GlobalLanguage, nl-NL and a language without a file), TranslatedCaptionsDa.al (da-DK).
 codeunit 69976 "LT XS Sibling Tests"
 {
@@ -1135,6 +1137,7 @@ codeunit 69976 "LT XS Sibling Tests"
             'ZRegions=' + Row.FieldCaption(ZRegions) + '|' +
             'ZHans=' + Row.FieldCaption(ZHans) + '|' +
             'ZTaiwan=' + Row.FieldCaption(ZTaiwan) + '|' +
+            'ZHant=' + Row.FieldCaption(ZHant) + '|' +
             'ZNone=' + Row.FieldCaption(ZNone) + '|');
     end;
 
@@ -1173,20 +1176,20 @@ codeunit 69976 "LT XS Sibling Tests"
 
     [Test]
     procedure FieldCaption_Read_ChineseFiles()
-    // CLAIM: under 2052 a caption is read from zh, zh-CN, zh-Hans and zh-TW (the file of the primary language 1028), in this order
+    // CLAIM: under 2052 a caption is read from zh, zh-CN, zh-Hans and zh-TW (the file of the primary language 1028), in this order; the file for zh-Hant gives no text
     var
         Observer: Codeunit "Probe Observer";
     begin
         GlobalLanguage(2052);
         Observer.Observe('2052', ChineseCaptionsXo());
         GlobalLanguage(1033);
-        Observer.Expect('2052', 'ZAll=zh ZAll|ZRegions=zh-CN ZRegions|ZHans=zh-Hans ZHans|ZTaiwan=zh-TW ZTaiwan|ZNone=Source ZNone|');
+        Observer.Expect('2052', 'ZAll=zh ZAll|ZRegions=zh-CN ZRegions|ZHans=zh-Hans ZHans|ZTaiwan=zh-TW ZTaiwan|ZHant=Source ZHant|ZNone=Source ZNone|');
         Observer.Verify();
     end;
 
     [Test]
     procedure Label_Read_ChineseFiles()
-    // CLAIM: under 2052 a Label reads zh-CN, then zh-TW (the file of the primary language 1028), and passes over zh and zh-Hans
+    // CLAIM: under 2052 a Label reads zh-CN, then zh-TW (the file of the primary language 1028), and passes over zh, zh-Hans and zh-Hant
     var
         Observer: Codeunit "Probe Observer";
         Labels: Codeunit "LT XO Odd Labels";
@@ -1194,7 +1197,7 @@ codeunit 69976 "LT XS Sibling Tests"
         GlobalLanguage(2052);
         Observer.Observe('2052', Labels.ReadChinese());
         GlobalLanguage(1033);
-        Observer.Expect('2052', 'ZAll=zh-CN ZAll|ZRegions=zh-CN ZRegions|ZHans=zh-TW ZHans|ZTaiwan=zh-TW ZTaiwan|ZNone=Source ZNone|');
+        Observer.Expect('2052', 'ZAll=zh-CN ZAll|ZRegions=zh-CN ZRegions|ZHans=zh-TW ZHans|ZTaiwan=zh-TW ZTaiwan|ZHant=Source ZHant|ZNone=Source ZNone|');
         Observer.Verify();
     end;
 
@@ -1285,5 +1288,191 @@ codeunit 69976 "LT XS Sibling Tests"
         Observer.Expect('1030 Evaluate', 'truefalse');
         Observer.Expect('1030 OptionCaption', 'en-US Base,en-US Added,Source ByExtension');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_Read_MaxLength_WholeSourceCutTarget()
+    // CLAIM: the source of a unit is compared with the whole text of a Caption that its MaxLength cuts, and the target is cut to that length, in the file of the language, in a file of another app and in the en-US file
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XO Odd";
+    begin
+        GlobalLanguage(1053);
+        Observer.Observe('1053', 'LongFits=' + Row.FieldCaption(LongFits) + '|' + 'LongOver=' + Row.FieldCaption(LongOver) + '|' + 'LongCut=' + Row.FieldCaption(LongCut) + '|' + 'LongOld=' + Row.FieldCaption(LongOld) + '|' + 'ShortOver=' + Row.FieldCaption(ShortOver) + '|');
+        GlobalLanguage(1045);
+        Observer.Observe('1045', 'LongFits=' + Row.FieldCaption(LongFits) + '|' + 'LongOver=' + Row.FieldCaption(LongOver) + '|' + 'LongCut=' + Row.FieldCaption(LongCut) + '|' + 'LongOld=' + Row.FieldCaption(LongOld) + '|' + 'ShortOver=' + Row.FieldCaption(ShortOver) + '|');
+        GlobalLanguage(1033);
+        Observer.Observe('1033', 'LongFits=' + Row.FieldCaption(LongFits) + '|' + 'LongOver=' + Row.FieldCaption(LongOver) + '|' + 'LongCut=' + Row.FieldCaption(LongCut) + '|' + 'LongOld=' + Row.FieldCaption(LongOld) + '|' + 'ShortOver=' + Row.FieldCaption(ShortOver) + '|');
+        GlobalLanguage(1030);
+        Observer.Observe('1030', 'LongFits=' + Row.FieldCaption(LongFits) + '|' + 'LongOver=' + Row.FieldCaption(LongOver) + '|' + 'LongCut=' + Row.FieldCaption(LongCut) + '|' + 'LongOld=' + Row.FieldCaption(LongOld) + '|' + 'ShortOver=' + Row.FieldCaption(ShortOver) + '|');
+        GlobalLanguage(1031);
+        Observer.Observe('1031', 'LongFits=' + Row.FieldCaption(LongFits) + '|' + 'LongOver=' + Row.FieldCaption(LongOver) + '|' + 'LongCut=' + Row.FieldCaption(LongCut) + '|' + 'LongOld=' + Row.FieldCaption(LongOld) + '|' + 'ShortOver=' + Row.FieldCaption(ShortOver) + '|');
+        GlobalLanguage(1033);
+        Observer.Expect('1053', 'LongFits=sv-SE|LongOver=sv-SE Lo|LongCut=Source L|LongOld=Source L|ShortOver=sv-SE Sh|');
+        Observer.Expect('1045', 'LongFits=pl-PL|LongOver=pl-PL Lo|LongCut=pl-PL|LongOld=pl-PL|ShortOver=pl-PL Sh|');
+        Observer.Expect('1033', 'LongFits=en-US|LongOver=en-US Lo|LongCut=Source L|LongOld=Source L|ShortOver=en-US Sh|');
+        Observer.Expect('1030', 'LongFits=en-US|LongOver=en-US Lo|LongCut=Source L|LongOld=Source L|ShortOver=en-US Sh|');
+        Observer.Expect('1031', 'LongFits=en-US|LongOver=en-US Lo|LongCut=Source L|LongOld=Source L|ShortOver=en-US Sh|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableCaption_Read_MaxLength_WholeSourceCutTarget()
+    // CLAIM: the source of a unit is compared with the whole text of a table Caption that its MaxLength cuts, and the target is cut
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XO Odd";
+    begin
+        GlobalLanguage(1053);
+        Observer.Observe('1053', Row.TableCaption());
+        GlobalLanguage(1045);
+        Observer.Observe('1045', Row.TableCaption());
+        GlobalLanguage(1033);
+        Observer.Observe('1033', Row.TableCaption());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', Row.TableCaption());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', Row.TableCaption());
+        GlobalLanguage(1033);
+        Observer.Expect('1053', 'sv-SE');
+        Observer.Expect('1045', 'pl-PL Lo');
+        Observer.Expect('1033', 'en-US');
+        Observer.Expect('1030', 'en-US');
+        Observer.Expect('1031', 'en-US');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumReaders_Read_MaxLength_WholeSourceWholeTarget()
+    // CLAIM: the source of a unit is compared with the whole text of the Caption of an enum value with a MaxLength, and a target longer than that is not cut; Evaluate takes the text that Format gives
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Enum "LT XO Long";
+    begin
+        GlobalLanguage(1053);
+        Observer.Observe('1053', Format(Kind::LongValue) + '|' + Format(Evaluate(Kind, Format(Kind::LongValue)), 0, 9));
+        GlobalLanguage(1045);
+        Observer.Observe('1045', Format(Kind::LongValue) + '|' + Format(Evaluate(Kind, Format(Kind::LongValue)), 0, 9));
+        GlobalLanguage(1033);
+        Observer.Observe('1033', Format(Kind::LongValue) + '|' + Format(Evaluate(Kind, Format(Kind::LongValue)), 0, 9));
+        GlobalLanguage(1030);
+        Observer.Observe('1030', Format(Kind::LongValue) + '|' + Format(Evaluate(Kind, Format(Kind::LongValue)), 0, 9));
+        GlobalLanguage(1031);
+        Observer.Observe('1031', Format(Kind::LongValue) + '|' + Format(Evaluate(Kind, Format(Kind::LongValue)), 0, 9));
+        GlobalLanguage(1033);
+        Observer.Expect('1053', 'sv-SE|true');
+        Observer.Expect('1045', 'pl-PL LongValue|true');
+        Observer.Expect('1033', 'en-US|true');
+        Observer.Expect('1030', 'en-US|true');
+        Observer.Expect('1031', 'en-US|true');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumFormat_Read_MaxLength_NoUnit()
+    // CLAIM: the Caption of an enum value longer than its MaxLength, without a unit
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Enum "LT XO Long";
+    begin
+        GlobalLanguage(1053);
+        Observer.Observe('1053', Format(Kind::LongBare));
+        GlobalLanguage(1033);
+        Observer.Observe('1033', Format(Kind::LongBare));
+        GlobalLanguage(1033);
+        Observer.Expect('1053', 'Source L');
+        Observer.Expect('1033', 'Source L');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageAndControlCaption_Read_MaxLength_WholeSourceCutTarget()
+    // CLAIM: the source of a unit is compared with the whole text of a page or control Caption that its MaxLength cuts, and the target is cut
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(1053);
+        Observer.Observe('1053', LongPageXo());
+        GlobalLanguage(1045);
+        Observer.Observe('1045', LongPageXo());
+        GlobalLanguage(1033);
+        Observer.Observe('1033', LongPageXo());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', LongPageXo());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', LongPageXo());
+        GlobalLanguage(1033);
+        Observer.Expect('1053', 'sv-SE|sv-SE');
+        Observer.Expect('1045', 'pl-PL Lo|pl-PL Lo');
+        Observer.Expect('1033', 'en-US|en-US');
+        Observer.Expect('1030', 'en-US|en-US');
+        Observer.Expect('1031', 'en-US|en-US');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_Read_MaxLength_WholeSourceCutTarget()
+    // CLAIM: the source of a unit is compared with the whole text of the Caption of a field that its MaxLength cuts, and the target is cut, in ColumnCaption of a query column
+    var
+        Observer: Codeunit "Probe Observer";
+        Columns: Query "LT XO Columns";
+    begin
+        GlobalLanguage(1053);
+        Observer.Observe('1053', Columns.ColumnCaption(LongCol));
+        GlobalLanguage(1045);
+        Observer.Observe('1045', Columns.ColumnCaption(LongCol));
+        GlobalLanguage(1033);
+        Observer.Observe('1033', Columns.ColumnCaption(LongCol));
+        GlobalLanguage(1030);
+        Observer.Observe('1030', Columns.ColumnCaption(LongCol));
+        GlobalLanguage(1031);
+        Observer.Observe('1031', Columns.ColumnCaption(LongCol));
+        GlobalLanguage(1033);
+        Observer.Expect('1053', 'sv-SE');
+        Observer.Expect('1045', 'pl-PL Lo');
+        Observer.Expect('1033', 'en-US');
+        Observer.Expect('1030', 'en-US');
+        Observer.Expect('1031', 'en-US');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_Read_CaptionML_ChineseFallsBackToTheTaiwanEntry()
+    // CLAIM: under 2052 a CaptionML without a CHS entry gives the CHT entry, for a query column over a field and over a FlowField of it; with both entries it gives the CHS entry
+    var
+        Observer: Codeunit "Probe Observer";
+        Columns: Query "LT XO Columns";
+    begin
+        GlobalLanguage(2052);
+        Observer.Observe('2052', Columns.ColumnCaption(ChtOnly) + '|' + Columns.ColumnCaption(ChsToo) + '|' + Columns.ColumnCaption(ChtFlow));
+        GlobalLanguage(1033);
+        Observer.Observe('1033', Columns.ColumnCaption(ChtOnly) + '|' + Columns.ColumnCaption(ChsToo) + '|' + Columns.ColumnCaption(ChtFlow));
+        GlobalLanguage(1033);
+        Observer.Expect('2052', 'CHT entry|CHS entry|CHT entry');
+        Observer.Expect('1033', 'Source ChtOnly|Source ChsToo|Source ChtOnly');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_Read_CaptionML_Taiwan()
+    // CLAIM: under 1028 a CaptionML gives the CHT entry, for a query column over a field and over a FlowField of it
+    var
+        Observer: Codeunit "Probe Observer";
+        Columns: Query "LT XO Columns";
+    begin
+        GlobalLanguage(1028);
+        Observer.Observe('1028', Columns.ColumnCaption(ChtOnly) + '|' + Columns.ColumnCaption(ChsToo) + '|' + Columns.ColumnCaption(ChtFlow));
+        GlobalLanguage(1033);
+        Observer.Expect('1028', 'CHT entry|CHT entry|CHT entry');
+        Observer.Verify();
+    end;
+
+    local procedure LongPageXo() Result: Text
+    var
+        Card: TestPage "LT XO Card";
+    begin
+        Card.OpenView();
+        Result := Card.Caption + '|' + Card.LongControl.Caption;
+        Card.Close();
     end;
 }

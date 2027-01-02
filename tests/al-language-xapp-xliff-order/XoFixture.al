@@ -15,7 +15,7 @@
 //   OldEnglish: no unit / no unit / a unit whose source is an older text
 
 // local object: a translation unit belongs to an object of the app that ships the file
-codeunit 65194 "LT XO Labels"
+codeunit 66980 "LT XO Labels"
 {
     var
         AllLbl: Label 'Source All';
@@ -44,7 +44,7 @@ codeunit 65194 "LT XO Labels"
 }
 
 // local object: field captions with a unit in this app's translation files
-table 65198 "LT XO Row"
+table 66984 "LT XO Row"
 {
     TableType = Temporary;
 
@@ -77,7 +77,7 @@ table 65198 "LT XO Row"
 }
 
 // local object: enum value captions with a unit in this app's translation files
-enum 65196 "LT XO Kind"
+enum 66982 "LT XO Kind"
 {
     value(0; All) { Caption = 'Source All'; }
     value(1; Main) { Caption = 'Source Main'; }
@@ -91,8 +91,9 @@ enum 65196 "LT XO Kind"
 }
 
 // local object: control captions with a unit in this app's translation files
-page 65194 "LT XO Card"
+page 66980 "LT XO Card"
 {
+    Caption = 'Source LongPage', MaxLength = 8;
     PageType = Card;
     ApplicationArea = All;
     SourceTable = "LT XO Row";
@@ -111,12 +112,13 @@ page 65194 "LT XO Card"
             field(No; Rec.Id) { Caption = 'Source No'; }
             field(OldOnly; Rec.Id) { Caption = 'Source OldOnly'; }
             field(OldEnglish; Rec.Id) { Caption = 'Source OldEnglish'; }
+            field(LongControl; Rec.Id) { Caption = 'Source LongControl', MaxLength = 8; }
         }
     }
 }
 
 // local object: query columns over the fields of "LT XO Row", whose captions have a unit in this app's translation files
-query 65194 "LT XO Columns"
+query 66980 "LT XO Columns"
 {
     elements
     {
@@ -131,12 +133,16 @@ query 65194 "LT XO Columns"
             column(ColNo; No) { }
             column(ColOldOnly; OldOnly) { }
             column(ColOldEnglish; OldEnglish) { }
+            column(LongCol; LongCol) { }
+            column(ChtOnly; ChtOnly) { }
+            column(ChsToo; ChsToo) { }
+            column(ChtFlow; ChtFlow) { }
         }
     }
 }
 
 // local object: a table caption and a page caption with a unit in this app's translation files
-table 65194 "LT XO Main"
+table 66980 "LT XO Main"
 {
     Caption = 'Source Main';
 
@@ -152,6 +158,10 @@ table 65194 "LT XO Main"
         field(16; No; Integer) { Caption = 'Source No'; }
         field(17; OldOnly; Integer) { Caption = 'Source OldOnly'; }
         field(18; OldEnglish; Integer) { Caption = 'Source OldEnglish'; }
+        field(30; LongCol; Integer) { Caption = 'Source LongCol', MaxLength = 8; }
+        field(31; ChtOnly; Integer) { CaptionML = ENU = 'Source ChtOnly', CHT = 'CHT entry'; }
+        field(32; ChsToo; Integer) { CaptionML = ENU = 'Source ChsToo', CHS = 'CHS entry', CHT = 'CHT entry'; }
+        field(33; ChtFlow; Integer) { Caption = 'Source ChtFlow'; FieldClass = FlowField; CalcFormula = max("LT XO Main".ChtOnly); }
     }
     keys
     {
@@ -159,7 +169,7 @@ table 65194 "LT XO Main"
     }
 }
 
-page 65195 "LT XO Main"
+page 66981 "LT XO Main"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -167,7 +177,7 @@ page 65195 "LT XO Main"
 }
 
 // local object: a table caption and a page caption with a unit in this app's translation files
-table 65196 "LT XO English"
+table 66982 "LT XO English"
 {
     Caption = 'Source English';
 
@@ -181,7 +191,7 @@ table 65196 "LT XO English"
     }
 }
 
-page 65196 "LT XO English"
+page 66982 "LT XO English"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -189,7 +199,7 @@ page 65196 "LT XO English"
 }
 
 // local object: a table caption and a page caption with a unit in this app's translation files
-table 65199 "LT XO Old"
+table 66985 "LT XO Old"
 {
     Caption = 'Source Old';
 
@@ -203,7 +213,7 @@ table 65199 "LT XO Old"
     }
 }
 
-page 65197 "LT XO Old"
+page 66983 "LT XO Old"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -216,10 +226,13 @@ page 65197 "LT XO Old"
 //   GoodEmpty: two units with one id, the second with an empty target; NoSource: a unit without a source
 //   Blanks, Tab, LineEnd: a target of white space only
 // and units in the files for Chinese: ZAll in zh, zh-CN, zh-Hans and zh-TW, ZRegions in the last three, ZHans in the last two, ZTaiwan in
-// zh-TW, ZNone in none.
+// zh-TW, ZHant in zh-Hant only, ZNone in none.
+// Captions with a MaxLength of 8, in sv-SE, pl-PL and en-US: the unit has the whole text as its source, but for LongCut (the cut text) and LongOld
+// (an older text); ShortOver is no longer than 8 itself, LongOver and ShortOver have a longer target.
 // local object: field captions with a unit in this app's translation files
-table 65197 "LT XO Odd"
+table 66983 "LT XO Odd"
 {
+    Caption = 'Source LongTable', MaxLength = 8;
     TableType = Temporary;
 
     fields
@@ -239,7 +252,13 @@ table 65197 "LT XO Odd"
         field(20; ZRegions; Integer) { Caption = 'Source ZRegions'; }
         field(21; ZHans; Integer) { Caption = 'Source ZHans'; }
         field(22; ZTaiwan; Integer) { Caption = 'Source ZTaiwan'; }
-        field(23; ZNone; Integer) { Caption = 'Source ZNone'; }
+        field(23; ZHant; Integer) { Caption = 'Source ZHant'; }
+        field(24; ZNone; Integer) { Caption = 'Source ZNone'; }
+        field(40; LongFits; Integer) { Caption = 'Source LongFits', MaxLength = 8; }
+        field(41; LongOver; Integer) { Caption = 'Source LongOver', MaxLength = 8; }
+        field(42; LongCut; Integer) { Caption = 'Source LongCut', MaxLength = 8; }
+        field(43; LongOld; Integer) { Caption = 'Source LongOld', MaxLength = 8; }
+        field(44; ShortOver; Integer) { Caption = 'Short', MaxLength = 8; }
     }
     keys
     {
@@ -248,7 +267,7 @@ table 65197 "LT XO Odd"
 }
 
 // local object: a field without a Caption with a unit in this app's translation files
-table 65195 "LT XO Plain"
+table 66981 "LT XO Plain"
 {
     TableType = Temporary;
 
@@ -264,31 +283,38 @@ table 65195 "LT XO Plain"
 }
 
 // local object: the caption of a field that an extension adds has a unit of its table in this app's translation files
-tableextension 65197 "LT XO Odd Ext" extends "LT XO Odd"
+tableextension 66983 "LT XO Odd Ext" extends "LT XO Odd"
 {
     fields
     {
-        field(65197; Added; Integer) { Caption = 'Source Added'; }
+        field(66983; Added; Integer) { Caption = 'Source Added'; }
     }
 }
 
 // local object: enum value captions with a unit in this app's en-US file, of an enum that an extension extends
-enum 65197 "LT XO Open"
+enum 66983 "LT XO Open"
 {
     Extensible = true;
 
     value(0; Base) { Caption = 'Source Base'; }
 }
 
-// Added has the unit the compiler writes, under the name of the enum; the unit of ByExtension is under the name of the extension.
-enumextension 65197 "LT XO Open Ext" extends "LT XO Open"
+// local object: the caption of an enum value that its MaxLength cuts, with a unit in this app's translation files
+enum 66981 "LT XO Long"
 {
-    value(65197; Added) { Caption = 'Source Added'; }
-    value(65198; ByExtension) { Caption = 'Source ByExtension'; }
+    value(0; LongValue) { Caption = 'Source LongValue', MaxLength = 8; }
+    value(1; LongBare) { Caption = 'Source LongBare', MaxLength = 8; }
+}
+
+// Added has the unit the compiler writes, under the name of the enum; the unit of ByExtension is under the name of the extension.
+enumextension 66983 "LT XO Open Ext" extends "LT XO Open"
+{
+    value(66983; Added) { Caption = 'Source Added'; }
+    value(66984; ByExtension) { Caption = 'Source ByExtension'; }
 }
 
 // local object: a translation unit belongs to an object of the app that ships the file
-codeunit 65195 "LT XO Odd Labels"
+codeunit 66981 "LT XO Odd Labels"
 {
     var
         GoodOldLbl: Label 'Source GoodOld';
@@ -304,6 +330,7 @@ codeunit 65195 "LT XO Odd Labels"
         ZRegionsLbl: Label 'Source ZRegions';
         ZHansLbl: Label 'Source ZHans';
         ZTaiwanLbl: Label 'Source ZTaiwan';
+        ZHantLbl: Label 'Source ZHant';
         ZNoneLbl: Label 'Source ZNone';
         LongFullLbl: Label 'Source LongFull', MaxLength = 8;
         LongCutLbl: Label 'Source LongCut', MaxLength = 8;
@@ -329,6 +356,7 @@ codeunit 65195 "LT XO Odd Labels"
             'ZRegions=' + ZRegionsLbl + '|' +
             'ZHans=' + ZHansLbl + '|' +
             'ZTaiwan=' + ZTaiwanLbl + '|' +
+            'ZHant=' + ZHantLbl + '|' +
             'ZNone=' + ZNoneLbl + '|');
     end;
 
