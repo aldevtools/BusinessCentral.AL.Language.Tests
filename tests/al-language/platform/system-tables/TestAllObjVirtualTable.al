@@ -73,7 +73,7 @@
 //
 // The AllObj_..._PermissionSet_... tests pin that a permission set is listed under its name in upper case, and that AllObjWithCaption gives
 // that name as the caption, not the declared Caption (fixtures: permission sets 60930, 60022, permissionsetextension 60019). Names with
-// letters outside ASCII are not asserted.
+// letters outside ASCII: AllObj_PermissionSet_LettersOutsideAscii, over the sets of AllObjPermissionSetLetters.al.
 //
 // AllObj_Interface_RowFromBC29 pins the columns of an interface's row (fixture: IALTCompute). How the platform makes its Object ID is not
 // pinned, only that it is positive and the same in both tables.
@@ -1056,6 +1056,45 @@ codeunit 60802 "Test AllObj Virtual Table"
         Assert.AreEqual(0, AllObj.Count(), 'AllObj rows');
         Assert.AreEqual(0, WithCaption.Count(), 'AllObjWithCaption rows');
 #endif
+    end;
+
+    [Test]
+    procedure AllObj_PermissionSet_LettersOutsideAscii()
+    // CLAIM: letters outside ASCII are in upper case too. A letter whose upper case is not one letter (sharp s) and the dotless i stay as
+    // declared. The caption is the same text, and a filter compares it.
+    begin
+        Initialize();
+
+        VerifySetName(89951, 'LOW ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏ');
+        VerifySetName(89952, 'LOW ÐÑÒÓÔÕÖØÙÚÛÜÝÞŸß');
+        VerifySetName(89953, 'LOW ŒŠŽıŁŐĄČĘĞŞŘŮΜ');
+        VerifySetName(89954, 'LOW ЯЁЖΑΣΣΩΆЇ');
+        VerifySetName(89955, 'UP ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏ');
+        VerifySetName(89956, 'UP ÐÑÒÓÔÕÖØÙÚÛÜÝÞŸẞ');
+        VerifySetName(89957, 'UP ŒŠŽİŁŐĄČĘĞŞŘŮ');
+        VerifySetName(89958, 'UP ЯЁЖΑΣΩΆЇ');
+    end;
+
+    local procedure VerifySetName(SetId: Integer; Expected: Text)
+    var
+        AllObj: Record AllObj;
+        WithCaption: Record AllObjWithCaption;
+    begin
+        AllObj.Get(AllObj."Object Type"::PermissionSet, SetId);
+        Assert.AreEqual(Expected, AllObj."Object Name", 'AllObj name');
+        WithCaption.Get(WithCaption."Object Type"::PermissionSet, SetId);
+        Assert.AreEqual(Expected, WithCaption."Object Name", 'AllObjWithCaption name');
+        Assert.AreEqual(Expected, WithCaption."Object Caption", 'caption');
+#if BC29PLUS // the column Name was added to both tables in BC 29
+        Assert.AreEqual(Expected, AllObj.Name, 'AllObj.Name');
+        Assert.AreEqual(Expected, WithCaption.Name, 'AllObjWithCaption.Name');
+#endif
+        AllObj.SetRange("Object Type", AllObj."Object Type"::PermissionSet);
+        AllObj.SetRange("Object Name", Expected);
+        Assert.AreEqual(1, AllObj.Count(), 'filter on the name in upper case');
+        WithCaption.SetRange("Object Type", WithCaption."Object Type"::PermissionSet);
+        WithCaption.SetRange("Object Caption", Expected);
+        Assert.AreEqual(1, WithCaption.Count(), 'filter on the caption in upper case');
     end;
 
     local procedure Initialize()
