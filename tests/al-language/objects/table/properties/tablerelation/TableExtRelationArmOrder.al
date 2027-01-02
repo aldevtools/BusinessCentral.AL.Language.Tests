@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: Probe Observer (codeunit 69160, support app); for the second codeunit "MD RelTwo XA Host" (93969, XApp A) and its table extensions
-//   93986 (XApp B), 54151 (XApp C), 54171 (XApp D) and 59250, 59251, 59255 (this app). Own objects 86942..86953.
+//   93986 (XApp B), 54151 (XApp C), 54171 (XApp D) and 59250, 59251, 59255 (this app). Own objects 86942..86954.
 // local object: the TableRelation of each field and the modify() blocks that add to it are what the tests measure.
 // BC versions: 27, 28, 29 by CI
 // Probe (AL Runner issue 11752): a field whose TableRelation several objects set, the table itself and table extensions with modify(). Companion of
@@ -17,8 +17,10 @@
 //     PlainWhere      if X B + A where(const)        FilterCond      if filter(X | Y) A + B
 //     NamedKey        if X A.Code + B                TextField       CondPlain on a Text field
 //     NotValidated    CondPlain with ValidateTableRelation = false   FlowFilterCond  the condition is on a FlowFilter + B
-//     SecondKey       if X Keyed.Code (second key field) + B
-//   Readers (columns): Record field Validate through a FieldRef, FieldRef.Relation, an XmlPort with FieldValidate, TestPage SetValue, TestPage Lookup,
+//     SecondKey       if X Keyed.Code (second key field) + B         ThreeExtensions no own relation + if X A + if Y B + A
+//     EnumCond, NumberCond, FlowFieldCond, TwoConditions: another condition (on an Enum, Integer or FlowField, two conditions) + B
+//   Readers (columns): Record field Validate through a FieldRef, FieldRef.Relation, an XmlPort with FieldValidate, TestPage SetValue (also of a part of a
+//     key), TestPage Lookup, Record.Relation,
 //     Rename of a related row, the Table Relations Metadata table.
 // MEASURED on a local BC 28.5: the arms of all relations stand in one list, the table's own first, then each extension's. The first arm whose condition
 //   holds is the one that Validate, Relation, the import, SetValue and Lookup use. A Rename changes the rows of every arm whose own condition and
@@ -30,6 +32,12 @@
 //   depend on each other.
 // Skipped: Lookup_SecondKey ("MAO Keyed" has no lookup page). Not measured: a rename to or from a blank key; a related field of another type or
 //   length than the field.
+
+enum 86942 "MAO Shade"
+{
+    value(0; Light) { }
+    value(1; Dark) { }
+}
 
 table 86942 "MAO Target A"
 {
@@ -91,6 +99,9 @@ table 86945 "MAO Line"
         field(2; Kind; Option) { OptionMembers = X,Y,Z; }
         field(3; Grp; Code[20]) { }
         field(4; "Kind Filter"; Option) { OptionMembers = X,Y,Z; FieldClass = FlowFilter; }
+        field(5; Shade; Enum "MAO Shade") { }
+        field(6; Number; Integer) { }
+        field(7; "Keyed Rows"; Integer) { FieldClass = FlowField; CalcFormula = count("MAO Keyed" where(Grp = const('NONE'))); }
         field(10; CondPlain; Code[20]) { TableRelation = if (Kind = const(X)) "MAO Target A"; }
         field(11; PlainCond; Code[20]) { TableRelation = "MAO Target A"; }
         field(12; ElseCond; Code[20]) { TableRelation = if (Kind = const(X)) "MAO Target A" else "MAO Target B"; }
@@ -110,6 +121,11 @@ table 86945 "MAO Line"
         field(26; NotValidated; Code[20]) { TableRelation = if (Kind = const(X)) "MAO Target A"; ValidateTableRelation = false; }
         field(27; FlowFilterCond; Code[20]) { TableRelation = if ("Kind Filter" = const(X)) "MAO Target A"; }
         field(28; SecondKey; Code[20]) { TableRelation = if (Kind = const(X)) "MAO Keyed".Code; }
+        field(29; EnumCond; Code[20]) { TableRelation = if (Shade = const(Dark)) "MAO Target A"; }
+        field(30; NumberCond; Code[20]) { TableRelation = if (Number = const(0)) "MAO Target A"; }
+        field(31; FlowFieldCond; Code[20]) { TableRelation = if ("Keyed Rows" = const(0)) "MAO Target A"; }
+        field(32; TwoConditions; Code[20]) { TableRelation = if (Kind = const(X), Number = const(0)) "MAO Target A"; }
+        field(33; ThreeExtensions; Code[20]) { }
     }
 
     keys
@@ -129,6 +145,7 @@ tableextension 86947 "MAO Line Ext Two" extends "MAO Line"
         modify(OrderPlain) { TableRelation = "MAO Target B"; }
         modify(OrderCond) { TableRelation = if (Kind = const(X)) "MAO Target B"; }
         modify(OrderAfterOwn) { TableRelation = if (Kind = const(X)) "MAO Target B"; }
+        modify(ThreeExtensions) { TableRelation = if (Kind = const(Y)) "MAO Target B"; }
     }
 }
 
@@ -155,6 +172,19 @@ tableextension 86946 "MAO Line Ext One" extends "MAO Line"
         modify(NotValidated) { TableRelation = "MAO Target B"; }
         modify(FlowFilterCond) { TableRelation = "MAO Target B"; }
         modify(SecondKey) { TableRelation = "MAO Target B"; }
+        modify(EnumCond) { TableRelation = "MAO Target B"; }
+        modify(NumberCond) { TableRelation = "MAO Target B"; }
+        modify(FlowFieldCond) { TableRelation = "MAO Target B"; }
+        modify(TwoConditions) { TableRelation = "MAO Target B"; }
+        modify(ThreeExtensions) { TableRelation = if (Kind = const(X)) "MAO Target A"; }
+    }
+}
+
+tableextension 86954 "MAO Line Ext Three" extends "MAO Line"
+{
+    fields
+    {
+        modify(ThreeExtensions) { TableRelation = "MAO Target A"; }
     }
 }
 
@@ -223,6 +253,11 @@ page 86950 "MAO Card"
             field(NotValidated; Rec.NotValidated) { }
             field(FlowFilterCond; Rec.FlowFilterCond) { }
             field(SecondKey; Rec.SecondKey) { }
+            field(EnumCond; Rec.EnumCond) { }
+            field(NumberCond; Rec.NumberCond) { }
+            field(FlowFieldCond; Rec.FlowFieldCond) { }
+            field(TwoConditions; Rec.TwoConditions) { }
+            field(ThreeExtensions; Rec.ThreeExtensions) { }
         }
     }
 }
@@ -260,6 +295,11 @@ xmlport 86951 "MAO Import"
                 fieldelement(NotValidated; Line.NotValidated) { MinOccurs = Zero; FieldValidate = Yes; }
                 fieldelement(FlowFilterCond; Line.FlowFilterCond) { MinOccurs = Zero; FieldValidate = Yes; }
                 fieldelement(SecondKey; Line.SecondKey) { MinOccurs = Zero; FieldValidate = Yes; }
+                fieldelement(EnumCond; Line.EnumCond) { MinOccurs = Zero; FieldValidate = Yes; }
+                fieldelement(NumberCond; Line.NumberCond) { MinOccurs = Zero; FieldValidate = Yes; }
+                fieldelement(FlowFieldCond; Line.FlowFieldCond) { MinOccurs = Zero; FieldValidate = Yes; }
+                fieldelement(TwoConditions; Line.TwoConditions) { MinOccurs = Zero; FieldValidate = Yes; }
+                fieldelement(ThreeExtensions; Line.ThreeExtensions) { MinOccurs = Zero; FieldValidate = Yes; }
             }
         }
     }
@@ -503,6 +543,66 @@ codeunit 86952 "MAO Joined Relation Tests"
     end;
 
     [Test]
+    procedure Validate_EnumCond()
+    // CLAIM: own if (Shade = const(Dark)) A / B: the table a Validate checks.
+    begin
+        Initialize();
+        ObserveValidate(29);
+        Observer.Expect('X', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Expect('Y', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Expect('Z', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Validate_NumberCond()
+    // CLAIM: own if (Number = const(0)) A / B: the table a Validate checks.
+    begin
+        Initialize();
+        ObserveValidate(30);
+        Observer.Expect('X', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Y', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Z', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Validate_FlowFieldCond()
+    // CLAIM: own if ("Keyed Rows" = const(0)) A / B: the table a Validate checks.
+    begin
+        Initialize();
+        ObserveValidate(31);
+        Observer.Expect('X', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Y', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Z', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Validate_TwoConditions()
+    // CLAIM: own if (Kind = const(X), Number = const(0)) A / B: the table a Validate checks.
+    begin
+        Initialize();
+        ObserveValidate(32);
+        Observer.Expect('X', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Y', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Expect('Z', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Validate_ThreeExtensions()
+    // CLAIM: no own relation / if (Kind = const(X)) A / if (Kind = const(Y)) B / A: the table a Validate checks.
+    begin
+        Initialize();
+        ObserveValidate(33);
+        Observer.Expect('X', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Y', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Expect('Z', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Relation_CondPlain()
     // CLAIM: own if (Kind = const(X)) A / B: FieldRef.Relation.
     begin
@@ -727,6 +827,66 @@ codeunit 86952 "MAO Joined Relation Tests"
         Observer.Expect('X', '86944');
         Observer.Expect('Y', '86943');
         Observer.Expect('Z', '86943');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Relation_EnumCond()
+    // CLAIM: own if (Shade = const(Dark)) A / B: FieldRef.Relation.
+    begin
+        Initialize();
+        ObserveRelation(29);
+        Observer.Expect('X', '86943');
+        Observer.Expect('Y', '86943');
+        Observer.Expect('Z', '86943');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Relation_NumberCond()
+    // CLAIM: own if (Number = const(0)) A / B: FieldRef.Relation.
+    begin
+        Initialize();
+        ObserveRelation(30);
+        Observer.Expect('X', '86942');
+        Observer.Expect('Y', '86942');
+        Observer.Expect('Z', '86942');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Relation_FlowFieldCond()
+    // CLAIM: own if ("Keyed Rows" = const(0)) A / B: FieldRef.Relation.
+    begin
+        Initialize();
+        ObserveRelation(31);
+        Observer.Expect('X', '86942');
+        Observer.Expect('Y', '86942');
+        Observer.Expect('Z', '86942');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Relation_TwoConditions()
+    // CLAIM: own if (Kind = const(X), Number = const(0)) A / B: FieldRef.Relation.
+    begin
+        Initialize();
+        ObserveRelation(32);
+        Observer.Expect('X', '86942');
+        Observer.Expect('Y', '86943');
+        Observer.Expect('Z', '86943');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Relation_ThreeExtensions()
+    // CLAIM: no own relation / if (Kind = const(X)) A / if (Kind = const(Y)) B / A: FieldRef.Relation.
+    begin
+        Initialize();
+        ObserveRelation(33);
+        Observer.Expect('X', '86942');
+        Observer.Expect('Y', '86943');
+        Observer.Expect('Z', '86942');
         Observer.Verify();
     end;
 
@@ -959,6 +1119,66 @@ codeunit 86952 "MAO Joined Relation Tests"
     end;
 
     [Test]
+    procedure Import_EnumCond()
+    // CLAIM: own if (Shade = const(Dark)) A / B: the table an XmlPort with FieldValidate checks.
+    begin
+        Initialize();
+        ObserveImport(29, 'EnumCond');
+        Observer.Expect('X', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Expect('Y', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Expect('Z', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_NumberCond()
+    // CLAIM: own if (Number = const(0)) A / B: the table an XmlPort with FieldValidate checks.
+    begin
+        Initialize();
+        ObserveImport(30, 'NumberCond');
+        Observer.Expect('X', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Y', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Z', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_FlowFieldCond()
+    // CLAIM: own if ("Keyed Rows" = const(0)) A / B: the table an XmlPort with FieldValidate checks.
+    begin
+        Initialize();
+        ObserveImport(31, 'FlowFieldCond');
+        Observer.Expect('X', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Y', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Z', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_TwoConditions()
+    // CLAIM: own if (Kind = const(X), Number = const(0)) A / B: the table an XmlPort with FieldValidate checks.
+    begin
+        Initialize();
+        ObserveImport(32, 'TwoConditions');
+        Observer.Expect('X', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Y', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Expect('Z', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_ThreeExtensions()
+    // CLAIM: no own relation / if (Kind = const(X)) A / if (Kind = const(Y)) B / A: the table an XmlPort with FieldValidate checks.
+    begin
+        Initialize();
+        ObserveImport(33, 'ThreeExtensions');
+        Observer.Expect('X', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Expect('Y', 'ONLYA not in MAO Target B, ONLYB taken, ONLYK not in MAO Target B, OFFA not in MAO Target B, NONE not in MAO Target B');
+        Observer.Expect('Z', 'ONLYA taken, ONLYB not in MAO Target A, ONLYK not in MAO Target A, OFFA taken, NONE not in MAO Target A');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure SetValue_CondPlain()
     // CLAIM: own if (Kind = const(X)) A / B: the table a TestPage control checks.
     begin
@@ -1183,6 +1403,66 @@ codeunit 86952 "MAO Joined Relation Tests"
         Observer.Expect('X', 'not in MAO Keyed');
         Observer.Expect('Y', 'not in MAO Target B');
         Observer.Expect('Z', 'not in MAO Target B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetValue_EnumCond()
+    // CLAIM: own if (Shade = const(Dark)) A / B: the table a TestPage control checks.
+    begin
+        Initialize();
+        ObserveSetValue(29);
+        Observer.Expect('X', 'not in MAO Target B');
+        Observer.Expect('Y', 'not in MAO Target B');
+        Observer.Expect('Z', 'not in MAO Target B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetValue_NumberCond()
+    // CLAIM: own if (Number = const(0)) A / B: the table a TestPage control checks.
+    begin
+        Initialize();
+        ObserveSetValue(30);
+        Observer.Expect('X', 'not in MAO Target A');
+        Observer.Expect('Y', 'not in MAO Target A');
+        Observer.Expect('Z', 'not in MAO Target A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetValue_FlowFieldCond()
+    // CLAIM: own if ("Keyed Rows" = const(0)) A / B: the table a TestPage control checks.
+    begin
+        Initialize();
+        ObserveSetValue(31);
+        Observer.Expect('X', 'not in MAO Target A');
+        Observer.Expect('Y', 'not in MAO Target A');
+        Observer.Expect('Z', 'not in MAO Target A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetValue_TwoConditions()
+    // CLAIM: own if (Kind = const(X), Number = const(0)) A / B: the table a TestPage control checks.
+    begin
+        Initialize();
+        ObserveSetValue(32);
+        Observer.Expect('X', 'not in MAO Target A');
+        Observer.Expect('Y', 'not in MAO Target B');
+        Observer.Expect('Z', 'not in MAO Target B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetValue_ThreeExtensions()
+    // CLAIM: no own relation / if (Kind = const(X)) A / if (Kind = const(Y)) B / A: the table a TestPage control checks.
+    begin
+        Initialize();
+        ObserveSetValue(33);
+        Observer.Expect('X', 'not in MAO Target A');
+        Observer.Expect('Y', 'not in MAO Target B');
+        Observer.Expect('Z', 'not in MAO Target A');
         Observer.Verify();
     end;
 
@@ -1417,6 +1697,71 @@ codeunit 86952 "MAO Joined Relation Tests"
         Observer.Expect('X', 'B');
         Observer.Expect('Y', 'B');
         Observer.Expect('Z', 'B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ListB')]
+    procedure Lookup_EnumCond()
+    // CLAIM: own if (Shade = const(Dark)) A / B: the list a lookup opens.
+    begin
+        Initialize();
+        ObserveLookup(29);
+        Observer.Expect('X', 'B');
+        Observer.Expect('Y', 'B');
+        Observer.Expect('Z', 'B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ListA')]
+    procedure Lookup_NumberCond()
+    // CLAIM: own if (Number = const(0)) A / B: the list a lookup opens.
+    begin
+        Initialize();
+        ObserveLookup(30);
+        Observer.Expect('X', 'A');
+        Observer.Expect('Y', 'A');
+        Observer.Expect('Z', 'A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ListA')]
+    procedure Lookup_FlowFieldCond()
+    // CLAIM: own if ("Keyed Rows" = const(0)) A / B: the list a lookup opens.
+    begin
+        Initialize();
+        ObserveLookup(31);
+        Observer.Expect('X', 'A');
+        Observer.Expect('Y', 'A');
+        Observer.Expect('Z', 'A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ListA,ListB')]
+    procedure Lookup_TwoConditions()
+    // CLAIM: own if (Kind = const(X), Number = const(0)) A / B: the list a lookup opens.
+    begin
+        Initialize();
+        ObserveLookup(32);
+        Observer.Expect('X', 'A');
+        Observer.Expect('Y', 'B');
+        Observer.Expect('Z', 'B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ListA,ListB')]
+    procedure Lookup_ThreeExtensions()
+    // CLAIM: no own relation / if (Kind = const(X)) A / if (Kind = const(Y)) B / A: the list a lookup opens.
+    begin
+        Initialize();
+        ObserveLookup(33);
+        Observer.Expect('X', 'A');
+        Observer.Expect('Y', 'B');
+        Observer.Expect('Z', 'A');
         Observer.Verify();
     end;
 
@@ -1901,6 +2246,126 @@ codeunit 86952 "MAO Joined Relation Tests"
     end;
 
     [Test]
+    procedure RenameA_EnumCond()
+    // CLAIM: own if (Shade = const(Dark)) A / B: the rows that follow a rename of A BOTH.
+    begin
+        Initialize();
+        ObserveRenameA(29, 'BOTH');
+        Observer.Expect('X', 'BOTH');
+        Observer.Expect('Y', 'BOTH');
+        Observer.Expect('Z', 'BOTH');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameB_EnumCond()
+    // CLAIM: own if (Shade = const(Dark)) A / B: the rows that follow a rename of B BOTH.
+    begin
+        Initialize();
+        ObserveRenameB(29, 'BOTH');
+        Observer.Expect('X', 'NEW');
+        Observer.Expect('Y', 'NEW');
+        Observer.Expect('Z', 'NEW');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameA_NumberCond()
+    // CLAIM: own if (Number = const(0)) A / B: the rows that follow a rename of A BOTH.
+    begin
+        Initialize();
+        ObserveRenameA(30, 'BOTH');
+        Observer.Expect('X', 'NEW');
+        Observer.Expect('Y', 'NEW');
+        Observer.Expect('Z', 'NEW');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameB_NumberCond()
+    // CLAIM: own if (Number = const(0)) A / B: the rows that follow a rename of B BOTH.
+    begin
+        Initialize();
+        ObserveRenameB(30, 'BOTH');
+        Observer.Expect('X', 'NEW');
+        Observer.Expect('Y', 'NEW');
+        Observer.Expect('Z', 'NEW');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameA_FlowFieldCond()
+    // CLAIM: own if ("Keyed Rows" = const(0)) A / B: the rows that follow a rename of A BOTH.
+    begin
+        Initialize();
+        ObserveRenameA(31, 'BOTH');
+        Observer.Expect('X', 'NEW');
+        Observer.Expect('Y', 'NEW');
+        Observer.Expect('Z', 'NEW');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameB_FlowFieldCond()
+    // CLAIM: own if ("Keyed Rows" = const(0)) A / B: the rows that follow a rename of B BOTH.
+    begin
+        Initialize();
+        ObserveRenameB(31, 'BOTH');
+        Observer.Expect('X', 'NEW');
+        Observer.Expect('Y', 'NEW');
+        Observer.Expect('Z', 'NEW');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameA_TwoConditions()
+    // CLAIM: own if (Kind = const(X), Number = const(0)) A / B: the rows that follow a rename of A BOTH.
+    begin
+        Initialize();
+        ObserveRenameA(32, 'BOTH');
+        Observer.Expect('X', 'NEW');
+        Observer.Expect('Y', 'BOTH');
+        Observer.Expect('Z', 'BOTH');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameB_TwoConditions()
+    // CLAIM: own if (Kind = const(X), Number = const(0)) A / B: the rows that follow a rename of B BOTH.
+    begin
+        Initialize();
+        ObserveRenameB(32, 'BOTH');
+        Observer.Expect('X', 'NEW');
+        Observer.Expect('Y', 'NEW');
+        Observer.Expect('Z', 'NEW');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameA_ThreeExtensions()
+    // CLAIM: no own relation / if (Kind = const(X)) A / if (Kind = const(Y)) B / A: the rows that follow a rename of A BOTH.
+    begin
+        Initialize();
+        ObserveRenameA(33, 'BOTH');
+        Observer.Expect('X', 'NEW');
+        Observer.Expect('Y', 'NEW');
+        Observer.Expect('Z', 'NEW');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameB_ThreeExtensions()
+    // CLAIM: no own relation / if (Kind = const(X)) A / if (Kind = const(Y)) B / A: the rows that follow a rename of B BOTH.
+    begin
+        Initialize();
+        ObserveRenameB(33, 'BOTH');
+        Observer.Expect('X', 'BOTH');
+        Observer.Expect('Y', 'NEW');
+        Observer.Expect('Z', 'BOTH');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure RenameKeyedCode_SecondKey()
     // CLAIM: the related field of the second key part changes.
     begin
@@ -1921,6 +2386,96 @@ codeunit 86952 "MAO Joined Relation Tests"
         Observer.Expect('X', 'ONLYK');
         Observer.Expect('Y', 'ONLYK');
         Observer.Expect('Z', 'ONLYK');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRelation_CondPlain()
+    // CLAIM: Record.Relation names the table that FieldRef.Relation names.
+    var
+        Line: Record "MAO Line";
+        Id: Integer;
+    begin
+        Initialize();
+        for Id := 1 to 3 do begin
+            Line.Kind := Id - 1;
+            Observer.Observe(KindName(Id), Format(Line.Relation(CondPlain)));
+        end;
+        Observer.Expect('X', '86942');
+        Observer.Expect('Y', '86943');
+        Observer.Expect('Z', '86943');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRelation_PlainCond()
+    // CLAIM: Record.Relation names the table that FieldRef.Relation names.
+    var
+        Line: Record "MAO Line";
+        Id: Integer;
+    begin
+        Initialize();
+        for Id := 1 to 3 do begin
+            Line.Kind := Id - 1;
+            Observer.Observe(KindName(Id), Format(Line.Relation(PlainCond)));
+        end;
+        Observer.Expect('X', '86942');
+        Observer.Expect('Y', '86942');
+        Observer.Expect('Z', '86942');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRelation_OrderPlain()
+    // CLAIM: Record.Relation names the table that FieldRef.Relation names.
+    var
+        Line: Record "MAO Line";
+        Id: Integer;
+    begin
+        Initialize();
+        for Id := 1 to 3 do begin
+            Line.Kind := Id - 1;
+            Observer.Observe(KindName(Id), Format(Line.Relation(OrderPlain)));
+        end;
+        Observer.Expect('X', '86942');
+        Observer.Expect('Y', '86942');
+        Observer.Expect('Z', '86942');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetPartOfKey_CondPlain()
+    // CLAIM: a control completes ONLY to the key in the table that SetValue checks.
+    begin
+        Initialize();
+        ObservePartOfKey(10);
+        Observer.Expect('X', 'ONLYA');
+        Observer.Expect('Y', 'ONLYB');
+        Observer.Expect('Z', 'ONLYB');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetPartOfKey_PlainCond()
+    // CLAIM: a control completes ONLY to the key in the table that SetValue checks.
+    begin
+        Initialize();
+        ObservePartOfKey(11);
+        Observer.Expect('X', 'ONLYA');
+        Observer.Expect('Y', 'ONLYA');
+        Observer.Expect('Z', 'ONLYA');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetPartOfKey_OrderPlain()
+    // CLAIM: a control completes ONLY to the key in the table that SetValue checks.
+    begin
+        Initialize();
+        ObservePartOfKey(17);
+        Observer.Expect('X', 'ONLYA');
+        Observer.Expect('Y', 'ONLYA');
+        Observer.Expect('Z', 'ONLYA');
         Observer.Verify();
     end;
 
@@ -2114,6 +2669,56 @@ codeunit 86952 "MAO Joined Relation Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Metadata_EnumCond()
+    // CLAIM: own if (Shade = const(Dark)) A / B: the rows of Table Relations Metadata.
+    begin
+        Initialize();
+        ObserveMetadata(29);
+        Observer.Expect('rows', '1.1 86942/1 CONST 5 1; 2.1 86943/1 CONST 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Metadata_NumberCond()
+    // CLAIM: own if (Number = const(0)) A / B: the rows of Table Relations Metadata.
+    begin
+        Initialize();
+        ObserveMetadata(30);
+        Observer.Expect('rows', '1.1 86942/1 CONST 6 0; 2.1 86943/1 CONST 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Metadata_FlowFieldCond()
+    // CLAIM: own if ("Keyed Rows" = const(0)) A / B: the rows of Table Relations Metadata.
+    begin
+        Initialize();
+        ObserveMetadata(31);
+        Observer.Expect('rows', '1.1 86942/1 CONST 7 0; 2.1 86943/1 CONST 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Metadata_TwoConditions()
+    // CLAIM: own if (Kind = const(X), Number = const(0)) A / B: the rows of Table Relations Metadata.
+    begin
+        Initialize();
+        ObserveMetadata(32);
+        Observer.Expect('rows', '1.1 86942/1 CONST 2 0; 1.2 86942/1 CONST 6 0; 2.1 86943/1 CONST 0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Metadata_ThreeExtensions()
+    // CLAIM: no own relation / if (Kind = const(X)) A / if (Kind = const(Y)) B / A: the rows of Table Relations Metadata.
+    begin
+        Initialize();
+        ObserveMetadata(33);
+        Observer.Expect('rows', '1.1 86942/1 CONST 2 0; 2.1 86943/1 CONST 2 1; 3.1 86942/1 CONST 0');
+        Observer.Verify();
+    end;
+
     [ModalPageHandler]
     procedure ListA(var List: TestPage "MAO List A")
     begin
@@ -2299,11 +2904,15 @@ codeunit 86952 "MAO Joined Relation Tests"
     local procedure SetNone(Id: Integer; FieldNo: Integer)
     var
         Card: TestPage "MAO Card";
-        Value: Text;
     begin
-        Value := 'NONE';
         Card.OpenEdit();
         Card.GoToKey(Id);
+        SetOn(Card, FieldNo, 'NONE');
+        Error('taken');
+    end;
+
+    local procedure SetOn(var Card: TestPage "MAO Card"; FieldNo: Integer; Value: Text)
+    begin
         case FieldNo of
             10:
                 Card.CondPlain.SetValue(Value);
@@ -2343,8 +2952,32 @@ codeunit 86952 "MAO Joined Relation Tests"
                 Card.FlowFilterCond.SetValue(Value);
             28:
                 Card.SecondKey.SetValue(Value);
+            29:
+                Card.EnumCond.SetValue(Value);
+            30:
+                Card.NumberCond.SetValue(Value);
+            31:
+                Card.FlowFieldCond.SetValue(Value);
+            32:
+                Card.TwoConditions.SetValue(Value);
+            33:
+                Card.ThreeExtensions.SetValue(Value);
         end;
-        Error('taken');
+    end;
+
+    local procedure ObservePartOfKey(FieldNo: Integer)
+    var
+        Card: TestPage "MAO Card";
+        Id: Integer;
+    begin
+        InsertLines(FieldNo, '');
+        Card.OpenEdit();
+        for Id := 1 to 3 do begin
+            Card.GoToKey(Id);
+            SetOn(Card, FieldNo, 'ONLY');
+        end;
+        Card.Close();
+        ObserveLines(FieldNo);
     end;
 
     local procedure ObserveLookup(FieldNo: Integer)
@@ -2404,6 +3037,16 @@ codeunit 86952 "MAO Joined Relation Tests"
                 Card.FlowFilterCond.Lookup();
             28:
                 Card.SecondKey.Lookup();
+            29:
+                Card.EnumCond.Lookup();
+            30:
+                Card.NumberCond.Lookup();
+            31:
+                Card.FlowFieldCond.Lookup();
+            32:
+                Card.TwoConditions.Lookup();
+            33:
+                Card.ThreeExtensions.Lookup();
         end;
     end;
 
