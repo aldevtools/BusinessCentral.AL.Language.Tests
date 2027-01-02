@@ -143,7 +143,7 @@ codeunit 59456 "REC CrmLinks Tests"
         end;
         Reading := Outcome() + '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {x}http://aa<>');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {00000000-0000-0000-0000-000000000001}http://aa<>');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -459,7 +459,7 @@ codeunit 59456 "REC CrmLinks Tests"
         end;
         Reading := Outcome() + '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {x}http://aa<>');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {00000000-0000-0000-0000-000000000001}http://aa<>');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -786,7 +786,7 @@ codeunit 59456 "REC CrmLinks Tests"
         end;
         Reading := Outcome() + '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {x}http://aa<>');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=REC CrmLinks Row: {00000000-0000-0000-0000-000000000001}http://aa<>');
         LeaveDisconnected();
         Observer.Verify();
     end;
