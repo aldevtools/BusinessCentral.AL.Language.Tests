@@ -136,7 +136,13 @@ codeunit 68617 "JVN Number Getter Shapes"
             Result += Cell(ValueOf('12345678901234567890'), Getter) + ';';
         Assert.AreEqual('Conversion System.Int32.;Conversion Microsoft.Dynamics.Nav.Runtime.NavBigInteger.;Conversion System.Byte.;' +
             'Conversion Microsoft.Dynamics.Nav.Runtime.NavOption.;Conversion Microsoft.Dynamics.Nav.Runtime.NavDuration.;', Result, 'beyond BigInteger');
-        Assert.AreEqual('Conversion System.Int32.', Cell(ValueOf('2147483647.5'), 'Integer'), 'fraction that rounds above Integer');
+    end;
+
+    [Test]
+    procedure JsonValue_AsIntegerAndBigInteger_FractionOrExponentAboveTheRange_ChecksEachType()
+    // CLAIM: 2147483647.5 raises the conversion error from AsInteger and is 2147483648 from AsBigInteger, and AsBigInteger of 1e19 raises it.
+    begin
+        Assert.AreEqual('Conversion System.Int32.',Cell(ValueOf('2147483647.5'), 'Integer'), 'fraction that rounds above Integer');
         Assert.AreEqual('2147483648', Cell(ValueOf('2147483647.5'), 'BigInteger'), 'the same as BigInteger');
         Assert.AreEqual('Conversion Microsoft.Dynamics.Nav.Runtime.NavBigInteger.', Cell(ValueOf('1e19'), 'BigInteger'), 'exponent above BigInteger');
     end;
@@ -161,11 +167,13 @@ codeunit 68617 "JVN Number Getter Shapes"
         Obj: JsonObject;
         Result: Integer;
         Flag: Boolean;
+        Thousand: BigInteger;
     begin
+        Thousand := 1000;
         Obj.ReadFrom('{"a":1.50,"b":1e3,"c":12345678901234567890}');
         Assert.IsTrue(Obj.GetBoolean('a'), 'GetBoolean of 1.50');
         Assert.AreEqual(2, Obj.GetInteger('a'), 'GetInteger of 1.50');
-        Assert.AreEqual(1000, Obj.GetBigInteger('b'), 'GetBigInteger of 1e3');
+        Assert.AreEqual(Thousand, Obj.GetBigInteger('b'),'GetBigInteger of 1e3');
         asserterror Result := Obj.GetInteger('c');
         Assert.ExpectedErrorCode('Conversion');
         asserterror Flag := Obj.GetBoolean('c');
