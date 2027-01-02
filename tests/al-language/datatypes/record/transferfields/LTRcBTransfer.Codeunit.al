@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-transferfields-method
 // Scope: in-scope
-// Fixtures used: self-contained tables 72007 to 72011, test codeunit 72005
+// Fixtures used: self-contained tables 72007 to 72011, 69880 and 69881, table extensions 69880 and 69881, test codeunit 72005, Probe Observer
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Record.TransferFields(From) and (From, InitPrimaryKeyFields) between the same table and tables with the same, different, extra and missing fields (matched by field number), with
 // type differences (Integer to Decimal, Text to Code, Text length, Option to Integer, Code to Text), the primary key, triggers (none), and the errors for incompatible field types.
@@ -562,4 +562,450 @@ codeunit 72005 "LT RcB Transfer"
         Observer.Expect('longAddressSkip', 'ok no=BQ1 name=0 search=BQ SEARCH address=');
         Observer.Verify();
     end;
+
+    // TransferFields of Blob fields by the Compressed property of the source and the target field (al-runner issue 8351). A field
+    // name gives the source property, then the target property: T = Compressed = true, F = Compressed = false, N = no property.
+    // X = both fields come from a table extension. An observed value is HasValue (0 or 1), a colon and the content.
+
+    local procedure InitializeBlobProp()
+    var
+        Src: Record "LT RcB Blob Prop Src";
+        Dst: Record "LT RcB Blob Prop Dst";
+    begin
+        Src.DeleteAll();
+        Dst.DeleteAll();
+    end;
+
+    local procedure WriteSrcBlobs(var Rec: Record "LT RcB Blob Prop Src"; Prefix: Text)
+    var
+        OutStr: OutStream;
+    begin
+        Rec.TT.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-TT');
+        Rec.TF.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-TF');
+        Rec.TN.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-TN');
+        Rec.FT.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-FT');
+        Rec.FF.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-FF');
+        Rec.FN.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-FN');
+        Rec.NT.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-NT');
+        Rec.NF.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-NF');
+        Rec.NN.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-NN');
+        Rec.XTT.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-XTT');
+        Rec.XFF.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-XFF');
+        Rec.XNN.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-XNN');
+    end;
+
+    local procedure WriteDstBlobs(var Rec: Record "LT RcB Blob Prop Dst"; Prefix: Text)
+    var
+        OutStr: OutStream;
+    begin
+        Rec.TT.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-TT');
+        Rec.TF.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-TF');
+        Rec.TN.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-TN');
+        Rec.FT.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-FT');
+        Rec.FF.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-FF');
+        Rec.FN.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-FN');
+        Rec.NT.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-NT');
+        Rec.NF.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-NF');
+        Rec.NN.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-NN');
+        Rec.XTT.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-XTT');
+        Rec.XFF.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-XFF');
+        Rec.XNN.CreateOutStream(OutStr);
+        OutStr.WriteText(Prefix + '-XNN');
+    end;
+
+    local procedure BlobValue(HasValue: Boolean; InStr: InStream): Text
+    var
+        Content: Text;
+    begin
+        InStr.ReadText(Content);
+        exit(Format(HasValue, 0, 2) + ':' + Content);
+    end;
+
+    local procedure ObserveDst(var Observer: Codeunit "Probe Observer"; var Dst: Record "LT RcB Blob Prop Dst"; Tag: Text)
+    var
+        InStr: InStream;
+    begin
+        Dst.TT.CreateInStream(InStr);
+        Observer.Observe(Tag + ' TT', BlobValue(Dst.TT.HasValue(), InStr));
+        Dst.TF.CreateInStream(InStr);
+        Observer.Observe(Tag + ' TF', BlobValue(Dst.TF.HasValue(), InStr));
+        Dst.TN.CreateInStream(InStr);
+        Observer.Observe(Tag + ' TN', BlobValue(Dst.TN.HasValue(), InStr));
+        Dst.FT.CreateInStream(InStr);
+        Observer.Observe(Tag + ' FT', BlobValue(Dst.FT.HasValue(), InStr));
+        Dst.FF.CreateInStream(InStr);
+        Observer.Observe(Tag + ' FF', BlobValue(Dst.FF.HasValue(), InStr));
+        Dst.FN.CreateInStream(InStr);
+        Observer.Observe(Tag + ' FN', BlobValue(Dst.FN.HasValue(), InStr));
+        Dst.NT.CreateInStream(InStr);
+        Observer.Observe(Tag + ' NT', BlobValue(Dst.NT.HasValue(), InStr));
+        Dst.NF.CreateInStream(InStr);
+        Observer.Observe(Tag + ' NF', BlobValue(Dst.NF.HasValue(), InStr));
+        Dst.NN.CreateInStream(InStr);
+        Observer.Observe(Tag + ' NN', BlobValue(Dst.NN.HasValue(), InStr));
+        Dst.XTT.CreateInStream(InStr);
+        Observer.Observe(Tag + ' XTT', BlobValue(Dst.XTT.HasValue(), InStr));
+        Dst.XFF.CreateInStream(InStr);
+        Observer.Observe(Tag + ' XFF', BlobValue(Dst.XFF.HasValue(), InStr));
+        Dst.XNN.CreateInStream(InStr);
+        Observer.Observe(Tag + ' XNN', BlobValue(Dst.XNN.HasValue(), InStr));
+    end;
+
+    local procedure ObserveStoredDst(var Observer: Codeunit "Probe Observer"; Tag: Text)
+    var
+        Dst: Record "LT RcB Blob Prop Dst";
+    begin
+        Dst.Get(1);
+        Dst.CalcFields(TT, TF, TN, FT, FF, FN, NT, NF, NN, XTT, XFF, XNN);
+        ObserveDst(Observer, Dst, Tag);
+    end;
+
+    // A stored source row; with content, its Blobs hold 'new-<field>'.
+    local procedure StoredSrc(var Src: Record "LT RcB Blob Prop Src"; WithContent: Boolean)
+    begin
+        Src.Id := 1;
+        if WithContent then
+            WriteSrcBlobs(Src, 'new');
+        Src.Insert();
+        Clear(Src);
+        Src.Get(1);
+    end;
+
+    // A stored target row whose Blobs hold 'old-longer-content-<field>', read with CalcFields.
+    local procedure StoredDstWithContent(var Dst: Record "LT RcB Blob Prop Dst")
+    begin
+        Dst.Id := 1;
+        WriteDstBlobs(Dst, 'old-longer-content');
+        Dst.Insert();
+        Clear(Dst);
+        Dst.Get(1);
+        Dst.CalcFields(TT, TF, TN, FT, FF, FN, NT, NF, NN, XTT, XFF, XNN);
+    end;
+
+    local procedure ExpectAll(var Observer: Codeunit "Probe Observer"; Tag: Text; Prefix: Text)
+    begin
+        if Prefix = '' then
+            Observer.Expect(Tag + ' TT', '0:')
+        else
+            Observer.Expect(Tag + ' TT', '1:' + Prefix + '-TT');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' TF', '0:')
+        else
+            Observer.Expect(Tag + ' TF', '1:' + Prefix + '-TF');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' TN', '0:')
+        else
+            Observer.Expect(Tag + ' TN', '1:' + Prefix + '-TN');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' FT', '0:')
+        else
+            Observer.Expect(Tag + ' FT', '1:' + Prefix + '-FT');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' FF', '0:')
+        else
+            Observer.Expect(Tag + ' FF', '1:' + Prefix + '-FF');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' FN', '0:')
+        else
+            Observer.Expect(Tag + ' FN', '1:' + Prefix + '-FN');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' NT', '0:')
+        else
+            Observer.Expect(Tag + ' NT', '1:' + Prefix + '-NT');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' NF', '0:')
+        else
+            Observer.Expect(Tag + ' NF', '1:' + Prefix + '-NF');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' NN', '0:')
+        else
+            Observer.Expect(Tag + ' NN', '1:' + Prefix + '-NN');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' XTT', '0:')
+        else
+            Observer.Expect(Tag + ' XTT', '1:' + Prefix + '-XTT');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' XFF', '0:')
+        else
+            Observer.Expect(Tag + ' XFF', '1:' + Prefix + '-XFF');
+        if Prefix = '' then
+            Observer.Expect(Tag + ' XNN', '0:')
+        else
+            Observer.Expect(Tag + ' XNN', '1:' + Prefix + '-XNN');
+    end;
+
+    [Test]
+    procedure Record_TransferFields_CalculatedBlobAnyCompressedPair_CopiesContent()
+    // CLAIM: TransferFields copies the content of a calculated Blob for every pair of Compressed = true, false and unset, and between table extension fields with the same setting on both sides.
+    var
+        Src: Record "LT RcB Blob Prop Src";
+        Dst: Record "LT RcB Blob Prop Dst";
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeBlobProp();
+        StoredSrc(Src, true);
+        Src.CalcFields(TT, TF, TN, FT, FF, FN, NT, NF, NN, XTT, XFF, XNN);
+        Dst.TransferFields(Src);
+        ObserveDst(Observer, Dst, 'hand');
+        Dst.Insert();
+        ObserveStoredDst(Observer, 'row');
+        ExpectAll(Observer, 'hand', 'new');
+        ExpectAll(Observer, 'row', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_TransferFields_UnstoredBlobAnyCompressedPair_CopiesContent()
+    // CLAIM: TransferFields copies the content of a Blob that was written but not stored for every pair of Compressed = true, false and unset, and between table extension fields with the same setting on both sides.
+    var
+        Src: Record "LT RcB Blob Prop Src";
+        Dst: Record "LT RcB Blob Prop Dst";
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeBlobProp();
+        Src.Id := 1;
+        WriteSrcBlobs(Src, 'new');
+        Dst.TransferFields(Src);
+        ObserveDst(Observer, Dst, 'hand');
+        Dst.Insert();
+        ObserveStoredDst(Observer, 'row');
+        ExpectAll(Observer, 'hand', 'new');
+        ExpectAll(Observer, 'row', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_TransferFields_CalculatedBlobIntoFilledBlob_ReplacesContent()
+    // CLAIM: TransferFields of a calculated Blob replaces the content the target Blob holds, and Modify stores the new content.
+    var
+        Src: Record "LT RcB Blob Prop Src";
+        Dst: Record "LT RcB Blob Prop Dst";
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeBlobProp();
+        StoredSrc(Src, true);
+        Src.CalcFields(TT, TF, TN, FT, FF, FN, NT, NF, NN, XTT, XFF, XNN);
+        StoredDstWithContent(Dst);
+        ObserveDst(Observer, Dst, 'before');
+        Dst.TransferFields(Src);
+        ObserveDst(Observer, Dst, 'hand');
+        Dst.Modify();
+        ObserveStoredDst(Observer, 'row');
+        ExpectAll(Observer, 'before', 'old-longer-content');
+        ExpectAll(Observer, 'hand', 'new');
+        ExpectAll(Observer, 'row', 'new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_TransferFields_NotLoadedBlobIntoFilledBlob_ClearsContent()
+    // CLAIM: TransferFields of a Blob read without CalcFields clears the content the target Blob holds, and Modify stores the empty Blob.
+    var
+        Src: Record "LT RcB Blob Prop Src";
+        Dst: Record "LT RcB Blob Prop Dst";
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeBlobProp();
+        StoredSrc(Src, true);
+        StoredDstWithContent(Dst);
+        ObserveDst(Observer, Dst, 'before');
+        Dst.TransferFields(Src);
+        ObserveDst(Observer, Dst, 'hand');
+        Dst.Modify();
+        ObserveStoredDst(Observer, 'row');
+        ExpectAll(Observer, 'before', 'old-longer-content');
+        ExpectAll(Observer, 'hand', '');
+        ExpectAll(Observer, 'row', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_TransferFields_EmptyBlobIntoFilledBlob_ClearsContent()
+    // CLAIM: TransferFields of an empty Blob clears the content the target Blob holds, and Modify stores the empty Blob.
+    var
+        Src: Record "LT RcB Blob Prop Src";
+        Dst: Record "LT RcB Blob Prop Dst";
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeBlobProp();
+        StoredSrc(Src, false);
+        Src.CalcFields(TT, TF, TN, FT, FF, FN, NT, NF, NN, XTT, XFF, XNN);
+        StoredDstWithContent(Dst);
+        ObserveDst(Observer, Dst, 'before');
+        Dst.TransferFields(Src);
+        ObserveDst(Observer, Dst, 'hand');
+        Dst.Modify();
+        ObserveStoredDst(Observer, 'row');
+        ExpectAll(Observer, 'before', 'old-longer-content');
+        ExpectAll(Observer, 'hand', '');
+        ExpectAll(Observer, 'row', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_TransferFields_CompressedBlobPairs_StoresByTargetProperty()
+    // CLAIM: After TransferFields and Insert, the stored size of a Blob follows the Compressed property of the target field, not of the source field.
+    var
+        Src: Record "LT RcB Blob Prop Src";
+        Dst: Record "LT RcB Blob Prop Dst";
+        Observer: Codeunit "Probe Observer";
+        OutStr: OutStream;
+        Content: Text;
+    begin
+        InitializeBlobProp();
+        Content := PadStr('', 400, 'a');
+        Src.Id := 1;
+        Src.TT.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.TF.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.TN.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.FT.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.FF.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.FN.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.NT.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.NF.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.NN.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.XTT.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.XFF.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.XNN.CreateOutStream(OutStr);
+        OutStr.WriteText(Content);
+        Src.Insert();
+        Clear(Src);
+        Src.Get(1);
+        Src.CalcFields(TT, TF, TN, FT, FF, FN, NT, NF, NN, XTT, XFF, XNN);
+        Dst.TransferFields(Src);
+        Dst.Insert();
+        Clear(Dst);
+        Dst.Get(1);
+        Observer.Observe('TT', Format(Dst.TT.Length() < 400, 0, 2));
+        Observer.Observe('TF', Format(Dst.TF.Length() < 400, 0, 2));
+        Observer.Observe('TN', Format(Dst.TN.Length() < 400, 0, 2));
+        Observer.Observe('FT', Format(Dst.FT.Length() < 400, 0, 2));
+        Observer.Observe('FF', Format(Dst.FF.Length() < 400, 0, 2));
+        Observer.Observe('FN', Format(Dst.FN.Length() < 400, 0, 2));
+        Observer.Observe('NT', Format(Dst.NT.Length() < 400, 0, 2));
+        Observer.Observe('NF', Format(Dst.NF.Length() < 400, 0, 2));
+        Observer.Observe('NN', Format(Dst.NN.Length() < 400, 0, 2));
+        Observer.Observe('XTT', Format(Dst.XTT.Length() < 400, 0, 2));
+        Observer.Observe('XFF', Format(Dst.XFF.Length() < 400, 0, 2));
+        Observer.Observe('XNN', Format(Dst.XNN.Length() < 400, 0, 2));
+        Observer.Expect('TT', '1');
+        Observer.Expect('TF', '0');
+        Observer.Expect('TN', '1');
+        Observer.Expect('FT', '1');
+        Observer.Expect('FF', '0');
+        Observer.Expect('FN', '1');
+        Observer.Expect('NT', '1');
+        Observer.Expect('NF', '0');
+        Observer.Expect('NN', '1');
+        Observer.Expect('XTT', '1');
+        Observer.Expect('XFF', '0');
+        Observer.Expect('XNN', '1');
+        Observer.Verify();
+    end;
+}
+
+// local object: the Compressed property of each Blob field is what the tests check
+table 69880 "LT RcB Blob Prop Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; TT; Blob) { Compressed = true; }
+        field(3; TF; Blob) { Compressed = true; }
+        field(4; TN; Blob) { Compressed = true; }
+        field(5; FT; Blob) { Compressed = false; }
+        field(6; FF; Blob) { Compressed = false; }
+        field(7; FN; Blob) { Compressed = false; }
+        field(8; NT; Blob) { }
+        field(9; NF; Blob) { }
+        field(10; NN; Blob) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+// local object: the Compressed property of each Blob field is what the tests check
+table 69881 "LT RcB Blob Prop Dst"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; TT; Blob) { Compressed = true; }
+        field(3; TF; Blob) { Compressed = false; }
+        field(4; TN; Blob) { }
+        field(5; FT; Blob) { Compressed = true; }
+        field(6; FF; Blob) { Compressed = false; }
+        field(7; FN; Blob) { }
+        field(8; NT; Blob) { Compressed = true; }
+        field(9; NF; Blob) { Compressed = false; }
+        field(10; NN; Blob) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+// local object: Blob fields of a table extension with and without the Compressed property
+tableextension 69880 "LT RcB Blob Prop Src Ext" extends "LT RcB Blob Prop Src"
+{
+    fields
+    {
+        field(69882; XTT; Blob) { Compressed = true; DataClassification = SystemMetadata; }
+        field(69883; XFF; Blob) { Compressed = false; DataClassification = SystemMetadata; }
+        field(69884; XNN; Blob) { DataClassification = SystemMetadata; }
+    }
+}
+
+// local object: Blob fields of a table extension with and without the Compressed property
+tableextension 69881 "LT RcB Blob Prop Dst Ext" extends "LT RcB Blob Prop Dst"
+{
+    fields
+    {
+        field(69882; XTT; Blob) { Compressed = true; DataClassification = SystemMetadata; }
+        field(69883; XFF; Blob) { Compressed = false; DataClassification = SystemMetadata; }
+        field(69884; XNN; Blob) { DataClassification = SystemMetadata; }
+    }
 }

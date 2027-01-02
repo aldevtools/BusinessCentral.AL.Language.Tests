@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own tables 99671 to 99673, 99675, test codeunit 99671, codeunit 99675
 // Probe (al-runner issue 7407): when does a statement-form Insert of an existing key raise, and which row can it duplicate? The corpus pins
 //   that a duplicate Insert into a table without a Blob field raises at the next access to the table, at Commit or at the end of the test
-//   (errors/last-error/InsertDuplicateKeyExcludeFlag.al, record/TestRecordRuntimeTextsAndViews.al), for a few inserts in a row. It does not pin
+//   (datatypes/record/insert/InsertDuplicateKeyExcludeFlag.al, record/TestRecordRuntimeTextsAndViews.al), for a few inserts in a row. It does not pin
 //   what happens once more inserts went into the table in the same transaction (Microsoft Learn: BufferedInsertEnabled, "up to 5 rows will be
 //   buffered in the table queue before they are inserted"). Cells: the duplicate as the 2nd to the 7th insert of one transaction (a row still
 //   in the buffer, and a row already sent when the buffer filled), with and without a Commit before, an Enum key, a table with a Blob field as

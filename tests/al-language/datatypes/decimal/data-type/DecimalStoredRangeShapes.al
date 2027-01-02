@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/decimal/decimal-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALTFixtureCleanup; own tables 85371 to 85375, table extension and query 85371,
+// Fixtures used: Probe Observer (69160), ALTFixtureCleanup; own tables 85371 to 85376, table extension and query 85371,
 //   codeunits 85371 (log), 85372 and 85373 (run by a cell), 85374 (subscribers), 85375 (cells), 85376 (tests)
 // local object: the tables differ in the fields and the code that decide when the write is sent (none, a Blob field, an AutoIncrement
-//   field, a trigger with subscribers, a unique key), which is under test; the cells commit, and the log shows the order.
+//   field, a trigger with subscribers, a unique key, the order of declaration), which is under test; the cells commit, and the log shows the order.
 // Area: a value past the range of a Decimal field, -999,999,999,999,999.99 .. 999,999,999,999,999.99, that CalcSums put into the record
 //   without an error, and what then writes the record: Insert, Modify, Rename and TransferFields in all forms, which statement after
 //   a queued Insert raises, which of two errors comes first, and code that changes the value during the write. Also OutStream.Write.
@@ -82,12 +82,30 @@ table 85375 "DEC StoredShape Two"
         field(2; Amount; Decimal) { }
         field(3; Other; Decimal) { }
         field(4; "Unique No."; Integer) { }
+        field(5; "On Date"; Date) { }
     }
 
     keys
     {
         key(PK; Id) { Clustered = true; }
         key(Uq; "Unique No.") { Unique = true; }
+    }
+}
+
+table 85376 "DEC StoredShape Turned"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(3; Other; Decimal) { }
+        field(2; Amount; Decimal) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
     }
 }
 
@@ -256,6 +274,7 @@ codeunit 85375 "DEC StoredShape Probe"
         GAuto: Record "DEC StoredShape Auto";
         GCode: Record "DEC StoredShape Code";
         GTwo: Record "DEC StoredShape Two";
+        GTurned: Record "DEC StoredShape Turned";
         TempRow: Record "DEC StoredShape Row" temporary;
         TempTwo: Record "DEC StoredShape Two" temporary;
         StepLog: Codeunit "DEC StoredShape Log";
@@ -284,6 +303,7 @@ codeunit 85375 "DEC StoredShape Probe"
         Clear(GAuto);
         Clear(GCode);
         Clear(GTwo);
+        Clear(GTurned);
         Clear(TempTwo);
         TempRow.Reset();
         TempRow.DeleteAll();
@@ -298,7 +318,9 @@ codeunit 85375 "DEC StoredShape Probe"
         case true of
             Name = 'transferfields two temporary':
                 T += Fields(TempTwo.Id, TempTwo.Amount, TempTwo.Other);
-            Name.StartsWith('transferfields two'):
+            Name.StartsWith('transferfields into turned'):
+                T += Fields(GTurned.Id, GTurned.Amount, GTurned.Other);
+            Name.StartsWith('transferfields two') or Name.StartsWith('transferfields from turned'):
                 T += Fields(GTwo.Id, GTwo.Amount, GTwo.Other);
             Name.Contains('two tables') or Name.Contains('unique key'):
                 T += State(GTwo.Amount, NoId);
@@ -311,7 +333,7 @@ codeunit 85375 "DEC StoredShape Probe"
                 T += State(GRow.Amount, NoId);
             Name.StartsWith('auto'):
                 T += State(GAuto.Amount, GAuto.SystemId) + ',' + Format(GAuto.Id = 0, 0, 9);
-            Name.Contains(' sets '):
+            Name.Contains(' sets ') or Name.Contains(' code '):
                 T += State(GCode.Amount, GCode.SystemId);
             else
                 T += State(GRow.Amount, GRow.SystemId);
@@ -380,6 +402,7 @@ codeunit 85375 "DEC StoredShape Probe"
     local procedure DeleteRows()
     var
         T: Record "DEC StoredShape Two";
+        U: Record "DEC StoredShape Turned";
         B: Record "DEC StoredShape Blob";
         A: Record "DEC StoredShape Auto";
         C: Record "DEC StoredShape Code";
@@ -387,6 +410,7 @@ codeunit 85375 "DEC StoredShape Probe"
     begin
         R.DeleteAll();
         T.DeleteAll();
+        U.DeleteAll();
         B.DeleteAll();
         A.DeleteAll();
         C.DeleteAll();
@@ -433,6 +457,11 @@ codeunit 85375 "DEC StoredShape Probe"
             GTwo.Amount := GBlob.Amount;
             GTwo."Unique No." := I;
             GTwo.Insert();
+            Clear(GTurned);
+            GTurned.Id := I;
+            GTurned.Amount := GBlob.Amount;
+            GTurned.Other := GBlob.Amount;
+            GTurned.Insert();
             GBlob.Insert();
             GAuto.Insert();
             GCode.Insert();
@@ -444,6 +473,7 @@ codeunit 85375 "DEC StoredShape Probe"
         PastBlob();
         PastAuto();
         PastCode();
+        Clear(GTurned);
         GTwo.CalcSums(Amount);
         GTwo.Id := 3;
         GTwo."Unique No." := 3;
@@ -471,6 +501,15 @@ codeunit 85375 "DEC StoredShape Probe"
     local procedure PastAuto()
     begin
         GAuto.CalcSums(Amount);
+    end;
+
+    local procedure ChangeCode()
+    var
+        Changed: Record "DEC StoredShape Code";
+    begin
+        Changed.Get(3);
+        Changed.Amount := 2;
+        Changed.Modify();
     end;
 
     local procedure PastCode()
@@ -1283,6 +1322,369 @@ codeunit 85375 "DEC StoredShape Probe"
                     StepLog.Add('second');
                     if O.Count() > 0 then;
                 end;
+            'one table past then taken key':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('second');
+                    if O.Count() > 0 then;
+                end;
+            'one table taken key then past':
+                begin
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GRow.Insert();
+                    StepLog.Add('second');
+                    if O.Count() > 0 then;
+                end;
+            'one table past then taken key caught':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('second');
+                    if not TryCount(O) then
+                        StepLog.Add('caught ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'one table taken key then past caught':
+                begin
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GRow.Insert();
+                    StepLog.Add('second');
+                    if not TryCount(O) then
+                        StepLog.Add('caught ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'one table two past caught':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GRow.Id := 4;
+                    GRow.Insert();
+                    StepLog.Add('second');
+                    if not TryCount(O) then
+                        StepLog.Add('caught ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'one table past then valid caught':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    O := Src;
+                    O.Id := 4;
+                    O.Insert();
+                    StepLog.Add('second');
+                    if not TryCount(O) then
+                        StepLog.Add('caught ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                    if O.Get(4) then
+                        StepLog.Add('stored 4');
+                end;
+            'one table taken key then valid caught':
+                begin
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    O := Src;
+                    O.Id := 4;
+                    O.Insert();
+                    StepLog.Add('second');
+                    if not TryCount(O) then
+                        StepLog.Add('caught ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                    if O.Get(4) then
+                        StepLog.Add('stored 4');
+                end;
+            'one table valid then past then valid caught':
+                begin
+                    O := Src;
+                    O.Id := 4;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GRow.Insert();
+                    O := Src;
+                    O.Id := 5;
+                    O.Insert();
+                    StepLog.Add('second');
+                    if not TryCount(O) then
+                        StepLog.Add('caught ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                    if O.Get(4) then
+                        StepLog.Add('stored 4');
+                    if O.Get(5) then
+                        StepLog.Add('stored 5');
+                end;
+            'two tables past then valid in other caught':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Id := 4;
+                    GTwo.Amount := 1;
+                    GTwo."Unique No." := 4;
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if not TryCount(O) then
+                        StepLog.Add('caught ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                    if GTwo.Get(4) then
+                        StepLog.Add('stored 4');
+                end;
+            'one table valid then past caught':
+                begin
+                    O := Src;
+                    O.Id := 4;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GRow.Insert();
+                    StepLog.Add('second');
+                    if not TryCount(O) then
+                        StepLog.Add('caught ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                    if O.Get(4) then
+                        StepLog.Add('stored 4');
+                end;
+            'one table past then used taken key':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    O := Src;
+                    if not O.Insert() then
+                        StepLog.Add('false');
+                    if O.Count() > 0 then;
+                end;
+            'two tables past then date read second':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if GTwo.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'two tables past then date read first':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if O.Count() > 0 then;
+                end;
+            'two tables date then past read second':
+                begin
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('returned');
+                    GRow.Insert();
+                    StepLog.Add('second');
+                    if O.Count() > 0 then;
+                end;
+            'two tables date then past read first':
+                begin
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('returned');
+                    GRow.Insert();
+                    StepLog.Add('second');
+                    if GTwo.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'two tables date then past commit':
+                begin
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('returned');
+                    GRow.Insert();
+                    StepLog.Add('second');
+                    Commit();
+                end;
+            'two tables date then taken key read first':
+                begin
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('returned');
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('second');
+                    if GTwo.Count() > 0 then;
+                end;
+            'two tables date then taken key read second':
+                begin
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('returned');
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('second');
+                    if O.Count() > 0 then;
+                end;
+            'two tables taken key then date read second':
+                begin
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if GTwo.Count() > 0 then;
+                end;
+            'two tables taken key then date read first':
+                begin
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if O.Count() > 0 then;
+                end;
+            'two tables valid then date then past commit':
+                begin
+                    O := Src;
+                    O.Id := 4;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    GRow.Insert();
+                    Commit();
+                end;
+            'two tables sent then date then past commit':
+                begin
+                    O := Src;
+                    O.Id := 4;
+                    O.Insert();
+                    if O.Count() > 0 then;
+                    StepLog.Add('returned');
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    GRow.Insert();
+                    Commit();
+                end;
+            'two tables committed then date then past commit':
+                begin
+                    O := Src;
+                    O.Id := 4;
+                    O.Insert();
+                    Commit();
+                    StepLog.Add('returned');
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    GRow.Insert();
+                    Commit();
+                end;
+            'two tables used then date then past commit':
+                begin
+                    O := Src;
+                    O.Id := 4;
+                    if O.Insert() then;
+                    StepLog.Add('returned');
+                    GTwo.Amount := 1;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    GRow.Insert();
+                    Commit();
+                end;
+            'two fields past and date':
+                begin
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Insert();
+                    StepLog.Add('returned');
+                    if GTwo.Count() > 0 then;
+                end;
+            'two fields past and date used':
+                begin
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    if GTwo.Insert() then;
+                    StepLog.Add('returned');
+                end;
+            'two fields past and date modify':
+                begin
+                    GTwo.Id := 2;
+                    GTwo."Unique No." := 2;
+                    GTwo."On Date" := DMY2Date(1, 1, 1700);
+                    GTwo.Modify();
+                    StepLog.Add('returned');
+                end;
+            'two tables both taken keys read second':
+                begin
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Id := 1;
+                    GTwo.Amount := 1;
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if GTwo.Count() > 0 then;
+                end;
+            'two tables both taken keys read first':
+                begin
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Id := 1;
+                    GTwo.Amount := 1;
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if O.Count() > 0 then;
+                end;
+            'two tables both taken keys commit':
+                begin
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Id := 1;
+                    GTwo.Amount := 1;
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    Commit();
+                end;
+            'two tables both taken keys first caught':
+                begin
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Id := 1;
+                    GTwo.Amount := 1;
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if not TryCount(O) then
+                        StepLog.Add('caught ' + ErrorText());
+                    if GTwo.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
             'try insert used':
                 begin
                     Ok := TryInsert();
@@ -1494,6 +1896,79 @@ codeunit 85375 "DEC StoredShape Probe"
                     GBlob.Insert();
                     PastBlob();
                     GBlob.Insert();
+                    StepLog.Add('returned');
+                end;
+            'stale committed code modify':
+                begin
+                    GCode.Id := 3;
+                    GCode.Amount := 1;
+                    GCode.Insert();
+                    Commit();
+                    GCode.Get(3);
+                    ChangeCode();
+                    Commit();
+                    PastCode();
+                    StepLog.Start();
+                    GCode.Modify(true);
+                    StepLog.Add('returned');
+                end;
+            'stale committed code modify false':
+                begin
+                    GCode.Id := 3;
+                    GCode.Amount := 1;
+                    GCode.Insert();
+                    Commit();
+                    GCode.Get(3);
+                    ChangeCode();
+                    Commit();
+                    PastCode();
+                    StepLog.Start();
+                    GCode.Modify();
+                    StepLog.Add('returned');
+                end;
+            'stale committed code modify used':
+                begin
+                    GCode.Id := 3;
+                    GCode.Amount := 1;
+                    GCode.Insert();
+                    Commit();
+                    GCode.Get(3);
+                    ChangeCode();
+                    Commit();
+                    PastCode();
+                    StepLog.Start();
+                    if GCode.Modify(true) then;
+                    StepLog.Add('returned');
+                end;
+            'stale committed code modify trigger sets in range':
+                begin
+                    GCode.Id := 3;
+                    GCode.Amount := 1;
+                    GCode.Insert();
+                    Commit();
+                    GCode.Get(3);
+                    ChangeCode();
+                    Commit();
+                    PastCode();
+                    StepLog.Start();
+                    StepLog.SetMode('trigger');
+                    GCode.Modify(true);
+                    StepLog.Add('returned');
+                end;
+            'stale committed code modify trigger sets past':
+                begin
+                    GCode.Id := 3;
+                    GCode.Amount := 1;
+                    GCode.Insert();
+                    Commit();
+                    GCode.Get(3);
+                    ChangeCode();
+                    Commit();
+                    PastCode();
+                    StepLog.Start();
+                    GCode.Amount := 1;
+                    StepLog.SetMode('trigger past');
+                    GCode.Modify(true);
                     StepLog.Add('returned');
                 end;
             'insert taken unique key':
@@ -1844,6 +2319,48 @@ codeunit 85375 "DEC StoredShape Probe"
                     StepLog.Add('returned');
                     if O.Count() > 0 then;
                 end;
+            'transferfields into turned':
+                begin
+                    GTurned.Id := 50;
+                    GTurned.Amount := 7;
+                    GTurned.Other := 8;
+                    GRow.Other := 9;
+                    GTurned.TransferFields(GRow);
+                    StepLog.Add('returned');
+                end;
+            'transferfields into turned other':
+                begin
+                    GTurned.Id := 50;
+                    GTurned.Amount := 7;
+                    GTurned.Other := 8;
+                    GRow.Amount := 1;
+                    GRow.CalcSums(Other);
+                    GTurned.TransferFields(GRow);
+                    StepLog.Add('returned');
+                end;
+            'transferfields from turned':
+                begin
+                    GTwo.Id := 50;
+                    GTwo.Amount := 7;
+                    GTwo.Other := 8;
+                    GTurned.Id := 3;
+                    GTurned.Amount := GTwo.Amount;
+                    GTurned.Other := 9;
+                    GTurned.CalcSums(Amount);
+                    GTwo.TransferFields(GTurned);
+                    StepLog.Add('returned');
+                end;
+            'transferfields from turned other':
+                begin
+                    GTwo.Id := 50;
+                    GTwo.Amount := 7;
+                    GTwo.Other := 8;
+                    GTurned.Id := 3;
+                    GTurned.Amount := 1;
+                    GTurned.CalcSums(Other);
+                    GTwo.TransferFields(GTurned);
+                    StepLog.Add('returned');
+                end;
         end;
     end;
 
@@ -2167,7 +2684,7 @@ codeunit 85376 "DEC StoredShape Tests"
     end;
 
     [Test]
-    // CLAIM: each table has its own pending error: the range errors of two tables come out at the next read of their own table, in any order, a Commit raises the older one, and the error of a taken key in the other table stays beside them.
+    // CLAIM: each table has its own pending error: the range errors of two tables come out at the next read of their own table, in any order, a Commit raises the one whose table has waited longer, and the error of a taken key in the other table stays beside them.
     procedure Insert_TwoTables_PastRange()
     var
         Probe: Codeunit "DEC StoredShape Probe";
@@ -2196,6 +2713,107 @@ codeunit 85376 "DEC StoredShape Tests"
         Observer.Expect('two tables taken key first read first', 'returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [past] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [past] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [3]');
         Observer.Expect('two tables taken key second read second', 'returned;second;DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1]');
         Observer.Expect('two tables taken key second read first', 'returned;second;raises 1,999,999,999,999,999.98 [1] | returned;second;raises -1,999,999,999,999,999.98 [1] | returned;second;done [1]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: a table has one pending error, the first: a range error and a taken key in the same table come out as the one whose Insert ran first, and after a TryFunction caught it the other does not come. The rows queued before the error are stored then, those after it are not; a row queued into another table is.
+    procedure Insert_TwoInOneTable_PastRange()
+    var
+        Probe: Codeunit "DEC StoredShape Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'one table past then taken key');
+        Probe.Cell(Observer, 'one table taken key then past');
+        Probe.Cell(Observer, 'one table past then taken key caught');
+        Probe.Cell(Observer, 'one table taken key then past caught');
+        Probe.Cell(Observer, 'one table two past caught');
+        Probe.Cell(Observer, 'one table past then valid caught');
+        Probe.Cell(Observer, 'one table taken key then valid caught');
+        Probe.Cell(Observer, 'one table valid then past then valid caught');
+        Probe.Cell(Observer, 'two tables past then valid in other caught');
+        Probe.Cell(Observer, 'one table valid then past caught');
+        Probe.Cell(Observer, 'one table past then used taken key');
+
+        Observer.Expect('one table past then taken key', 'returned;second;raises 1,999,999,999,999,999.98 [past,id] | returned;second;raises -1,999,999,999,999,999.98 [past,id] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [2,id]');
+        Observer.Expect('one table taken key then past', 'returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [past,id] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [past,id] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [2,id]');
+        Observer.Expect('one table past then taken key caught', 'returned;second;caught raises 1,999,999,999,999,999.98;next;done [past,id] | returned;second;caught raises -1,999,999,999,999,999.98;next;done [past,id] | returned;second;caught DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'';next;done [2,id]');
+        Observer.Expect('one table taken key then past caught', 'returned;second;caught DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'';next;done [past,id] | returned;second;caught DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'';next;done [past,id] | returned;second;caught DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'';next;done [2,id]');
+        Observer.Expect('one table two past caught', 'returned;second;caught raises 1,999,999,999,999,999.98;next;done [past,id] | returned;second;caught raises -1,999,999,999,999,999.98;next;done [past,id] | returned;second;next;done [2,id]');
+        Observer.Expect('one table past then valid caught', 'returned;second;caught raises 1,999,999,999,999,999.98;next;done [past,id] | returned;second;caught raises -1,999,999,999,999,999.98;next;done [past,id] | returned;second;next;stored 4;done [2,id]');
+        Observer.Expect('one table taken key then valid caught', 'returned;second;caught DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'';next;done [past] | returned;second;caught DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'';next;done [past] | returned;second;caught DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'';next;done [2]');
+        Observer.Expect('one table valid then past then valid caught', 'returned;second;caught raises 1,999,999,999,999,999.98;next;stored 4;done [past,id] | returned;second;caught raises -1,999,999,999,999,999.98;next;stored 4;done [past,id] | returned;second;next;stored 4;stored 5;done [2,id]');
+        Observer.Expect('two tables past then valid in other caught', 'returned;second;caught raises 1,999,999,999,999,999.98;next;stored 4;done [1] | returned;second;caught raises -1,999,999,999,999,999.98;next;stored 4;done [1] | returned;second;next;stored 4;done [1]');
+        Observer.Expect('one table valid then past caught', 'returned;second;caught raises 1,999,999,999,999,999.98;next;stored 4;done [past,id] | returned;second;caught raises -1,999,999,999,999,999.98;next;stored 4;done [past,id] | returned;second;next;stored 4;done [2,id]');
+        Observer.Expect('one table past then used taken key', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;false;done [2,id]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: the range error and the error of a date SQL Server cannot hold, each in its own table, come out at the next read of their own table. A Commit raises the one of the table whose queue began to wait first since its rows were last sent, also when that queue began with a valid row. In one row with both faults the range error comes first.
+    procedure Insert_TwoTablesDate_PastRange()
+    var
+        Probe: Codeunit "DEC StoredShape Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'two tables past then date read second');
+        Probe.Cell(Observer, 'two tables past then date read first');
+        Probe.Cell(Observer, 'two tables date then past read second');
+        Probe.Cell(Observer, 'two tables date then past read first');
+        Probe.Cell(Observer, 'two tables date then past commit');
+        Probe.Cell(Observer, 'two tables date then taken key read first');
+        Probe.Cell(Observer, 'two tables date then taken key read second');
+        Probe.Cell(Observer, 'two tables taken key then date read second');
+        Probe.Cell(Observer, 'two tables taken key then date read first');
+        Probe.Cell(Observer, 'two tables valid then date then past commit');
+        Probe.Cell(Observer, 'two tables sent then date then past commit');
+        Probe.Cell(Observer, 'two tables committed then date then past commit');
+        Probe.Cell(Observer, 'two tables used then date then past commit');
+        Probe.Cell(Observer, 'two fields past and date');
+        Probe.Cell(Observer, 'two fields past and date used');
+        Probe.Cell(Observer, 'two fields past and date modify');
+
+        Observer.Expect('two tables past then date read second', 'returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1]');
+        Observer.Expect('two tables past then date read first', 'returned;second;raises 1,999,999,999,999,999.98 [1] | returned;second;raises -1,999,999,999,999,999.98 [1] | returned;second;done [1]');
+        Observer.Expect('two tables date then past read second', 'returned;second;raises 1,999,999,999,999,999.98 [1] | returned;second;raises -1,999,999,999,999,999.98 [1] | returned;second;done [1]');
+        Observer.Expect('two tables date then past read first', 'returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1]');
+        Observer.Expect('two tables date then past commit', 'returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1]');
+        Observer.Expect('two tables date then taken key read first', 'returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1]');
+        Observer.Expect('two tables date then taken key read second', 'returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1]');
+        Observer.Expect('two tables taken key then date read second', 'returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1]');
+        Observer.Expect('two tables taken key then date read first', 'returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1]');
+        Observer.Expect('two tables valid then date then past commit', 'returned;second;raises 1,999,999,999,999,999.98 [1] | returned;second;raises -1,999,999,999,999,999.98 [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1]');
+        Observer.Expect('two tables sent then date then past commit', 'returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1]');
+        Observer.Expect('two tables committed then date then past commit', 'returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1]');
+        Observer.Expect('two tables used then date then past commit', 'returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1] | returned;second;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [1]');
+        Observer.Expect('two fields past and date', 'returned;raises 1,999,999,999,999,999.98 [past] | returned;raises -1,999,999,999,999,999.98 [past] | returned;NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [2]');
+        Observer.Expect('two fields past and date used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [2]');
+        Observer.Expect('two fields past and date modify', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | NDBCS:BadCSideData Cannot write the value 01/01/1700 to the field On Date in the table DEC StoredShape Two because the value is either too long or the content is invalid. [2]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: the errors of a taken key in two tables both stay pending: each comes out at the next read of its own table, also after a TryFunction caught the other, and a Commit raises the first.
+    procedure Insert_TwoTablesTakenKeys_PastRange()
+    var
+        Probe: Codeunit "DEC StoredShape Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'two tables both taken keys read second');
+        Probe.Cell(Observer, 'two tables both taken keys read first');
+        Probe.Cell(Observer, 'two tables both taken keys commit');
+        Probe.Cell(Observer, 'two tables both taken keys first caught');
+
+        Observer.Expect('two tables both taken keys read second', 'returned;second;DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1]');
+        Observer.Expect('two tables both taken keys read first', 'returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1]');
+        Observer.Expect('two tables both taken keys commit', 'returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [1]');
+        Observer.Expect('two tables both taken keys first caught', 'returned;second;caught DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'';DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1] | returned;second;caught DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'';DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1] | returned;second;caught DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'';DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1]');
         Observer.Verify();
     end;
 
@@ -2287,6 +2905,29 @@ codeunit 85376 "DEC StoredShape Tests"
         Observer.Expect('stale committed modify', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | DB:RecordChanged The changes to the DEC StoredShape Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1'' [2,id]');
         Observer.Expect('stale committed modify used', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | DB:RecordChanged The changes to the DEC StoredShape Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1'' [2,id]');
         Observer.Expect('blob insert taken key', 'raises 2,000,000,000,000,000.98 [past,id] | raises -1,999,999,999,999,998.98 [past,id] | DB:RecordExists The record in table DEC StoredShape Blob already exists. Identification fields and values: Id=''3'' [3,id]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: a Modify of a row another record changed and committed runs the before event and the trigger first. Then the value the field holds decides: past the range it is the range error, in range the error of the changed row.
+    procedure Order_ChangedRowWithCode_PastRange()
+    var
+        Probe: Codeunit "DEC StoredShape Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'stale committed code modify');
+        Probe.Cell(Observer, 'stale committed code modify false');
+        Probe.Cell(Observer, 'stale committed code modify used');
+        Probe.Cell(Observer, 'stale committed code modify trigger sets in range');
+        Probe.Cell(Observer, 'stale committed code modify trigger sets past');
+
+        Observer.Expect('stale committed code modify', 'before event;trigger;raises 2,000,000,000,000,001.98 [past,id] | before event;trigger;raises -1,999,999,999,999,997.98 [past,id] | before event;trigger;DB:RecordChanged The changes to the DEC StoredShape Code record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''3'' [4,id]');
+        Observer.Expect('stale committed code modify false', 'before event;raises 2,000,000,000,000,001.98 [past,id] | before event;raises -1,999,999,999,999,997.98 [past,id] | before event;DB:RecordChanged The changes to the DEC StoredShape Code record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''3'' [4,id]');
+        Observer.Expect('stale committed code modify used', 'before event;trigger;raises 2,000,000,000,000,001.98 [past,id] | before event;trigger;raises -1,999,999,999,999,997.98 [past,id] | before event;trigger;DB:RecordChanged The changes to the DEC StoredShape Code record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''3'' [4,id]');
+        Observer.Expect('stale committed code modify trigger sets in range', 'before event;trigger;DB:RecordChanged The changes to the DEC StoredShape Code record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''3'' [7,id] | before event;trigger;DB:RecordChanged The changes to the DEC StoredShape Code record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''3'' [7,id] | before event;trigger;DB:RecordChanged The changes to the DEC StoredShape Code record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''3'' [7,id]');
+        Observer.Expect('stale committed code modify trigger sets past', 'before event;trigger;raises 2,000,000,000,000,001.98 [past,id] | before event;trigger;raises -1,999,999,999,999,997.98 [past,id] | before event;trigger;DB:RecordChanged The changes to the DEC StoredShape Code record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''3'' [4,id]');
         Observer.Verify();
     end;
 
@@ -2415,6 +3056,27 @@ codeunit 85376 "DEC StoredShape Tests"
         Observer.Expect('copy record', 'carried true;done [past] | carried true;done [past] | carried true;done [2]');
         Observer.Expect('transferfields insert', 'returned;raises 1,999,999,999,999,999.98 [past] | returned;raises -1,999,999,999,999,999.98 [past] | returned;done [2]');
         Observer.Expect('recordref settable insert', 'returned;raises 1,999,999,999,999,999.98 [past] | returned;raises -1,999,999,999,999,999.98 [past] | returned;done [2]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: TransferFields copies the fields in the order the target declares them, not by field number: those declared before the Decimal past the range have been copied when it raises.
+    procedure TransferFields_DeclarationOrder_PastRange()
+    var
+        Probe: Codeunit "DEC StoredShape Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'transferfields into turned');
+        Probe.Cell(Observer, 'transferfields into turned other');
+        Probe.Cell(Observer, 'transferfields from turned');
+        Probe.Cell(Observer, 'transferfields from turned other');
+
+        Observer.Expect('transferfields into turned', 'raises 1,999,999,999,999,999.98 target 3 [7] [9] | raises -1,999,999,999,999,999.98 target 3 [7] [9] | returned;done target 3 [2] [9]');
+        Observer.Expect('transferfields into turned other', 'raises 1,999,999,999,999,999.98 target 3 [7] [8] | raises -1,999,999,999,999,999.98 target 3 [7] [8] | returned;done target 3 [1] [2]');
+        Observer.Expect('transferfields from turned', 'raises 1,999,999,999,999,999.98 target 3 [7] [8] | raises -1,999,999,999,999,999.98 target 3 [7] [8] | returned;done target 3 [2] [9]');
+        Observer.Expect('transferfields from turned other', 'raises 1,999,999,999,999,999.98 target 3 [1] [8] | raises -1,999,999,999,999,999.98 target 3 [1] [8] | returned;done target 3 [1] [2]');
         Observer.Verify();
     end;
 

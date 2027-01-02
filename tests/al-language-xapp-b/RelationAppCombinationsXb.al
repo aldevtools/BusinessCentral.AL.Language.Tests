@@ -1,4 +1,4 @@
-// The source table of tests/al-language/metadata/platform-tables/FieldRelationFieldNoAppCombinations.al: fields that cross-app fixture B
+// The source table of tests/al-language/objects/table/properties/tablerelation/FieldRelationFieldNoAppCombinations.al: fields that cross-app fixture B
 // declares on its own table, onto a table of B, of Base Application and of cross-app fixture A (al-runner issue 10396). No code uses it.
 
 table 93989 "LT RAC XB Source"

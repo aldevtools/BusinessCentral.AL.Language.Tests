@@ -9,19 +9,27 @@ name: BC leg (shards of one test app on one BC version)
 # "BC 29.0 / test" (the job `test` below). The second is the name the master ruleset requires, so the required checks
 # and the names the CI batcher and corpus_bump.sh read did not change when the legs were split into shards.
 #
-# ARTIFACT. Every shard uploads junit-test-results-<bc_version> (the name is fixed in bc-linux). The job `test` merges
-# them (also a single one), gives each <testsuite> its provenance properties (run, attempt, commit, BC build; provenance.py
-# stamp), uploads the result under the same name and deletes the shards' artifacts, so a run keeps one artifact per leg
-# holding one JUnit file, as before. A shard re-run ("Re-run failed jobs") uploads a new
-# artifact; the merge then takes the earlier merged file and replaces the re-run shard's codeunits with the new results.
+# ARTIFACT. Every shard uploads junit-test-results-<bc_version>-<leg>-<bc_version>, a name of its leg (bc-linux input
+# artifact_name_suffix; it ends in the BC version, which al-runtime-rs's ci-failures.py reads from the end of the name),
+# so the leg downloads no other leg's files. The job `test` merges them (also a single one), gives each <testsuite> its
+# provenance properties (run, attempt, commit, BC build; provenance.py stamp), uploads the result as
+# junit-test-results-<bc_version>, the name every leg of the version shares, and deletes the shards' artifacts, so a run
+# keeps one artifact per leg holding one JUnit file. A shard re-run ("Re-run failed jobs") uploads a new artifact; the
+# merge then also reads the shared name (EARLIER_NAME, only in a later attempt), takes the earlier merged file and
+# replaces the re-run shard's codeunits with the new results. The suffix also makes bc-linux upload each shard's
+# compiled apps (bc-linux-build-<leg>-<bc_version>); nothing here reads them.
 #
 # SKIPPED LEG. In a subset run (a pull request, or a dispatch with select_codeunits or select_base) a leg whose app has
-# nothing affected gets no shard (shards = []). The shard job is then skipped and `test` reports success without
-# starting BC. Any other skipped or cancelled shard fails `test`.
+# nothing affected gets no shard (shards = []). Every job of the leg is then skipped, `test` too, and none takes a runner.
+# The check "BC OnPrem 29.0 / test" still exists, with the conclusion `skipped`: the job `test` has a fixed name and only its own `if`
+# skips it (a skipped CALLER job would report a name without the version). The ruleset takes a skipped required check as
+# passed. `test` is skipped for this one reason only: with a planned shard it always runs, and any skipped or cancelled shard fails it.
 
 on:
   workflow_call:
     inputs:
+      # The leg's name among the legs of one BC version, fit for an artifact name (see ARTIFACT above).
+      leg:                    {type: string, required: true}
       shards:
         description: 'JSON list [{"n": "1 of 3", "range": codeunit_range}] from the prepare job; [] runs nothing; "null" (no plan) runs codeunit_range as one shard'
         type: string
@@ -38,32 +46,45 @@ on:
       # The build every shard of the leg runs (ci.yml prepare, provenance.py resolve); the stamp takes the build from it.
       bc_artifact_url:        {type: string, required: true}
       sql_image:              {type: string, default: ""}
-      # 140: a leg that publishes al-language (up to 5400 s, see publish_timeout) still needs its setup and tests.
-      timeout_minutes:        {type: number, default: 140}
+      # 240: a leg that publishes al-language (up to 10800 s, see publish_timeout) still needs its setup and tests.
+      timeout_minutes:        {type: number, default: 240}
       test_timeout_minutes:   {type: number, default: 30}
       # Seconds one app publish may take. al-language.app took 520 to 1090 s on BC 27.5, 28.5 and 29.0, and two BC 29.0 legs hit the
       # old limit of 1200 s (#1785). It grew with the app: master run 48145129186 (12-08) took 1119 to 1400 s on the main legs, and the
       # BC Login Session 29.0 leg got no answer within 1800 s (also on 12-05). 2700 s was the limit
       # until 12-18: the slowest publish then took 2588 s, and 2757 and 2768 s with BC capped at 12 GB of RAM (add-swap.sh). 3600 s was
       # the limit until 12-22: BC OnPrem 29.0 and BC TestLibraries 29.0 then took 57 minutes in green runs, and BC OnPrem 29.0 got no
-      # answer within 3600 s in run 51126257286. 5400 s for every leg; the job's timeout_minutes still applies.
-      publish_timeout:        {type: string, default: "5400"}
+      # answer within 3600 s in run 51126257286. 5400 s was the limit until 12-25: two of six publishes of al-language.app (160 MB of
+      # source) got no answer within it in run 51749108067. 9000 s was the limit until 12-31:
+      # BC OnPrem 29.0 then took 139 minutes in run 52884972588. 10800 s for every leg; the job's timeout_minutes still applies.
+      # Temporary, only until al-language is split into several main apps: the pull request that lands the last step of the split
+      # sets this limit, and the one of the job base in ci.yml, back to 5400 s (timeout_minutes back to 140).
+      publish_timeout:        {type: string, default: "10800"}
       rdlc_renderer:          {type: boolean, default: false}
       rdlc_trust_layouts:     {type: boolean, default: false}
       assembly_probing_paths: {type: string, default: ""}
       extra_apps:             {type: string, default: ""}
       server_settings:        {type: string, default: ""}
+      session_locale:         {type: string, default: ""}
       # SQL Server memory cap in MB (bc-linux input, MsDyn365Bc.On.Linux #269). 2048 is bc-linux's own default.
       sql_memory_limit_mb:    {type: number, default: 2048}
       # Slim app (.github/scripts/slim-app.py, CONTRIBUTING.md "Slim app in pull requests"): base64 of the JSON list of seed files, or "" for
-      # the full app, or 'per-shard' (each shard of `shards` names its own seeds, or none for the full app). When set, the leg first runs the shards with a slim build of the same app (job `shard_slim`); when that fails for any
-      # reason, job `shard` runs the full app and its result is the leg's result.
+      # the full app, or 'per-shard' (each shard of `shards` names its own seeds, or none for the full app). When set, the leg first runs the shards with a slim build of the same app (job `shard_slim`); when that fails with test
+      # failures and nothing else, the leg is red at once; on any other failure, and on a re-run, job `shard` runs the full app and its result is the leg's result.
       slim_seeds_b64:         {type: string, default: ""}
       # Publish once (ci.yml job `base`): the name of the artifact that holds the database with the base apps already published
       # (database-base-<bc version>), or "" (the leg publishes every app itself). base_app_dirs lists those apps; the leg restores the
       # database and publishes only the apps it lists after them (ci-base.py check: its own list starts with them, in the same order).
       base_database:          {type: string, default: ""}
+      # The result of the job base. With base_database set and any result but success, the leg starts no full-run shard and fails at once: a
+      # shard that publishes the base apps itself takes 60 to 140 minutes, and about half of those hit the job limit (run 52884972588).
+      base_result:            {type: string, default: ""}
       base_app_dirs:          {type: string, default: ""}
+      # Compile once (ci.yml job `base`): the artifact with the apps the job base compiled, or "". bc-linux uses an app of it only when
+      # nothing that goes into its compile differs here (one key per app); any other app is compiled, all of them when the artifact is missing.
+      compiled_apps:          {type: string, default: ""}
+      # true for a job that lists tests/al-language: SQL Server and BC start after the compile.
+      compile_first:          {type: boolean, default: false}
 
 jobs:
   # The slim run: the same app without the .al files the pull request cannot reach. bc-linux pinned to the same commit as the full run.
@@ -74,15 +95,16 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@64466f88c8b906301c238e2452dfbf5f8e710cd3
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@eaa2775cdd95cde60aa817e6d20569b59eb65b39
     with:
-      bc_linux_ref:           "64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_linux_ref:           "eaa2775cdd95cde60aa817e6d20569b59eb65b39"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
       app_dirs:               ${{ inputs.app_dirs }}
       test_app_dirs:          ${{ inputs.test_app_dirs }}
       codeunit_range:         ${{ matrix.shard.range }}
+      artifact_name_suffix:   ${{ inputs.leg }}-${{ inputs.bc_version }}
       preprocessor_symbols:   ${{ inputs.preprocessor_symbols }}
       al_tool_version:        ${{ inputs.al_tool_version }}
       runtime_version:        ${{ inputs.runtime_version }}
@@ -90,23 +112,39 @@ jobs:
       sql_image:              ${{ inputs.sql_image }}
       timeout_minutes:        ${{ inputs.timeout_minutes }}
       test_timeout_minutes:   ${{ inputs.test_timeout_minutes }}
+      # Minutes for one test codeunit (bc-linux default 10). 75664 counts the table CodeUnit Metadata without a filter. When the
+      # metadata cache is empty, the server first builds the metadata of about 1,400 codeunits. On BC 29.0 that needs a bit more than
+      # 10 minutes (job 160235210599, attempt 3), and the new session the runner then opened failed a test of 76433.
+      codeunit_timeout_minutes: 20
       publish_timeout:        ${{ inputs.publish_timeout }}
       rdlc_renderer:          ${{ inputs.rdlc_renderer }}
       rdlc_trust_layouts:     ${{ inputs.rdlc_trust_layouts }}
       assembly_probing_paths: ${{ inputs.assembly_probing_paths }}
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
+      session_locale:         ${{ inputs.session_locale }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+      # SQL Server's data and log files live in a tmpfs of bc-linux, 4g by default. Company copies filled it: "The transaction log for
+      # database 'CRONUS' is full" (BC 29.0 company shard, run 51598514265). It uses memory and swap (add-swap.sh).
+      sql_data_size:          8g
+      start_bc_after_compile: ${{ inputs.compile_first }}
       # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
       # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
       # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
       # fallback: a failed connection fails the job, and a re-run runs the leg in one session.
       altool_transport:       hub
+      # The apps the slim run leaves whole are the ones of the job base; the slim app has another key and is compiled.
+      compiled_apps_artifact: ${{ inputs.compiled_apps }}
       # 'per-shard': each shard slims to its own seeds (matrix.shard.seeds, ci-shards.py unit shards); a shard without seeds builds the full app and gets more swap for its publish.
       pre_compile_script:     ${{ (inputs.slim_seeds_b64 == 'per-shard' && !matrix.shard.seeds) && 'bash .github/scripts/add-swap.sh' || format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64 == 'per-shard' && matrix.shard.seeds || inputs.slim_seeds_b64) }}
 
   # The slim run counts only when it produced results: a shard that exited 0 without running any test must not pass the leg.
-  # Output ok is 'true' only when every slim shard succeeded and left a JUnit file with at least one test (slim-app.py check).
+  # Output ok is 'true' only when every slim shard succeeded and the run's results, newest per codeunit, hold a test for
+  # every planned shard and no failure or error (slim-app.py check). Not a count of files: a re-run lists the artifacts of
+  # the earlier attempts too.
+  # Output red is 'true' when the slim job failed with test failures and nothing else (slim-app.py red): the full app failed
+  # the same tests every time it was measured (December 24 to 31, 2026: 97 of 97 legs), so the leg is red at once. Not on a
+  # re-run: "Re-run failed jobs" is how to ask for the full app.
   slim_check:
     needs: shard_slim
     if: ${{ !cancelled() && inputs.slim_seeds_b64 != '' && inputs.shards != '[]' }}
@@ -117,63 +155,80 @@ jobs:
       actions: read
     outputs:
       ok: ${{ steps.check.outputs.ok }}
+      red: ${{ steps.check.outputs.red }}
+      failed: ${{ steps.check.outputs.failed }}
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            ${{ inputs.test_app_dirs }}
       - id: check
         name: Check that the slim run left results
         env:
           GH_TOKEN: ${{ github.token }}
           SLIM_RESULT: ${{ needs.shard_slim.result }}
-          NAME: junit-test-results-${{ inputs.bc_version }}
+          NAME: junit-test-results-${{ inputs.bc_version }}-${{ inputs.leg }}-${{ inputs.bc_version }}
+          EARLIER_NAME: junit-test-results-${{ inputs.bc_version }}
           TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
           SHARDS: ${{ inputs.shards }}
+          RANGE: ${{ inputs.codeunit_range }}
+          SYMBOLS: ${{ inputs.preprocessor_symbols }}
+          PER_SHARD: ${{ inputs.slim_seeds_b64 == 'per-shard' }}
         run: |
           echo "ok=false" >> "$GITHUB_OUTPUT"
-          if [ "$SLIM_RESULT" != "success" ]; then echo "slim run: $SLIM_RESULT" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if [ "$SLIM_RESULT" != "success" ]; then
+            echo "slim run: $SLIM_RESULT" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$SLIM_RESULT" = "failure" ] && [ "$GITHUB_RUN_ATTEMPT" = "1" ] && [ "$PER_SHARD" != "true" ] || exit 0
+          fi
           set -euo pipefail
           xml="junit-$(basename "$(printf '%s\n' "$TEST_APP_DIRS" | sed '/^$/d' | head -n 1)").xml"
-          n=$(python3 -c 'import json,sys; s=sys.argv[1]; print(1 if s == "null" else len(json.loads(s)))' "$SHARDS")
           bash .github/scripts/run-artifacts.sh "$NAME" slim "$xml" > folders.txt
           files=(); while read -r f; do files+=("slim/$f/$xml"); done < folders.txt
-          if python3 .github/scripts/slim-app.py check --expected "$n" "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY"; then
+          if [ "$SLIM_RESULT" != "success" ]; then
+            # exit 1: not only failed tests, the full app runs
+            python3 .github/scripts/slim-app.py red --apps "$TEST_APP_DIRS" --symbols "$SYMBOLS" --shards "$SHARDS" --range "$RANGE" --github "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          elif python3 .github/scripts/slim-app.py check --shards "$SHARDS" --range "$RANGE" "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY"; then
             echo "ok=true" >> "$GITHUB_OUTPUT"   # the last value of a key wins
           fi
 
-  # Slim and full shards upload the same artifact name, and the merge job lets the newest per codeunit win. A failed slim run may have
+  # Slim and full shards of a leg upload the same artifact name, and the merge job lets the newest per codeunit win. A failed slim run may have
   # uploaded results for codeunits that the full run then does not reach (a full shard that dies before its tests), so a slim result
-  # could survive next to a red full run. When the slim run does not count, delete this leg's artifacts before the full run starts:
-  # only the full run's results are left to merge.
-  drop_slim_results:
+  # could survive next to a red full run. When the slim run does not count, note this leg's artifacts before the full run starts:
+  # the merge job leaves them out, so only the full run's results are merged. Nothing is deleted here: the token of a fork pull
+  # request is read-only.
+  list_slim_results:
     needs: slim_check
-    if: ${{ !cancelled() && inputs.slim_seeds_b64 != '' && inputs.shards != '[]' && needs.slim_check.outputs.ok != 'true' }}
+    if: ${{ !cancelled() && inputs.slim_seeds_b64 != '' && inputs.shards != '[]' && needs.slim_check.outputs.ok != 'true' && needs.slim_check.outputs.red != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
-      actions: write
+      actions: read
+    outputs:
+      ids: ${{ steps.list.outputs.ids }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
-      - name: Delete the slim run's JUnit artifacts of this leg
+      - id: list
+        name: List the slim run's JUnit artifacts of this leg
         env:
           GH_TOKEN: ${{ github.token }}
-          NAME: junit-test-results-${{ inputs.bc_version }}
+          NAME: junit-test-results-${{ inputs.bc_version }}-${{ inputs.leg }}-${{ inputs.bc_version }}
+          EARLIER_NAME: junit-test-results-${{ inputs.bc_version }}
           TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
         run: |
           set -euo pipefail
           xml="junit-$(basename "$(printf '%s\n' "$TEST_APP_DIRS" | sed '/^$/d' | head -n 1)").xml"
           bash .github/scripts/run-artifacts.sh "$NAME" slim "$xml" > folders.txt
-          while read -r f; do
-            id="${f##*-}"
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted slim artifact $id"
-          done < folders.txt
+          ids=$(sed 's/.*-//' folders.txt | tr '\n' ' ')
+          echo "slim artifacts the merge leaves out: ${ids:-none}"
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
 
   # Publish once: the app ids of the base database, which the full run's shards skip (bc-linux skip_publish_app_ids).
   base_plan:
-    if: ${{ inputs.base_database != '' && inputs.shards != '[]' }}
+    if: ${{ inputs.base_database != '' && inputs.base_result == 'success' && inputs.shards != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -193,25 +248,26 @@ jobs:
         run: python3 .github/scripts/ci-base.py ids --dirs "$BASE_APP_DIRS" --github
 
 
-  # The full run: always when no slim app was planned, otherwise only when the slim run did not count (slim_check).
+  # The full run: always when no slim app was planned, otherwise only when the slim run neither counted nor was red (slim_check).
   shard:
-    needs: [slim_check, drop_slim_results, base_plan]
-    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' && needs.base_plan.result != 'failure' }}
+    needs: [slim_check, list_slim_results, base_plan]
+    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || (needs.slim_check.outputs.ok != 'true' && needs.slim_check.outputs.red != 'true')) && needs.list_slim_results.result != 'failure' && needs.list_slim_results.result != 'cancelled' && (inputs.base_database == '' || (inputs.base_result == 'success' && needs.base_plan.result == 'success')) }}
     name: shard ${{ matrix.shard.n }}
     strategy:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux master commit: it restores a prebuilt database (PR 288) and skips every app that database already has (PR 289). shard_slim and shard use the same pin.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@64466f88c8b906301c238e2452dfbf5f8e710cd3
+    # Workflow and scripts pinned to one bc-linux master commit; the runner image (ci.yml) keeps the tag of 64466f88, since no image source changed after it: it restores a prebuilt database (PR 288) and skips every app that database already has (PR 289). shard_slim and shard use the same pin.
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@eaa2775cdd95cde60aa817e6d20569b59eb65b39
     with:
-      bc_linux_ref:           "64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_linux_ref:           "eaa2775cdd95cde60aa817e6d20569b59eb65b39"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
       app_dirs:               ${{ inputs.app_dirs }}
       test_app_dirs:          ${{ inputs.test_app_dirs }}
       codeunit_range:         ${{ matrix.shard.range }}
+      artifact_name_suffix:   ${{ inputs.leg }}-${{ inputs.bc_version }}
       preprocessor_symbols:   ${{ inputs.preprocessor_symbols }}
       al_tool_version:        ${{ inputs.al_tool_version }}
       runtime_version:        ${{ inputs.runtime_version }}
@@ -219,27 +275,35 @@ jobs:
       sql_image:              ${{ inputs.sql_image }}
       timeout_minutes:        ${{ inputs.timeout_minutes }}
       test_timeout_minutes:   ${{ inputs.test_timeout_minutes }}
+      # 20 minutes for one test codeunit, for the reason given in shard_slim.
+      codeunit_timeout_minutes: 20
       publish_timeout:        ${{ inputs.publish_timeout }}
       rdlc_renderer:          ${{ inputs.rdlc_renderer }}
       rdlc_trust_layouts:     ${{ inputs.rdlc_trust_layouts }}
       assembly_probing_paths: ${{ inputs.assembly_probing_paths }}
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
+      session_locale:         ${{ inputs.session_locale }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+      # SQL Server's data and log files live in a tmpfs of bc-linux, 4g by default. Company copies filled it: "The transaction log for
+      # database 'CRONUS' is full" (BC 29.0 company shard, run 51598514265). It uses memory and swap (add-swap.sh).
+      sql_data_size:          8g
       # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
       # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
       # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
       # fallback: a failed connection fails the job, and a re-run runs the leg in one session.
       altool_transport:       hub
-      # Publish once: restore the base database and publish only the apps this leg lists after the base apps (all of them when the base failed).
+      # Publish once: restore the base database and publish only the apps this leg lists after the base apps. A database that is not there fails the shard in its download step.
+      start_bc_after_compile: ${{ inputs.compile_first }}
+      compiled_apps_artifact: ${{ inputs.compiled_apps }}
       database_bak_artifact:  ${{ inputs.base_database }}
       skip_publish_app_ids:   ${{ inputs.base_database != '' && needs.base_plan.outputs.ids || '' }}
       # The full app needs more memory at its publish than the runner has (add-swap.sh says how much).
       pre_compile_script:     bash .github/scripts/add-swap.sh
 
   test:
-    needs: [slim_check, drop_slim_results, shard]
-    if: ${{ always() }}
+    needs: [slim_check, list_slim_results, shard]
+    if: ${{ always() && inputs.shards != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -248,26 +312,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            ${{ inputs.test_app_dirs }}
       - id: merge
         name: Merge the shards' JUnit and stamp their provenance
         env:
           GH_TOKEN: ${{ github.token }}
-          NAME: junit-test-results-${{ inputs.bc_version }}
+          NAME: junit-test-results-${{ inputs.bc_version }}-${{ inputs.leg }}-${{ inputs.bc_version }}
+          EARLIER_NAME: junit-test-results-${{ inputs.bc_version }}
           TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
           SHARDS: ${{ inputs.shards }}
           BC_ARTIFACT_URL: ${{ inputs.bc_artifact_url }}
           SLIM_OK: ${{ needs.slim_check.outputs.ok }}
+          SLIM_RED: ${{ needs.slim_check.outputs.red }}
+          SLIM_IDS: ${{ needs.list_slim_results.outputs.ids }}
+          SLIM_IDS_RESULT: ${{ needs.list_slim_results.result }}
         run: |
           set -euo pipefail
           xml="junit-$(basename "$(printf '%s\n' "$TEST_APP_DIRS" | sed '/^$/d' | head -n 1)").xml"
           n=$(python3 -c 'import json,sys; s=sys.argv[1]; print(1 if s == "null" else len(json.loads(s)))' "$SHARDS")
           echo "xml=$xml" >> "$GITHUB_OUTPUT"
           [ "$n" -gt 0 ] || { echo "no shard planned: nothing to merge"; exit 0; }
+          # A slim run that does not count and whose artifacts are not known: they cannot be told from the full run's.
+          case "$SLIM_IDS_RESULT" in failure|cancelled) echo "::warning::slim artifacts not listed: nothing merged"; exit 0;; esac
           mkdir -p merged
-          # This run's artifacts of this leg, oldest first: a later one (a re-run shard) wins in the merge. The name is
-          # shared by every test app of the BC version, so only those that hold this app's JUnit file are kept.
-          bash .github/scripts/run-artifacts.sh "$NAME" shards "$xml" > folders.txt
+          # This run's artifacts of this leg, oldest first: a later one (a re-run shard) wins in the merge. In a later
+          # attempt the shared name is read too, so only the artifacts that hold this app's JUnit file are kept.
+          SKIP_IDS="$SLIM_IDS" bash .github/scripts/run-artifacts.sh "$NAME" shards "$xml" > folders.txt
           sed 's/.*-//' folders.txt > ids.txt
           count=$(grep -c . ids.txt || true)
           echo "artifacts of this leg: $count (shards planned: $n)"
@@ -277,15 +349,31 @@ jobs:
           # Where each codeunit's result came from (CONTRIBUTING.md, "BC build and result provenance"). A codeunit that
           # an earlier attempt of this run stamped keeps its stamp.
           python3 .github/scripts/provenance.py stamp --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
-            --commit "$GITHUB_SHA" --bc-artifact-url "$BC_ARTIFACT_URL" --app "$([ "$SLIM_OK" = true ] && echo partial || echo full)" "merged/$xml"
+            --commit "$GITHUB_SHA" --bc-artifact-url "$BC_ARTIFACT_URL" --app "$([ "$SLIM_OK" = true ] || [ "$SLIM_RED" = true ] && echo partial || echo full)" "merged/$xml"
           python3 - "merged/$xml" <<'EOF' >> "$GITHUB_STEP_SUMMARY"
           import sys, xml.etree.ElementTree as ET
           r = ET.parse(sys.argv[1]).getroot()
           print('Merged JUnit: %d codeunits, %s tests, %s failures, %s errors' % (len(r.findall('testsuite')), r.get('tests'), r.get('failures'), r.get('errors')))
           EOF
+          # the step below deletes the slim artifacts too, where the token can
+          for id in $SLIM_IDS; do echo "$id" >> ids.txt; done
           echo "merged=1" >> "$GITHUB_OUTPUT"
+      # A leg that may publish a slim app (side apps, a pull request's slim app) must lose no test: every [Test] of its test app in
+      # the leg's codeunit ranges needs a result (slim-app.py tests). Unit shards ('per-shard') are not checked here.
+      - name: Every test of the leg has a result
+        if: ${{ steps.merge.outputs.merged == '1' && inputs.slim_seeds_b64 != '' && inputs.slim_seeds_b64 != 'per-shard' && inputs.test_app_dirs != 'tests/al-language' }}
+        env:
+          XML: merged/${{ steps.merge.outputs.xml }}
+          TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
+          SHARDS: ${{ inputs.shards }}
+          RANGE: ${{ inputs.codeunit_range }}
+          SYMBOLS: ${{ inputs.preprocessor_symbols }}
+        run: |
+          set -euo pipefail
+          ranges=$(python3 -c 'import json,os; s=os.environ["SHARDS"]; print(os.environ["RANGE"] if s == "null" else "|".join(x["range"] for x in json.loads(s)))')
+          python3 .github/scripts/slim-app.py tests --apps "$TEST_APP_DIRS" --ranges "$ranges" --symbols "$SYMBOLS" "$XML" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload the leg's JUnit
-        if: ${{ steps.merge.outputs.merged == '1' }}
+        if: ${{ !cancelled() && steps.merge.outputs.merged == '1' }}
         uses: actions/upload-artifact@v4
         with:
           name: junit-test-results-${{ inputs.bc_version }}
@@ -309,12 +397,25 @@ jobs:
           RESULT: ${{ needs.shard.result }}
           SLIM_OK: ${{ needs.slim_check.outputs.ok }}
           SLIM_RESULT: ${{ needs.slim_check.result }}
+          SLIM_RED: ${{ needs.slim_check.outputs.red }}
+          SLIM_FAILED: ${{ needs.slim_check.outputs.failed }}
           SHARDS: ${{ inputs.shards }}
+          BASE_DATABASE: ${{ inputs.base_database }}
+          BASE_RESULT: ${{ inputs.base_result }}
         run: |
-          # A slim run that counted (green, with results) is the leg's result; any other one only means the full run decides (job `shard`).
+          # A slim run that counted (green, with results) or that has test failures and nothing else is the leg's result; any
+          # other one only means the full run decides (job `shard`).
           if [ "$SLIM_OK" = "true" ]; then
             echo "slim app: success" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
+          fi
+          if [ "$SLIM_RED" = "true" ]; then
+            echo "::error::Tests failed in the slim app, so the full app did not run. Failed: $SLIM_FAILED. To run the full app (when you think a file the slim app leaves out is the cause), use \"Re-run failed jobs\"."
+            exit 1
+          fi
+          if [ -n "$BASE_DATABASE" ] && [ "$BASE_RESULT" != "success" ]; then
+            echo "::error::No tests ran: a job \"Base database\" of this run did not succeed ($BASE_RESULT), and the shards do not publish its apps themselves. Look at that job. \"Re-run failed jobs\" runs it again, and then this leg."
+            exit 1
           fi
           [ "$SLIM_RESULT" = "skipped" ] || echo "slim app did not count (see job slim_check); the full app ran" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$SHARDS" = "[]" ] && [ "$RESULT" = "skipped" ]; then
