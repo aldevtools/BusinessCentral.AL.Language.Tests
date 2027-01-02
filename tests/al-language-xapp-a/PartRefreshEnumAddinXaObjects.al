@@ -1,12 +1,18 @@
 // Scope: in-scope
 // Cross-app fixture for the Enum variable and control add-in read cells of pages/parts/PartRefreshWaitsThenMoves.al (al-runner
 // issue 10470): the host of PartRefreshReadsXaObjects.al again with Enum variable controls (78717), its CardPart again with a
-// BusinessChart control add-in (78718), that host again for the add-in cells (78719) and the Enum host again for the cell with
+// control add-in (78718), that host again for the add-in cells (78719) and the Enum host again for the cell with
 // both (78720). Separate pages, so no older cell changes. Object ids: pages 78717 to 78720, enums 78713 and 78714.
 // local object: the Enum variable controls and the control add-in on the added CardPart are what the cells measure.
 // BC versions: 27-29
 
-using System.Integration;
+controladdin "XA RFR Addin"
+{
+    RequestedHeight = 50;
+    RequestedWidth = 50;
+
+    event Ready();
+}
 
 enum 78713 "XA RFR Len"
 {
@@ -106,11 +112,11 @@ page 78718 "XA RFR Chart A"
         area(Content)
         {
             field(StatusText; StatusText) { ApplicationArea = All; }
-            usercontrol(Graph; BusinessChart)
+            usercontrol(Graph; "XA RFR Addin")
             {
                 ApplicationArea = All;
 
-                trigger AddInReady()
+                trigger Ready()
                 begin
                     Walker.Add('AR');
                 end;

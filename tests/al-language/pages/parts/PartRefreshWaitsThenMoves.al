@@ -73,8 +73,8 @@
 //   open's start row, SaveValues with the other facts, Visible of an action a page extension adds, Visible of an added column
 //   on its own.
 // Enum and add-in cells (the tests after SavedValues_): observe form, nothing asserted yet. Each flips one of two facts of a
-//   read cell it names: Enum variable controls on the host, set with an Enum value, or a BusinessChart control add-in on the
-//   added CardPart. EnumAddin_ has both.
+//   read cell it names: Enum variable controls on the host, set with an Enum value, or a control add-in on the added
+//   CardPart. EnumAddin_ has both.
 //   Not measured by them either: Option variable controls, a host call that reaches the add-in (CurrPage.<usercontrol>).
 // BC versions: 27-29
 
@@ -1998,7 +1998,7 @@ codeunit 77693 "PAG RFW Moves Tests"
 
     // The cells below flip two facts of the read cells, on pages 78717 to 78720 (PartRefreshEnumAddin.al). On the Enum host,
     // PeriodLen and Again are both Enum variables, set with an Enum value. On the add-in hosts, the added CardPart has a
-    // BusinessChart control add-in (its AddInReady would log AR). Each cell names the read cell it differs from.
+    // control add-in (its Ready would log AR). Each cell names the read cell it differs from.
 
     local procedure CurrentEnum(var P: TestPage "XA RFR Host E"): Text
     begin
