@@ -5,9 +5,12 @@
 //
 // Area: the typed reads and AssertEquals of a control in a cuegroup of a Card on a stored row, by what the control shows: a page variable,
 // an expression, a FlowField, a field or a variable of a page extension, a field with HideValue and one with a number format, for
-// thirteen types.
+// thirteen types. Then the same on a page without a row (an empty table, a filter on it, a filter that took the row) and on the new
+// row of OpenNew, there also a variable and an expression that OnOpenPage gave a value.
 // Result: the source, the format and HideValue change nothing: every read takes the whole number the cue holds, as with a plain field.
-// Left out: AsDateTime, and AssertEquals of a value that is no Text on a control that shows 0 for its type: BC then ends the test with an
+// Without a row each control holds 0, also a variable of 1000; after a filter took the row one that shows a number holds an empty text.
+// Left out: AsDateTime, and AssertEquals of a value that is no Text on a control that shows 0 for its type
+// or, without a row, shows a number: BC then ends the test with an
 // exception no AL code catches.
 // local object: the sources and properties of the controls are what is under test
 enum 70275 "TP Cue Read Kind"
@@ -134,9 +137,52 @@ page 70275 "TP Cue Read Card"
                 field(FormatDec; Rec.DecValue) { BlankNumbers = BlankPos; }
                 field(FormatDecPlaces; Rec.DecValue) { DecimalPlaces = 3 : 3; }
                 field(FormatBig; Rec.BigValue) { BlankNumbers = BlankPos; }
+                field(OpenVariableText; OpenText) { }
+                field(OpenVariableCode; OpenCode) { }
+                field(OpenVariableInt; OpenInt) { }
+                field(OpenVariableOpt; OpenOpt) { }
+                field(OpenVariableEnum; OpenEnum) { }
+                field(OpenVariableDec; OpenDec) { }
+                field(OpenVariableBool; OpenBool) { }
+                field(OpenVariableDate; OpenDate) { }
+                field(OpenVariableBig; OpenBig) { }
+                field(OpenVariableTime; OpenTime) { }
+                field(OpenVariableDateTime; OpenDateTime) { }
+                field(OpenVariableGuid; OpenGuid) { }
+                field(OpenVariableDur; OpenDur) { }
+                field(OpenExpressionText; OpenTextOf()) { }
+                field(OpenExpressionCode; OpenCodeOf()) { }
+                field(OpenExpressionInt; OpenIntOf()) { }
+                field(OpenExpressionOpt; OpenOptOf()) { }
+                field(OpenExpressionEnum; OpenEnumOf()) { }
+                field(OpenExpressionDec; OpenDecOf()) { }
+                field(OpenExpressionBool; OpenBoolOf()) { }
+                field(OpenExpressionDate; OpenDateOf()) { }
+                field(OpenExpressionBig; OpenBigOf()) { }
+                field(OpenExpressionTime; OpenTimeOf()) { }
+                field(OpenExpressionDateTime; OpenDateTimeOf()) { }
+                field(OpenExpressionGuid; OpenGuidOf()) { }
+                field(OpenExpressionDur; OpenDurOf()) { }
             }
         }
     }
+
+    trigger OnOpenPage()
+    begin
+        OpenText := 'Alpha';
+        OpenCode := 'BETA';
+        OpenInt := 1000;
+        OpenOpt := OpenOpt::One;
+        OpenEnum := OpenEnum::One;
+        OpenDec := 1.5;
+        OpenBool := true;
+        OpenDate := 20260131D;
+        OpenBig := 77;
+        OpenTime := 101500T;
+        OpenDateTime := CreateDateTime(20260131D, 101500T);
+        OpenGuid := '{11111111-2222-3333-4444-555555555555}';
+        OpenDur := 60000;
+    end;
 
     trigger OnAfterGetRecord()
     begin
@@ -169,6 +215,19 @@ page 70275 "TP Cue Read Card"
         VarDateTime: DateTime;
         VarGuid: Guid;
         VarDur: Duration;
+        OpenText: Text[30];
+        OpenCode: Code[20];
+        OpenInt: Integer;
+        OpenOpt: Option Zero,One;
+        OpenEnum: Enum "TP Cue Read Kind";
+        OpenDec: Decimal;
+        OpenBool: Boolean;
+        OpenDate: Date;
+        OpenBig: BigInteger;
+        OpenTime: Time;
+        OpenDateTime: DateTime;
+        OpenGuid: Guid;
+        OpenDur: Duration;
 
     local procedure TextOf(): Text[30]
     begin
@@ -233,6 +292,71 @@ page 70275 "TP Cue Read Card"
     local procedure DurOf(): Duration
     begin
         exit(Rec.DurValue);
+    end;
+
+    local procedure OpenTextOf(): Text[30]
+    begin
+        exit(OpenText);
+    end;
+
+    local procedure OpenCodeOf(): Code[20]
+    begin
+        exit(OpenCode);
+    end;
+
+    local procedure OpenIntOf(): Integer
+    begin
+        exit(OpenInt);
+    end;
+
+    local procedure OpenOptOf(): Option
+    begin
+        exit(OpenOpt);
+    end;
+
+    local procedure OpenEnumOf(): Enum "TP Cue Read Kind"
+    begin
+        exit(OpenEnum);
+    end;
+
+    local procedure OpenDecOf(): Decimal
+    begin
+        exit(OpenDec);
+    end;
+
+    local procedure OpenBoolOf(): Boolean
+    begin
+        exit(OpenBool);
+    end;
+
+    local procedure OpenDateOf(): Date
+    begin
+        exit(OpenDate);
+    end;
+
+    local procedure OpenBigOf(): BigInteger
+    begin
+        exit(OpenBig);
+    end;
+
+    local procedure OpenTimeOf(): Time
+    begin
+        exit(OpenTime);
+    end;
+
+    local procedure OpenDateTimeOf(): DateTime
+    begin
+        exit(OpenDateTime);
+    end;
+
+    local procedure OpenGuidOf(): Guid
+    begin
+        exit(OpenGuid);
+    end;
+
+    local procedure OpenDurOf(): Duration
+    begin
+        exit(OpenDur);
     end;
 }
 
@@ -651,20 +775,20 @@ codeunit 70275 "TP Cue Read Tests"
         Store(1000);
         Pg.OpenView();
         Shown += 'Int_Value=' + Read(Pg, 98) + '; ';
-        Shown += 'Int_AsInteger=' + Read(Pg, 99) + '; ';
-        Shown += 'Int_Short=' + Read(Pg, 100) + '; ';
-        Shown += 'Int_Text=' + Read(Pg, 101) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 102) + '; ';
-        Shown += 'Opt_Value=' + Read(Pg, 103) + '; ';
-        Shown += 'Opt_AsInteger=' + Read(Pg, 104) + '; ';
-        Shown += 'Opt_Short=' + Read(Pg, 105) + '; ';
-        Shown += 'Opt_Text=' + Read(Pg, 106) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 107) + '; ';
-        Shown += 'Enum_Value=' + Read(Pg, 108) + '; ';
-        Shown += 'Enum_AsInteger=' + Read(Pg, 109) + '; ';
-        Shown += 'Enum_Short=' + Read(Pg, 110) + '; ';
-        Shown += 'Enum_Text=' + Read(Pg, 111) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 112) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 3) + '; ';
+        Shown += 'Int_Short=' + Read(Pg, 99) + '; ';
+        Shown += 'Int_Text=' + Read(Pg, 100) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 101) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 102) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 4) + '; ';
+        Shown += 'Opt_Short=' + Read(Pg, 103) + '; ';
+        Shown += 'Opt_Text=' + Read(Pg, 104) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 105) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 106) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 5) + '; ';
+        Shown += 'Enum_Short=' + Read(Pg, 107) + '; ';
+        Shown += 'Enum_Text=' + Read(Pg, 108) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 109) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_Value=999+; ' +
@@ -695,20 +819,20 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 113) + '; ';
-        Shown += 'Code=' + Read(Pg, 114) + '; ';
-        Shown += 'Int=' + Read(Pg, 115) + '; ';
-        Shown += 'Opt=' + Read(Pg, 116) + '; ';
-        Shown += 'Enum=' + Read(Pg, 117) + '; ';
-        Shown += 'Dec=' + Read(Pg, 118) + '; ';
-        Shown += 'Bool=' + Read(Pg, 119) + '; ';
-        Shown += 'Date=' + Read(Pg, 120) + '; ';
-        Shown += 'Big=' + Read(Pg, 121) + '; ';
-        Shown += 'Time=' + Read(Pg, 122) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 123) + '; ';
-        Shown += 'Guid=' + Read(Pg, 124) + '; ';
-        Shown += 'Dur=' + Read(Pg, 125) + '; ';
-        Shown += 'Sum=' + Read(Pg, 126) + '; ';
+        Shown += 'Text=' + Read(Pg, 110) + '; ';
+        Shown += 'Code=' + Read(Pg, 111) + '; ';
+        Shown += 'Int=' + Read(Pg, 112) + '; ';
+        Shown += 'Opt=' + Read(Pg, 113) + '; ';
+        Shown += 'Enum=' + Read(Pg, 114) + '; ';
+        Shown += 'Dec=' + Read(Pg, 115) + '; ';
+        Shown += 'Bool=' + Read(Pg, 116) + '; ';
+        Shown += 'Date=' + Read(Pg, 117) + '; ';
+        Shown += 'Big=' + Read(Pg, 118) + '; ';
+        Shown += 'Time=' + Read(Pg, 119) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 120) + '; ';
+        Shown += 'Guid=' + Read(Pg, 121) + '; ';
+        Shown += 'Dur=' + Read(Pg, 122) + '; ';
+        Shown += 'Sum=' + Read(Pg, 123) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=0; ' +
@@ -738,20 +862,20 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 127) + '; ';
-        Shown += 'Code=' + Read(Pg, 128) + '; ';
-        Shown += 'Int=' + Read(Pg, 129) + '; ';
-        Shown += 'Opt=' + Read(Pg, 130) + '; ';
-        Shown += 'Enum=' + Read(Pg, 131) + '; ';
-        Shown += 'Dec=' + Read(Pg, 132) + '; ';
-        Shown += 'Bool=' + Read(Pg, 133) + '; ';
-        Shown += 'Date=' + Read(Pg, 134) + '; ';
-        Shown += 'Big=' + Read(Pg, 135) + '; ';
-        Shown += 'Time=' + Read(Pg, 136) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 137) + '; ';
-        Shown += 'Guid=' + Read(Pg, 138) + '; ';
-        Shown += 'Dur=' + Read(Pg, 139) + '; ';
-        Shown += 'Sum=' + Read(Pg, 140) + '; ';
+        Shown += 'Text=' + Read(Pg, 124) + '; ';
+        Shown += 'Code=' + Read(Pg, 125) + '; ';
+        Shown += 'Int=' + Read(Pg, 126) + '; ';
+        Shown += 'Opt=' + Read(Pg, 127) + '; ';
+        Shown += 'Enum=' + Read(Pg, 128) + '; ';
+        Shown += 'Dec=' + Read(Pg, 129) + '; ';
+        Shown += 'Bool=' + Read(Pg, 130) + '; ';
+        Shown += 'Date=' + Read(Pg, 131) + '; ';
+        Shown += 'Big=' + Read(Pg, 132) + '; ';
+        Shown += 'Time=' + Read(Pg, 133) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 134) + '; ';
+        Shown += 'Guid=' + Read(Pg, 135) + '; ';
+        Shown += 'Dur=' + Read(Pg, 136) + '; ';
+        Shown += 'Sum=' + Read(Pg, 137) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=0; ' +
@@ -781,20 +905,20 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 141) + '; ';
-        Shown += 'Code=' + Read(Pg, 142) + '; ';
-        Shown += 'Int=' + Read(Pg, 143) + '; ';
-        Shown += 'Opt=' + Read(Pg, 144) + '; ';
-        Shown += 'Enum=' + Read(Pg, 145) + '; ';
-        Shown += 'Dec=' + Read(Pg, 146) + '; ';
-        Shown += 'Bool=' + Read(Pg, 147) + '; ';
-        Shown += 'Date=' + Read(Pg, 148) + '; ';
-        Shown += 'Big=' + Read(Pg, 149) + '; ';
-        Shown += 'Time=' + Read(Pg, 150) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 151) + '; ';
-        Shown += 'Guid=' + Read(Pg, 152) + '; ';
-        Shown += 'Dur=' + Read(Pg, 153) + '; ';
-        Shown += 'Sum=' + Read(Pg, 154) + '; ';
+        Shown += 'Text=' + Read(Pg, 138) + '; ';
+        Shown += 'Code=' + Read(Pg, 139) + '; ';
+        Shown += 'Int=' + Read(Pg, 140) + '; ';
+        Shown += 'Opt=' + Read(Pg, 141) + '; ';
+        Shown += 'Enum=' + Read(Pg, 142) + '; ';
+        Shown += 'Dec=' + Read(Pg, 143) + '; ';
+        Shown += 'Bool=' + Read(Pg, 144) + '; ';
+        Shown += 'Date=' + Read(Pg, 145) + '; ';
+        Shown += 'Big=' + Read(Pg, 146) + '; ';
+        Shown += 'Time=' + Read(Pg, 147) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 148) + '; ';
+        Shown += 'Guid=' + Read(Pg, 149) + '; ';
+        Shown += 'Dur=' + Read(Pg, 150) + '; ';
+        Shown += 'Sum=' + Read(Pg, 151) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
@@ -824,20 +948,20 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 155) + '; ';
-        Shown += 'Code=' + Read(Pg, 156) + '; ';
-        Shown += 'Int=' + Read(Pg, 157) + '; ';
-        Shown += 'Opt=' + Read(Pg, 158) + '; ';
-        Shown += 'Enum=' + Read(Pg, 159) + '; ';
-        Shown += 'Dec=' + Read(Pg, 160) + '; ';
-        Shown += 'Bool=' + Read(Pg, 161) + '; ';
-        Shown += 'Date=' + Read(Pg, 162) + '; ';
-        Shown += 'Big=' + Read(Pg, 163) + '; ';
-        Shown += 'Time=' + Read(Pg, 164) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 165) + '; ';
-        Shown += 'Guid=' + Read(Pg, 166) + '; ';
-        Shown += 'Dur=' + Read(Pg, 167) + '; ';
-        Shown += 'Sum=' + Read(Pg, 168) + '; ';
+        Shown += 'Text=' + Read(Pg, 152) + '; ';
+        Shown += 'Code=' + Read(Pg, 153) + '; ';
+        Shown += 'Int=' + Read(Pg, 154) + '; ';
+        Shown += 'Opt=' + Read(Pg, 155) + '; ';
+        Shown += 'Enum=' + Read(Pg, 156) + '; ';
+        Shown += 'Dec=' + Read(Pg, 157) + '; ';
+        Shown += 'Bool=' + Read(Pg, 158) + '; ';
+        Shown += 'Date=' + Read(Pg, 159) + '; ';
+        Shown += 'Big=' + Read(Pg, 160) + '; ';
+        Shown += 'Time=' + Read(Pg, 161) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 162) + '; ';
+        Shown += 'Guid=' + Read(Pg, 163) + '; ';
+        Shown += 'Dur=' + Read(Pg, 164) + '; ';
+        Shown += 'Sum=' + Read(Pg, 165) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=; ' +
@@ -867,20 +991,20 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 169) + '; ';
-        Shown += 'Code=' + Read(Pg, 170) + '; ';
-        Shown += 'Int=' + Read(Pg, 171) + '; ';
-        Shown += 'Opt=' + Read(Pg, 172) + '; ';
-        Shown += 'Enum=' + Read(Pg, 173) + '; ';
-        Shown += 'Dec=' + Read(Pg, 174) + '; ';
-        Shown += 'Bool=' + Read(Pg, 175) + '; ';
-        Shown += 'Date=' + Read(Pg, 176) + '; ';
-        Shown += 'Big=' + Read(Pg, 177) + '; ';
-        Shown += 'Time=' + Read(Pg, 178) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 179) + '; ';
-        Shown += 'Guid=' + Read(Pg, 180) + '; ';
-        Shown += 'Dur=' + Read(Pg, 181) + '; ';
-        Shown += 'Sum=' + Read(Pg, 182) + '; ';
+        Shown += 'Text=' + Read(Pg, 166) + '; ';
+        Shown += 'Code=' + Read(Pg, 167) + '; ';
+        Shown += 'Int=' + Read(Pg, 168) + '; ';
+        Shown += 'Opt=' + Read(Pg, 169) + '; ';
+        Shown += 'Enum=' + Read(Pg, 170) + '; ';
+        Shown += 'Dec=' + Read(Pg, 171) + '; ';
+        Shown += 'Bool=' + Read(Pg, 172) + '; ';
+        Shown += 'Date=' + Read(Pg, 173) + '; ';
+        Shown += 'Big=' + Read(Pg, 174) + '; ';
+        Shown += 'Time=' + Read(Pg, 175) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 176) + '; ';
+        Shown += 'Guid=' + Read(Pg, 177) + '; ';
+        Shown += 'Dur=' + Read(Pg, 178) + '; ';
+        Shown += 'Sum=' + Read(Pg, 179) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=; ' +
@@ -910,26 +1034,26 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int_0=' + Read(Pg, 183) + '; ';
-        Shown += 'Int_1=' + Read(Pg, 184) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 185) + '; ';
-        Shown += 'Int_Empty=' + Read(Pg, 186) + '; ';
-        Shown += 'Opt_0=' + Read(Pg, 187) + '; ';
-        Shown += 'Opt_1=' + Read(Pg, 188) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 189) + '; ';
-        Shown += 'Opt_Empty=' + Read(Pg, 190) + '; ';
-        Shown += 'Opt_Stored=' + Read(Pg, 191) + '; ';
-        Shown += 'Enum_0=' + Read(Pg, 192) + '; ';
-        Shown += 'Enum_1=' + Read(Pg, 193) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 194) + '; ';
-        Shown += 'Enum_Empty=' + Read(Pg, 195) + '; ';
-        Shown += 'Enum_Stored=' + Read(Pg, 196) + '; ';
-        Shown += 'Dec_0=' + Read(Pg, 197) + '; ';
-        Shown += 'Dec_Number=' + Read(Pg, 198) + '; ';
-        Shown += 'Sum_0=' + Read(Pg, 199) + '; ';
-        Shown += 'Sum_1=' + Read(Pg, 200) + '; ';
-        Shown += 'Sum_Number=' + Read(Pg, 201) + '; ';
-        Shown += 'Sum_Empty=' + Read(Pg, 202) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 180) + '; ';
+        Shown += 'Int_1=' + Read(Pg, 181) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 182) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 183) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 184) + '; ';
+        Shown += 'Opt_1=' + Read(Pg, 185) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 186) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 187) + '; ';
+        Shown += 'Opt_Stored=' + Read(Pg, 188) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 189) + '; ';
+        Shown += 'Enum_1=' + Read(Pg, 190) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 191) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 192) + '; ';
+        Shown += 'Enum_Stored=' + Read(Pg, 193) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 194) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 195) + '; ';
+        Shown += 'Sum_0=' + Read(Pg, 196) + '; ';
+        Shown += 'Sum_1=' + Read(Pg, 197) + '; ';
+        Shown += 'Sum_Number=' + Read(Pg, 198) + '; ';
+        Shown += 'Sum_Empty=' + Read(Pg, 199) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_0=error TestAssertEquals: AssertEquals for Field: ExpressionInt Expected = ''0'', Actual = ''1''; ' +
@@ -965,22 +1089,22 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text_0=' + Read(Pg, 203) + '; ';
-        Shown += 'Text_Stored=' + Read(Pg, 204) + '; ';
-        Shown += 'Text_Number=' + Read(Pg, 205) + '; ';
-        Shown += 'Text_Boolean=' + Read(Pg, 206) + '; ';
-        Shown += 'Code_0=' + Read(Pg, 207) + '; ';
-        Shown += 'Code_Stored=' + Read(Pg, 208) + '; ';
-        Shown += 'Code_Number=' + Read(Pg, 209) + '; ';
-        Shown += 'Code_Boolean=' + Read(Pg, 210) + '; ';
-        Shown += 'Bool_0=' + Read(Pg, 211) + '; ';
-        Shown += 'Bool_Stored=' + Read(Pg, 212) + '; ';
-        Shown += 'Date_0=' + Read(Pg, 213) + '; ';
-        Shown += 'Big_0=' + Read(Pg, 214) + '; ';
-        Shown += 'Time_0=' + Read(Pg, 215) + '; ';
-        Shown += 'DateTime_0=' + Read(Pg, 216) + '; ';
-        Shown += 'Guid_0=' + Read(Pg, 217) + '; ';
-        Shown += 'Dur_0=' + Read(Pg, 218) + '; ';
+        Shown += 'Text_0=' + Read(Pg, 200) + '; ';
+        Shown += 'Text_Stored=' + Read(Pg, 201) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 202) + '; ';
+        Shown += 'Text_Boolean=' + Read(Pg, 203) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 204) + '; ';
+        Shown += 'Code_Stored=' + Read(Pg, 205) + '; ';
+        Shown += 'Code_Number=' + Read(Pg, 206) + '; ';
+        Shown += 'Code_Boolean=' + Read(Pg, 207) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 208) + '; ';
+        Shown += 'Bool_Stored=' + Read(Pg, 209) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 210) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 211) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 212) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 213) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 214) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 215) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text_0=equal; ' +
@@ -1012,26 +1136,26 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1000);
         Pg.OpenView();
-        Shown += 'Int_Value=' + Read(Pg, 219) + '; ';
-        Shown += 'Int_AsInteger=' + Read(Pg, 220) + '; ';
-        Shown += 'Int_Short=' + Read(Pg, 221) + '; ';
-        Shown += 'Int_Text=' + Read(Pg, 222) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 223) + '; ';
-        Shown += 'Opt_Value=' + Read(Pg, 224) + '; ';
-        Shown += 'Opt_AsInteger=' + Read(Pg, 225) + '; ';
-        Shown += 'Opt_Short=' + Read(Pg, 226) + '; ';
-        Shown += 'Opt_Text=' + Read(Pg, 227) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 228) + '; ';
-        Shown += 'Enum_Value=' + Read(Pg, 229) + '; ';
-        Shown += 'Enum_AsInteger=' + Read(Pg, 230) + '; ';
-        Shown += 'Enum_Short=' + Read(Pg, 231) + '; ';
-        Shown += 'Enum_Text=' + Read(Pg, 232) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 233) + '; ';
-        Shown += 'Sum_Value=' + Read(Pg, 234) + '; ';
-        Shown += 'Sum_AsInteger=' + Read(Pg, 235) + '; ';
-        Shown += 'Sum_Short=' + Read(Pg, 236) + '; ';
-        Shown += 'Sum_Text=' + Read(Pg, 237) + '; ';
-        Shown += 'Sum_Number=' + Read(Pg, 238) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 216) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 112) + '; ';
+        Shown += 'Int_Short=' + Read(Pg, 217) + '; ';
+        Shown += 'Int_Text=' + Read(Pg, 218) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 219) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 220) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 113) + '; ';
+        Shown += 'Opt_Short=' + Read(Pg, 221) + '; ';
+        Shown += 'Opt_Text=' + Read(Pg, 222) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 223) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 224) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 114) + '; ';
+        Shown += 'Enum_Short=' + Read(Pg, 225) + '; ';
+        Shown += 'Enum_Text=' + Read(Pg, 226) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 227) + '; ';
+        Shown += 'Sum_Value=' + Read(Pg, 228) + '; ';
+        Shown += 'Sum_AsInteger=' + Read(Pg, 123) + '; ';
+        Shown += 'Sum_Short=' + Read(Pg, 229) + '; ';
+        Shown += 'Sum_Text=' + Read(Pg, 230) + '; ';
+        Shown += 'Sum_Number=' + Read(Pg, 231) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_Value=999+; ' +
@@ -1067,19 +1191,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 239) + '; ';
-        Shown += 'Code=' + Read(Pg, 240) + '; ';
-        Shown += 'Int=' + Read(Pg, 241) + '; ';
-        Shown += 'Opt=' + Read(Pg, 242) + '; ';
-        Shown += 'Enum=' + Read(Pg, 243) + '; ';
-        Shown += 'Dec=' + Read(Pg, 244) + '; ';
-        Shown += 'Bool=' + Read(Pg, 245) + '; ';
-        Shown += 'Date=' + Read(Pg, 246) + '; ';
-        Shown += 'Big=' + Read(Pg, 247) + '; ';
-        Shown += 'Time=' + Read(Pg, 248) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 249) + '; ';
-        Shown += 'Guid=' + Read(Pg, 250) + '; ';
-        Shown += 'Dur=' + Read(Pg, 251) + '; ';
+        Shown += 'Text=' + Read(Pg, 232) + '; ';
+        Shown += 'Code=' + Read(Pg, 233) + '; ';
+        Shown += 'Int=' + Read(Pg, 234) + '; ';
+        Shown += 'Opt=' + Read(Pg, 235) + '; ';
+        Shown += 'Enum=' + Read(Pg, 236) + '; ';
+        Shown += 'Dec=' + Read(Pg, 237) + '; ';
+        Shown += 'Bool=' + Read(Pg, 238) + '; ';
+        Shown += 'Date=' + Read(Pg, 239) + '; ';
+        Shown += 'Big=' + Read(Pg, 240) + '; ';
+        Shown += 'Time=' + Read(Pg, 241) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 242) + '; ';
+        Shown += 'Guid=' + Read(Pg, 243) + '; ';
+        Shown += 'Dur=' + Read(Pg, 244) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=0; ' +
@@ -1108,19 +1232,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 252) + '; ';
-        Shown += 'Code=' + Read(Pg, 253) + '; ';
-        Shown += 'Int=' + Read(Pg, 254) + '; ';
-        Shown += 'Opt=' + Read(Pg, 255) + '; ';
-        Shown += 'Enum=' + Read(Pg, 256) + '; ';
-        Shown += 'Dec=' + Read(Pg, 257) + '; ';
-        Shown += 'Bool=' + Read(Pg, 258) + '; ';
-        Shown += 'Date=' + Read(Pg, 259) + '; ';
-        Shown += 'Big=' + Read(Pg, 260) + '; ';
-        Shown += 'Time=' + Read(Pg, 261) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 262) + '; ';
-        Shown += 'Guid=' + Read(Pg, 263) + '; ';
-        Shown += 'Dur=' + Read(Pg, 264) + '; ';
+        Shown += 'Text=' + Read(Pg, 245) + '; ';
+        Shown += 'Code=' + Read(Pg, 246) + '; ';
+        Shown += 'Int=' + Read(Pg, 247) + '; ';
+        Shown += 'Opt=' + Read(Pg, 248) + '; ';
+        Shown += 'Enum=' + Read(Pg, 249) + '; ';
+        Shown += 'Dec=' + Read(Pg, 250) + '; ';
+        Shown += 'Bool=' + Read(Pg, 251) + '; ';
+        Shown += 'Date=' + Read(Pg, 252) + '; ';
+        Shown += 'Big=' + Read(Pg, 253) + '; ';
+        Shown += 'Time=' + Read(Pg, 254) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 255) + '; ';
+        Shown += 'Guid=' + Read(Pg, 256) + '; ';
+        Shown += 'Dur=' + Read(Pg, 257) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=0; ' +
@@ -1149,19 +1273,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 265) + '; ';
-        Shown += 'Code=' + Read(Pg, 266) + '; ';
-        Shown += 'Int=' + Read(Pg, 267) + '; ';
-        Shown += 'Opt=' + Read(Pg, 268) + '; ';
-        Shown += 'Enum=' + Read(Pg, 269) + '; ';
-        Shown += 'Dec=' + Read(Pg, 270) + '; ';
-        Shown += 'Bool=' + Read(Pg, 271) + '; ';
-        Shown += 'Date=' + Read(Pg, 272) + '; ';
-        Shown += 'Big=' + Read(Pg, 273) + '; ';
-        Shown += 'Time=' + Read(Pg, 274) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 275) + '; ';
-        Shown += 'Guid=' + Read(Pg, 276) + '; ';
-        Shown += 'Dur=' + Read(Pg, 277) + '; ';
+        Shown += 'Text=' + Read(Pg, 258) + '; ';
+        Shown += 'Code=' + Read(Pg, 259) + '; ';
+        Shown += 'Int=' + Read(Pg, 260) + '; ';
+        Shown += 'Opt=' + Read(Pg, 261) + '; ';
+        Shown += 'Enum=' + Read(Pg, 262) + '; ';
+        Shown += 'Dec=' + Read(Pg, 263) + '; ';
+        Shown += 'Bool=' + Read(Pg, 264) + '; ';
+        Shown += 'Date=' + Read(Pg, 265) + '; ';
+        Shown += 'Big=' + Read(Pg, 266) + '; ';
+        Shown += 'Time=' + Read(Pg, 267) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 268) + '; ';
+        Shown += 'Guid=' + Read(Pg, 269) + '; ';
+        Shown += 'Dur=' + Read(Pg, 270) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
@@ -1190,19 +1314,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 278) + '; ';
-        Shown += 'Code=' + Read(Pg, 279) + '; ';
-        Shown += 'Int=' + Read(Pg, 280) + '; ';
-        Shown += 'Opt=' + Read(Pg, 281) + '; ';
-        Shown += 'Enum=' + Read(Pg, 282) + '; ';
-        Shown += 'Dec=' + Read(Pg, 283) + '; ';
-        Shown += 'Bool=' + Read(Pg, 284) + '; ';
-        Shown += 'Date=' + Read(Pg, 285) + '; ';
-        Shown += 'Big=' + Read(Pg, 286) + '; ';
-        Shown += 'Time=' + Read(Pg, 287) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 288) + '; ';
-        Shown += 'Guid=' + Read(Pg, 289) + '; ';
-        Shown += 'Dur=' + Read(Pg, 290) + '; ';
+        Shown += 'Text=' + Read(Pg, 271) + '; ';
+        Shown += 'Code=' + Read(Pg, 272) + '; ';
+        Shown += 'Int=' + Read(Pg, 273) + '; ';
+        Shown += 'Opt=' + Read(Pg, 274) + '; ';
+        Shown += 'Enum=' + Read(Pg, 275) + '; ';
+        Shown += 'Dec=' + Read(Pg, 276) + '; ';
+        Shown += 'Bool=' + Read(Pg, 277) + '; ';
+        Shown += 'Date=' + Read(Pg, 278) + '; ';
+        Shown += 'Big=' + Read(Pg, 279) + '; ';
+        Shown += 'Time=' + Read(Pg, 280) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 281) + '; ';
+        Shown += 'Guid=' + Read(Pg, 282) + '; ';
+        Shown += 'Dur=' + Read(Pg, 283) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=; ' +
@@ -1231,19 +1355,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 291) + '; ';
-        Shown += 'Code=' + Read(Pg, 292) + '; ';
-        Shown += 'Int=' + Read(Pg, 293) + '; ';
-        Shown += 'Opt=' + Read(Pg, 294) + '; ';
-        Shown += 'Enum=' + Read(Pg, 295) + '; ';
-        Shown += 'Dec=' + Read(Pg, 296) + '; ';
-        Shown += 'Bool=' + Read(Pg, 297) + '; ';
-        Shown += 'Date=' + Read(Pg, 298) + '; ';
-        Shown += 'Big=' + Read(Pg, 299) + '; ';
-        Shown += 'Time=' + Read(Pg, 300) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 301) + '; ';
-        Shown += 'Guid=' + Read(Pg, 302) + '; ';
-        Shown += 'Dur=' + Read(Pg, 303) + '; ';
+        Shown += 'Text=' + Read(Pg, 284) + '; ';
+        Shown += 'Code=' + Read(Pg, 285) + '; ';
+        Shown += 'Int=' + Read(Pg, 286) + '; ';
+        Shown += 'Opt=' + Read(Pg, 287) + '; ';
+        Shown += 'Enum=' + Read(Pg, 288) + '; ';
+        Shown += 'Dec=' + Read(Pg, 289) + '; ';
+        Shown += 'Bool=' + Read(Pg, 290) + '; ';
+        Shown += 'Date=' + Read(Pg, 291) + '; ';
+        Shown += 'Big=' + Read(Pg, 292) + '; ';
+        Shown += 'Time=' + Read(Pg, 293) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 294) + '; ';
+        Shown += 'Guid=' + Read(Pg, 295) + '; ';
+        Shown += 'Dur=' + Read(Pg, 296) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=; ' +
@@ -1272,22 +1396,22 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int_0=' + Read(Pg, 304) + '; ';
-        Shown += 'Int_1=' + Read(Pg, 305) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 306) + '; ';
-        Shown += 'Int_Empty=' + Read(Pg, 307) + '; ';
-        Shown += 'Opt_0=' + Read(Pg, 308) + '; ';
-        Shown += 'Opt_1=' + Read(Pg, 309) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 310) + '; ';
-        Shown += 'Opt_Empty=' + Read(Pg, 311) + '; ';
-        Shown += 'Opt_Stored=' + Read(Pg, 312) + '; ';
-        Shown += 'Enum_0=' + Read(Pg, 313) + '; ';
-        Shown += 'Enum_1=' + Read(Pg, 314) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 315) + '; ';
-        Shown += 'Enum_Empty=' + Read(Pg, 316) + '; ';
-        Shown += 'Enum_Stored=' + Read(Pg, 317) + '; ';
-        Shown += 'Dec_0=' + Read(Pg, 318) + '; ';
-        Shown += 'Dec_Number=' + Read(Pg, 319) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 297) + '; ';
+        Shown += 'Int_1=' + Read(Pg, 298) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 299) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 300) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 301) + '; ';
+        Shown += 'Opt_1=' + Read(Pg, 302) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 303) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 304) + '; ';
+        Shown += 'Opt_Stored=' + Read(Pg, 305) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 306) + '; ';
+        Shown += 'Enum_1=' + Read(Pg, 307) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 308) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 309) + '; ';
+        Shown += 'Enum_Stored=' + Read(Pg, 310) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 311) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 312) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_0=error TestAssertEquals: AssertEquals for Field: FlowFieldInt Expected = ''0'', Actual = ''1''; ' +
@@ -1319,22 +1443,22 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text_0=' + Read(Pg, 320) + '; ';
-        Shown += 'Text_Stored=' + Read(Pg, 321) + '; ';
-        Shown += 'Text_Number=' + Read(Pg, 322) + '; ';
-        Shown += 'Text_Boolean=' + Read(Pg, 323) + '; ';
-        Shown += 'Code_0=' + Read(Pg, 324) + '; ';
-        Shown += 'Code_Stored=' + Read(Pg, 325) + '; ';
-        Shown += 'Code_Number=' + Read(Pg, 326) + '; ';
-        Shown += 'Code_Boolean=' + Read(Pg, 327) + '; ';
-        Shown += 'Bool_0=' + Read(Pg, 328) + '; ';
-        Shown += 'Bool_Stored=' + Read(Pg, 329) + '; ';
-        Shown += 'Date_0=' + Read(Pg, 330) + '; ';
-        Shown += 'Big_0=' + Read(Pg, 331) + '; ';
-        Shown += 'Time_0=' + Read(Pg, 332) + '; ';
-        Shown += 'DateTime_0=' + Read(Pg, 333) + '; ';
-        Shown += 'Guid_0=' + Read(Pg, 334) + '; ';
-        Shown += 'Dur_0=' + Read(Pg, 335) + '; ';
+        Shown += 'Text_0=' + Read(Pg, 313) + '; ';
+        Shown += 'Text_Stored=' + Read(Pg, 314) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 315) + '; ';
+        Shown += 'Text_Boolean=' + Read(Pg, 316) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 317) + '; ';
+        Shown += 'Code_Stored=' + Read(Pg, 318) + '; ';
+        Shown += 'Code_Number=' + Read(Pg, 319) + '; ';
+        Shown += 'Code_Boolean=' + Read(Pg, 320) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 321) + '; ';
+        Shown += 'Bool_Stored=' + Read(Pg, 322) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 323) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 324) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 325) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 326) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 327) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 328) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text_0=equal; ' +
@@ -1366,21 +1490,21 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1000);
         Pg.OpenView();
-        Shown += 'Int_Value=' + Read(Pg, 336) + '; ';
-        Shown += 'Int_AsInteger=' + Read(Pg, 337) + '; ';
-        Shown += 'Int_Short=' + Read(Pg, 338) + '; ';
-        Shown += 'Int_Text=' + Read(Pg, 339) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 340) + '; ';
-        Shown += 'Opt_Value=' + Read(Pg, 341) + '; ';
-        Shown += 'Opt_AsInteger=' + Read(Pg, 342) + '; ';
-        Shown += 'Opt_Short=' + Read(Pg, 343) + '; ';
-        Shown += 'Opt_Text=' + Read(Pg, 344) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 345) + '; ';
-        Shown += 'Enum_Value=' + Read(Pg, 346) + '; ';
-        Shown += 'Enum_AsInteger=' + Read(Pg, 347) + '; ';
-        Shown += 'Enum_Short=' + Read(Pg, 348) + '; ';
-        Shown += 'Enum_Text=' + Read(Pg, 349) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 350) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 329) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 234) + '; ';
+        Shown += 'Int_Short=' + Read(Pg, 330) + '; ';
+        Shown += 'Int_Text=' + Read(Pg, 331) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 332) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 333) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 235) + '; ';
+        Shown += 'Opt_Short=' + Read(Pg, 334) + '; ';
+        Shown += 'Opt_Text=' + Read(Pg, 335) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 336) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 337) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 236) + '; ';
+        Shown += 'Enum_Short=' + Read(Pg, 338) + '; ';
+        Shown += 'Enum_Text=' + Read(Pg, 339) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 340) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_Value=999+; ' +
@@ -1411,19 +1535,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 351) + '; ';
-        Shown += 'Code=' + Read(Pg, 352) + '; ';
-        Shown += 'Int=' + Read(Pg, 353) + '; ';
-        Shown += 'Opt=' + Read(Pg, 354) + '; ';
-        Shown += 'Enum=' + Read(Pg, 355) + '; ';
-        Shown += 'Dec=' + Read(Pg, 356) + '; ';
-        Shown += 'Bool=' + Read(Pg, 357) + '; ';
-        Shown += 'Date=' + Read(Pg, 358) + '; ';
-        Shown += 'Big=' + Read(Pg, 359) + '; ';
-        Shown += 'Time=' + Read(Pg, 360) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 361) + '; ';
-        Shown += 'Guid=' + Read(Pg, 362) + '; ';
-        Shown += 'Dur=' + Read(Pg, 363) + '; ';
+        Shown += 'Text=' + Read(Pg, 341) + '; ';
+        Shown += 'Code=' + Read(Pg, 342) + '; ';
+        Shown += 'Int=' + Read(Pg, 343) + '; ';
+        Shown += 'Opt=' + Read(Pg, 344) + '; ';
+        Shown += 'Enum=' + Read(Pg, 345) + '; ';
+        Shown += 'Dec=' + Read(Pg, 346) + '; ';
+        Shown += 'Bool=' + Read(Pg, 347) + '; ';
+        Shown += 'Date=' + Read(Pg, 348) + '; ';
+        Shown += 'Big=' + Read(Pg, 349) + '; ';
+        Shown += 'Time=' + Read(Pg, 350) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 351) + '; ';
+        Shown += 'Guid=' + Read(Pg, 352) + '; ';
+        Shown += 'Dur=' + Read(Pg, 353) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=0; ' +
@@ -1452,19 +1576,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 364) + '; ';
-        Shown += 'Code=' + Read(Pg, 365) + '; ';
-        Shown += 'Int=' + Read(Pg, 366) + '; ';
-        Shown += 'Opt=' + Read(Pg, 367) + '; ';
-        Shown += 'Enum=' + Read(Pg, 368) + '; ';
-        Shown += 'Dec=' + Read(Pg, 369) + '; ';
-        Shown += 'Bool=' + Read(Pg, 370) + '; ';
-        Shown += 'Date=' + Read(Pg, 371) + '; ';
-        Shown += 'Big=' + Read(Pg, 372) + '; ';
-        Shown += 'Time=' + Read(Pg, 373) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 374) + '; ';
-        Shown += 'Guid=' + Read(Pg, 375) + '; ';
-        Shown += 'Dur=' + Read(Pg, 376) + '; ';
+        Shown += 'Text=' + Read(Pg, 354) + '; ';
+        Shown += 'Code=' + Read(Pg, 355) + '; ';
+        Shown += 'Int=' + Read(Pg, 356) + '; ';
+        Shown += 'Opt=' + Read(Pg, 357) + '; ';
+        Shown += 'Enum=' + Read(Pg, 358) + '; ';
+        Shown += 'Dec=' + Read(Pg, 359) + '; ';
+        Shown += 'Bool=' + Read(Pg, 360) + '; ';
+        Shown += 'Date=' + Read(Pg, 361) + '; ';
+        Shown += 'Big=' + Read(Pg, 362) + '; ';
+        Shown += 'Time=' + Read(Pg, 363) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 364) + '; ';
+        Shown += 'Guid=' + Read(Pg, 365) + '; ';
+        Shown += 'Dur=' + Read(Pg, 366) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=0; ' +
@@ -1493,19 +1617,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 377) + '; ';
-        Shown += 'Code=' + Read(Pg, 378) + '; ';
-        Shown += 'Int=' + Read(Pg, 379) + '; ';
-        Shown += 'Opt=' + Read(Pg, 380) + '; ';
-        Shown += 'Enum=' + Read(Pg, 381) + '; ';
-        Shown += 'Dec=' + Read(Pg, 382) + '; ';
-        Shown += 'Bool=' + Read(Pg, 383) + '; ';
-        Shown += 'Date=' + Read(Pg, 384) + '; ';
-        Shown += 'Big=' + Read(Pg, 385) + '; ';
-        Shown += 'Time=' + Read(Pg, 386) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 387) + '; ';
-        Shown += 'Guid=' + Read(Pg, 388) + '; ';
-        Shown += 'Dur=' + Read(Pg, 389) + '; ';
+        Shown += 'Text=' + Read(Pg, 367) + '; ';
+        Shown += 'Code=' + Read(Pg, 368) + '; ';
+        Shown += 'Int=' + Read(Pg, 369) + '; ';
+        Shown += 'Opt=' + Read(Pg, 370) + '; ';
+        Shown += 'Enum=' + Read(Pg, 371) + '; ';
+        Shown += 'Dec=' + Read(Pg, 372) + '; ';
+        Shown += 'Bool=' + Read(Pg, 373) + '; ';
+        Shown += 'Date=' + Read(Pg, 374) + '; ';
+        Shown += 'Big=' + Read(Pg, 375) + '; ';
+        Shown += 'Time=' + Read(Pg, 376) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 377) + '; ';
+        Shown += 'Guid=' + Read(Pg, 378) + '; ';
+        Shown += 'Dur=' + Read(Pg, 379) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
@@ -1534,19 +1658,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 390) + '; ';
-        Shown += 'Code=' + Read(Pg, 391) + '; ';
-        Shown += 'Int=' + Read(Pg, 392) + '; ';
-        Shown += 'Opt=' + Read(Pg, 393) + '; ';
-        Shown += 'Enum=' + Read(Pg, 394) + '; ';
-        Shown += 'Dec=' + Read(Pg, 395) + '; ';
-        Shown += 'Bool=' + Read(Pg, 396) + '; ';
-        Shown += 'Date=' + Read(Pg, 397) + '; ';
-        Shown += 'Big=' + Read(Pg, 398) + '; ';
-        Shown += 'Time=' + Read(Pg, 399) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 400) + '; ';
-        Shown += 'Guid=' + Read(Pg, 401) + '; ';
-        Shown += 'Dur=' + Read(Pg, 402) + '; ';
+        Shown += 'Text=' + Read(Pg, 380) + '; ';
+        Shown += 'Code=' + Read(Pg, 381) + '; ';
+        Shown += 'Int=' + Read(Pg, 382) + '; ';
+        Shown += 'Opt=' + Read(Pg, 383) + '; ';
+        Shown += 'Enum=' + Read(Pg, 384) + '; ';
+        Shown += 'Dec=' + Read(Pg, 385) + '; ';
+        Shown += 'Bool=' + Read(Pg, 386) + '; ';
+        Shown += 'Date=' + Read(Pg, 387) + '; ';
+        Shown += 'Big=' + Read(Pg, 388) + '; ';
+        Shown += 'Time=' + Read(Pg, 389) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 390) + '; ';
+        Shown += 'Guid=' + Read(Pg, 391) + '; ';
+        Shown += 'Dur=' + Read(Pg, 392) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=; ' +
@@ -1575,19 +1699,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 403) + '; ';
-        Shown += 'Code=' + Read(Pg, 404) + '; ';
-        Shown += 'Int=' + Read(Pg, 405) + '; ';
-        Shown += 'Opt=' + Read(Pg, 406) + '; ';
-        Shown += 'Enum=' + Read(Pg, 407) + '; ';
-        Shown += 'Dec=' + Read(Pg, 408) + '; ';
-        Shown += 'Bool=' + Read(Pg, 409) + '; ';
-        Shown += 'Date=' + Read(Pg, 410) + '; ';
-        Shown += 'Big=' + Read(Pg, 411) + '; ';
-        Shown += 'Time=' + Read(Pg, 412) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 413) + '; ';
-        Shown += 'Guid=' + Read(Pg, 414) + '; ';
-        Shown += 'Dur=' + Read(Pg, 415) + '; ';
+        Shown += 'Text=' + Read(Pg, 393) + '; ';
+        Shown += 'Code=' + Read(Pg, 394) + '; ';
+        Shown += 'Int=' + Read(Pg, 395) + '; ';
+        Shown += 'Opt=' + Read(Pg, 396) + '; ';
+        Shown += 'Enum=' + Read(Pg, 397) + '; ';
+        Shown += 'Dec=' + Read(Pg, 398) + '; ';
+        Shown += 'Bool=' + Read(Pg, 399) + '; ';
+        Shown += 'Date=' + Read(Pg, 400) + '; ';
+        Shown += 'Big=' + Read(Pg, 401) + '; ';
+        Shown += 'Time=' + Read(Pg, 402) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 403) + '; ';
+        Shown += 'Guid=' + Read(Pg, 404) + '; ';
+        Shown += 'Dur=' + Read(Pg, 405) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=; ' +
@@ -1616,22 +1740,22 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int_0=' + Read(Pg, 416) + '; ';
-        Shown += 'Int_1=' + Read(Pg, 417) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 418) + '; ';
-        Shown += 'Int_Empty=' + Read(Pg, 419) + '; ';
-        Shown += 'Opt_0=' + Read(Pg, 420) + '; ';
-        Shown += 'Opt_1=' + Read(Pg, 421) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 422) + '; ';
-        Shown += 'Opt_Empty=' + Read(Pg, 423) + '; ';
-        Shown += 'Opt_Stored=' + Read(Pg, 424) + '; ';
-        Shown += 'Enum_0=' + Read(Pg, 425) + '; ';
-        Shown += 'Enum_1=' + Read(Pg, 426) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 427) + '; ';
-        Shown += 'Enum_Empty=' + Read(Pg, 428) + '; ';
-        Shown += 'Enum_Stored=' + Read(Pg, 429) + '; ';
-        Shown += 'Dec_0=' + Read(Pg, 430) + '; ';
-        Shown += 'Dec_Number=' + Read(Pg, 431) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 406) + '; ';
+        Shown += 'Int_1=' + Read(Pg, 407) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 408) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 409) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 410) + '; ';
+        Shown += 'Opt_1=' + Read(Pg, 411) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 412) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 413) + '; ';
+        Shown += 'Opt_Stored=' + Read(Pg, 414) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 415) + '; ';
+        Shown += 'Enum_1=' + Read(Pg, 416) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 417) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 418) + '; ';
+        Shown += 'Enum_Stored=' + Read(Pg, 419) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 420) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 421) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_0=error TestAssertEquals: AssertEquals for Field: HideValueInt Expected = ''0'', Actual = ''1''; ' +
@@ -1663,22 +1787,22 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text_0=' + Read(Pg, 432) + '; ';
-        Shown += 'Text_Stored=' + Read(Pg, 433) + '; ';
-        Shown += 'Text_Number=' + Read(Pg, 434) + '; ';
-        Shown += 'Text_Boolean=' + Read(Pg, 435) + '; ';
-        Shown += 'Code_0=' + Read(Pg, 436) + '; ';
-        Shown += 'Code_Stored=' + Read(Pg, 437) + '; ';
-        Shown += 'Code_Number=' + Read(Pg, 438) + '; ';
-        Shown += 'Code_Boolean=' + Read(Pg, 439) + '; ';
-        Shown += 'Bool_0=' + Read(Pg, 440) + '; ';
-        Shown += 'Bool_Stored=' + Read(Pg, 441) + '; ';
-        Shown += 'Date_0=' + Read(Pg, 442) + '; ';
-        Shown += 'Big_0=' + Read(Pg, 443) + '; ';
-        Shown += 'Time_0=' + Read(Pg, 444) + '; ';
-        Shown += 'DateTime_0=' + Read(Pg, 445) + '; ';
-        Shown += 'Guid_0=' + Read(Pg, 446) + '; ';
-        Shown += 'Dur_0=' + Read(Pg, 447) + '; ';
+        Shown += 'Text_0=' + Read(Pg, 422) + '; ';
+        Shown += 'Text_Stored=' + Read(Pg, 423) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 424) + '; ';
+        Shown += 'Text_Boolean=' + Read(Pg, 425) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 426) + '; ';
+        Shown += 'Code_Stored=' + Read(Pg, 427) + '; ';
+        Shown += 'Code_Number=' + Read(Pg, 428) + '; ';
+        Shown += 'Code_Boolean=' + Read(Pg, 429) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 430) + '; ';
+        Shown += 'Bool_Stored=' + Read(Pg, 431) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 432) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 433) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 434) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 435) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 436) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 437) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text_0=equal; ' +
@@ -1710,21 +1834,21 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1000);
         Pg.OpenView();
-        Shown += 'Int_Value=' + Read(Pg, 448) + '; ';
-        Shown += 'Int_AsInteger=' + Read(Pg, 449) + '; ';
-        Shown += 'Int_Short=' + Read(Pg, 450) + '; ';
-        Shown += 'Int_Text=' + Read(Pg, 451) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 452) + '; ';
-        Shown += 'Opt_Value=' + Read(Pg, 453) + '; ';
-        Shown += 'Opt_AsInteger=' + Read(Pg, 454) + '; ';
-        Shown += 'Opt_Short=' + Read(Pg, 455) + '; ';
-        Shown += 'Opt_Text=' + Read(Pg, 456) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 457) + '; ';
-        Shown += 'Enum_Value=' + Read(Pg, 458) + '; ';
-        Shown += 'Enum_AsInteger=' + Read(Pg, 459) + '; ';
-        Shown += 'Enum_Short=' + Read(Pg, 460) + '; ';
-        Shown += 'Enum_Text=' + Read(Pg, 461) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 462) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 438) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 343) + '; ';
+        Shown += 'Int_Short=' + Read(Pg, 439) + '; ';
+        Shown += 'Int_Text=' + Read(Pg, 440) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 441) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 442) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 344) + '; ';
+        Shown += 'Opt_Short=' + Read(Pg, 443) + '; ';
+        Shown += 'Opt_Text=' + Read(Pg, 444) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 445) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 446) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 345) + '; ';
+        Shown += 'Enum_Short=' + Read(Pg, 447) + '; ';
+        Shown += 'Enum_Text=' + Read(Pg, 448) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 449) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_Value=999+; ' +
@@ -1755,13 +1879,13 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int=' + Read(Pg, 463) + '; ';
-        Shown += 'IntAuto=' + Read(Pg, 464) + '; ';
-        Shown += 'IntFld=' + Read(Pg, 465) + '; ';
-        Shown += 'Opt=' + Read(Pg, 466) + '; ';
-        Shown += 'Dec=' + Read(Pg, 467) + '; ';
-        Shown += 'DecPlaces=' + Read(Pg, 468) + '; ';
-        Shown += 'Big=' + Read(Pg, 469) + '; ';
+        Shown += 'Int=' + Read(Pg, 450) + '; ';
+        Shown += 'IntAuto=' + Read(Pg, 451) + '; ';
+        Shown += 'IntFld=' + Read(Pg, 452) + '; ';
+        Shown += 'Opt=' + Read(Pg, 453) + '; ';
+        Shown += 'Dec=' + Read(Pg, 454) + '; ';
+        Shown += 'DecPlaces=' + Read(Pg, 455) + '; ';
+        Shown += 'Big=' + Read(Pg, 456) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int=1; ' +
@@ -1784,13 +1908,13 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int=' + Read(Pg, 470) + '; ';
-        Shown += 'IntAuto=' + Read(Pg, 471) + '; ';
-        Shown += 'IntFld=' + Read(Pg, 472) + '; ';
-        Shown += 'Opt=' + Read(Pg, 473) + '; ';
-        Shown += 'Dec=' + Read(Pg, 474) + '; ';
-        Shown += 'DecPlaces=' + Read(Pg, 475) + '; ';
-        Shown += 'Big=' + Read(Pg, 476) + '; ';
+        Shown += 'Int=' + Read(Pg, 457) + '; ';
+        Shown += 'IntAuto=' + Read(Pg, 458) + '; ';
+        Shown += 'IntFld=' + Read(Pg, 459) + '; ';
+        Shown += 'Opt=' + Read(Pg, 460) + '; ';
+        Shown += 'Dec=' + Read(Pg, 461) + '; ';
+        Shown += 'DecPlaces=' + Read(Pg, 462) + '; ';
+        Shown += 'Big=' + Read(Pg, 463) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int=1; ' +
@@ -1813,13 +1937,13 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int=' + Read(Pg, 477) + '; ';
-        Shown += 'IntAuto=' + Read(Pg, 478) + '; ';
-        Shown += 'IntFld=' + Read(Pg, 479) + '; ';
-        Shown += 'Opt=' + Read(Pg, 480) + '; ';
-        Shown += 'Dec=' + Read(Pg, 481) + '; ';
-        Shown += 'DecPlaces=' + Read(Pg, 482) + '; ';
-        Shown += 'Big=' + Read(Pg, 483) + '; ';
+        Shown += 'Int=' + Read(Pg, 464) + '; ';
+        Shown += 'IntAuto=' + Read(Pg, 465) + '; ';
+        Shown += 'IntFld=' + Read(Pg, 466) + '; ';
+        Shown += 'Opt=' + Read(Pg, 467) + '; ';
+        Shown += 'Dec=' + Read(Pg, 468) + '; ';
+        Shown += 'DecPlaces=' + Read(Pg, 469) + '; ';
+        Shown += 'Big=' + Read(Pg, 470) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
@@ -1842,13 +1966,13 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int=' + Read(Pg, 484) + '; ';
-        Shown += 'IntAuto=' + Read(Pg, 485) + '; ';
-        Shown += 'IntFld=' + Read(Pg, 486) + '; ';
-        Shown += 'Opt=' + Read(Pg, 487) + '; ';
-        Shown += 'Dec=' + Read(Pg, 488) + '; ';
-        Shown += 'DecPlaces=' + Read(Pg, 489) + '; ';
-        Shown += 'Big=' + Read(Pg, 490) + '; ';
+        Shown += 'Int=' + Read(Pg, 471) + '; ';
+        Shown += 'IntAuto=' + Read(Pg, 472) + '; ';
+        Shown += 'IntFld=' + Read(Pg, 473) + '; ';
+        Shown += 'Opt=' + Read(Pg, 474) + '; ';
+        Shown += 'Dec=' + Read(Pg, 475) + '; ';
+        Shown += 'DecPlaces=' + Read(Pg, 476) + '; ';
+        Shown += 'Big=' + Read(Pg, 477) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int=0001-01-02; ' +
@@ -1871,13 +1995,13 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int=' + Read(Pg, 491) + '; ';
-        Shown += 'IntAuto=' + Read(Pg, 492) + '; ';
-        Shown += 'IntFld=' + Read(Pg, 493) + '; ';
-        Shown += 'Opt=' + Read(Pg, 494) + '; ';
-        Shown += 'Dec=' + Read(Pg, 495) + '; ';
-        Shown += 'DecPlaces=' + Read(Pg, 496) + '; ';
-        Shown += 'Big=' + Read(Pg, 497) + '; ';
+        Shown += 'Int=' + Read(Pg, 478) + '; ';
+        Shown += 'IntAuto=' + Read(Pg, 479) + '; ';
+        Shown += 'IntFld=' + Read(Pg, 480) + '; ';
+        Shown += 'Opt=' + Read(Pg, 481) + '; ';
+        Shown += 'Dec=' + Read(Pg, 482) + '; ';
+        Shown += 'DecPlaces=' + Read(Pg, 483) + '; ';
+        Shown += 'Big=' + Read(Pg, 484) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int=00:00:00; ' +
@@ -1900,27 +2024,27 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int_0=' + Read(Pg, 498) + '; ';
-        Shown += 'Int_1=' + Read(Pg, 499) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 500) + '; ';
-        Shown += 'Int_Empty=' + Read(Pg, 501) + '; ';
-        Shown += 'IntAuto_0=' + Read(Pg, 502) + '; ';
-        Shown += 'IntAuto_1=' + Read(Pg, 503) + '; ';
-        Shown += 'IntAuto_Number=' + Read(Pg, 504) + '; ';
-        Shown += 'IntAuto_Empty=' + Read(Pg, 505) + '; ';
-        Shown += 'IntFld_0=' + Read(Pg, 506) + '; ';
-        Shown += 'IntFld_1=' + Read(Pg, 507) + '; ';
-        Shown += 'IntFld_Number=' + Read(Pg, 508) + '; ';
-        Shown += 'IntFld_Empty=' + Read(Pg, 509) + '; ';
-        Shown += 'Opt_0=' + Read(Pg, 510) + '; ';
-        Shown += 'Opt_1=' + Read(Pg, 511) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 512) + '; ';
-        Shown += 'Opt_Empty=' + Read(Pg, 513) + '; ';
-        Shown += 'Opt_Stored=' + Read(Pg, 514) + '; ';
-        Shown += 'Dec_0=' + Read(Pg, 515) + '; ';
-        Shown += 'Dec_Number=' + Read(Pg, 516) + '; ';
-        Shown += 'DecPlaces_0=' + Read(Pg, 517) + '; ';
-        Shown += 'DecPlaces_Number=' + Read(Pg, 518) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 485) + '; ';
+        Shown += 'Int_1=' + Read(Pg, 486) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 487) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 488) + '; ';
+        Shown += 'IntAuto_0=' + Read(Pg, 489) + '; ';
+        Shown += 'IntAuto_1=' + Read(Pg, 490) + '; ';
+        Shown += 'IntAuto_Number=' + Read(Pg, 491) + '; ';
+        Shown += 'IntAuto_Empty=' + Read(Pg, 492) + '; ';
+        Shown += 'IntFld_0=' + Read(Pg, 493) + '; ';
+        Shown += 'IntFld_1=' + Read(Pg, 494) + '; ';
+        Shown += 'IntFld_Number=' + Read(Pg, 495) + '; ';
+        Shown += 'IntFld_Empty=' + Read(Pg, 496) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 497) + '; ';
+        Shown += 'Opt_1=' + Read(Pg, 498) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 499) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 500) + '; ';
+        Shown += 'Opt_Stored=' + Read(Pg, 501) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 502) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 503) + '; ';
+        Shown += 'DecPlaces_0=' + Read(Pg, 504) + '; ';
+        Shown += 'DecPlaces_Number=' + Read(Pg, 505) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_0=error TestAssertEquals: AssertEquals for Field: FormatInt Expected = ''0'', Actual = ''1''; ' +
@@ -1957,7 +2081,7 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Big_0=' + Read(Pg, 519) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 506) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Big_0=equal; ',
@@ -1974,26 +2098,26 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1000);
         Pg.OpenView();
-        Shown += 'Int_Value=' + Read(Pg, 520) + '; ';
-        Shown += 'Int_AsInteger=' + Read(Pg, 521) + '; ';
-        Shown += 'Int_Short=' + Read(Pg, 522) + '; ';
-        Shown += 'Int_Text=' + Read(Pg, 523) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 524) + '; ';
-        Shown += 'IntAuto_Value=' + Read(Pg, 525) + '; ';
-        Shown += 'IntAuto_AsInteger=' + Read(Pg, 526) + '; ';
-        Shown += 'IntAuto_Short=' + Read(Pg, 527) + '; ';
-        Shown += 'IntAuto_Text=' + Read(Pg, 528) + '; ';
-        Shown += 'IntAuto_Number=' + Read(Pg, 529) + '; ';
-        Shown += 'IntFld_Value=' + Read(Pg, 530) + '; ';
-        Shown += 'IntFld_AsInteger=' + Read(Pg, 531) + '; ';
-        Shown += 'IntFld_Short=' + Read(Pg, 532) + '; ';
-        Shown += 'IntFld_Text=' + Read(Pg, 533) + '; ';
-        Shown += 'IntFld_Number=' + Read(Pg, 534) + '; ';
-        Shown += 'Opt_Value=' + Read(Pg, 535) + '; ';
-        Shown += 'Opt_AsInteger=' + Read(Pg, 536) + '; ';
-        Shown += 'Opt_Short=' + Read(Pg, 537) + '; ';
-        Shown += 'Opt_Text=' + Read(Pg, 538) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 539) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 507) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 450) + '; ';
+        Shown += 'Int_Short=' + Read(Pg, 508) + '; ';
+        Shown += 'Int_Text=' + Read(Pg, 509) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 510) + '; ';
+        Shown += 'IntAuto_Value=' + Read(Pg, 511) + '; ';
+        Shown += 'IntAuto_AsInteger=' + Read(Pg, 451) + '; ';
+        Shown += 'IntAuto_Short=' + Read(Pg, 512) + '; ';
+        Shown += 'IntAuto_Text=' + Read(Pg, 513) + '; ';
+        Shown += 'IntAuto_Number=' + Read(Pg, 514) + '; ';
+        Shown += 'IntFld_Value=' + Read(Pg, 515) + '; ';
+        Shown += 'IntFld_AsInteger=' + Read(Pg, 452) + '; ';
+        Shown += 'IntFld_Short=' + Read(Pg, 516) + '; ';
+        Shown += 'IntFld_Text=' + Read(Pg, 517) + '; ';
+        Shown += 'IntFld_Number=' + Read(Pg, 518) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 519) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 453) + '; ';
+        Shown += 'Opt_Short=' + Read(Pg, 520) + '; ';
+        Shown += 'Opt_Text=' + Read(Pg, 521) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 522) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_Value=999+; ' +
@@ -2029,19 +2153,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 540) + '; ';
-        Shown += 'Code=' + Read(Pg, 541) + '; ';
-        Shown += 'Int=' + Read(Pg, 542) + '; ';
-        Shown += 'Opt=' + Read(Pg, 543) + '; ';
-        Shown += 'Enum=' + Read(Pg, 544) + '; ';
-        Shown += 'Dec=' + Read(Pg, 545) + '; ';
-        Shown += 'Bool=' + Read(Pg, 546) + '; ';
-        Shown += 'Date=' + Read(Pg, 547) + '; ';
-        Shown += 'Big=' + Read(Pg, 548) + '; ';
-        Shown += 'Time=' + Read(Pg, 549) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 550) + '; ';
-        Shown += 'Guid=' + Read(Pg, 551) + '; ';
-        Shown += 'Dur=' + Read(Pg, 552) + '; ';
+        Shown += 'Text=' + Read(Pg, 523) + '; ';
+        Shown += 'Code=' + Read(Pg, 524) + '; ';
+        Shown += 'Int=' + Read(Pg, 525) + '; ';
+        Shown += 'Opt=' + Read(Pg, 526) + '; ';
+        Shown += 'Enum=' + Read(Pg, 527) + '; ';
+        Shown += 'Dec=' + Read(Pg, 528) + '; ';
+        Shown += 'Bool=' + Read(Pg, 529) + '; ';
+        Shown += 'Date=' + Read(Pg, 530) + '; ';
+        Shown += 'Big=' + Read(Pg, 531) + '; ';
+        Shown += 'Time=' + Read(Pg, 532) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 533) + '; ';
+        Shown += 'Guid=' + Read(Pg, 534) + '; ';
+        Shown += 'Dur=' + Read(Pg, 535) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=0; ' +
@@ -2070,19 +2194,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 553) + '; ';
-        Shown += 'Code=' + Read(Pg, 554) + '; ';
-        Shown += 'Int=' + Read(Pg, 555) + '; ';
-        Shown += 'Opt=' + Read(Pg, 556) + '; ';
-        Shown += 'Enum=' + Read(Pg, 557) + '; ';
-        Shown += 'Dec=' + Read(Pg, 558) + '; ';
-        Shown += 'Bool=' + Read(Pg, 559) + '; ';
-        Shown += 'Date=' + Read(Pg, 560) + '; ';
-        Shown += 'Big=' + Read(Pg, 561) + '; ';
-        Shown += 'Time=' + Read(Pg, 562) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 563) + '; ';
-        Shown += 'Guid=' + Read(Pg, 564) + '; ';
-        Shown += 'Dur=' + Read(Pg, 565) + '; ';
+        Shown += 'Text=' + Read(Pg, 536) + '; ';
+        Shown += 'Code=' + Read(Pg, 537) + '; ';
+        Shown += 'Int=' + Read(Pg, 538) + '; ';
+        Shown += 'Opt=' + Read(Pg, 539) + '; ';
+        Shown += 'Enum=' + Read(Pg, 540) + '; ';
+        Shown += 'Dec=' + Read(Pg, 541) + '; ';
+        Shown += 'Bool=' + Read(Pg, 542) + '; ';
+        Shown += 'Date=' + Read(Pg, 543) + '; ';
+        Shown += 'Big=' + Read(Pg, 544) + '; ';
+        Shown += 'Time=' + Read(Pg, 545) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 546) + '; ';
+        Shown += 'Guid=' + Read(Pg, 547) + '; ';
+        Shown += 'Dur=' + Read(Pg, 548) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=0; ' +
@@ -2111,19 +2235,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 566) + '; ';
-        Shown += 'Code=' + Read(Pg, 567) + '; ';
-        Shown += 'Int=' + Read(Pg, 568) + '; ';
-        Shown += 'Opt=' + Read(Pg, 569) + '; ';
-        Shown += 'Enum=' + Read(Pg, 570) + '; ';
-        Shown += 'Dec=' + Read(Pg, 571) + '; ';
-        Shown += 'Bool=' + Read(Pg, 572) + '; ';
-        Shown += 'Date=' + Read(Pg, 573) + '; ';
-        Shown += 'Big=' + Read(Pg, 574) + '; ';
-        Shown += 'Time=' + Read(Pg, 575) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 576) + '; ';
-        Shown += 'Guid=' + Read(Pg, 577) + '; ';
-        Shown += 'Dur=' + Read(Pg, 578) + '; ';
+        Shown += 'Text=' + Read(Pg, 549) + '; ';
+        Shown += 'Code=' + Read(Pg, 550) + '; ';
+        Shown += 'Int=' + Read(Pg, 551) + '; ';
+        Shown += 'Opt=' + Read(Pg, 552) + '; ';
+        Shown += 'Enum=' + Read(Pg, 553) + '; ';
+        Shown += 'Dec=' + Read(Pg, 554) + '; ';
+        Shown += 'Bool=' + Read(Pg, 555) + '; ';
+        Shown += 'Date=' + Read(Pg, 556) + '; ';
+        Shown += 'Big=' + Read(Pg, 557) + '; ';
+        Shown += 'Time=' + Read(Pg, 558) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 559) + '; ';
+        Shown += 'Guid=' + Read(Pg, 560) + '; ';
+        Shown += 'Dur=' + Read(Pg, 561) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
@@ -2152,19 +2276,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 579) + '; ';
-        Shown += 'Code=' + Read(Pg, 580) + '; ';
-        Shown += 'Int=' + Read(Pg, 581) + '; ';
-        Shown += 'Opt=' + Read(Pg, 582) + '; ';
-        Shown += 'Enum=' + Read(Pg, 583) + '; ';
-        Shown += 'Dec=' + Read(Pg, 584) + '; ';
-        Shown += 'Bool=' + Read(Pg, 585) + '; ';
-        Shown += 'Date=' + Read(Pg, 586) + '; ';
-        Shown += 'Big=' + Read(Pg, 587) + '; ';
-        Shown += 'Time=' + Read(Pg, 588) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 589) + '; ';
-        Shown += 'Guid=' + Read(Pg, 590) + '; ';
-        Shown += 'Dur=' + Read(Pg, 591) + '; ';
+        Shown += 'Text=' + Read(Pg, 562) + '; ';
+        Shown += 'Code=' + Read(Pg, 563) + '; ';
+        Shown += 'Int=' + Read(Pg, 564) + '; ';
+        Shown += 'Opt=' + Read(Pg, 565) + '; ';
+        Shown += 'Enum=' + Read(Pg, 566) + '; ';
+        Shown += 'Dec=' + Read(Pg, 567) + '; ';
+        Shown += 'Bool=' + Read(Pg, 568) + '; ';
+        Shown += 'Date=' + Read(Pg, 569) + '; ';
+        Shown += 'Big=' + Read(Pg, 570) + '; ';
+        Shown += 'Time=' + Read(Pg, 571) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 572) + '; ';
+        Shown += 'Guid=' + Read(Pg, 573) + '; ';
+        Shown += 'Dur=' + Read(Pg, 574) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=; ' +
@@ -2193,19 +2317,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 592) + '; ';
-        Shown += 'Code=' + Read(Pg, 593) + '; ';
-        Shown += 'Int=' + Read(Pg, 594) + '; ';
-        Shown += 'Opt=' + Read(Pg, 595) + '; ';
-        Shown += 'Enum=' + Read(Pg, 596) + '; ';
-        Shown += 'Dec=' + Read(Pg, 597) + '; ';
-        Shown += 'Bool=' + Read(Pg, 598) + '; ';
-        Shown += 'Date=' + Read(Pg, 599) + '; ';
-        Shown += 'Big=' + Read(Pg, 600) + '; ';
-        Shown += 'Time=' + Read(Pg, 601) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 602) + '; ';
-        Shown += 'Guid=' + Read(Pg, 603) + '; ';
-        Shown += 'Dur=' + Read(Pg, 604) + '; ';
+        Shown += 'Text=' + Read(Pg, 575) + '; ';
+        Shown += 'Code=' + Read(Pg, 576) + '; ';
+        Shown += 'Int=' + Read(Pg, 577) + '; ';
+        Shown += 'Opt=' + Read(Pg, 578) + '; ';
+        Shown += 'Enum=' + Read(Pg, 579) + '; ';
+        Shown += 'Dec=' + Read(Pg, 580) + '; ';
+        Shown += 'Bool=' + Read(Pg, 581) + '; ';
+        Shown += 'Date=' + Read(Pg, 582) + '; ';
+        Shown += 'Big=' + Read(Pg, 583) + '; ';
+        Shown += 'Time=' + Read(Pg, 584) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 585) + '; ';
+        Shown += 'Guid=' + Read(Pg, 586) + '; ';
+        Shown += 'Dur=' + Read(Pg, 587) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=; ' +
@@ -2234,22 +2358,22 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int_0=' + Read(Pg, 605) + '; ';
-        Shown += 'Int_1=' + Read(Pg, 606) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 607) + '; ';
-        Shown += 'Int_Empty=' + Read(Pg, 608) + '; ';
-        Shown += 'Opt_0=' + Read(Pg, 609) + '; ';
-        Shown += 'Opt_1=' + Read(Pg, 610) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 611) + '; ';
-        Shown += 'Opt_Empty=' + Read(Pg, 612) + '; ';
-        Shown += 'Opt_Stored=' + Read(Pg, 613) + '; ';
-        Shown += 'Enum_0=' + Read(Pg, 614) + '; ';
-        Shown += 'Enum_1=' + Read(Pg, 615) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 616) + '; ';
-        Shown += 'Enum_Empty=' + Read(Pg, 617) + '; ';
-        Shown += 'Enum_Stored=' + Read(Pg, 618) + '; ';
-        Shown += 'Dec_0=' + Read(Pg, 619) + '; ';
-        Shown += 'Dec_Number=' + Read(Pg, 620) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 588) + '; ';
+        Shown += 'Int_1=' + Read(Pg, 589) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 590) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 591) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 592) + '; ';
+        Shown += 'Opt_1=' + Read(Pg, 593) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 594) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 595) + '; ';
+        Shown += 'Opt_Stored=' + Read(Pg, 596) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 597) + '; ';
+        Shown += 'Enum_1=' + Read(Pg, 598) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 599) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 600) + '; ';
+        Shown += 'Enum_Stored=' + Read(Pg, 601) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 602) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 603) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_0=error TestAssertEquals: AssertEquals for Field: ExtFieldInt Expected = ''0'', Actual = ''1''; ' +
@@ -2281,22 +2405,22 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text_0=' + Read(Pg, 621) + '; ';
-        Shown += 'Text_Stored=' + Read(Pg, 622) + '; ';
-        Shown += 'Text_Number=' + Read(Pg, 623) + '; ';
-        Shown += 'Text_Boolean=' + Read(Pg, 624) + '; ';
-        Shown += 'Code_0=' + Read(Pg, 625) + '; ';
-        Shown += 'Code_Stored=' + Read(Pg, 626) + '; ';
-        Shown += 'Code_Number=' + Read(Pg, 627) + '; ';
-        Shown += 'Code_Boolean=' + Read(Pg, 628) + '; ';
-        Shown += 'Bool_0=' + Read(Pg, 629) + '; ';
-        Shown += 'Bool_Stored=' + Read(Pg, 630) + '; ';
-        Shown += 'Date_0=' + Read(Pg, 631) + '; ';
-        Shown += 'Big_0=' + Read(Pg, 632) + '; ';
-        Shown += 'Time_0=' + Read(Pg, 633) + '; ';
-        Shown += 'DateTime_0=' + Read(Pg, 634) + '; ';
-        Shown += 'Guid_0=' + Read(Pg, 635) + '; ';
-        Shown += 'Dur_0=' + Read(Pg, 636) + '; ';
+        Shown += 'Text_0=' + Read(Pg, 604) + '; ';
+        Shown += 'Text_Stored=' + Read(Pg, 605) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 606) + '; ';
+        Shown += 'Text_Boolean=' + Read(Pg, 607) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 608) + '; ';
+        Shown += 'Code_Stored=' + Read(Pg, 609) + '; ';
+        Shown += 'Code_Number=' + Read(Pg, 610) + '; ';
+        Shown += 'Code_Boolean=' + Read(Pg, 611) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 612) + '; ';
+        Shown += 'Bool_Stored=' + Read(Pg, 613) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 614) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 615) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 616) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 617) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 618) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 619) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text_0=equal; ' +
@@ -2328,21 +2452,21 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1000);
         Pg.OpenView();
-        Shown += 'Int_Value=' + Read(Pg, 637) + '; ';
-        Shown += 'Int_AsInteger=' + Read(Pg, 638) + '; ';
-        Shown += 'Int_Short=' + Read(Pg, 639) + '; ';
-        Shown += 'Int_Text=' + Read(Pg, 640) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 641) + '; ';
-        Shown += 'Opt_Value=' + Read(Pg, 642) + '; ';
-        Shown += 'Opt_AsInteger=' + Read(Pg, 643) + '; ';
-        Shown += 'Opt_Short=' + Read(Pg, 644) + '; ';
-        Shown += 'Opt_Text=' + Read(Pg, 645) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 646) + '; ';
-        Shown += 'Enum_Value=' + Read(Pg, 647) + '; ';
-        Shown += 'Enum_AsInteger=' + Read(Pg, 648) + '; ';
-        Shown += 'Enum_Short=' + Read(Pg, 649) + '; ';
-        Shown += 'Enum_Text=' + Read(Pg, 650) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 651) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 620) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 525) + '; ';
+        Shown += 'Int_Short=' + Read(Pg, 621) + '; ';
+        Shown += 'Int_Text=' + Read(Pg, 622) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 623) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 624) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 526) + '; ';
+        Shown += 'Opt_Short=' + Read(Pg, 625) + '; ';
+        Shown += 'Opt_Text=' + Read(Pg, 626) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 627) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 628) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 527) + '; ';
+        Shown += 'Enum_Short=' + Read(Pg, 629) + '; ';
+        Shown += 'Enum_Text=' + Read(Pg, 630) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 631) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_Value=999+; ' +
@@ -2373,19 +2497,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 652) + '; ';
-        Shown += 'Code=' + Read(Pg, 653) + '; ';
-        Shown += 'Int=' + Read(Pg, 654) + '; ';
-        Shown += 'Opt=' + Read(Pg, 655) + '; ';
-        Shown += 'Enum=' + Read(Pg, 656) + '; ';
-        Shown += 'Dec=' + Read(Pg, 657) + '; ';
-        Shown += 'Bool=' + Read(Pg, 658) + '; ';
-        Shown += 'Date=' + Read(Pg, 659) + '; ';
-        Shown += 'Big=' + Read(Pg, 660) + '; ';
-        Shown += 'Time=' + Read(Pg, 661) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 662) + '; ';
-        Shown += 'Guid=' + Read(Pg, 663) + '; ';
-        Shown += 'Dur=' + Read(Pg, 664) + '; ';
+        Shown += 'Text=' + Read(Pg, 632) + '; ';
+        Shown += 'Code=' + Read(Pg, 633) + '; ';
+        Shown += 'Int=' + Read(Pg, 634) + '; ';
+        Shown += 'Opt=' + Read(Pg, 635) + '; ';
+        Shown += 'Enum=' + Read(Pg, 636) + '; ';
+        Shown += 'Dec=' + Read(Pg, 637) + '; ';
+        Shown += 'Bool=' + Read(Pg, 638) + '; ';
+        Shown += 'Date=' + Read(Pg, 639) + '; ';
+        Shown += 'Big=' + Read(Pg, 640) + '; ';
+        Shown += 'Time=' + Read(Pg, 641) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 642) + '; ';
+        Shown += 'Guid=' + Read(Pg, 643) + '; ';
+        Shown += 'Dur=' + Read(Pg, 644) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=0; ' +
@@ -2414,19 +2538,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 665) + '; ';
-        Shown += 'Code=' + Read(Pg, 666) + '; ';
-        Shown += 'Int=' + Read(Pg, 667) + '; ';
-        Shown += 'Opt=' + Read(Pg, 668) + '; ';
-        Shown += 'Enum=' + Read(Pg, 669) + '; ';
-        Shown += 'Dec=' + Read(Pg, 670) + '; ';
-        Shown += 'Bool=' + Read(Pg, 671) + '; ';
-        Shown += 'Date=' + Read(Pg, 672) + '; ';
-        Shown += 'Big=' + Read(Pg, 673) + '; ';
-        Shown += 'Time=' + Read(Pg, 674) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 675) + '; ';
-        Shown += 'Guid=' + Read(Pg, 676) + '; ';
-        Shown += 'Dur=' + Read(Pg, 677) + '; ';
+        Shown += 'Text=' + Read(Pg, 645) + '; ';
+        Shown += 'Code=' + Read(Pg, 646) + '; ';
+        Shown += 'Int=' + Read(Pg, 647) + '; ';
+        Shown += 'Opt=' + Read(Pg, 648) + '; ';
+        Shown += 'Enum=' + Read(Pg, 649) + '; ';
+        Shown += 'Dec=' + Read(Pg, 650) + '; ';
+        Shown += 'Bool=' + Read(Pg, 651) + '; ';
+        Shown += 'Date=' + Read(Pg, 652) + '; ';
+        Shown += 'Big=' + Read(Pg, 653) + '; ';
+        Shown += 'Time=' + Read(Pg, 654) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 655) + '; ';
+        Shown += 'Guid=' + Read(Pg, 656) + '; ';
+        Shown += 'Dur=' + Read(Pg, 657) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=0; ' +
@@ -2455,19 +2579,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 678) + '; ';
-        Shown += 'Code=' + Read(Pg, 679) + '; ';
-        Shown += 'Int=' + Read(Pg, 680) + '; ';
-        Shown += 'Opt=' + Read(Pg, 681) + '; ';
-        Shown += 'Enum=' + Read(Pg, 682) + '; ';
-        Shown += 'Dec=' + Read(Pg, 683) + '; ';
-        Shown += 'Bool=' + Read(Pg, 684) + '; ';
-        Shown += 'Date=' + Read(Pg, 685) + '; ';
-        Shown += 'Big=' + Read(Pg, 686) + '; ';
-        Shown += 'Time=' + Read(Pg, 687) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 688) + '; ';
-        Shown += 'Guid=' + Read(Pg, 689) + '; ';
-        Shown += 'Dur=' + Read(Pg, 690) + '; ';
+        Shown += 'Text=' + Read(Pg, 658) + '; ';
+        Shown += 'Code=' + Read(Pg, 659) + '; ';
+        Shown += 'Int=' + Read(Pg, 660) + '; ';
+        Shown += 'Opt=' + Read(Pg, 661) + '; ';
+        Shown += 'Enum=' + Read(Pg, 662) + '; ';
+        Shown += 'Dec=' + Read(Pg, 663) + '; ';
+        Shown += 'Bool=' + Read(Pg, 664) + '; ';
+        Shown += 'Date=' + Read(Pg, 665) + '; ';
+        Shown += 'Big=' + Read(Pg, 666) + '; ';
+        Shown += 'Time=' + Read(Pg, 667) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 668) + '; ';
+        Shown += 'Guid=' + Read(Pg, 669) + '; ';
+        Shown += 'Dur=' + Read(Pg, 670) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
@@ -2496,19 +2620,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 691) + '; ';
-        Shown += 'Code=' + Read(Pg, 692) + '; ';
-        Shown += 'Int=' + Read(Pg, 693) + '; ';
-        Shown += 'Opt=' + Read(Pg, 694) + '; ';
-        Shown += 'Enum=' + Read(Pg, 695) + '; ';
-        Shown += 'Dec=' + Read(Pg, 696) + '; ';
-        Shown += 'Bool=' + Read(Pg, 697) + '; ';
-        Shown += 'Date=' + Read(Pg, 698) + '; ';
-        Shown += 'Big=' + Read(Pg, 699) + '; ';
-        Shown += 'Time=' + Read(Pg, 700) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 701) + '; ';
-        Shown += 'Guid=' + Read(Pg, 702) + '; ';
-        Shown += 'Dur=' + Read(Pg, 703) + '; ';
+        Shown += 'Text=' + Read(Pg, 671) + '; ';
+        Shown += 'Code=' + Read(Pg, 672) + '; ';
+        Shown += 'Int=' + Read(Pg, 673) + '; ';
+        Shown += 'Opt=' + Read(Pg, 674) + '; ';
+        Shown += 'Enum=' + Read(Pg, 675) + '; ';
+        Shown += 'Dec=' + Read(Pg, 676) + '; ';
+        Shown += 'Bool=' + Read(Pg, 677) + '; ';
+        Shown += 'Date=' + Read(Pg, 678) + '; ';
+        Shown += 'Big=' + Read(Pg, 679) + '; ';
+        Shown += 'Time=' + Read(Pg, 680) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 681) + '; ';
+        Shown += 'Guid=' + Read(Pg, 682) + '; ';
+        Shown += 'Dur=' + Read(Pg, 683) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=; ' +
@@ -2537,19 +2661,19 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text=' + Read(Pg, 704) + '; ';
-        Shown += 'Code=' + Read(Pg, 705) + '; ';
-        Shown += 'Int=' + Read(Pg, 706) + '; ';
-        Shown += 'Opt=' + Read(Pg, 707) + '; ';
-        Shown += 'Enum=' + Read(Pg, 708) + '; ';
-        Shown += 'Dec=' + Read(Pg, 709) + '; ';
-        Shown += 'Bool=' + Read(Pg, 710) + '; ';
-        Shown += 'Date=' + Read(Pg, 711) + '; ';
-        Shown += 'Big=' + Read(Pg, 712) + '; ';
-        Shown += 'Time=' + Read(Pg, 713) + '; ';
-        Shown += 'DateTime=' + Read(Pg, 714) + '; ';
-        Shown += 'Guid=' + Read(Pg, 715) + '; ';
-        Shown += 'Dur=' + Read(Pg, 716) + '; ';
+        Shown += 'Text=' + Read(Pg, 684) + '; ';
+        Shown += 'Code=' + Read(Pg, 685) + '; ';
+        Shown += 'Int=' + Read(Pg, 686) + '; ';
+        Shown += 'Opt=' + Read(Pg, 687) + '; ';
+        Shown += 'Enum=' + Read(Pg, 688) + '; ';
+        Shown += 'Dec=' + Read(Pg, 689) + '; ';
+        Shown += 'Bool=' + Read(Pg, 690) + '; ';
+        Shown += 'Date=' + Read(Pg, 691) + '; ';
+        Shown += 'Big=' + Read(Pg, 692) + '; ';
+        Shown += 'Time=' + Read(Pg, 693) + '; ';
+        Shown += 'DateTime=' + Read(Pg, 694) + '; ';
+        Shown += 'Guid=' + Read(Pg, 695) + '; ';
+        Shown += 'Dur=' + Read(Pg, 696) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text=; ' +
@@ -2578,22 +2702,22 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Int_0=' + Read(Pg, 717) + '; ';
-        Shown += 'Int_1=' + Read(Pg, 718) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 719) + '; ';
-        Shown += 'Int_Empty=' + Read(Pg, 720) + '; ';
-        Shown += 'Opt_0=' + Read(Pg, 721) + '; ';
-        Shown += 'Opt_1=' + Read(Pg, 722) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 723) + '; ';
-        Shown += 'Opt_Empty=' + Read(Pg, 724) + '; ';
-        Shown += 'Opt_Stored=' + Read(Pg, 725) + '; ';
-        Shown += 'Enum_0=' + Read(Pg, 726) + '; ';
-        Shown += 'Enum_1=' + Read(Pg, 727) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 728) + '; ';
-        Shown += 'Enum_Empty=' + Read(Pg, 729) + '; ';
-        Shown += 'Enum_Stored=' + Read(Pg, 730) + '; ';
-        Shown += 'Dec_0=' + Read(Pg, 731) + '; ';
-        Shown += 'Dec_Number=' + Read(Pg, 732) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 697) + '; ';
+        Shown += 'Int_1=' + Read(Pg, 698) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 699) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 700) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 701) + '; ';
+        Shown += 'Opt_1=' + Read(Pg, 702) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 703) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 704) + '; ';
+        Shown += 'Opt_Stored=' + Read(Pg, 705) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 706) + '; ';
+        Shown += 'Enum_1=' + Read(Pg, 707) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 708) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 709) + '; ';
+        Shown += 'Enum_Stored=' + Read(Pg, 710) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 711) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 712) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_0=error TestAssertEquals: AssertEquals for Field: ExtVariableInt Expected = ''0'', Actual = ''1''; ' +
@@ -2625,22 +2749,22 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1);
         Pg.OpenView();
-        Shown += 'Text_0=' + Read(Pg, 733) + '; ';
-        Shown += 'Text_Stored=' + Read(Pg, 734) + '; ';
-        Shown += 'Text_Number=' + Read(Pg, 735) + '; ';
-        Shown += 'Text_Boolean=' + Read(Pg, 736) + '; ';
-        Shown += 'Code_0=' + Read(Pg, 737) + '; ';
-        Shown += 'Code_Stored=' + Read(Pg, 738) + '; ';
-        Shown += 'Code_Number=' + Read(Pg, 739) + '; ';
-        Shown += 'Code_Boolean=' + Read(Pg, 740) + '; ';
-        Shown += 'Bool_0=' + Read(Pg, 741) + '; ';
-        Shown += 'Bool_Stored=' + Read(Pg, 742) + '; ';
-        Shown += 'Date_0=' + Read(Pg, 743) + '; ';
-        Shown += 'Big_0=' + Read(Pg, 744) + '; ';
-        Shown += 'Time_0=' + Read(Pg, 745) + '; ';
-        Shown += 'DateTime_0=' + Read(Pg, 746) + '; ';
-        Shown += 'Guid_0=' + Read(Pg, 747) + '; ';
-        Shown += 'Dur_0=' + Read(Pg, 748) + '; ';
+        Shown += 'Text_0=' + Read(Pg, 713) + '; ';
+        Shown += 'Text_Stored=' + Read(Pg, 714) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 715) + '; ';
+        Shown += 'Text_Boolean=' + Read(Pg, 716) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 717) + '; ';
+        Shown += 'Code_Stored=' + Read(Pg, 718) + '; ';
+        Shown += 'Code_Number=' + Read(Pg, 719) + '; ';
+        Shown += 'Code_Boolean=' + Read(Pg, 720) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 721) + '; ';
+        Shown += 'Bool_Stored=' + Read(Pg, 722) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 723) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 724) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 725) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 726) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 727) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 728) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Text_0=equal; ' +
@@ -2672,21 +2796,21 @@ codeunit 70275 "TP Cue Read Tests"
         Initialize();
         Store(1000);
         Pg.OpenView();
-        Shown += 'Int_Value=' + Read(Pg, 749) + '; ';
-        Shown += 'Int_AsInteger=' + Read(Pg, 750) + '; ';
-        Shown += 'Int_Short=' + Read(Pg, 751) + '; ';
-        Shown += 'Int_Text=' + Read(Pg, 752) + '; ';
-        Shown += 'Int_Number=' + Read(Pg, 753) + '; ';
-        Shown += 'Opt_Value=' + Read(Pg, 754) + '; ';
-        Shown += 'Opt_AsInteger=' + Read(Pg, 755) + '; ';
-        Shown += 'Opt_Short=' + Read(Pg, 756) + '; ';
-        Shown += 'Opt_Text=' + Read(Pg, 757) + '; ';
-        Shown += 'Opt_Number=' + Read(Pg, 758) + '; ';
-        Shown += 'Enum_Value=' + Read(Pg, 759) + '; ';
-        Shown += 'Enum_AsInteger=' + Read(Pg, 760) + '; ';
-        Shown += 'Enum_Short=' + Read(Pg, 761) + '; ';
-        Shown += 'Enum_Text=' + Read(Pg, 762) + '; ';
-        Shown += 'Enum_Number=' + Read(Pg, 763) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 729) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 634) + '; ';
+        Shown += 'Int_Short=' + Read(Pg, 730) + '; ';
+        Shown += 'Int_Text=' + Read(Pg, 731) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 732) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 733) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 635) + '; ';
+        Shown += 'Opt_Short=' + Read(Pg, 734) + '; ';
+        Shown += 'Opt_Text=' + Read(Pg, 735) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 736) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 737) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 636) + '; ';
+        Shown += 'Enum_Short=' + Read(Pg, 738) + '; ';
+        Shown += 'Enum_Text=' + Read(Pg, 739) + '; ';
+        Shown += 'Enum_Number=' + Read(Pg, 740) + '; ';
         Pg.Close();
         Assert.AreEqual(
             'Int_Value=999+; ' +
@@ -2705,6 +2829,3632 @@ codeunit 70275 "TP Cue Read Tests"
             'Enum_Text=error TestAssertEquals: AssertEquals for Field: ExtVariableEnum Expected = ''1000'', Actual = ''999+''; ' +
             'Enum_Number=error TestAssertEquals: AssertEquals for Field: ExtVariableEnum Expected = ''1000'', Actual = ''999+''; ',
             Shown, 'Each read');
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table, source or property: Variable.
+    [Test]
+    procedure Variable_NoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowReads('Variable'), VariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table, source or property: Variable.
+    [Test]
+    procedure Variable_NoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowMoreReads('Variable'), VariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table, source or property: Variable.
+    [Test]
+    procedure Variable_NoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowAssertEquals('Variable'), VariableAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table after a filter, source or property: Variable.
+    [Test]
+    procedure Variable_FilterOnNoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowReads('Variable'), VariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table after a filter, source or property: Variable.
+    [Test]
+    procedure Variable_FilterOnNoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowMoreReads('Variable'), VariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table after a filter, source or property: Variable.
+    [Test]
+    procedure Variable_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowAssertEquals('Variable'), VariableAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean after a filter took the row, source or property: Variable.
+    [Test]
+    procedure Variable_FilterWithoutMatch_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchReads('Variable'), VariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime after a filter took the row, source or property: Variable.
+    [Test]
+    procedure Variable_FilterWithoutMatch_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchMoreReads('Variable'), VariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals after a filter took the row, source or property: Variable.
+    [Test]
+    procedure Variable_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchAssertEquals('Variable'), VariableAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on the new row of OpenNew, source or property: Variable.
+    [Test]
+    procedure Variable_OpenNew_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewReads('Variable'), VariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on the new row of OpenNew, source or property: Variable.
+    [Test]
+    procedure Variable_OpenNew_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewMoreReads('Variable'), VariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on the new row of OpenNew, source or property: Variable.
+    [Test]
+    procedure Variable_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewAssertEquals('Variable'), VariableAssertEquals2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table, source or property: Expression.
+    [Test]
+    procedure Expression_NoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowReads('Expression'), ExpressionReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table, source or property: Expression.
+    [Test]
+    procedure Expression_NoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowMoreReads('Expression'), ExpressionMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table, source or property: Expression.
+    [Test]
+    procedure Expression_NoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowAssertEquals('Expression'), ExpressionAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table after a filter, source or property: Expression.
+    [Test]
+    procedure Expression_FilterOnNoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowReads('Expression'), ExpressionReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table after a filter, source or property: Expression.
+    [Test]
+    procedure Expression_FilterOnNoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowMoreReads('Expression'), ExpressionMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table after a filter, source or property: Expression.
+    [Test]
+    procedure Expression_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowAssertEquals('Expression'), ExpressionAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean after a filter took the row, source or property: Expression.
+    [Test]
+    procedure Expression_FilterWithoutMatch_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchReads('Expression'), ExpressionReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime after a filter took the row, source or property: Expression.
+    [Test]
+    procedure Expression_FilterWithoutMatch_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchMoreReads('Expression'), ExpressionMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals after a filter took the row, source or property: Expression.
+    [Test]
+    procedure Expression_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchAssertEquals('Expression'), ExpressionAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on the new row of OpenNew, source or property: Expression.
+    [Test]
+    procedure Expression_OpenNew_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewReads('Expression'), ExpressionReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on the new row of OpenNew, source or property: Expression.
+    [Test]
+    procedure Expression_OpenNew_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewMoreReads('Expression'), ExpressionMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on the new row of OpenNew, source or property: Expression.
+    [Test]
+    procedure Expression_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewAssertEquals('Expression'), ExpressionAssertEquals2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table, source or property: FlowField.
+    [Test]
+    procedure FlowField_NoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowReads('FlowField'), FlowFieldReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table, source or property: FlowField.
+    [Test]
+    procedure FlowField_NoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowMoreReads('FlowField'), FlowFieldMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table, source or property: FlowField.
+    [Test]
+    procedure FlowField_NoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowAssertEquals('FlowField'), FlowFieldAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table after a filter, source or property: FlowField.
+    [Test]
+    procedure FlowField_FilterOnNoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowReads('FlowField'), FlowFieldReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table after a filter, source or property: FlowField.
+    [Test]
+    procedure FlowField_FilterOnNoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowMoreReads('FlowField'), FlowFieldMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table after a filter, source or property: FlowField.
+    [Test]
+    procedure FlowField_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowAssertEquals('FlowField'), FlowFieldAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean after a filter took the row, source or property: FlowField.
+    [Test]
+    procedure FlowField_FilterWithoutMatch_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchReads('FlowField'), FlowFieldReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime after a filter took the row, source or property: FlowField.
+    [Test]
+    procedure FlowField_FilterWithoutMatch_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchMoreReads('FlowField'), FlowFieldMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals after a filter took the row, source or property: FlowField.
+    [Test]
+    procedure FlowField_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchAssertEquals('FlowField'), FlowFieldAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on the new row of OpenNew, source or property: FlowField.
+    [Test]
+    procedure FlowField_OpenNew_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewReads('FlowField'), FlowFieldReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on the new row of OpenNew, source or property: FlowField.
+    [Test]
+    procedure FlowField_OpenNew_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewMoreReads('FlowField'), FlowFieldMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on the new row of OpenNew, source or property: FlowField.
+    [Test]
+    procedure FlowField_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewAssertEquals('FlowField'), FlowFieldAssertEquals2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table, source or property: HideValue.
+    [Test]
+    procedure HideValue_NoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowReads('HideValue'), HideValueReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table, source or property: HideValue.
+    [Test]
+    procedure HideValue_NoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowMoreReads('HideValue'), HideValueMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table, source or property: HideValue.
+    [Test]
+    procedure HideValue_NoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowAssertEquals('HideValue'), HideValueAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table after a filter, source or property: HideValue.
+    [Test]
+    procedure HideValue_FilterOnNoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowReads('HideValue'), HideValueReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table after a filter, source or property: HideValue.
+    [Test]
+    procedure HideValue_FilterOnNoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowMoreReads('HideValue'), HideValueMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table after a filter, source or property: HideValue.
+    [Test]
+    procedure HideValue_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowAssertEquals('HideValue'), HideValueAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean after a filter took the row, source or property: HideValue.
+    [Test]
+    procedure HideValue_FilterWithoutMatch_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchReads('HideValue'), HideValueReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime after a filter took the row, source or property: HideValue.
+    [Test]
+    procedure HideValue_FilterWithoutMatch_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchMoreReads('HideValue'), HideValueMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals after a filter took the row, source or property: HideValue.
+    [Test]
+    procedure HideValue_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchAssertEquals('HideValue'), HideValueAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on the new row of OpenNew, source or property: HideValue.
+    [Test]
+    procedure HideValue_OpenNew_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewReads('HideValue'), HideValueReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on the new row of OpenNew, source or property: HideValue.
+    [Test]
+    procedure HideValue_OpenNew_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewMoreReads('HideValue'), HideValueMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on the new row of OpenNew, source or property: HideValue.
+    [Test]
+    procedure HideValue_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewAssertEquals('HideValue'), HideValueAssertEquals2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table, source or property: Format.
+    [Test]
+    procedure Format_NoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowReads2('Format'), FormatReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table, source or property: Format.
+    [Test]
+    procedure Format_NoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowMoreReads2('Format'), FormatMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table, source or property: Format.
+    [Test]
+    procedure Format_NoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowAssertEquals2('Format'), FormatAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table after a filter, source or property: Format.
+    [Test]
+    procedure Format_FilterOnNoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowReads2('Format'), FormatReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table after a filter, source or property: Format.
+    [Test]
+    procedure Format_FilterOnNoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowMoreReads2('Format'), FormatMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table after a filter, source or property: Format.
+    [Test]
+    procedure Format_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowAssertEquals2('Format'), FormatAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean after a filter took the row, source or property: Format.
+    [Test]
+    procedure Format_FilterWithoutMatch_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchReads2('Format'), FormatReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime after a filter took the row, source or property: Format.
+    [Test]
+    procedure Format_FilterWithoutMatch_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchMoreReads2('Format'), FormatMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals after a filter took the row, source or property: Format.
+    [Test]
+    procedure Format_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchAssertEquals2('Format'), FormatAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on the new row of OpenNew, source or property: Format.
+    [Test]
+    procedure Format_OpenNew_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewReads2('Format'), FormatReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on the new row of OpenNew, source or property: Format.
+    [Test]
+    procedure Format_OpenNew_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewMoreReads2('Format'), FormatMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on the new row of OpenNew, source or property: Format.
+    [Test]
+    procedure Format_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewAssertEquals2('Format'), FormatAssertEquals2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table, source or property: Format.
+    [Test]
+    procedure FormatMore_NoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowReads3('Format'), FormatMoreReads2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table, source or property: Format.
+    [Test]
+    procedure FormatMore_NoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowMoreReads3('Format'), FormatMoreMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table, source or property: Format.
+    [Test]
+    procedure FormatMore_NoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowAssertEquals3('Format'), FormatMoreAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table after a filter, source or property: Format.
+    [Test]
+    procedure FormatMore_FilterOnNoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowReads3('Format'), FormatMoreReads2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table after a filter, source or property: Format.
+    [Test]
+    procedure FormatMore_FilterOnNoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowMoreReads3('Format'), FormatMoreMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table after a filter, source or property: Format.
+    [Test]
+    procedure FormatMore_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowAssertEquals3('Format'), FormatMoreAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean after a filter took the row, source or property: Format.
+    [Test]
+    procedure FormatMore_FilterWithoutMatch_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchReads3('Format'), FormatMoreReads2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime after a filter took the row, source or property: Format.
+    [Test]
+    procedure FormatMore_FilterWithoutMatch_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchMoreReads3('Format'), FormatMoreMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals after a filter took the row, source or property: Format.
+    [Test]
+    procedure FormatMore_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchAssertEquals3('Format'), FormatMoreAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on the new row of OpenNew, source or property: Format.
+    [Test]
+    procedure FormatMore_OpenNew_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewReads3('Format'), FormatMoreReads2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on the new row of OpenNew, source or property: Format.
+    [Test]
+    procedure FormatMore_OpenNew_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewMoreReads3('Format'), FormatMoreMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on the new row of OpenNew, source or property: Format.
+    [Test]
+    procedure FormatMore_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewAssertEquals3('Format'), FormatMoreAssertEquals2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table, source or property: ExtField.
+    [Test]
+    procedure ExtField_NoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowReads('ExtField'), ExtFieldReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table, source or property: ExtField.
+    [Test]
+    procedure ExtField_NoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowMoreReads('ExtField'), ExtFieldMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table, source or property: ExtField.
+    [Test]
+    procedure ExtField_NoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowAssertEquals('ExtField'), ExtFieldAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table after a filter, source or property: ExtField.
+    [Test]
+    procedure ExtField_FilterOnNoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowReads('ExtField'), ExtFieldReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table after a filter, source or property: ExtField.
+    [Test]
+    procedure ExtField_FilterOnNoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowMoreReads('ExtField'), ExtFieldMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table after a filter, source or property: ExtField.
+    [Test]
+    procedure ExtField_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowAssertEquals('ExtField'), ExtFieldAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean after a filter took the row, source or property: ExtField.
+    [Test]
+    procedure ExtField_FilterWithoutMatch_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchReads('ExtField'), ExtFieldReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime after a filter took the row, source or property: ExtField.
+    [Test]
+    procedure ExtField_FilterWithoutMatch_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchMoreReads('ExtField'), ExtFieldMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals after a filter took the row, source or property: ExtField.
+    [Test]
+    procedure ExtField_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchAssertEquals('ExtField'), ExtFieldAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on the new row of OpenNew, source or property: ExtField.
+    [Test]
+    procedure ExtField_OpenNew_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewReads('ExtField'), ExtFieldReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on the new row of OpenNew, source or property: ExtField.
+    [Test]
+    procedure ExtField_OpenNew_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewMoreReads('ExtField'), ExtFieldMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on the new row of OpenNew, source or property: ExtField.
+    [Test]
+    procedure ExtField_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewAssertEquals('ExtField'), ExtFieldAssertEquals2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_NoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowReads('ExtVariable'), ExtVariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_NoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowMoreReads('ExtVariable'), ExtVariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_NoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowAssertEquals('ExtVariable'), ExtVariableAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table after a filter, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_FilterOnNoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowReads('ExtVariable'), ExtVariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table after a filter, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_FilterOnNoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowMoreReads('ExtVariable'), ExtVariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table after a filter, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowAssertEquals('ExtVariable'), ExtVariableAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean after a filter took the row, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_FilterWithoutMatch_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchReads('ExtVariable'), ExtVariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime after a filter took the row, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_FilterWithoutMatch_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchMoreReads('ExtVariable'), ExtVariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals after a filter took the row, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchAssertEquals('ExtVariable'), ExtVariableAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on the new row of OpenNew, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_OpenNew_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewReads('ExtVariable'), ExtVariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on the new row of OpenNew, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_OpenNew_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewMoreReads('ExtVariable'), ExtVariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on the new row of OpenNew, source or property: ExtVariable.
+    [Test]
+    procedure ExtVariable_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewAssertEquals('ExtVariable'), ExtVariableAssertEquals2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_NoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowReads('OpenVariable'), OpenVariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_NoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowMoreReads('OpenVariable'), OpenVariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_NoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowAssertEquals('OpenVariable'), OpenVariableAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table after a filter, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_FilterOnNoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowReads('OpenVariable'), OpenVariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table after a filter, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_FilterOnNoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowMoreReads('OpenVariable'), OpenVariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table after a filter, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowAssertEquals('OpenVariable'), OpenVariableAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean after a filter took the row, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_FilterWithoutMatch_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchReads('OpenVariable'), OpenVariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime after a filter took the row, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_FilterWithoutMatch_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchMoreReads('OpenVariable'), OpenVariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals after a filter took the row, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchAssertEquals('OpenVariable'), OpenVariableAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on the new row of OpenNew, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_OpenNew_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewReads4('OpenVariable'), OpenVariableReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on the new row of OpenNew, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_OpenNew_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewMoreReads4('OpenVariable'), OpenVariableMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on the new row of OpenNew, source or property: OpenVariable.
+    [Test]
+    procedure OpenVariable_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewAssertEquals4('OpenVariable'), OpenVariableAssertEquals2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_NoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowReads('OpenExpression'), OpenExpressionReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_NoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowMoreReads('OpenExpression'), OpenExpressionMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_NoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual(ExpectedNoRowAssertEquals('OpenExpression'), OpenExpressionAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on an empty table after a filter, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_FilterOnNoRow_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowReads('OpenExpression'), OpenExpressionReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on an empty table after a filter, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_FilterOnNoRow_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowMoreReads('OpenExpression'), OpenExpressionMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on an empty table after a filter, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_FilterOnNoRow_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedNoRowAssertEquals('OpenExpression'), OpenExpressionAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean after a filter took the row, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_FilterWithoutMatch_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchReads('OpenExpression'), OpenExpressionReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime after a filter took the row, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_FilterWithoutMatch_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchMoreReads('OpenExpression'), OpenExpressionMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals after a filter took the row, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_FilterWithoutMatch_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Store(1);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(ExpectedFilterWithoutMatchAssertEquals('OpenExpression'), OpenExpressionAssertEquals(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // Value, AsInteger, AsBoolean on the new row of OpenNew, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_OpenNew_Reads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewReads4('OpenExpression'), OpenExpressionReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AsDecimal, AsDate, AsTime on the new row of OpenNew, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_OpenNew_MoreReads()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewMoreReads4('OpenExpression'), OpenExpressionMoreReads(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // AssertEquals on the new row of OpenNew, source or property: OpenExpression.
+    [Test]
+    procedure OpenExpression_OpenNew_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Read Card";
+    begin
+        Initialize();
+        Pg.OpenNew();
+        Assert.AreEqual(ExpectedOpenNewAssertEquals4('OpenExpression'), OpenExpressionAssertEquals2(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    local procedure ExpectedNoRowReads(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_Value=0; ' +
+            'Text_AsInteger=0; ' +
+            'Text_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Code_Value=0; ' +
+            'Code_AsInteger=0; ' +
+            'Code_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Int_Value=0; ' +
+            'Int_AsInteger=0; ' +
+            'Int_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Opt_Value=0; ' +
+            'Opt_AsInteger=0; ' +
+            'Opt_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Enum_Value=0; ' +
+            'Enum_AsInteger=0; ' +
+            'Enum_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Dec_Value=0; ' +
+            'Dec_AsInteger=0; ' +
+            'Dec_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Bool_Value=0; ' +
+            'Bool_AsInteger=0; ' +
+            'Bool_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Date_Value=0; ' +
+            'Date_AsInteger=0; ' +
+            'Date_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Big_Value=0; ' +
+            'Big_AsInteger=0; ' +
+            'Big_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Time_Value=0; ' +
+            'Time_AsInteger=0; ' +
+            'Time_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'DateTime_Value=0; ' +
+            'DateTime_AsInteger=0; ' +
+            'DateTime_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Guid_Value=0; ' +
+            'Guid_AsInteger=0; ' +
+            'Guid_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Dur_Value=0; ' +
+            'Dur_AsInteger=0; ' +
+            'Dur_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ',
+            Source));
+    end;
+
+    local procedure ExpectedNoRowMoreReads(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_AsDecimal=0; ' +
+            'Text_AsDate=; ' +
+            'Text_AsTime=; ' +
+            'Code_AsDecimal=0; ' +
+            'Code_AsDate=; ' +
+            'Code_AsTime=; ' +
+            'Int_AsDecimal=0; ' +
+            'Int_AsDate=; ' +
+            'Int_AsTime=; ' +
+            'Opt_AsDecimal=0; ' +
+            'Opt_AsDate=; ' +
+            'Opt_AsTime=; ' +
+            'Enum_AsDecimal=0; ' +
+            'Enum_AsDate=; ' +
+            'Enum_AsTime=; ' +
+            'Dec_AsDecimal=0; ' +
+            'Dec_AsDate=; ' +
+            'Dec_AsTime=; ' +
+            'Bool_AsDecimal=0; ' +
+            'Bool_AsDate=; ' +
+            'Bool_AsTime=; ' +
+            'Date_AsDecimal=0; ' +
+            'Date_AsDate=; ' +
+            'Date_AsTime=; ' +
+            'Big_AsDecimal=0; ' +
+            'Big_AsDate=; ' +
+            'Big_AsTime=; ' +
+            'Time_AsDecimal=0; ' +
+            'Time_AsDate=; ' +
+            'Time_AsTime=; ' +
+            'DateTime_AsDecimal=0; ' +
+            'DateTime_AsDate=; ' +
+            'DateTime_AsTime=; ' +
+            'Guid_AsDecimal=0; ' +
+            'Guid_AsDate=; ' +
+            'Guid_AsTime=; ' +
+            'Dur_AsDecimal=0; ' +
+            'Dur_AsDate=; ' +
+            'Dur_AsTime=; ',
+            Source));
+    end;
+
+    local procedure ExpectedNoRowAssertEquals(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_0=equal; ' +
+            'Text_Empty=error TestAssertEquals: AssertEquals for Field: %1Text Expected = '''', Actual = ''0''; ' +
+            'Text_Number=error TestAssertEquals: AssertEquals for Field: %1Text Expected = ''1000'', Actual = ''0''; ' +
+            'Code_0=equal; ' +
+            'Code_Empty=error TestAssertEquals: AssertEquals for Field: %1Code Expected = '''', Actual = ''0''; ' +
+            'Int_0=equal; ' +
+            'Int_Empty=error TestAssertEquals: AssertEquals for Field: %1Int Expected = '''', Actual = ''0''; ' +
+            'Opt_0=equal; ' +
+            'Opt_Empty=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = '''', Actual = ''0''; ' +
+            'Enum_0=equal; ' +
+            'Enum_Empty=error TestAssertEquals: AssertEquals for Field: %1Enum Expected = '''', Actual = ''0''; ' +
+            'Dec_0=equal; ' +
+            'Dec_Empty=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = '''', Actual = ''0''; ' +
+            'Bool_0=equal; ' +
+            'Bool_Empty=error TestAssertEquals: AssertEquals for Field: %1Bool Expected = '''', Actual = ''0''; ' +
+            'Date_0=equal; ' +
+            'Date_Empty=error TestAssertEquals: AssertEquals for Field: %1Date Expected = '''', Actual = ''0''; ' +
+            'Big_0=equal; ' +
+            'Big_Empty=error TestAssertEquals: AssertEquals for Field: %1Big Expected = '''', Actual = ''0''; ' +
+            'Time_0=equal; ' +
+            'Time_Empty=error TestAssertEquals: AssertEquals for Field: %1Time Expected = '''', Actual = ''0''; ' +
+            'DateTime_0=equal; ' +
+            'DateTime_Empty=error TestAssertEquals: AssertEquals for Field: %1DateTime Expected = '''', Actual = ''0''; ' +
+            'Guid_0=equal; ' +
+            'Guid_Empty=error TestAssertEquals: AssertEquals for Field: %1Guid Expected = '''', Actual = ''0''; ' +
+            'Dur_0=equal; ' +
+            'Dur_Empty=error TestAssertEquals: AssertEquals for Field: %1Dur Expected = '''', Actual = ''0''; ',
+            Source));
+    end;
+
+    local procedure ExpectedFilterWithoutMatchReads(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_Value=0; ' +
+            'Text_AsInteger=0; ' +
+            'Text_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Code_Value=0; ' +
+            'Code_AsInteger=0; ' +
+            'Code_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Int_Value=; ' +
+            'Int_AsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'Int_AsBoolean=error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.; ' +
+            'Opt_Value=; ' +
+            'Opt_AsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'Opt_AsBoolean=error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.; ' +
+            'Enum_Value=; ' +
+            'Enum_AsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'Enum_AsBoolean=error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.; ' +
+            'Dec_Value=; ' +
+            'Dec_AsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'Dec_AsBoolean=error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.; ' +
+            'Bool_Value=0; ' +
+            'Bool_AsInteger=0; ' +
+            'Bool_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Date_Value=0; ' +
+            'Date_AsInteger=0; ' +
+            'Date_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Big_Value=0; ' +
+            'Big_AsInteger=0; ' +
+            'Big_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Time_Value=0; ' +
+            'Time_AsInteger=0; ' +
+            'Time_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'DateTime_Value=0; ' +
+            'DateTime_AsInteger=0; ' +
+            'DateTime_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Guid_Value=0; ' +
+            'Guid_AsInteger=0; ' +
+            'Guid_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Dur_Value=0; ' +
+            'Dur_AsInteger=0; ' +
+            'Dur_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ',
+            Source));
+    end;
+
+    local procedure ExpectedFilterWithoutMatchMoreReads(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_AsDecimal=0; ' +
+            'Text_AsDate=; ' +
+            'Text_AsTime=; ' +
+            'Code_AsDecimal=0; ' +
+            'Code_AsDate=; ' +
+            'Code_AsTime=; ' +
+            'Int_AsDecimal=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Int_AsDate=error Argument: Invalid Conversion. Source: String, Destination: NavDate.; ' +
+            'Int_AsTime=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Opt_AsDecimal=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Opt_AsDate=error Argument: Invalid Conversion. Source: String, Destination: NavDate.; ' +
+            'Opt_AsTime=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Enum_AsDecimal=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Enum_AsDate=error Argument: Invalid Conversion. Source: String, Destination: NavDate.; ' +
+            'Enum_AsTime=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Dec_AsDecimal=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Dec_AsDate=error Argument: Invalid Conversion. Source: String, Destination: NavDate.; ' +
+            'Dec_AsTime=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Bool_AsDecimal=0; ' +
+            'Bool_AsDate=; ' +
+            'Bool_AsTime=; ' +
+            'Date_AsDecimal=0; ' +
+            'Date_AsDate=; ' +
+            'Date_AsTime=; ' +
+            'Big_AsDecimal=0; ' +
+            'Big_AsDate=; ' +
+            'Big_AsTime=; ' +
+            'Time_AsDecimal=0; ' +
+            'Time_AsDate=; ' +
+            'Time_AsTime=; ' +
+            'DateTime_AsDecimal=0; ' +
+            'DateTime_AsDate=; ' +
+            'DateTime_AsTime=; ' +
+            'Guid_AsDecimal=0; ' +
+            'Guid_AsDate=; ' +
+            'Guid_AsTime=; ' +
+            'Dur_AsDecimal=0; ' +
+            'Dur_AsDate=; ' +
+            'Dur_AsTime=; ',
+            Source));
+    end;
+
+    local procedure ExpectedFilterWithoutMatchAssertEquals(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_0=equal; ' +
+            'Text_Empty=error TestAssertEquals: AssertEquals for Field: %1Text Expected = '''', Actual = ''0''; ' +
+            'Text_Number=error TestAssertEquals: AssertEquals for Field: %1Text Expected = ''1000'', Actual = ''0''; ' +
+            'Code_0=equal; ' +
+            'Code_Empty=error TestAssertEquals: AssertEquals for Field: %1Code Expected = '''', Actual = ''0''; ' +
+            'Int_0=error TestAssertEquals: AssertEquals for Field: %1Int Expected = ''0'', Actual = ''''; ' +
+            'Int_Empty=equal; ' +
+            'Opt_0=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = ''0'', Actual = ''''; ' +
+            'Opt_Empty=equal; ' +
+            'Enum_0=error TestAssertEquals: AssertEquals for Field: %1Enum Expected = ''0'', Actual = ''''; ' +
+            'Enum_Empty=equal; ' +
+            'Dec_0=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = ''0'', Actual = ''''; ' +
+            'Dec_Empty=equal; ' +
+            'Bool_0=equal; ' +
+            'Bool_Empty=error TestAssertEquals: AssertEquals for Field: %1Bool Expected = '''', Actual = ''0''; ' +
+            'Date_0=equal; ' +
+            'Date_Empty=error TestAssertEquals: AssertEquals for Field: %1Date Expected = '''', Actual = ''0''; ' +
+            'Big_0=equal; ' +
+            'Big_Empty=error TestAssertEquals: AssertEquals for Field: %1Big Expected = '''', Actual = ''0''; ' +
+            'Time_0=equal; ' +
+            'Time_Empty=error TestAssertEquals: AssertEquals for Field: %1Time Expected = '''', Actual = ''0''; ' +
+            'DateTime_0=equal; ' +
+            'DateTime_Empty=error TestAssertEquals: AssertEquals for Field: %1DateTime Expected = '''', Actual = ''0''; ' +
+            'Guid_0=equal; ' +
+            'Guid_Empty=error TestAssertEquals: AssertEquals for Field: %1Guid Expected = '''', Actual = ''0''; ' +
+            'Dur_0=equal; ' +
+            'Dur_Empty=error TestAssertEquals: AssertEquals for Field: %1Dur Expected = '''', Actual = ''0''; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewReads(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_Value=0; ' +
+            'Text_AsInteger=0; ' +
+            'Text_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Code_Value=0; ' +
+            'Code_AsInteger=0; ' +
+            'Code_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Int_Value=0; ' +
+            'Int_AsInteger=0; ' +
+            'Int_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Opt_Value=0; ' +
+            'Opt_AsInteger=0; ' +
+            'Opt_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Enum_Value=0; ' +
+            'Enum_AsInteger=0; ' +
+            'Enum_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Dec_Value=0.00; ' +
+            'Dec_AsInteger=0; ' +
+            'Dec_AsBoolean=error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.; ' +
+            'Bool_Value=0; ' +
+            'Bool_AsInteger=0; ' +
+            'Bool_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Date_Value=0; ' +
+            'Date_AsInteger=0; ' +
+            'Date_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Big_Value=0; ' +
+            'Big_AsInteger=0; ' +
+            'Big_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Time_Value=0; ' +
+            'Time_AsInteger=0; ' +
+            'Time_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'DateTime_Value=0; ' +
+            'DateTime_AsInteger=0; ' +
+            'DateTime_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Guid_Value=0; ' +
+            'Guid_AsInteger=0; ' +
+            'Guid_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Dur_Value=0; ' +
+            'Dur_AsInteger=0; ' +
+            'Dur_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewMoreReads(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_AsDecimal=0; ' +
+            'Text_AsDate=; ' +
+            'Text_AsTime=; ' +
+            'Code_AsDecimal=0; ' +
+            'Code_AsDate=; ' +
+            'Code_AsTime=; ' +
+            'Int_AsDecimal=0; ' +
+            'Int_AsDate=; ' +
+            'Int_AsTime=; ' +
+            'Opt_AsDecimal=0; ' +
+            'Opt_AsDate=; ' +
+            'Opt_AsTime=; ' +
+            'Enum_AsDecimal=0; ' +
+            'Enum_AsDate=; ' +
+            'Enum_AsTime=; ' +
+            'Dec_AsDecimal=0; ' +
+            'Dec_AsDate=error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.; ' +
+            'Dec_AsTime=; ' +
+            'Bool_AsDecimal=0; ' +
+            'Bool_AsDate=; ' +
+            'Bool_AsTime=; ' +
+            'Date_AsDecimal=0; ' +
+            'Date_AsDate=; ' +
+            'Date_AsTime=; ' +
+            'Big_AsDecimal=0; ' +
+            'Big_AsDate=; ' +
+            'Big_AsTime=; ' +
+            'Time_AsDecimal=0; ' +
+            'Time_AsDate=; ' +
+            'Time_AsTime=; ' +
+            'DateTime_AsDecimal=0; ' +
+            'DateTime_AsDate=; ' +
+            'DateTime_AsTime=; ' +
+            'Guid_AsDecimal=0; ' +
+            'Guid_AsDate=; ' +
+            'Guid_AsTime=; ' +
+            'Dur_AsDecimal=0; ' +
+            'Dur_AsDate=; ' +
+            'Dur_AsTime=; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewAssertEquals(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_0=equal; ' +
+            'Text_Empty=error TestAssertEquals: AssertEquals for Field: %1Text Expected = '''', Actual = ''0''; ' +
+            'Text_Number=error TestAssertEquals: AssertEquals for Field: %1Text Expected = ''1000'', Actual = ''0''; ' +
+            'Code_0=equal; ' +
+            'Code_Empty=error TestAssertEquals: AssertEquals for Field: %1Code Expected = '''', Actual = ''0''; ' +
+            'Int_0=equal; ' +
+            'Int_Empty=error TestAssertEquals: AssertEquals for Field: %1Int Expected = '''', Actual = ''0''; ' +
+            'Int_Number=error TestAssertEquals: AssertEquals for Field: %1Int Expected = ''1000'', Actual = ''0''; ' +
+            'Opt_0=equal; ' +
+            'Opt_Empty=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = '''', Actual = ''0''; ' +
+            'Opt_Number=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = ''1000'', Actual = ''0''; ' +
+            'Enum_0=equal; ' +
+            'Enum_Empty=error TestAssertEquals: AssertEquals for Field: %1Enum Expected = '''', Actual = ''0''; ' +
+            'Dec_0=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = ''0'', Actual = ''0.00''; ' +
+            'Dec_Empty=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = '''', Actual = ''0.00''; ' +
+            'Dec_Number=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = ''1,000.00'', Actual = ''0.00''; ' +
+            'Bool_0=equal; ' +
+            'Bool_Empty=error TestAssertEquals: AssertEquals for Field: %1Bool Expected = '''', Actual = ''0''; ' +
+            'Date_0=equal; ' +
+            'Date_Empty=error TestAssertEquals: AssertEquals for Field: %1Date Expected = '''', Actual = ''0''; ' +
+            'Big_0=equal; ' +
+            'Big_Empty=error TestAssertEquals: AssertEquals for Field: %1Big Expected = '''', Actual = ''0''; ' +
+            'Time_0=equal; ' +
+            'Time_Empty=error TestAssertEquals: AssertEquals for Field: %1Time Expected = '''', Actual = ''0''; ' +
+            'DateTime_0=equal; ' +
+            'DateTime_Empty=error TestAssertEquals: AssertEquals for Field: %1DateTime Expected = '''', Actual = ''0''; ' +
+            'Guid_0=equal; ' +
+            'Guid_Empty=error TestAssertEquals: AssertEquals for Field: %1Guid Expected = '''', Actual = ''0''; ' +
+            'Dur_0=equal; ' +
+            'Dur_Empty=error TestAssertEquals: AssertEquals for Field: %1Dur Expected = '''', Actual = ''0''; ',
+            Source));
+    end;
+
+    local procedure ExpectedNoRowReads2(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Int_Value=0; ' +
+            'Int_AsInteger=0; ' +
+            'Int_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Opt_Value=0; ' +
+            'Opt_AsInteger=0; ' +
+            'Opt_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Dec_Value=0; ' +
+            'Dec_AsInteger=0; ' +
+            'Dec_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Big_Value=0; ' +
+            'Big_AsInteger=0; ' +
+            'Big_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ',
+            Source));
+    end;
+
+    local procedure ExpectedNoRowMoreReads2(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Int_AsDecimal=0; ' +
+            'Int_AsDate=; ' +
+            'Int_AsTime=; ' +
+            'Opt_AsDecimal=0; ' +
+            'Opt_AsDate=; ' +
+            'Opt_AsTime=; ' +
+            'Dec_AsDecimal=0; ' +
+            'Dec_AsDate=; ' +
+            'Dec_AsTime=; ' +
+            'Big_AsDecimal=0; ' +
+            'Big_AsDate=; ' +
+            'Big_AsTime=; ',
+            Source));
+    end;
+
+    local procedure ExpectedNoRowAssertEquals2(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Int_0=equal; ' +
+            'Int_Empty=error TestAssertEquals: AssertEquals for Field: %1Int Expected = '''', Actual = ''0''; ' +
+            'Opt_0=equal; ' +
+            'Opt_Empty=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = '''', Actual = ''0''; ' +
+            'Dec_0=equal; ' +
+            'Dec_Empty=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = '''', Actual = ''0''; ' +
+            'Big_0=equal; ' +
+            'Big_Empty=error TestAssertEquals: AssertEquals for Field: %1Big Expected = '''', Actual = ''0''; ',
+            Source));
+    end;
+
+    local procedure ExpectedFilterWithoutMatchReads2(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Int_Value=; ' +
+            'Int_AsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'Int_AsBoolean=error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.; ' +
+            'Opt_Value=; ' +
+            'Opt_AsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'Opt_AsBoolean=error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.; ' +
+            'Dec_Value=; ' +
+            'Dec_AsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'Dec_AsBoolean=error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.; ' +
+            'Big_Value=0; ' +
+            'Big_AsInteger=0; ' +
+            'Big_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ',
+            Source));
+    end;
+
+    local procedure ExpectedFilterWithoutMatchMoreReads2(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Int_AsDecimal=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Int_AsDate=error Argument: Invalid Conversion. Source: String, Destination: NavDate.; ' +
+            'Int_AsTime=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Opt_AsDecimal=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Opt_AsDate=error Argument: Invalid Conversion. Source: String, Destination: NavDate.; ' +
+            'Opt_AsTime=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Dec_AsDecimal=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Dec_AsDate=error Argument: Invalid Conversion. Source: String, Destination: NavDate.; ' +
+            'Dec_AsTime=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'Big_AsDecimal=0; ' +
+            'Big_AsDate=; ' +
+            'Big_AsTime=; ',
+            Source));
+    end;
+
+    local procedure ExpectedFilterWithoutMatchAssertEquals2(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Int_0=error TestAssertEquals: AssertEquals for Field: %1Int Expected = ''0'', Actual = ''''; ' +
+            'Int_Empty=equal; ' +
+            'Opt_0=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = ''0'', Actual = ''''; ' +
+            'Opt_Empty=equal; ' +
+            'Dec_0=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = ''0'', Actual = ''''; ' +
+            'Dec_Empty=equal; ' +
+            'Big_0=equal; ' +
+            'Big_Empty=error TestAssertEquals: AssertEquals for Field: %1Big Expected = '''', Actual = ''0''; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewReads2(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Int_Value=0; ' +
+            'Int_AsInteger=0; ' +
+            'Int_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Opt_Value=0; ' +
+            'Opt_AsInteger=0; ' +
+            'Opt_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Dec_Value=0.00; ' +
+            'Dec_AsInteger=0; ' +
+            'Dec_AsBoolean=error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.; ' +
+            'Big_Value=0; ' +
+            'Big_AsInteger=0; ' +
+            'Big_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewMoreReads2(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Int_AsDecimal=0; ' +
+            'Int_AsDate=; ' +
+            'Int_AsTime=; ' +
+            'Opt_AsDecimal=0; ' +
+            'Opt_AsDate=; ' +
+            'Opt_AsTime=; ' +
+            'Dec_AsDecimal=0; ' +
+            'Dec_AsDate=error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.; ' +
+            'Dec_AsTime=; ' +
+            'Big_AsDecimal=0; ' +
+            'Big_AsDate=; ' +
+            'Big_AsTime=; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewAssertEquals2(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Int_0=equal; ' +
+            'Int_Empty=error TestAssertEquals: AssertEquals for Field: %1Int Expected = '''', Actual = ''0''; ' +
+            'Int_Number=error TestAssertEquals: AssertEquals for Field: %1Int Expected = ''1000'', Actual = ''0''; ' +
+            'Opt_0=equal; ' +
+            'Opt_Empty=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = '''', Actual = ''0''; ' +
+            'Opt_Number=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = ''1000'', Actual = ''0''; ' +
+            'Dec_0=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = ''0'', Actual = ''0.00''; ' +
+            'Dec_Empty=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = '''', Actual = ''0.00''; ' +
+            'Dec_Number=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = ''1,000.00'', Actual = ''0.00''; ' +
+            'Big_0=equal; ' +
+            'Big_Empty=error TestAssertEquals: AssertEquals for Field: %1Big Expected = '''', Actual = ''0''; ',
+            Source));
+    end;
+
+    local procedure ExpectedNoRowReads3(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'IntAuto_Value=0; ' +
+            'IntAuto_AsInteger=0; ' +
+            'IntAuto_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntFld_Value=0; ' +
+            'IntFld_AsInteger=0; ' +
+            'IntFld_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'DecPlaces_Value=0; ' +
+            'DecPlaces_AsInteger=0; ' +
+            'DecPlaces_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ',
+            Source));
+    end;
+
+    local procedure ExpectedNoRowMoreReads3(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'IntAuto_AsDecimal=0; ' +
+            'IntAuto_AsDate=; ' +
+            'IntAuto_AsTime=; ' +
+            'IntFld_AsDecimal=0; ' +
+            'IntFld_AsDate=; ' +
+            'IntFld_AsTime=; ' +
+            'DecPlaces_AsDecimal=0; ' +
+            'DecPlaces_AsDate=; ' +
+            'DecPlaces_AsTime=; ',
+            Source));
+    end;
+
+    local procedure ExpectedNoRowAssertEquals3(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'IntAuto_0=equal; ' +
+            'IntAuto_Empty=error TestAssertEquals: AssertEquals for Field: %1IntAuto Expected = '''', Actual = ''0''; ' +
+            'IntFld_0=equal; ' +
+            'IntFld_Empty=error TestAssertEquals: AssertEquals for Field: %1IntFld Expected = '''', Actual = ''0''; ' +
+            'DecPlaces_0=equal; ' +
+            'DecPlaces_Empty=error TestAssertEquals: AssertEquals for Field: %1DecPlaces Expected = '''', Actual = ''0''; ',
+            Source));
+    end;
+
+    local procedure ExpectedFilterWithoutMatchReads3(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'IntAuto_Value=; ' +
+            'IntAuto_AsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'IntAuto_AsBoolean=error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.; ' +
+            'IntFld_Value=; ' +
+            'IntFld_AsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'IntFld_AsBoolean=error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.; ' +
+            'DecPlaces_Value=; ' +
+            'DecPlaces_AsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'DecPlaces_AsBoolean=error Argument: Invalid Conversion. Source: String, Destination: NavBoolean.; ',
+            Source));
+    end;
+
+    local procedure ExpectedFilterWithoutMatchMoreReads3(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'IntAuto_AsDecimal=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'IntAuto_AsDate=error Argument: Invalid Conversion. Source: String, Destination: NavDate.; ' +
+            'IntAuto_AsTime=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'IntFld_AsDecimal=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'IntFld_AsDate=error Argument: Invalid Conversion. Source: String, Destination: NavDate.; ' +
+            'IntFld_AsTime=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'DecPlaces_AsDecimal=error AL:Format: The input string '''' was not in a correct format.; ' +
+            'DecPlaces_AsDate=error Argument: Invalid Conversion. Source: String, Destination: NavDate.; ' +
+            'DecPlaces_AsTime=error AL:Format: The input string '''' was not in a correct format.; ',
+            Source));
+    end;
+
+    local procedure ExpectedFilterWithoutMatchAssertEquals3(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'IntAuto_0=error TestAssertEquals: AssertEquals for Field: %1IntAuto Expected = ''0'', Actual = ''''; ' +
+            'IntAuto_Empty=equal; ' +
+            'IntFld_0=error TestAssertEquals: AssertEquals for Field: %1IntFld Expected = ''0'', Actual = ''''; ' +
+            'IntFld_Empty=equal; ' +
+            'DecPlaces_0=error TestAssertEquals: AssertEquals for Field: %1DecPlaces Expected = ''0'', Actual = ''''; ' +
+            'DecPlaces_Empty=equal; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewReads3(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'IntAuto_Value=0; ' +
+            'IntAuto_AsInteger=0; ' +
+            'IntAuto_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntFld_Value=0; ' +
+            'IntFld_AsInteger=0; ' +
+            'IntFld_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'DecPlaces_Value=0.000; ' +
+            'DecPlaces_AsInteger=0; ' +
+            'DecPlaces_AsBoolean=error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewMoreReads3(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'IntAuto_AsDecimal=0; ' +
+            'IntAuto_AsDate=; ' +
+            'IntAuto_AsTime=; ' +
+            'IntFld_AsDecimal=0; ' +
+            'IntFld_AsDate=; ' +
+            'IntFld_AsTime=; ' +
+            'DecPlaces_AsDecimal=0; ' +
+            'DecPlaces_AsDate=error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.; ' +
+            'DecPlaces_AsTime=; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewAssertEquals3(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'IntAuto_0=equal; ' +
+            'IntAuto_Empty=error TestAssertEquals: AssertEquals for Field: %1IntAuto Expected = '''', Actual = ''0''; ' +
+            'IntAuto_Number=error TestAssertEquals: AssertEquals for Field: %1IntAuto Expected = ''1000'', Actual = ''0''; ' +
+            'IntFld_0=equal; ' +
+            'IntFld_Empty=error TestAssertEquals: AssertEquals for Field: %1IntFld Expected = '''', Actual = ''0''; ' +
+            'IntFld_Number=error TestAssertEquals: AssertEquals for Field: %1IntFld Expected = ''1000'', Actual = ''0''; ' +
+            'DecPlaces_0=error TestAssertEquals: AssertEquals for Field: %1DecPlaces Expected = ''0'', Actual = ''0.000''; ' +
+            'DecPlaces_Empty=error TestAssertEquals: AssertEquals for Field: %1DecPlaces Expected = '''', Actual = ''0.000''; ' +
+            'DecPlaces_Number=error TestAssertEquals: AssertEquals for Field: %1DecPlaces Expected = ''1,000.000'', Actual = ''0.000''; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewReads4(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_Value=0; ' +
+            'Text_AsInteger=0; ' +
+            'Text_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Code_Value=0; ' +
+            'Code_AsInteger=0; ' +
+            'Code_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Int_Value=999+; ' +
+            'Int_AsInteger=1000; ' +
+            'Int_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Opt_Value=1; ' +
+            'Opt_AsInteger=1; ' +
+            'Opt_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Enum_Value=1; ' +
+            'Enum_AsInteger=1; ' +
+            'Enum_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Dec_Value=1.50; ' +
+            'Dec_AsInteger=2; ' +
+            'Dec_AsBoolean=error Argument: Invalid Conversion. Source: Decimal, Destination: NavBoolean.; ' +
+            'Bool_Value=0; ' +
+            'Bool_AsInteger=0; ' +
+            'Bool_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Date_Value=0; ' +
+            'Date_AsInteger=0; ' +
+            'Date_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Big_Value=0; ' +
+            'Big_AsInteger=0; ' +
+            'Big_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Time_Value=0; ' +
+            'Time_AsInteger=0; ' +
+            'Time_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'DateTime_Value=0; ' +
+            'DateTime_AsInteger=0; ' +
+            'DateTime_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Guid_Value=0; ' +
+            'Guid_AsInteger=0; ' +
+            'Guid_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'Dur_Value=0; ' +
+            'Dur_AsInteger=0; ' +
+            'Dur_AsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewMoreReads4(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_AsDecimal=0; ' +
+            'Text_AsDate=; ' +
+            'Text_AsTime=; ' +
+            'Code_AsDecimal=0; ' +
+            'Code_AsDate=; ' +
+            'Code_AsTime=; ' +
+            'Int_AsDecimal=1000; ' +
+            'Int_AsDate=0001-05-14; ' +
+            'Int_AsTime=00:00:00.999; ' +
+            'Opt_AsDecimal=1; ' +
+            'Opt_AsDate=0001-01-02; ' +
+            'Opt_AsTime=00:00:00; ' +
+            'Enum_AsDecimal=1; ' +
+            'Enum_AsDate=0001-01-02; ' +
+            'Enum_AsTime=00:00:00; ' +
+            'Dec_AsDecimal=1.5; ' +
+            'Dec_AsDate=error Argument: Invalid Conversion. Source: Decimal, Destination: NavDate.; ' +
+            'Dec_AsTime=00:00:00.001; ' +
+            'Bool_AsDecimal=0; ' +
+            'Bool_AsDate=; ' +
+            'Bool_AsTime=; ' +
+            'Date_AsDecimal=0; ' +
+            'Date_AsDate=; ' +
+            'Date_AsTime=; ' +
+            'Big_AsDecimal=0; ' +
+            'Big_AsDate=; ' +
+            'Big_AsTime=; ' +
+            'Time_AsDecimal=0; ' +
+            'Time_AsDate=; ' +
+            'Time_AsTime=; ' +
+            'DateTime_AsDecimal=0; ' +
+            'DateTime_AsDate=; ' +
+            'DateTime_AsTime=; ' +
+            'Guid_AsDecimal=0; ' +
+            'Guid_AsDate=; ' +
+            'Guid_AsTime=; ' +
+            'Dur_AsDecimal=0; ' +
+            'Dur_AsDate=; ' +
+            'Dur_AsTime=; ',
+            Source));
+    end;
+
+    local procedure ExpectedOpenNewAssertEquals4(Source: Text): Text
+    begin
+        exit(StrSubstNo(
+            'Text_0=equal; ' +
+            'Text_Empty=error TestAssertEquals: AssertEquals for Field: %1Text Expected = '''', Actual = ''0''; ' +
+            'Text_Number=error TestAssertEquals: AssertEquals for Field: %1Text Expected = ''1000'', Actual = ''0''; ' +
+            'Code_0=equal; ' +
+            'Code_Empty=error TestAssertEquals: AssertEquals for Field: %1Code Expected = '''', Actual = ''0''; ' +
+            'Int_0=error TestAssertEquals: AssertEquals for Field: %1Int Expected = ''0'', Actual = ''999+''; ' +
+            'Int_Empty=error TestAssertEquals: AssertEquals for Field: %1Int Expected = '''', Actual = ''999+''; ' +
+            'Int_Number=error TestAssertEquals: AssertEquals for Field: %1Int Expected = ''1000'', Actual = ''999+''; ' +
+            'Opt_0=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = ''0'', Actual = ''1''; ' +
+            'Opt_Empty=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = '''', Actual = ''1''; ' +
+            'Opt_Number=error TestAssertEquals: AssertEquals for Field: %1Opt Expected = ''1000'', Actual = ''1''; ' +
+            'Enum_0=error TestAssertEquals: AssertEquals for Field: %1Enum Expected = ''0'', Actual = ''1''; ' +
+            'Enum_Empty=error TestAssertEquals: AssertEquals for Field: %1Enum Expected = '''', Actual = ''1''; ' +
+            'Dec_0=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = ''0'', Actual = ''1.50''; ' +
+            'Dec_Empty=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = '''', Actual = ''1.50''; ' +
+            'Dec_Number=error TestAssertEquals: AssertEquals for Field: %1Dec Expected = ''1,000.00'', Actual = ''1.50''; ' +
+            'Bool_0=equal; ' +
+            'Bool_Empty=error TestAssertEquals: AssertEquals for Field: %1Bool Expected = '''', Actual = ''0''; ' +
+            'Date_0=equal; ' +
+            'Date_Empty=error TestAssertEquals: AssertEquals for Field: %1Date Expected = '''', Actual = ''0''; ' +
+            'Big_0=equal; ' +
+            'Big_Empty=error TestAssertEquals: AssertEquals for Field: %1Big Expected = '''', Actual = ''0''; ' +
+            'Time_0=equal; ' +
+            'Time_Empty=error TestAssertEquals: AssertEquals for Field: %1Time Expected = '''', Actual = ''0''; ' +
+            'DateTime_0=equal; ' +
+            'DateTime_Empty=error TestAssertEquals: AssertEquals for Field: %1DateTime Expected = '''', Actual = ''0''; ' +
+            'Guid_0=equal; ' +
+            'Guid_Empty=error TestAssertEquals: AssertEquals for Field: %1Guid Expected = '''', Actual = ''0''; ' +
+            'Dur_0=equal; ' +
+            'Dur_Empty=error TestAssertEquals: AssertEquals for Field: %1Dur Expected = '''', Actual = ''0''; ',
+            Source));
+    end;
+
+    local procedure VariableReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_Value=' + Read(Pg, 741) + '; ';
+        Shown += 'Text_AsInteger=' + Read(Pg, 1) + '; ';
+        Shown += 'Text_AsBoolean=' + Read(Pg, 27) + '; ';
+        Shown += 'Code_Value=' + Read(Pg, 742) + '; ';
+        Shown += 'Code_AsInteger=' + Read(Pg, 2) + '; ';
+        Shown += 'Code_AsBoolean=' + Read(Pg, 28) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 98) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 3) + '; ';
+        Shown += 'Int_AsBoolean=' + Read(Pg, 29) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 102) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 4) + '; ';
+        Shown += 'Opt_AsBoolean=' + Read(Pg, 30) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 106) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 5) + '; ';
+        Shown += 'Enum_AsBoolean=' + Read(Pg, 31) + '; ';
+        Shown += 'Dec_Value=' + Read(Pg, 743) + '; ';
+        Shown += 'Dec_AsInteger=' + Read(Pg, 6) + '; ';
+        Shown += 'Dec_AsBoolean=' + Read(Pg, 32) + '; ';
+        Shown += 'Bool_Value=' + Read(Pg, 744) + '; ';
+        Shown += 'Bool_AsInteger=' + Read(Pg, 7) + '; ';
+        Shown += 'Bool_AsBoolean=' + Read(Pg, 33) + '; ';
+        Shown += 'Date_Value=' + Read(Pg, 745) + '; ';
+        Shown += 'Date_AsInteger=' + Read(Pg, 8) + '; ';
+        Shown += 'Date_AsBoolean=' + Read(Pg, 34) + '; ';
+        Shown += 'Big_Value=' + Read(Pg, 746) + '; ';
+        Shown += 'Big_AsInteger=' + Read(Pg, 9) + '; ';
+        Shown += 'Big_AsBoolean=' + Read(Pg, 35) + '; ';
+        Shown += 'Time_Value=' + Read(Pg, 747) + '; ';
+        Shown += 'Time_AsInteger=' + Read(Pg, 10) + '; ';
+        Shown += 'Time_AsBoolean=' + Read(Pg, 36) + '; ';
+        Shown += 'DateTime_Value=' + Read(Pg, 748) + '; ';
+        Shown += 'DateTime_AsInteger=' + Read(Pg, 11) + '; ';
+        Shown += 'DateTime_AsBoolean=' + Read(Pg, 37) + '; ';
+        Shown += 'Guid_Value=' + Read(Pg, 749) + '; ';
+        Shown += 'Guid_AsInteger=' + Read(Pg, 12) + '; ';
+        Shown += 'Guid_AsBoolean=' + Read(Pg, 38) + '; ';
+        Shown += 'Dur_Value=' + Read(Pg, 750) + '; ';
+        Shown += 'Dur_AsInteger=' + Read(Pg, 13) + '; ';
+        Shown += 'Dur_AsBoolean=' + Read(Pg, 39) + '; ';
+    end;
+
+    local procedure VariableMoreReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_AsDecimal=' + Read(Pg, 14) + '; ';
+        Shown += 'Text_AsDate=' + Read(Pg, 40) + '; ';
+        Shown += 'Text_AsTime=' + Read(Pg, 53) + '; ';
+        Shown += 'Code_AsDecimal=' + Read(Pg, 15) + '; ';
+        Shown += 'Code_AsDate=' + Read(Pg, 41) + '; ';
+        Shown += 'Code_AsTime=' + Read(Pg, 54) + '; ';
+        Shown += 'Int_AsDecimal=' + Read(Pg, 16) + '; ';
+        Shown += 'Int_AsDate=' + Read(Pg, 42) + '; ';
+        Shown += 'Int_AsTime=' + Read(Pg, 55) + '; ';
+        Shown += 'Opt_AsDecimal=' + Read(Pg, 17) + '; ';
+        Shown += 'Opt_AsDate=' + Read(Pg, 43) + '; ';
+        Shown += 'Opt_AsTime=' + Read(Pg, 56) + '; ';
+        Shown += 'Enum_AsDecimal=' + Read(Pg, 18) + '; ';
+        Shown += 'Enum_AsDate=' + Read(Pg, 44) + '; ';
+        Shown += 'Enum_AsTime=' + Read(Pg, 57) + '; ';
+        Shown += 'Dec_AsDecimal=' + Read(Pg, 19) + '; ';
+        Shown += 'Dec_AsDate=' + Read(Pg, 45) + '; ';
+        Shown += 'Dec_AsTime=' + Read(Pg, 58) + '; ';
+        Shown += 'Bool_AsDecimal=' + Read(Pg, 20) + '; ';
+        Shown += 'Bool_AsDate=' + Read(Pg, 46) + '; ';
+        Shown += 'Bool_AsTime=' + Read(Pg, 59) + '; ';
+        Shown += 'Date_AsDecimal=' + Read(Pg, 21) + '; ';
+        Shown += 'Date_AsDate=' + Read(Pg, 47) + '; ';
+        Shown += 'Date_AsTime=' + Read(Pg, 60) + '; ';
+        Shown += 'Big_AsDecimal=' + Read(Pg, 22) + '; ';
+        Shown += 'Big_AsDate=' + Read(Pg, 48) + '; ';
+        Shown += 'Big_AsTime=' + Read(Pg, 61) + '; ';
+        Shown += 'Time_AsDecimal=' + Read(Pg, 23) + '; ';
+        Shown += 'Time_AsDate=' + Read(Pg, 49) + '; ';
+        Shown += 'Time_AsTime=' + Read(Pg, 62) + '; ';
+        Shown += 'DateTime_AsDecimal=' + Read(Pg, 24) + '; ';
+        Shown += 'DateTime_AsDate=' + Read(Pg, 50) + '; ';
+        Shown += 'DateTime_AsTime=' + Read(Pg, 63) + '; ';
+        Shown += 'Guid_AsDecimal=' + Read(Pg, 25) + '; ';
+        Shown += 'Guid_AsDate=' + Read(Pg, 51) + '; ';
+        Shown += 'Guid_AsTime=' + Read(Pg, 64) + '; ';
+        Shown += 'Dur_AsDecimal=' + Read(Pg, 26) + '; ';
+        Shown += 'Dur_AsDate=' + Read(Pg, 52) + '; ';
+        Shown += 'Dur_AsTime=' + Read(Pg, 65) + '; ';
+    end;
+
+    local procedure VariableAssertEquals(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 82) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 751) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 752) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 86) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 753) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 66) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 69) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 70) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 73) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 75) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 78) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 80) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 754) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 90) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 755) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 92) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 756) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 93) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 757) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 94) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 758) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 95) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 759) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 96) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 760) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 97) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 761) + '; ';
+    end;
+
+    local procedure VariableAssertEquals2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 82) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 751) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 752) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 86) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 753) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 66) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 69) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 101) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 70) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 73) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 105) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 75) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 78) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 80) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 754) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 762) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 90) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 755) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 92) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 756) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 93) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 757) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 94) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 758) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 95) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 759) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 96) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 760) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 97) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 761) + '; ';
+    end;
+
+    local procedure ExpressionReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_Value=' + Read(Pg, 763) + '; ';
+        Shown += 'Text_AsInteger=' + Read(Pg, 110) + '; ';
+        Shown += 'Text_AsBoolean=' + Read(Pg, 138) + '; ';
+        Shown += 'Code_Value=' + Read(Pg, 764) + '; ';
+        Shown += 'Code_AsInteger=' + Read(Pg, 111) + '; ';
+        Shown += 'Code_AsBoolean=' + Read(Pg, 139) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 216) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 112) + '; ';
+        Shown += 'Int_AsBoolean=' + Read(Pg, 140) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 220) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 113) + '; ';
+        Shown += 'Opt_AsBoolean=' + Read(Pg, 141) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 224) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 114) + '; ';
+        Shown += 'Enum_AsBoolean=' + Read(Pg, 142) + '; ';
+        Shown += 'Dec_Value=' + Read(Pg, 765) + '; ';
+        Shown += 'Dec_AsInteger=' + Read(Pg, 115) + '; ';
+        Shown += 'Dec_AsBoolean=' + Read(Pg, 143) + '; ';
+        Shown += 'Bool_Value=' + Read(Pg, 766) + '; ';
+        Shown += 'Bool_AsInteger=' + Read(Pg, 116) + '; ';
+        Shown += 'Bool_AsBoolean=' + Read(Pg, 144) + '; ';
+        Shown += 'Date_Value=' + Read(Pg, 767) + '; ';
+        Shown += 'Date_AsInteger=' + Read(Pg, 117) + '; ';
+        Shown += 'Date_AsBoolean=' + Read(Pg, 145) + '; ';
+        Shown += 'Big_Value=' + Read(Pg, 768) + '; ';
+        Shown += 'Big_AsInteger=' + Read(Pg, 118) + '; ';
+        Shown += 'Big_AsBoolean=' + Read(Pg, 146) + '; ';
+        Shown += 'Time_Value=' + Read(Pg, 769) + '; ';
+        Shown += 'Time_AsInteger=' + Read(Pg, 119) + '; ';
+        Shown += 'Time_AsBoolean=' + Read(Pg, 147) + '; ';
+        Shown += 'DateTime_Value=' + Read(Pg, 770) + '; ';
+        Shown += 'DateTime_AsInteger=' + Read(Pg, 120) + '; ';
+        Shown += 'DateTime_AsBoolean=' + Read(Pg, 148) + '; ';
+        Shown += 'Guid_Value=' + Read(Pg, 771) + '; ';
+        Shown += 'Guid_AsInteger=' + Read(Pg, 121) + '; ';
+        Shown += 'Guid_AsBoolean=' + Read(Pg, 149) + '; ';
+        Shown += 'Dur_Value=' + Read(Pg, 772) + '; ';
+        Shown += 'Dur_AsInteger=' + Read(Pg, 122) + '; ';
+        Shown += 'Dur_AsBoolean=' + Read(Pg, 150) + '; ';
+    end;
+
+    local procedure ExpressionMoreReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_AsDecimal=' + Read(Pg, 124) + '; ';
+        Shown += 'Text_AsDate=' + Read(Pg, 152) + '; ';
+        Shown += 'Text_AsTime=' + Read(Pg, 166) + '; ';
+        Shown += 'Code_AsDecimal=' + Read(Pg, 125) + '; ';
+        Shown += 'Code_AsDate=' + Read(Pg, 153) + '; ';
+        Shown += 'Code_AsTime=' + Read(Pg, 167) + '; ';
+        Shown += 'Int_AsDecimal=' + Read(Pg, 126) + '; ';
+        Shown += 'Int_AsDate=' + Read(Pg, 154) + '; ';
+        Shown += 'Int_AsTime=' + Read(Pg, 168) + '; ';
+        Shown += 'Opt_AsDecimal=' + Read(Pg, 127) + '; ';
+        Shown += 'Opt_AsDate=' + Read(Pg, 155) + '; ';
+        Shown += 'Opt_AsTime=' + Read(Pg, 169) + '; ';
+        Shown += 'Enum_AsDecimal=' + Read(Pg, 128) + '; ';
+        Shown += 'Enum_AsDate=' + Read(Pg, 156) + '; ';
+        Shown += 'Enum_AsTime=' + Read(Pg, 170) + '; ';
+        Shown += 'Dec_AsDecimal=' + Read(Pg, 129) + '; ';
+        Shown += 'Dec_AsDate=' + Read(Pg, 157) + '; ';
+        Shown += 'Dec_AsTime=' + Read(Pg, 171) + '; ';
+        Shown += 'Bool_AsDecimal=' + Read(Pg, 130) + '; ';
+        Shown += 'Bool_AsDate=' + Read(Pg, 158) + '; ';
+        Shown += 'Bool_AsTime=' + Read(Pg, 172) + '; ';
+        Shown += 'Date_AsDecimal=' + Read(Pg, 131) + '; ';
+        Shown += 'Date_AsDate=' + Read(Pg, 159) + '; ';
+        Shown += 'Date_AsTime=' + Read(Pg, 173) + '; ';
+        Shown += 'Big_AsDecimal=' + Read(Pg, 132) + '; ';
+        Shown += 'Big_AsDate=' + Read(Pg, 160) + '; ';
+        Shown += 'Big_AsTime=' + Read(Pg, 174) + '; ';
+        Shown += 'Time_AsDecimal=' + Read(Pg, 133) + '; ';
+        Shown += 'Time_AsDate=' + Read(Pg, 161) + '; ';
+        Shown += 'Time_AsTime=' + Read(Pg, 175) + '; ';
+        Shown += 'DateTime_AsDecimal=' + Read(Pg, 134) + '; ';
+        Shown += 'DateTime_AsDate=' + Read(Pg, 162) + '; ';
+        Shown += 'DateTime_AsTime=' + Read(Pg, 176) + '; ';
+        Shown += 'Guid_AsDecimal=' + Read(Pg, 135) + '; ';
+        Shown += 'Guid_AsDate=' + Read(Pg, 163) + '; ';
+        Shown += 'Guid_AsTime=' + Read(Pg, 177) + '; ';
+        Shown += 'Dur_AsDecimal=' + Read(Pg, 136) + '; ';
+        Shown += 'Dur_AsDate=' + Read(Pg, 164) + '; ';
+        Shown += 'Dur_AsTime=' + Read(Pg, 178) + '; ';
+    end;
+
+    local procedure ExpressionAssertEquals(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 200) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 773) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 774) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 204) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 775) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 180) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 183) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 184) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 187) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 189) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 192) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 194) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 776) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 208) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 777) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 210) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 778) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 211) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 779) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 212) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 780) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 213) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 781) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 214) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 782) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 215) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 783) + '; ';
+    end;
+
+    local procedure ExpressionAssertEquals2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 200) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 773) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 774) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 204) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 775) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 180) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 183) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 219) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 184) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 187) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 223) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 189) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 192) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 194) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 776) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 784) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 208) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 777) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 210) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 778) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 211) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 779) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 212) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 780) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 213) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 781) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 214) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 782) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 215) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 783) + '; ';
+    end;
+
+    local procedure FlowFieldReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_Value=' + Read(Pg, 785) + '; ';
+        Shown += 'Text_AsInteger=' + Read(Pg, 232) + '; ';
+        Shown += 'Text_AsBoolean=' + Read(Pg, 258) + '; ';
+        Shown += 'Code_Value=' + Read(Pg, 786) + '; ';
+        Shown += 'Code_AsInteger=' + Read(Pg, 233) + '; ';
+        Shown += 'Code_AsBoolean=' + Read(Pg, 259) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 329) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 234) + '; ';
+        Shown += 'Int_AsBoolean=' + Read(Pg, 260) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 333) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 235) + '; ';
+        Shown += 'Opt_AsBoolean=' + Read(Pg, 261) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 337) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 236) + '; ';
+        Shown += 'Enum_AsBoolean=' + Read(Pg, 262) + '; ';
+        Shown += 'Dec_Value=' + Read(Pg, 787) + '; ';
+        Shown += 'Dec_AsInteger=' + Read(Pg, 237) + '; ';
+        Shown += 'Dec_AsBoolean=' + Read(Pg, 263) + '; ';
+        Shown += 'Bool_Value=' + Read(Pg, 788) + '; ';
+        Shown += 'Bool_AsInteger=' + Read(Pg, 238) + '; ';
+        Shown += 'Bool_AsBoolean=' + Read(Pg, 264) + '; ';
+        Shown += 'Date_Value=' + Read(Pg, 789) + '; ';
+        Shown += 'Date_AsInteger=' + Read(Pg, 239) + '; ';
+        Shown += 'Date_AsBoolean=' + Read(Pg, 265) + '; ';
+        Shown += 'Big_Value=' + Read(Pg, 790) + '; ';
+        Shown += 'Big_AsInteger=' + Read(Pg, 240) + '; ';
+        Shown += 'Big_AsBoolean=' + Read(Pg, 266) + '; ';
+        Shown += 'Time_Value=' + Read(Pg, 791) + '; ';
+        Shown += 'Time_AsInteger=' + Read(Pg, 241) + '; ';
+        Shown += 'Time_AsBoolean=' + Read(Pg, 267) + '; ';
+        Shown += 'DateTime_Value=' + Read(Pg, 792) + '; ';
+        Shown += 'DateTime_AsInteger=' + Read(Pg, 242) + '; ';
+        Shown += 'DateTime_AsBoolean=' + Read(Pg, 268) + '; ';
+        Shown += 'Guid_Value=' + Read(Pg, 793) + '; ';
+        Shown += 'Guid_AsInteger=' + Read(Pg, 243) + '; ';
+        Shown += 'Guid_AsBoolean=' + Read(Pg, 269) + '; ';
+        Shown += 'Dur_Value=' + Read(Pg, 794) + '; ';
+        Shown += 'Dur_AsInteger=' + Read(Pg, 244) + '; ';
+        Shown += 'Dur_AsBoolean=' + Read(Pg, 270) + '; ';
+    end;
+
+    local procedure FlowFieldMoreReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_AsDecimal=' + Read(Pg, 245) + '; ';
+        Shown += 'Text_AsDate=' + Read(Pg, 271) + '; ';
+        Shown += 'Text_AsTime=' + Read(Pg, 284) + '; ';
+        Shown += 'Code_AsDecimal=' + Read(Pg, 246) + '; ';
+        Shown += 'Code_AsDate=' + Read(Pg, 272) + '; ';
+        Shown += 'Code_AsTime=' + Read(Pg, 285) + '; ';
+        Shown += 'Int_AsDecimal=' + Read(Pg, 247) + '; ';
+        Shown += 'Int_AsDate=' + Read(Pg, 273) + '; ';
+        Shown += 'Int_AsTime=' + Read(Pg, 286) + '; ';
+        Shown += 'Opt_AsDecimal=' + Read(Pg, 248) + '; ';
+        Shown += 'Opt_AsDate=' + Read(Pg, 274) + '; ';
+        Shown += 'Opt_AsTime=' + Read(Pg, 287) + '; ';
+        Shown += 'Enum_AsDecimal=' + Read(Pg, 249) + '; ';
+        Shown += 'Enum_AsDate=' + Read(Pg, 275) + '; ';
+        Shown += 'Enum_AsTime=' + Read(Pg, 288) + '; ';
+        Shown += 'Dec_AsDecimal=' + Read(Pg, 250) + '; ';
+        Shown += 'Dec_AsDate=' + Read(Pg, 276) + '; ';
+        Shown += 'Dec_AsTime=' + Read(Pg, 289) + '; ';
+        Shown += 'Bool_AsDecimal=' + Read(Pg, 251) + '; ';
+        Shown += 'Bool_AsDate=' + Read(Pg, 277) + '; ';
+        Shown += 'Bool_AsTime=' + Read(Pg, 290) + '; ';
+        Shown += 'Date_AsDecimal=' + Read(Pg, 252) + '; ';
+        Shown += 'Date_AsDate=' + Read(Pg, 278) + '; ';
+        Shown += 'Date_AsTime=' + Read(Pg, 291) + '; ';
+        Shown += 'Big_AsDecimal=' + Read(Pg, 253) + '; ';
+        Shown += 'Big_AsDate=' + Read(Pg, 279) + '; ';
+        Shown += 'Big_AsTime=' + Read(Pg, 292) + '; ';
+        Shown += 'Time_AsDecimal=' + Read(Pg, 254) + '; ';
+        Shown += 'Time_AsDate=' + Read(Pg, 280) + '; ';
+        Shown += 'Time_AsTime=' + Read(Pg, 293) + '; ';
+        Shown += 'DateTime_AsDecimal=' + Read(Pg, 255) + '; ';
+        Shown += 'DateTime_AsDate=' + Read(Pg, 281) + '; ';
+        Shown += 'DateTime_AsTime=' + Read(Pg, 294) + '; ';
+        Shown += 'Guid_AsDecimal=' + Read(Pg, 256) + '; ';
+        Shown += 'Guid_AsDate=' + Read(Pg, 282) + '; ';
+        Shown += 'Guid_AsTime=' + Read(Pg, 295) + '; ';
+        Shown += 'Dur_AsDecimal=' + Read(Pg, 257) + '; ';
+        Shown += 'Dur_AsDate=' + Read(Pg, 283) + '; ';
+        Shown += 'Dur_AsTime=' + Read(Pg, 296) + '; ';
+    end;
+
+    local procedure FlowFieldAssertEquals(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 313) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 795) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 796) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 317) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 797) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 297) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 300) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 301) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 304) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 306) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 309) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 311) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 798) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 321) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 799) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 323) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 800) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 324) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 801) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 325) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 802) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 326) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 803) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 327) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 804) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 328) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 805) + '; ';
+    end;
+
+    local procedure FlowFieldAssertEquals2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 313) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 795) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 796) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 317) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 797) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 297) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 300) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 332) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 301) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 304) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 336) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 306) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 309) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 311) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 798) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 806) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 321) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 799) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 323) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 800) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 324) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 801) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 325) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 802) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 326) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 803) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 327) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 804) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 328) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 805) + '; ';
+    end;
+
+    local procedure HideValueReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_Value=' + Read(Pg, 807) + '; ';
+        Shown += 'Text_AsInteger=' + Read(Pg, 341) + '; ';
+        Shown += 'Text_AsBoolean=' + Read(Pg, 367) + '; ';
+        Shown += 'Code_Value=' + Read(Pg, 808) + '; ';
+        Shown += 'Code_AsInteger=' + Read(Pg, 342) + '; ';
+        Shown += 'Code_AsBoolean=' + Read(Pg, 368) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 438) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 343) + '; ';
+        Shown += 'Int_AsBoolean=' + Read(Pg, 369) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 442) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 344) + '; ';
+        Shown += 'Opt_AsBoolean=' + Read(Pg, 370) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 446) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 345) + '; ';
+        Shown += 'Enum_AsBoolean=' + Read(Pg, 371) + '; ';
+        Shown += 'Dec_Value=' + Read(Pg, 809) + '; ';
+        Shown += 'Dec_AsInteger=' + Read(Pg, 346) + '; ';
+        Shown += 'Dec_AsBoolean=' + Read(Pg, 372) + '; ';
+        Shown += 'Bool_Value=' + Read(Pg, 810) + '; ';
+        Shown += 'Bool_AsInteger=' + Read(Pg, 347) + '; ';
+        Shown += 'Bool_AsBoolean=' + Read(Pg, 373) + '; ';
+        Shown += 'Date_Value=' + Read(Pg, 811) + '; ';
+        Shown += 'Date_AsInteger=' + Read(Pg, 348) + '; ';
+        Shown += 'Date_AsBoolean=' + Read(Pg, 374) + '; ';
+        Shown += 'Big_Value=' + Read(Pg, 812) + '; ';
+        Shown += 'Big_AsInteger=' + Read(Pg, 349) + '; ';
+        Shown += 'Big_AsBoolean=' + Read(Pg, 375) + '; ';
+        Shown += 'Time_Value=' + Read(Pg, 813) + '; ';
+        Shown += 'Time_AsInteger=' + Read(Pg, 350) + '; ';
+        Shown += 'Time_AsBoolean=' + Read(Pg, 376) + '; ';
+        Shown += 'DateTime_Value=' + Read(Pg, 814) + '; ';
+        Shown += 'DateTime_AsInteger=' + Read(Pg, 351) + '; ';
+        Shown += 'DateTime_AsBoolean=' + Read(Pg, 377) + '; ';
+        Shown += 'Guid_Value=' + Read(Pg, 815) + '; ';
+        Shown += 'Guid_AsInteger=' + Read(Pg, 352) + '; ';
+        Shown += 'Guid_AsBoolean=' + Read(Pg, 378) + '; ';
+        Shown += 'Dur_Value=' + Read(Pg, 816) + '; ';
+        Shown += 'Dur_AsInteger=' + Read(Pg, 353) + '; ';
+        Shown += 'Dur_AsBoolean=' + Read(Pg, 379) + '; ';
+    end;
+
+    local procedure HideValueMoreReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_AsDecimal=' + Read(Pg, 354) + '; ';
+        Shown += 'Text_AsDate=' + Read(Pg, 380) + '; ';
+        Shown += 'Text_AsTime=' + Read(Pg, 393) + '; ';
+        Shown += 'Code_AsDecimal=' + Read(Pg, 355) + '; ';
+        Shown += 'Code_AsDate=' + Read(Pg, 381) + '; ';
+        Shown += 'Code_AsTime=' + Read(Pg, 394) + '; ';
+        Shown += 'Int_AsDecimal=' + Read(Pg, 356) + '; ';
+        Shown += 'Int_AsDate=' + Read(Pg, 382) + '; ';
+        Shown += 'Int_AsTime=' + Read(Pg, 395) + '; ';
+        Shown += 'Opt_AsDecimal=' + Read(Pg, 357) + '; ';
+        Shown += 'Opt_AsDate=' + Read(Pg, 383) + '; ';
+        Shown += 'Opt_AsTime=' + Read(Pg, 396) + '; ';
+        Shown += 'Enum_AsDecimal=' + Read(Pg, 358) + '; ';
+        Shown += 'Enum_AsDate=' + Read(Pg, 384) + '; ';
+        Shown += 'Enum_AsTime=' + Read(Pg, 397) + '; ';
+        Shown += 'Dec_AsDecimal=' + Read(Pg, 359) + '; ';
+        Shown += 'Dec_AsDate=' + Read(Pg, 385) + '; ';
+        Shown += 'Dec_AsTime=' + Read(Pg, 398) + '; ';
+        Shown += 'Bool_AsDecimal=' + Read(Pg, 360) + '; ';
+        Shown += 'Bool_AsDate=' + Read(Pg, 386) + '; ';
+        Shown += 'Bool_AsTime=' + Read(Pg, 399) + '; ';
+        Shown += 'Date_AsDecimal=' + Read(Pg, 361) + '; ';
+        Shown += 'Date_AsDate=' + Read(Pg, 387) + '; ';
+        Shown += 'Date_AsTime=' + Read(Pg, 400) + '; ';
+        Shown += 'Big_AsDecimal=' + Read(Pg, 362) + '; ';
+        Shown += 'Big_AsDate=' + Read(Pg, 388) + '; ';
+        Shown += 'Big_AsTime=' + Read(Pg, 401) + '; ';
+        Shown += 'Time_AsDecimal=' + Read(Pg, 363) + '; ';
+        Shown += 'Time_AsDate=' + Read(Pg, 389) + '; ';
+        Shown += 'Time_AsTime=' + Read(Pg, 402) + '; ';
+        Shown += 'DateTime_AsDecimal=' + Read(Pg, 364) + '; ';
+        Shown += 'DateTime_AsDate=' + Read(Pg, 390) + '; ';
+        Shown += 'DateTime_AsTime=' + Read(Pg, 403) + '; ';
+        Shown += 'Guid_AsDecimal=' + Read(Pg, 365) + '; ';
+        Shown += 'Guid_AsDate=' + Read(Pg, 391) + '; ';
+        Shown += 'Guid_AsTime=' + Read(Pg, 404) + '; ';
+        Shown += 'Dur_AsDecimal=' + Read(Pg, 366) + '; ';
+        Shown += 'Dur_AsDate=' + Read(Pg, 392) + '; ';
+        Shown += 'Dur_AsTime=' + Read(Pg, 405) + '; ';
+    end;
+
+    local procedure HideValueAssertEquals(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 422) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 817) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 818) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 426) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 819) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 406) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 409) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 410) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 413) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 415) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 418) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 420) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 820) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 430) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 821) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 432) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 822) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 433) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 823) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 434) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 824) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 435) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 825) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 436) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 826) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 437) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 827) + '; ';
+    end;
+
+    local procedure HideValueAssertEquals2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 422) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 817) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 818) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 426) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 819) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 406) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 409) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 441) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 410) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 413) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 445) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 415) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 418) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 420) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 820) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 828) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 430) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 821) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 432) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 822) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 433) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 823) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 434) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 824) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 435) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 825) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 436) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 826) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 437) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 827) + '; ';
+    end;
+
+    local procedure FormatReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Int_Value=' + Read(Pg, 507) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 450) + '; ';
+        Shown += 'Int_AsBoolean=' + Read(Pg, 464) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 519) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 453) + '; ';
+        Shown += 'Opt_AsBoolean=' + Read(Pg, 467) + '; ';
+        Shown += 'Dec_Value=' + Read(Pg, 829) + '; ';
+        Shown += 'Dec_AsInteger=' + Read(Pg, 454) + '; ';
+        Shown += 'Dec_AsBoolean=' + Read(Pg, 468) + '; ';
+        Shown += 'Big_Value=' + Read(Pg, 830) + '; ';
+        Shown += 'Big_AsInteger=' + Read(Pg, 456) + '; ';
+        Shown += 'Big_AsBoolean=' + Read(Pg, 470) + '; ';
+    end;
+
+    local procedure FormatMoreReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Int_AsDecimal=' + Read(Pg, 457) + '; ';
+        Shown += 'Int_AsDate=' + Read(Pg, 471) + '; ';
+        Shown += 'Int_AsTime=' + Read(Pg, 478) + '; ';
+        Shown += 'Opt_AsDecimal=' + Read(Pg, 460) + '; ';
+        Shown += 'Opt_AsDate=' + Read(Pg, 474) + '; ';
+        Shown += 'Opt_AsTime=' + Read(Pg, 481) + '; ';
+        Shown += 'Dec_AsDecimal=' + Read(Pg, 461) + '; ';
+        Shown += 'Dec_AsDate=' + Read(Pg, 475) + '; ';
+        Shown += 'Dec_AsTime=' + Read(Pg, 482) + '; ';
+        Shown += 'Big_AsDecimal=' + Read(Pg, 463) + '; ';
+        Shown += 'Big_AsDate=' + Read(Pg, 477) + '; ';
+        Shown += 'Big_AsTime=' + Read(Pg, 484) + '; ';
+    end;
+
+    local procedure FormatAssertEquals(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Int_0=' + Read(Pg, 485) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 488) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 497) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 500) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 502) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 831) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 506) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 832) + '; ';
+    end;
+
+    local procedure FormatAssertEquals2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Int_0=' + Read(Pg, 485) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 488) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 510) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 497) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 500) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 522) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 502) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 831) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 833) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 506) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 832) + '; ';
+    end;
+
+    local procedure FormatMoreReads2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'IntAuto_Value=' + Read(Pg, 511) + '; ';
+        Shown += 'IntAuto_AsInteger=' + Read(Pg, 451) + '; ';
+        Shown += 'IntAuto_AsBoolean=' + Read(Pg, 465) + '; ';
+        Shown += 'IntFld_Value=' + Read(Pg, 515) + '; ';
+        Shown += 'IntFld_AsInteger=' + Read(Pg, 452) + '; ';
+        Shown += 'IntFld_AsBoolean=' + Read(Pg, 466) + '; ';
+        Shown += 'DecPlaces_Value=' + Read(Pg, 834) + '; ';
+        Shown += 'DecPlaces_AsInteger=' + Read(Pg, 455) + '; ';
+        Shown += 'DecPlaces_AsBoolean=' + Read(Pg, 469) + '; ';
+    end;
+
+    local procedure FormatMoreMoreReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'IntAuto_AsDecimal=' + Read(Pg, 458) + '; ';
+        Shown += 'IntAuto_AsDate=' + Read(Pg, 472) + '; ';
+        Shown += 'IntAuto_AsTime=' + Read(Pg, 479) + '; ';
+        Shown += 'IntFld_AsDecimal=' + Read(Pg, 459) + '; ';
+        Shown += 'IntFld_AsDate=' + Read(Pg, 473) + '; ';
+        Shown += 'IntFld_AsTime=' + Read(Pg, 480) + '; ';
+        Shown += 'DecPlaces_AsDecimal=' + Read(Pg, 462) + '; ';
+        Shown += 'DecPlaces_AsDate=' + Read(Pg, 476) + '; ';
+        Shown += 'DecPlaces_AsTime=' + Read(Pg, 483) + '; ';
+    end;
+
+    local procedure FormatMoreAssertEquals(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'IntAuto_0=' + Read(Pg, 489) + '; ';
+        Shown += 'IntAuto_Empty=' + Read(Pg, 492) + '; ';
+        Shown += 'IntFld_0=' + Read(Pg, 493) + '; ';
+        Shown += 'IntFld_Empty=' + Read(Pg, 496) + '; ';
+        Shown += 'DecPlaces_0=' + Read(Pg, 504) + '; ';
+        Shown += 'DecPlaces_Empty=' + Read(Pg, 835) + '; ';
+    end;
+
+    local procedure FormatMoreAssertEquals2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'IntAuto_0=' + Read(Pg, 489) + '; ';
+        Shown += 'IntAuto_Empty=' + Read(Pg, 492) + '; ';
+        Shown += 'IntAuto_Number=' + Read(Pg, 514) + '; ';
+        Shown += 'IntFld_0=' + Read(Pg, 493) + '; ';
+        Shown += 'IntFld_Empty=' + Read(Pg, 496) + '; ';
+        Shown += 'IntFld_Number=' + Read(Pg, 518) + '; ';
+        Shown += 'DecPlaces_0=' + Read(Pg, 504) + '; ';
+        Shown += 'DecPlaces_Empty=' + Read(Pg, 835) + '; ';
+        Shown += 'DecPlaces_Number=' + Read(Pg, 836) + '; ';
+    end;
+
+    local procedure ExtFieldReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_Value=' + Read(Pg, 837) + '; ';
+        Shown += 'Text_AsInteger=' + Read(Pg, 523) + '; ';
+        Shown += 'Text_AsBoolean=' + Read(Pg, 549) + '; ';
+        Shown += 'Code_Value=' + Read(Pg, 838) + '; ';
+        Shown += 'Code_AsInteger=' + Read(Pg, 524) + '; ';
+        Shown += 'Code_AsBoolean=' + Read(Pg, 550) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 620) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 525) + '; ';
+        Shown += 'Int_AsBoolean=' + Read(Pg, 551) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 624) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 526) + '; ';
+        Shown += 'Opt_AsBoolean=' + Read(Pg, 552) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 628) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 527) + '; ';
+        Shown += 'Enum_AsBoolean=' + Read(Pg, 553) + '; ';
+        Shown += 'Dec_Value=' + Read(Pg, 839) + '; ';
+        Shown += 'Dec_AsInteger=' + Read(Pg, 528) + '; ';
+        Shown += 'Dec_AsBoolean=' + Read(Pg, 554) + '; ';
+        Shown += 'Bool_Value=' + Read(Pg, 840) + '; ';
+        Shown += 'Bool_AsInteger=' + Read(Pg, 529) + '; ';
+        Shown += 'Bool_AsBoolean=' + Read(Pg, 555) + '; ';
+        Shown += 'Date_Value=' + Read(Pg, 841) + '; ';
+        Shown += 'Date_AsInteger=' + Read(Pg, 530) + '; ';
+        Shown += 'Date_AsBoolean=' + Read(Pg, 556) + '; ';
+        Shown += 'Big_Value=' + Read(Pg, 842) + '; ';
+        Shown += 'Big_AsInteger=' + Read(Pg, 531) + '; ';
+        Shown += 'Big_AsBoolean=' + Read(Pg, 557) + '; ';
+        Shown += 'Time_Value=' + Read(Pg, 843) + '; ';
+        Shown += 'Time_AsInteger=' + Read(Pg, 532) + '; ';
+        Shown += 'Time_AsBoolean=' + Read(Pg, 558) + '; ';
+        Shown += 'DateTime_Value=' + Read(Pg, 844) + '; ';
+        Shown += 'DateTime_AsInteger=' + Read(Pg, 533) + '; ';
+        Shown += 'DateTime_AsBoolean=' + Read(Pg, 559) + '; ';
+        Shown += 'Guid_Value=' + Read(Pg, 845) + '; ';
+        Shown += 'Guid_AsInteger=' + Read(Pg, 534) + '; ';
+        Shown += 'Guid_AsBoolean=' + Read(Pg, 560) + '; ';
+        Shown += 'Dur_Value=' + Read(Pg, 846) + '; ';
+        Shown += 'Dur_AsInteger=' + Read(Pg, 535) + '; ';
+        Shown += 'Dur_AsBoolean=' + Read(Pg, 561) + '; ';
+    end;
+
+    local procedure ExtFieldMoreReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_AsDecimal=' + Read(Pg, 536) + '; ';
+        Shown += 'Text_AsDate=' + Read(Pg, 562) + '; ';
+        Shown += 'Text_AsTime=' + Read(Pg, 575) + '; ';
+        Shown += 'Code_AsDecimal=' + Read(Pg, 537) + '; ';
+        Shown += 'Code_AsDate=' + Read(Pg, 563) + '; ';
+        Shown += 'Code_AsTime=' + Read(Pg, 576) + '; ';
+        Shown += 'Int_AsDecimal=' + Read(Pg, 538) + '; ';
+        Shown += 'Int_AsDate=' + Read(Pg, 564) + '; ';
+        Shown += 'Int_AsTime=' + Read(Pg, 577) + '; ';
+        Shown += 'Opt_AsDecimal=' + Read(Pg, 539) + '; ';
+        Shown += 'Opt_AsDate=' + Read(Pg, 565) + '; ';
+        Shown += 'Opt_AsTime=' + Read(Pg, 578) + '; ';
+        Shown += 'Enum_AsDecimal=' + Read(Pg, 540) + '; ';
+        Shown += 'Enum_AsDate=' + Read(Pg, 566) + '; ';
+        Shown += 'Enum_AsTime=' + Read(Pg, 579) + '; ';
+        Shown += 'Dec_AsDecimal=' + Read(Pg, 541) + '; ';
+        Shown += 'Dec_AsDate=' + Read(Pg, 567) + '; ';
+        Shown += 'Dec_AsTime=' + Read(Pg, 580) + '; ';
+        Shown += 'Bool_AsDecimal=' + Read(Pg, 542) + '; ';
+        Shown += 'Bool_AsDate=' + Read(Pg, 568) + '; ';
+        Shown += 'Bool_AsTime=' + Read(Pg, 581) + '; ';
+        Shown += 'Date_AsDecimal=' + Read(Pg, 543) + '; ';
+        Shown += 'Date_AsDate=' + Read(Pg, 569) + '; ';
+        Shown += 'Date_AsTime=' + Read(Pg, 582) + '; ';
+        Shown += 'Big_AsDecimal=' + Read(Pg, 544) + '; ';
+        Shown += 'Big_AsDate=' + Read(Pg, 570) + '; ';
+        Shown += 'Big_AsTime=' + Read(Pg, 583) + '; ';
+        Shown += 'Time_AsDecimal=' + Read(Pg, 545) + '; ';
+        Shown += 'Time_AsDate=' + Read(Pg, 571) + '; ';
+        Shown += 'Time_AsTime=' + Read(Pg, 584) + '; ';
+        Shown += 'DateTime_AsDecimal=' + Read(Pg, 546) + '; ';
+        Shown += 'DateTime_AsDate=' + Read(Pg, 572) + '; ';
+        Shown += 'DateTime_AsTime=' + Read(Pg, 585) + '; ';
+        Shown += 'Guid_AsDecimal=' + Read(Pg, 547) + '; ';
+        Shown += 'Guid_AsDate=' + Read(Pg, 573) + '; ';
+        Shown += 'Guid_AsTime=' + Read(Pg, 586) + '; ';
+        Shown += 'Dur_AsDecimal=' + Read(Pg, 548) + '; ';
+        Shown += 'Dur_AsDate=' + Read(Pg, 574) + '; ';
+        Shown += 'Dur_AsTime=' + Read(Pg, 587) + '; ';
+    end;
+
+    local procedure ExtFieldAssertEquals(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 604) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 847) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 848) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 608) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 849) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 588) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 591) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 592) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 595) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 597) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 600) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 602) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 850) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 612) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 851) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 614) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 852) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 615) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 853) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 616) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 854) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 617) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 855) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 618) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 856) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 619) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 857) + '; ';
+    end;
+
+    local procedure ExtFieldAssertEquals2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 604) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 847) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 848) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 608) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 849) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 588) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 591) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 623) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 592) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 595) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 627) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 597) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 600) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 602) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 850) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 858) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 612) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 851) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 614) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 852) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 615) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 853) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 616) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 854) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 617) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 855) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 618) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 856) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 619) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 857) + '; ';
+    end;
+
+    local procedure ExtVariableReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_Value=' + Read(Pg, 859) + '; ';
+        Shown += 'Text_AsInteger=' + Read(Pg, 632) + '; ';
+        Shown += 'Text_AsBoolean=' + Read(Pg, 658) + '; ';
+        Shown += 'Code_Value=' + Read(Pg, 860) + '; ';
+        Shown += 'Code_AsInteger=' + Read(Pg, 633) + '; ';
+        Shown += 'Code_AsBoolean=' + Read(Pg, 659) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 729) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 634) + '; ';
+        Shown += 'Int_AsBoolean=' + Read(Pg, 660) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 733) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 635) + '; ';
+        Shown += 'Opt_AsBoolean=' + Read(Pg, 661) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 737) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 636) + '; ';
+        Shown += 'Enum_AsBoolean=' + Read(Pg, 662) + '; ';
+        Shown += 'Dec_Value=' + Read(Pg, 861) + '; ';
+        Shown += 'Dec_AsInteger=' + Read(Pg, 637) + '; ';
+        Shown += 'Dec_AsBoolean=' + Read(Pg, 663) + '; ';
+        Shown += 'Bool_Value=' + Read(Pg, 862) + '; ';
+        Shown += 'Bool_AsInteger=' + Read(Pg, 638) + '; ';
+        Shown += 'Bool_AsBoolean=' + Read(Pg, 664) + '; ';
+        Shown += 'Date_Value=' + Read(Pg, 863) + '; ';
+        Shown += 'Date_AsInteger=' + Read(Pg, 639) + '; ';
+        Shown += 'Date_AsBoolean=' + Read(Pg, 665) + '; ';
+        Shown += 'Big_Value=' + Read(Pg, 864) + '; ';
+        Shown += 'Big_AsInteger=' + Read(Pg, 640) + '; ';
+        Shown += 'Big_AsBoolean=' + Read(Pg, 666) + '; ';
+        Shown += 'Time_Value=' + Read(Pg, 865) + '; ';
+        Shown += 'Time_AsInteger=' + Read(Pg, 641) + '; ';
+        Shown += 'Time_AsBoolean=' + Read(Pg, 667) + '; ';
+        Shown += 'DateTime_Value=' + Read(Pg, 866) + '; ';
+        Shown += 'DateTime_AsInteger=' + Read(Pg, 642) + '; ';
+        Shown += 'DateTime_AsBoolean=' + Read(Pg, 668) + '; ';
+        Shown += 'Guid_Value=' + Read(Pg, 867) + '; ';
+        Shown += 'Guid_AsInteger=' + Read(Pg, 643) + '; ';
+        Shown += 'Guid_AsBoolean=' + Read(Pg, 669) + '; ';
+        Shown += 'Dur_Value=' + Read(Pg, 868) + '; ';
+        Shown += 'Dur_AsInteger=' + Read(Pg, 644) + '; ';
+        Shown += 'Dur_AsBoolean=' + Read(Pg, 670) + '; ';
+    end;
+
+    local procedure ExtVariableMoreReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_AsDecimal=' + Read(Pg, 645) + '; ';
+        Shown += 'Text_AsDate=' + Read(Pg, 671) + '; ';
+        Shown += 'Text_AsTime=' + Read(Pg, 684) + '; ';
+        Shown += 'Code_AsDecimal=' + Read(Pg, 646) + '; ';
+        Shown += 'Code_AsDate=' + Read(Pg, 672) + '; ';
+        Shown += 'Code_AsTime=' + Read(Pg, 685) + '; ';
+        Shown += 'Int_AsDecimal=' + Read(Pg, 647) + '; ';
+        Shown += 'Int_AsDate=' + Read(Pg, 673) + '; ';
+        Shown += 'Int_AsTime=' + Read(Pg, 686) + '; ';
+        Shown += 'Opt_AsDecimal=' + Read(Pg, 648) + '; ';
+        Shown += 'Opt_AsDate=' + Read(Pg, 674) + '; ';
+        Shown += 'Opt_AsTime=' + Read(Pg, 687) + '; ';
+        Shown += 'Enum_AsDecimal=' + Read(Pg, 649) + '; ';
+        Shown += 'Enum_AsDate=' + Read(Pg, 675) + '; ';
+        Shown += 'Enum_AsTime=' + Read(Pg, 688) + '; ';
+        Shown += 'Dec_AsDecimal=' + Read(Pg, 650) + '; ';
+        Shown += 'Dec_AsDate=' + Read(Pg, 676) + '; ';
+        Shown += 'Dec_AsTime=' + Read(Pg, 689) + '; ';
+        Shown += 'Bool_AsDecimal=' + Read(Pg, 651) + '; ';
+        Shown += 'Bool_AsDate=' + Read(Pg, 677) + '; ';
+        Shown += 'Bool_AsTime=' + Read(Pg, 690) + '; ';
+        Shown += 'Date_AsDecimal=' + Read(Pg, 652) + '; ';
+        Shown += 'Date_AsDate=' + Read(Pg, 678) + '; ';
+        Shown += 'Date_AsTime=' + Read(Pg, 691) + '; ';
+        Shown += 'Big_AsDecimal=' + Read(Pg, 653) + '; ';
+        Shown += 'Big_AsDate=' + Read(Pg, 679) + '; ';
+        Shown += 'Big_AsTime=' + Read(Pg, 692) + '; ';
+        Shown += 'Time_AsDecimal=' + Read(Pg, 654) + '; ';
+        Shown += 'Time_AsDate=' + Read(Pg, 680) + '; ';
+        Shown += 'Time_AsTime=' + Read(Pg, 693) + '; ';
+        Shown += 'DateTime_AsDecimal=' + Read(Pg, 655) + '; ';
+        Shown += 'DateTime_AsDate=' + Read(Pg, 681) + '; ';
+        Shown += 'DateTime_AsTime=' + Read(Pg, 694) + '; ';
+        Shown += 'Guid_AsDecimal=' + Read(Pg, 656) + '; ';
+        Shown += 'Guid_AsDate=' + Read(Pg, 682) + '; ';
+        Shown += 'Guid_AsTime=' + Read(Pg, 695) + '; ';
+        Shown += 'Dur_AsDecimal=' + Read(Pg, 657) + '; ';
+        Shown += 'Dur_AsDate=' + Read(Pg, 683) + '; ';
+        Shown += 'Dur_AsTime=' + Read(Pg, 696) + '; ';
+    end;
+
+    local procedure ExtVariableAssertEquals(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 713) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 869) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 870) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 717) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 871) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 697) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 700) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 701) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 704) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 706) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 709) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 711) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 872) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 721) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 873) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 723) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 874) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 724) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 875) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 725) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 876) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 726) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 877) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 727) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 878) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 728) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 879) + '; ';
+    end;
+
+    local procedure ExtVariableAssertEquals2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 713) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 869) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 870) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 717) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 871) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 697) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 700) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 732) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 701) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 704) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 736) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 706) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 709) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 711) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 872) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 880) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 721) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 873) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 723) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 874) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 724) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 875) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 725) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 876) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 726) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 877) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 727) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 878) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 728) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 879) + '; ';
+    end;
+
+    local procedure OpenVariableReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_Value=' + Read(Pg, 881) + '; ';
+        Shown += 'Text_AsInteger=' + Read(Pg, 882) + '; ';
+        Shown += 'Text_AsBoolean=' + Read(Pg, 883) + '; ';
+        Shown += 'Code_Value=' + Read(Pg, 884) + '; ';
+        Shown += 'Code_AsInteger=' + Read(Pg, 885) + '; ';
+        Shown += 'Code_AsBoolean=' + Read(Pg, 886) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 887) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 888) + '; ';
+        Shown += 'Int_AsBoolean=' + Read(Pg, 889) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 890) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 891) + '; ';
+        Shown += 'Opt_AsBoolean=' + Read(Pg, 892) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 893) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 894) + '; ';
+        Shown += 'Enum_AsBoolean=' + Read(Pg, 895) + '; ';
+        Shown += 'Dec_Value=' + Read(Pg, 896) + '; ';
+        Shown += 'Dec_AsInteger=' + Read(Pg, 897) + '; ';
+        Shown += 'Dec_AsBoolean=' + Read(Pg, 898) + '; ';
+        Shown += 'Bool_Value=' + Read(Pg, 899) + '; ';
+        Shown += 'Bool_AsInteger=' + Read(Pg, 900) + '; ';
+        Shown += 'Bool_AsBoolean=' + Read(Pg, 901) + '; ';
+        Shown += 'Date_Value=' + Read(Pg, 902) + '; ';
+        Shown += 'Date_AsInteger=' + Read(Pg, 903) + '; ';
+        Shown += 'Date_AsBoolean=' + Read(Pg, 904) + '; ';
+        Shown += 'Big_Value=' + Read(Pg, 905) + '; ';
+        Shown += 'Big_AsInteger=' + Read(Pg, 906) + '; ';
+        Shown += 'Big_AsBoolean=' + Read(Pg, 907) + '; ';
+        Shown += 'Time_Value=' + Read(Pg, 908) + '; ';
+        Shown += 'Time_AsInteger=' + Read(Pg, 909) + '; ';
+        Shown += 'Time_AsBoolean=' + Read(Pg, 910) + '; ';
+        Shown += 'DateTime_Value=' + Read(Pg, 911) + '; ';
+        Shown += 'DateTime_AsInteger=' + Read(Pg, 912) + '; ';
+        Shown += 'DateTime_AsBoolean=' + Read(Pg, 913) + '; ';
+        Shown += 'Guid_Value=' + Read(Pg, 914) + '; ';
+        Shown += 'Guid_AsInteger=' + Read(Pg, 915) + '; ';
+        Shown += 'Guid_AsBoolean=' + Read(Pg, 916) + '; ';
+        Shown += 'Dur_Value=' + Read(Pg, 917) + '; ';
+        Shown += 'Dur_AsInteger=' + Read(Pg, 918) + '; ';
+        Shown += 'Dur_AsBoolean=' + Read(Pg, 919) + '; ';
+    end;
+
+    local procedure OpenVariableMoreReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_AsDecimal=' + Read(Pg, 920) + '; ';
+        Shown += 'Text_AsDate=' + Read(Pg, 921) + '; ';
+        Shown += 'Text_AsTime=' + Read(Pg, 922) + '; ';
+        Shown += 'Code_AsDecimal=' + Read(Pg, 923) + '; ';
+        Shown += 'Code_AsDate=' + Read(Pg, 924) + '; ';
+        Shown += 'Code_AsTime=' + Read(Pg, 925) + '; ';
+        Shown += 'Int_AsDecimal=' + Read(Pg, 926) + '; ';
+        Shown += 'Int_AsDate=' + Read(Pg, 927) + '; ';
+        Shown += 'Int_AsTime=' + Read(Pg, 928) + '; ';
+        Shown += 'Opt_AsDecimal=' + Read(Pg, 929) + '; ';
+        Shown += 'Opt_AsDate=' + Read(Pg, 930) + '; ';
+        Shown += 'Opt_AsTime=' + Read(Pg, 931) + '; ';
+        Shown += 'Enum_AsDecimal=' + Read(Pg, 932) + '; ';
+        Shown += 'Enum_AsDate=' + Read(Pg, 933) + '; ';
+        Shown += 'Enum_AsTime=' + Read(Pg, 934) + '; ';
+        Shown += 'Dec_AsDecimal=' + Read(Pg, 935) + '; ';
+        Shown += 'Dec_AsDate=' + Read(Pg, 936) + '; ';
+        Shown += 'Dec_AsTime=' + Read(Pg, 937) + '; ';
+        Shown += 'Bool_AsDecimal=' + Read(Pg, 938) + '; ';
+        Shown += 'Bool_AsDate=' + Read(Pg, 939) + '; ';
+        Shown += 'Bool_AsTime=' + Read(Pg, 940) + '; ';
+        Shown += 'Date_AsDecimal=' + Read(Pg, 941) + '; ';
+        Shown += 'Date_AsDate=' + Read(Pg, 942) + '; ';
+        Shown += 'Date_AsTime=' + Read(Pg, 943) + '; ';
+        Shown += 'Big_AsDecimal=' + Read(Pg, 944) + '; ';
+        Shown += 'Big_AsDate=' + Read(Pg, 945) + '; ';
+        Shown += 'Big_AsTime=' + Read(Pg, 946) + '; ';
+        Shown += 'Time_AsDecimal=' + Read(Pg, 947) + '; ';
+        Shown += 'Time_AsDate=' + Read(Pg, 948) + '; ';
+        Shown += 'Time_AsTime=' + Read(Pg, 949) + '; ';
+        Shown += 'DateTime_AsDecimal=' + Read(Pg, 950) + '; ';
+        Shown += 'DateTime_AsDate=' + Read(Pg, 951) + '; ';
+        Shown += 'DateTime_AsTime=' + Read(Pg, 952) + '; ';
+        Shown += 'Guid_AsDecimal=' + Read(Pg, 953) + '; ';
+        Shown += 'Guid_AsDate=' + Read(Pg, 954) + '; ';
+        Shown += 'Guid_AsTime=' + Read(Pg, 955) + '; ';
+        Shown += 'Dur_AsDecimal=' + Read(Pg, 956) + '; ';
+        Shown += 'Dur_AsDate=' + Read(Pg, 957) + '; ';
+        Shown += 'Dur_AsTime=' + Read(Pg, 958) + '; ';
+    end;
+
+    local procedure OpenVariableAssertEquals(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 959) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 960) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 961) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 962) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 963) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 964) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 965) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 966) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 967) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 968) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 969) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 970) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 971) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 972) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 973) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 974) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 975) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 976) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 977) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 978) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 979) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 980) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 981) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 982) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 983) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 984) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 985) + '; ';
+    end;
+
+    local procedure OpenVariableAssertEquals2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 959) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 960) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 961) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 962) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 963) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 964) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 965) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 986) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 966) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 967) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 987) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 968) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 969) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 970) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 971) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 988) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 972) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 973) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 974) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 975) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 976) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 977) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 978) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 979) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 980) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 981) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 982) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 983) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 984) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 985) + '; ';
+    end;
+
+    local procedure OpenExpressionReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_Value=' + Read(Pg, 989) + '; ';
+        Shown += 'Text_AsInteger=' + Read(Pg, 990) + '; ';
+        Shown += 'Text_AsBoolean=' + Read(Pg, 991) + '; ';
+        Shown += 'Code_Value=' + Read(Pg, 992) + '; ';
+        Shown += 'Code_AsInteger=' + Read(Pg, 993) + '; ';
+        Shown += 'Code_AsBoolean=' + Read(Pg, 994) + '; ';
+        Shown += 'Int_Value=' + Read(Pg, 995) + '; ';
+        Shown += 'Int_AsInteger=' + Read(Pg, 996) + '; ';
+        Shown += 'Int_AsBoolean=' + Read(Pg, 997) + '; ';
+        Shown += 'Opt_Value=' + Read(Pg, 998) + '; ';
+        Shown += 'Opt_AsInteger=' + Read(Pg, 999) + '; ';
+        Shown += 'Opt_AsBoolean=' + Read(Pg, 1000) + '; ';
+        Shown += 'Enum_Value=' + Read(Pg, 1001) + '; ';
+        Shown += 'Enum_AsInteger=' + Read(Pg, 1002) + '; ';
+        Shown += 'Enum_AsBoolean=' + Read(Pg, 1003) + '; ';
+        Shown += 'Dec_Value=' + Read(Pg, 1004) + '; ';
+        Shown += 'Dec_AsInteger=' + Read(Pg, 1005) + '; ';
+        Shown += 'Dec_AsBoolean=' + Read(Pg, 1006) + '; ';
+        Shown += 'Bool_Value=' + Read(Pg, 1007) + '; ';
+        Shown += 'Bool_AsInteger=' + Read(Pg, 1008) + '; ';
+        Shown += 'Bool_AsBoolean=' + Read(Pg, 1009) + '; ';
+        Shown += 'Date_Value=' + Read(Pg, 1010) + '; ';
+        Shown += 'Date_AsInteger=' + Read(Pg, 1011) + '; ';
+        Shown += 'Date_AsBoolean=' + Read(Pg, 1012) + '; ';
+        Shown += 'Big_Value=' + Read(Pg, 1013) + '; ';
+        Shown += 'Big_AsInteger=' + Read(Pg, 1014) + '; ';
+        Shown += 'Big_AsBoolean=' + Read(Pg, 1015) + '; ';
+        Shown += 'Time_Value=' + Read(Pg, 1016) + '; ';
+        Shown += 'Time_AsInteger=' + Read(Pg, 1017) + '; ';
+        Shown += 'Time_AsBoolean=' + Read(Pg, 1018) + '; ';
+        Shown += 'DateTime_Value=' + Read(Pg, 1019) + '; ';
+        Shown += 'DateTime_AsInteger=' + Read(Pg, 1020) + '; ';
+        Shown += 'DateTime_AsBoolean=' + Read(Pg, 1021) + '; ';
+        Shown += 'Guid_Value=' + Read(Pg, 1022) + '; ';
+        Shown += 'Guid_AsInteger=' + Read(Pg, 1023) + '; ';
+        Shown += 'Guid_AsBoolean=' + Read(Pg, 1024) + '; ';
+        Shown += 'Dur_Value=' + Read(Pg, 1025) + '; ';
+        Shown += 'Dur_AsInteger=' + Read(Pg, 1026) + '; ';
+        Shown += 'Dur_AsBoolean=' + Read(Pg, 1027) + '; ';
+    end;
+
+    local procedure OpenExpressionMoreReads(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_AsDecimal=' + Read(Pg, 1028) + '; ';
+        Shown += 'Text_AsDate=' + Read(Pg, 1029) + '; ';
+        Shown += 'Text_AsTime=' + Read(Pg, 1030) + '; ';
+        Shown += 'Code_AsDecimal=' + Read(Pg, 1031) + '; ';
+        Shown += 'Code_AsDate=' + Read(Pg, 1032) + '; ';
+        Shown += 'Code_AsTime=' + Read(Pg, 1033) + '; ';
+        Shown += 'Int_AsDecimal=' + Read(Pg, 1034) + '; ';
+        Shown += 'Int_AsDate=' + Read(Pg, 1035) + '; ';
+        Shown += 'Int_AsTime=' + Read(Pg, 1036) + '; ';
+        Shown += 'Opt_AsDecimal=' + Read(Pg, 1037) + '; ';
+        Shown += 'Opt_AsDate=' + Read(Pg, 1038) + '; ';
+        Shown += 'Opt_AsTime=' + Read(Pg, 1039) + '; ';
+        Shown += 'Enum_AsDecimal=' + Read(Pg, 1040) + '; ';
+        Shown += 'Enum_AsDate=' + Read(Pg, 1041) + '; ';
+        Shown += 'Enum_AsTime=' + Read(Pg, 1042) + '; ';
+        Shown += 'Dec_AsDecimal=' + Read(Pg, 1043) + '; ';
+        Shown += 'Dec_AsDate=' + Read(Pg, 1044) + '; ';
+        Shown += 'Dec_AsTime=' + Read(Pg, 1045) + '; ';
+        Shown += 'Bool_AsDecimal=' + Read(Pg, 1046) + '; ';
+        Shown += 'Bool_AsDate=' + Read(Pg, 1047) + '; ';
+        Shown += 'Bool_AsTime=' + Read(Pg, 1048) + '; ';
+        Shown += 'Date_AsDecimal=' + Read(Pg, 1049) + '; ';
+        Shown += 'Date_AsDate=' + Read(Pg, 1050) + '; ';
+        Shown += 'Date_AsTime=' + Read(Pg, 1051) + '; ';
+        Shown += 'Big_AsDecimal=' + Read(Pg, 1052) + '; ';
+        Shown += 'Big_AsDate=' + Read(Pg, 1053) + '; ';
+        Shown += 'Big_AsTime=' + Read(Pg, 1054) + '; ';
+        Shown += 'Time_AsDecimal=' + Read(Pg, 1055) + '; ';
+        Shown += 'Time_AsDate=' + Read(Pg, 1056) + '; ';
+        Shown += 'Time_AsTime=' + Read(Pg, 1057) + '; ';
+        Shown += 'DateTime_AsDecimal=' + Read(Pg, 1058) + '; ';
+        Shown += 'DateTime_AsDate=' + Read(Pg, 1059) + '; ';
+        Shown += 'DateTime_AsTime=' + Read(Pg, 1060) + '; ';
+        Shown += 'Guid_AsDecimal=' + Read(Pg, 1061) + '; ';
+        Shown += 'Guid_AsDate=' + Read(Pg, 1062) + '; ';
+        Shown += 'Guid_AsTime=' + Read(Pg, 1063) + '; ';
+        Shown += 'Dur_AsDecimal=' + Read(Pg, 1064) + '; ';
+        Shown += 'Dur_AsDate=' + Read(Pg, 1065) + '; ';
+        Shown += 'Dur_AsTime=' + Read(Pg, 1066) + '; ';
+    end;
+
+    local procedure OpenExpressionAssertEquals(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 1067) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 1068) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 1069) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 1070) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 1071) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 1072) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 1073) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 1074) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 1075) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 1076) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 1077) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 1078) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 1079) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 1080) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 1081) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 1082) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 1083) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 1084) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 1085) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 1086) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 1087) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 1088) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 1089) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 1090) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 1091) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 1092) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 1093) + '; ';
+    end;
+
+    local procedure OpenExpressionAssertEquals2(var Pg: TestPage "TP Cue Read Card") Shown: Text
+    begin
+        Shown += 'Text_0=' + Read(Pg, 1067) + '; ';
+        Shown += 'Text_Empty=' + Read(Pg, 1068) + '; ';
+        Shown += 'Text_Number=' + Read(Pg, 1069) + '; ';
+        Shown += 'Code_0=' + Read(Pg, 1070) + '; ';
+        Shown += 'Code_Empty=' + Read(Pg, 1071) + '; ';
+        Shown += 'Int_0=' + Read(Pg, 1072) + '; ';
+        Shown += 'Int_Empty=' + Read(Pg, 1073) + '; ';
+        Shown += 'Int_Number=' + Read(Pg, 1094) + '; ';
+        Shown += 'Opt_0=' + Read(Pg, 1074) + '; ';
+        Shown += 'Opt_Empty=' + Read(Pg, 1075) + '; ';
+        Shown += 'Opt_Number=' + Read(Pg, 1095) + '; ';
+        Shown += 'Enum_0=' + Read(Pg, 1076) + '; ';
+        Shown += 'Enum_Empty=' + Read(Pg, 1077) + '; ';
+        Shown += 'Dec_0=' + Read(Pg, 1078) + '; ';
+        Shown += 'Dec_Empty=' + Read(Pg, 1079) + '; ';
+        Shown += 'Dec_Number=' + Read(Pg, 1096) + '; ';
+        Shown += 'Bool_0=' + Read(Pg, 1080) + '; ';
+        Shown += 'Bool_Empty=' + Read(Pg, 1081) + '; ';
+        Shown += 'Date_0=' + Read(Pg, 1082) + '; ';
+        Shown += 'Date_Empty=' + Read(Pg, 1083) + '; ';
+        Shown += 'Big_0=' + Read(Pg, 1084) + '; ';
+        Shown += 'Big_Empty=' + Read(Pg, 1085) + '; ';
+        Shown += 'Time_0=' + Read(Pg, 1086) + '; ';
+        Shown += 'Time_Empty=' + Read(Pg, 1087) + '; ';
+        Shown += 'DateTime_0=' + Read(Pg, 1088) + '; ';
+        Shown += 'DateTime_Empty=' + Read(Pg, 1089) + '; ';
+        Shown += 'Guid_0=' + Read(Pg, 1090) + '; ';
+        Shown += 'Guid_Empty=' + Read(Pg, 1091) + '; ';
+        Shown += 'Dur_0=' + Read(Pg, 1092) + '; ';
+        Shown += 'Dur_Empty=' + Read(Pg, 1093) + '; ';
     end;
 
     local procedure Read(var Pg: TestPage "TP Cue Read Card"; Cell: Integer): Text
@@ -2754,6 +6504,22 @@ codeunit 70275 "TP Cue Read Tests"
                 Done := Try19(Pg, Cell, Shown);
             19:
                 Done := Try20(Pg, Cell, Shown);
+            20:
+                Done := Try21(Pg, Cell, Shown);
+            21:
+                Done := Try22(Pg, Cell, Shown);
+            22:
+                Done := Try23(Pg, Cell, Shown);
+            23:
+                Done := Try24(Pg, Cell, Shown);
+            24:
+                Done := Try25(Pg, Cell, Shown);
+            25:
+                Done := Try26(Pg, Cell, Shown);
+            26:
+                Done := Try27(Pg, Cell, Shown);
+            27:
+                Done := Try28(Pg, Cell, Shown);
         end;
         if Done then
             exit(Shown);
@@ -2978,49 +6744,49 @@ codeunit 70275 "TP Cue Read Tests"
             98:
                 Shown := Pg.VariableInt.Value();
             99:
-                Shown := Format(Pg.VariableInt.AsInteger(), 0, 9);
-            100:
                 Pg.VariableInt.AssertEquals('999+');
-            101:
+            100:
                 Pg.VariableInt.AssertEquals('1000');
-            102:
+            101:
                 Pg.VariableInt.AssertEquals(1000);
-            103:
+            102:
                 Shown := Pg.VariableOpt.Value();
-            104:
-                Shown := Format(Pg.VariableOpt.AsInteger(), 0, 9);
-            105:
+            103:
                 Pg.VariableOpt.AssertEquals('999+');
-            106:
+            104:
                 Pg.VariableOpt.AssertEquals('1000');
-            107:
+            105:
                 Pg.VariableOpt.AssertEquals(1000);
-            108:
+            106:
                 Shown := Pg.VariableEnum.Value();
-            109:
-                Shown := Format(Pg.VariableEnum.AsInteger(), 0, 9);
-            110:
+            107:
                 Pg.VariableEnum.AssertEquals('999+');
-            111:
+            108:
                 Pg.VariableEnum.AssertEquals('1000');
-            112:
+            109:
                 Pg.VariableEnum.AssertEquals(1000);
-            113:
+            110:
                 Shown := Format(Pg.ExpressionText.AsInteger(), 0, 9);
-            114:
+            111:
                 Shown := Format(Pg.ExpressionCode.AsInteger(), 0, 9);
-            115:
+            112:
                 Shown := Format(Pg.ExpressionInt.AsInteger(), 0, 9);
-            116:
+            113:
                 Shown := Format(Pg.ExpressionOpt.AsInteger(), 0, 9);
-            117:
+            114:
                 Shown := Format(Pg.ExpressionEnum.AsInteger(), 0, 9);
-            118:
+            115:
                 Shown := Format(Pg.ExpressionDec.AsInteger(), 0, 9);
-            119:
+            116:
                 Shown := Format(Pg.ExpressionBool.AsInteger(), 0, 9);
-            120:
+            117:
                 Shown := Format(Pg.ExpressionDate.AsInteger(), 0, 9);
+            118:
+                Shown := Format(Pg.ExpressionBig.AsInteger(), 0, 9);
+            119:
+                Shown := Format(Pg.ExpressionTime.AsInteger(), 0, 9);
+            120:
+                Shown := Format(Pg.ExpressionDateTime.AsInteger(), 0, 9);
         end;
     end;
 
@@ -3030,85 +6796,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             121:
-                Shown := Format(Pg.ExpressionBig.AsInteger(), 0, 9);
-            122:
-                Shown := Format(Pg.ExpressionTime.AsInteger(), 0, 9);
-            123:
-                Shown := Format(Pg.ExpressionDateTime.AsInteger(), 0, 9);
-            124:
                 Shown := Format(Pg.ExpressionGuid.AsInteger(), 0, 9);
-            125:
+            122:
                 Shown := Format(Pg.ExpressionDur.AsInteger(), 0, 9);
-            126:
+            123:
                 Shown := Format(Pg.ExpressionSum.AsInteger(), 0, 9);
-            127:
+            124:
                 Shown := Format(Pg.ExpressionText.AsDecimal(), 0, 9);
-            128:
+            125:
                 Shown := Format(Pg.ExpressionCode.AsDecimal(), 0, 9);
-            129:
+            126:
                 Shown := Format(Pg.ExpressionInt.AsDecimal(), 0, 9);
-            130:
+            127:
                 Shown := Format(Pg.ExpressionOpt.AsDecimal(), 0, 9);
-            131:
+            128:
                 Shown := Format(Pg.ExpressionEnum.AsDecimal(), 0, 9);
-            132:
+            129:
                 Shown := Format(Pg.ExpressionDec.AsDecimal(), 0, 9);
-            133:
+            130:
                 Shown := Format(Pg.ExpressionBool.AsDecimal(), 0, 9);
-            134:
+            131:
                 Shown := Format(Pg.ExpressionDate.AsDecimal(), 0, 9);
-            135:
+            132:
                 Shown := Format(Pg.ExpressionBig.AsDecimal(), 0, 9);
-            136:
+            133:
                 Shown := Format(Pg.ExpressionTime.AsDecimal(), 0, 9);
-            137:
+            134:
                 Shown := Format(Pg.ExpressionDateTime.AsDecimal(), 0, 9);
-            138:
+            135:
                 Shown := Format(Pg.ExpressionGuid.AsDecimal(), 0, 9);
-            139:
+            136:
                 Shown := Format(Pg.ExpressionDur.AsDecimal(), 0, 9);
-            140:
+            137:
                 Shown := Format(Pg.ExpressionSum.AsDecimal(), 0, 9);
-            141:
+            138:
                 Shown := Format(Pg.ExpressionText.AsBoolean(), 0, 9);
-            142:
+            139:
                 Shown := Format(Pg.ExpressionCode.AsBoolean(), 0, 9);
-            143:
+            140:
                 Shown := Format(Pg.ExpressionInt.AsBoolean(), 0, 9);
-            144:
+            141:
                 Shown := Format(Pg.ExpressionOpt.AsBoolean(), 0, 9);
-            145:
+            142:
                 Shown := Format(Pg.ExpressionEnum.AsBoolean(), 0, 9);
-            146:
+            143:
                 Shown := Format(Pg.ExpressionDec.AsBoolean(), 0, 9);
-            147:
+            144:
                 Shown := Format(Pg.ExpressionBool.AsBoolean(), 0, 9);
-            148:
+            145:
                 Shown := Format(Pg.ExpressionDate.AsBoolean(), 0, 9);
-            149:
+            146:
                 Shown := Format(Pg.ExpressionBig.AsBoolean(), 0, 9);
-            150:
+            147:
                 Shown := Format(Pg.ExpressionTime.AsBoolean(), 0, 9);
-            151:
+            148:
                 Shown := Format(Pg.ExpressionDateTime.AsBoolean(), 0, 9);
-            152:
+            149:
                 Shown := Format(Pg.ExpressionGuid.AsBoolean(), 0, 9);
-            153:
+            150:
                 Shown := Format(Pg.ExpressionDur.AsBoolean(), 0, 9);
-            154:
+            151:
                 Shown := Format(Pg.ExpressionSum.AsBoolean(), 0, 9);
-            155:
+            152:
                 Shown := Format(Pg.ExpressionText.AsDate(), 0, 9);
-            156:
+            153:
                 Shown := Format(Pg.ExpressionCode.AsDate(), 0, 9);
-            157:
+            154:
                 Shown := Format(Pg.ExpressionInt.AsDate(), 0, 9);
-            158:
+            155:
                 Shown := Format(Pg.ExpressionOpt.AsDate(), 0, 9);
-            159:
+            156:
                 Shown := Format(Pg.ExpressionEnum.AsDate(), 0, 9);
-            160:
+            157:
                 Shown := Format(Pg.ExpressionDec.AsDate(), 0, 9);
+            158:
+                Shown := Format(Pg.ExpressionBool.AsDate(), 0, 9);
+            159:
+                Shown := Format(Pg.ExpressionDate.AsDate(), 0, 9);
+            160:
+                Shown := Format(Pg.ExpressionBig.AsDate(), 0, 9);
         end;
     end;
 
@@ -3118,85 +6884,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             161:
-                Shown := Format(Pg.ExpressionBool.AsDate(), 0, 9);
-            162:
-                Shown := Format(Pg.ExpressionDate.AsDate(), 0, 9);
-            163:
-                Shown := Format(Pg.ExpressionBig.AsDate(), 0, 9);
-            164:
                 Shown := Format(Pg.ExpressionTime.AsDate(), 0, 9);
-            165:
+            162:
                 Shown := Format(Pg.ExpressionDateTime.AsDate(), 0, 9);
-            166:
+            163:
                 Shown := Format(Pg.ExpressionGuid.AsDate(), 0, 9);
-            167:
+            164:
                 Shown := Format(Pg.ExpressionDur.AsDate(), 0, 9);
-            168:
+            165:
                 Shown := Format(Pg.ExpressionSum.AsDate(), 0, 9);
-            169:
+            166:
                 Shown := Format(Pg.ExpressionText.AsTime(), 0, 9);
-            170:
+            167:
                 Shown := Format(Pg.ExpressionCode.AsTime(), 0, 9);
-            171:
+            168:
                 Shown := Format(Pg.ExpressionInt.AsTime(), 0, 9);
-            172:
+            169:
                 Shown := Format(Pg.ExpressionOpt.AsTime(), 0, 9);
-            173:
+            170:
                 Shown := Format(Pg.ExpressionEnum.AsTime(), 0, 9);
-            174:
+            171:
                 Shown := Format(Pg.ExpressionDec.AsTime(), 0, 9);
-            175:
+            172:
                 Shown := Format(Pg.ExpressionBool.AsTime(), 0, 9);
-            176:
+            173:
                 Shown := Format(Pg.ExpressionDate.AsTime(), 0, 9);
-            177:
+            174:
                 Shown := Format(Pg.ExpressionBig.AsTime(), 0, 9);
-            178:
+            175:
                 Shown := Format(Pg.ExpressionTime.AsTime(), 0, 9);
-            179:
+            176:
                 Shown := Format(Pg.ExpressionDateTime.AsTime(), 0, 9);
-            180:
+            177:
                 Shown := Format(Pg.ExpressionGuid.AsTime(), 0, 9);
-            181:
+            178:
                 Shown := Format(Pg.ExpressionDur.AsTime(), 0, 9);
-            182:
+            179:
                 Shown := Format(Pg.ExpressionSum.AsTime(), 0, 9);
-            183:
+            180:
                 Pg.ExpressionInt.AssertEquals('0');
-            184:
+            181:
                 Pg.ExpressionInt.AssertEquals('1');
-            185:
+            182:
                 Pg.ExpressionInt.AssertEquals(1);
-            186:
+            183:
                 Pg.ExpressionInt.AssertEquals('');
-            187:
+            184:
                 Pg.ExpressionOpt.AssertEquals('0');
-            188:
+            185:
                 Pg.ExpressionOpt.AssertEquals('1');
-            189:
+            186:
                 Pg.ExpressionOpt.AssertEquals(1);
-            190:
+            187:
                 Pg.ExpressionOpt.AssertEquals('');
-            191:
+            188:
                 Pg.ExpressionOpt.AssertEquals('One');
-            192:
+            189:
                 Pg.ExpressionEnum.AssertEquals('0');
-            193:
+            190:
                 Pg.ExpressionEnum.AssertEquals('1');
-            194:
+            191:
                 Pg.ExpressionEnum.AssertEquals(1);
-            195:
+            192:
                 Pg.ExpressionEnum.AssertEquals('');
-            196:
+            193:
                 Pg.ExpressionEnum.AssertEquals('One');
-            197:
+            194:
                 Pg.ExpressionDec.AssertEquals('0');
-            198:
+            195:
                 Pg.ExpressionDec.AssertEquals(1.5);
-            199:
+            196:
                 Pg.ExpressionSum.AssertEquals('0');
-            200:
+            197:
                 Pg.ExpressionSum.AssertEquals('1');
+            198:
+                Pg.ExpressionSum.AssertEquals(1);
+            199:
+                Pg.ExpressionSum.AssertEquals('');
+            200:
+                Pg.ExpressionText.AssertEquals('0');
         end;
     end;
 
@@ -3206,85 +6972,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             201:
-                Pg.ExpressionSum.AssertEquals(1);
-            202:
-                Pg.ExpressionSum.AssertEquals('');
-            203:
-                Pg.ExpressionText.AssertEquals('0');
-            204:
                 Pg.ExpressionText.AssertEquals('Alpha');
-            205:
+            202:
                 Pg.ExpressionText.AssertEquals(0);
-            206:
+            203:
                 Pg.ExpressionText.AssertEquals(false);
-            207:
+            204:
                 Pg.ExpressionCode.AssertEquals('0');
-            208:
+            205:
                 Pg.ExpressionCode.AssertEquals('BETA');
-            209:
+            206:
                 Pg.ExpressionCode.AssertEquals(0);
-            210:
+            207:
                 Pg.ExpressionCode.AssertEquals(false);
-            211:
+            208:
                 Pg.ExpressionBool.AssertEquals('0');
-            212:
+            209:
                 Pg.ExpressionBool.AssertEquals('Yes');
-            213:
+            210:
                 Pg.ExpressionDate.AssertEquals('0');
-            214:
+            211:
                 Pg.ExpressionBig.AssertEquals('0');
-            215:
+            212:
                 Pg.ExpressionTime.AssertEquals('0');
-            216:
+            213:
                 Pg.ExpressionDateTime.AssertEquals('0');
-            217:
+            214:
                 Pg.ExpressionGuid.AssertEquals('0');
-            218:
+            215:
                 Pg.ExpressionDur.AssertEquals('0');
-            219:
+            216:
                 Shown := Pg.ExpressionInt.Value();
-            220:
-                Shown := Format(Pg.ExpressionInt.AsInteger(), 0, 9);
-            221:
+            217:
                 Pg.ExpressionInt.AssertEquals('999+');
-            222:
+            218:
                 Pg.ExpressionInt.AssertEquals('1000');
-            223:
+            219:
                 Pg.ExpressionInt.AssertEquals(1000);
-            224:
+            220:
                 Shown := Pg.ExpressionOpt.Value();
-            225:
-                Shown := Format(Pg.ExpressionOpt.AsInteger(), 0, 9);
-            226:
+            221:
                 Pg.ExpressionOpt.AssertEquals('999+');
-            227:
+            222:
                 Pg.ExpressionOpt.AssertEquals('1000');
-            228:
+            223:
                 Pg.ExpressionOpt.AssertEquals(1000);
-            229:
+            224:
                 Shown := Pg.ExpressionEnum.Value();
-            230:
-                Shown := Format(Pg.ExpressionEnum.AsInteger(), 0, 9);
-            231:
+            225:
                 Pg.ExpressionEnum.AssertEquals('999+');
-            232:
+            226:
                 Pg.ExpressionEnum.AssertEquals('1000');
-            233:
+            227:
                 Pg.ExpressionEnum.AssertEquals(1000);
-            234:
+            228:
                 Shown := Pg.ExpressionSum.Value();
-            235:
-                Shown := Format(Pg.ExpressionSum.AsInteger(), 0, 9);
-            236:
+            229:
                 Pg.ExpressionSum.AssertEquals('999+');
-            237:
+            230:
                 Pg.ExpressionSum.AssertEquals('1000');
-            238:
+            231:
                 Pg.ExpressionSum.AssertEquals(1000);
-            239:
+            232:
                 Shown := Format(Pg.FlowFieldText.AsInteger(), 0, 9);
-            240:
+            233:
                 Shown := Format(Pg.FlowFieldCode.AsInteger(), 0, 9);
+            234:
+                Shown := Format(Pg.FlowFieldInt.AsInteger(), 0, 9);
+            235:
+                Shown := Format(Pg.FlowFieldOpt.AsInteger(), 0, 9);
+            236:
+                Shown := Format(Pg.FlowFieldEnum.AsInteger(), 0, 9);
+            237:
+                Shown := Format(Pg.FlowFieldDec.AsInteger(), 0, 9);
+            238:
+                Shown := Format(Pg.FlowFieldBool.AsInteger(), 0, 9);
+            239:
+                Shown := Format(Pg.FlowFieldDate.AsInteger(), 0, 9);
+            240:
+                Shown := Format(Pg.FlowFieldBig.AsInteger(), 0, 9);
         end;
     end;
 
@@ -3294,85 +7060,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             241:
-                Shown := Format(Pg.FlowFieldInt.AsInteger(), 0, 9);
-            242:
-                Shown := Format(Pg.FlowFieldOpt.AsInteger(), 0, 9);
-            243:
-                Shown := Format(Pg.FlowFieldEnum.AsInteger(), 0, 9);
-            244:
-                Shown := Format(Pg.FlowFieldDec.AsInteger(), 0, 9);
-            245:
-                Shown := Format(Pg.FlowFieldBool.AsInteger(), 0, 9);
-            246:
-                Shown := Format(Pg.FlowFieldDate.AsInteger(), 0, 9);
-            247:
-                Shown := Format(Pg.FlowFieldBig.AsInteger(), 0, 9);
-            248:
                 Shown := Format(Pg.FlowFieldTime.AsInteger(), 0, 9);
-            249:
+            242:
                 Shown := Format(Pg.FlowFieldDateTime.AsInteger(), 0, 9);
-            250:
+            243:
                 Shown := Format(Pg.FlowFieldGuid.AsInteger(), 0, 9);
-            251:
+            244:
                 Shown := Format(Pg.FlowFieldDur.AsInteger(), 0, 9);
-            252:
+            245:
                 Shown := Format(Pg.FlowFieldText.AsDecimal(), 0, 9);
-            253:
+            246:
                 Shown := Format(Pg.FlowFieldCode.AsDecimal(), 0, 9);
-            254:
+            247:
                 Shown := Format(Pg.FlowFieldInt.AsDecimal(), 0, 9);
-            255:
+            248:
                 Shown := Format(Pg.FlowFieldOpt.AsDecimal(), 0, 9);
-            256:
+            249:
                 Shown := Format(Pg.FlowFieldEnum.AsDecimal(), 0, 9);
-            257:
+            250:
                 Shown := Format(Pg.FlowFieldDec.AsDecimal(), 0, 9);
-            258:
+            251:
                 Shown := Format(Pg.FlowFieldBool.AsDecimal(), 0, 9);
-            259:
+            252:
                 Shown := Format(Pg.FlowFieldDate.AsDecimal(), 0, 9);
-            260:
+            253:
                 Shown := Format(Pg.FlowFieldBig.AsDecimal(), 0, 9);
-            261:
+            254:
                 Shown := Format(Pg.FlowFieldTime.AsDecimal(), 0, 9);
-            262:
+            255:
                 Shown := Format(Pg.FlowFieldDateTime.AsDecimal(), 0, 9);
-            263:
+            256:
                 Shown := Format(Pg.FlowFieldGuid.AsDecimal(), 0, 9);
-            264:
+            257:
                 Shown := Format(Pg.FlowFieldDur.AsDecimal(), 0, 9);
-            265:
+            258:
                 Shown := Format(Pg.FlowFieldText.AsBoolean(), 0, 9);
-            266:
+            259:
                 Shown := Format(Pg.FlowFieldCode.AsBoolean(), 0, 9);
-            267:
+            260:
                 Shown := Format(Pg.FlowFieldInt.AsBoolean(), 0, 9);
-            268:
+            261:
                 Shown := Format(Pg.FlowFieldOpt.AsBoolean(), 0, 9);
-            269:
+            262:
                 Shown := Format(Pg.FlowFieldEnum.AsBoolean(), 0, 9);
-            270:
+            263:
                 Shown := Format(Pg.FlowFieldDec.AsBoolean(), 0, 9);
-            271:
+            264:
                 Shown := Format(Pg.FlowFieldBool.AsBoolean(), 0, 9);
-            272:
+            265:
                 Shown := Format(Pg.FlowFieldDate.AsBoolean(), 0, 9);
-            273:
+            266:
                 Shown := Format(Pg.FlowFieldBig.AsBoolean(), 0, 9);
-            274:
+            267:
                 Shown := Format(Pg.FlowFieldTime.AsBoolean(), 0, 9);
-            275:
+            268:
                 Shown := Format(Pg.FlowFieldDateTime.AsBoolean(), 0, 9);
-            276:
+            269:
                 Shown := Format(Pg.FlowFieldGuid.AsBoolean(), 0, 9);
-            277:
+            270:
                 Shown := Format(Pg.FlowFieldDur.AsBoolean(), 0, 9);
-            278:
+            271:
                 Shown := Format(Pg.FlowFieldText.AsDate(), 0, 9);
-            279:
+            272:
                 Shown := Format(Pg.FlowFieldCode.AsDate(), 0, 9);
-            280:
+            273:
                 Shown := Format(Pg.FlowFieldInt.AsDate(), 0, 9);
+            274:
+                Shown := Format(Pg.FlowFieldOpt.AsDate(), 0, 9);
+            275:
+                Shown := Format(Pg.FlowFieldEnum.AsDate(), 0, 9);
+            276:
+                Shown := Format(Pg.FlowFieldDec.AsDate(), 0, 9);
+            277:
+                Shown := Format(Pg.FlowFieldBool.AsDate(), 0, 9);
+            278:
+                Shown := Format(Pg.FlowFieldDate.AsDate(), 0, 9);
+            279:
+                Shown := Format(Pg.FlowFieldBig.AsDate(), 0, 9);
+            280:
+                Shown := Format(Pg.FlowFieldTime.AsDate(), 0, 9);
         end;
     end;
 
@@ -3382,85 +7148,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             281:
-                Shown := Format(Pg.FlowFieldOpt.AsDate(), 0, 9);
-            282:
-                Shown := Format(Pg.FlowFieldEnum.AsDate(), 0, 9);
-            283:
-                Shown := Format(Pg.FlowFieldDec.AsDate(), 0, 9);
-            284:
-                Shown := Format(Pg.FlowFieldBool.AsDate(), 0, 9);
-            285:
-                Shown := Format(Pg.FlowFieldDate.AsDate(), 0, 9);
-            286:
-                Shown := Format(Pg.FlowFieldBig.AsDate(), 0, 9);
-            287:
-                Shown := Format(Pg.FlowFieldTime.AsDate(), 0, 9);
-            288:
                 Shown := Format(Pg.FlowFieldDateTime.AsDate(), 0, 9);
-            289:
+            282:
                 Shown := Format(Pg.FlowFieldGuid.AsDate(), 0, 9);
-            290:
+            283:
                 Shown := Format(Pg.FlowFieldDur.AsDate(), 0, 9);
-            291:
+            284:
                 Shown := Format(Pg.FlowFieldText.AsTime(), 0, 9);
-            292:
+            285:
                 Shown := Format(Pg.FlowFieldCode.AsTime(), 0, 9);
-            293:
+            286:
                 Shown := Format(Pg.FlowFieldInt.AsTime(), 0, 9);
-            294:
+            287:
                 Shown := Format(Pg.FlowFieldOpt.AsTime(), 0, 9);
-            295:
+            288:
                 Shown := Format(Pg.FlowFieldEnum.AsTime(), 0, 9);
-            296:
+            289:
                 Shown := Format(Pg.FlowFieldDec.AsTime(), 0, 9);
-            297:
+            290:
                 Shown := Format(Pg.FlowFieldBool.AsTime(), 0, 9);
-            298:
+            291:
                 Shown := Format(Pg.FlowFieldDate.AsTime(), 0, 9);
-            299:
+            292:
                 Shown := Format(Pg.FlowFieldBig.AsTime(), 0, 9);
-            300:
+            293:
                 Shown := Format(Pg.FlowFieldTime.AsTime(), 0, 9);
-            301:
+            294:
                 Shown := Format(Pg.FlowFieldDateTime.AsTime(), 0, 9);
-            302:
+            295:
                 Shown := Format(Pg.FlowFieldGuid.AsTime(), 0, 9);
-            303:
+            296:
                 Shown := Format(Pg.FlowFieldDur.AsTime(), 0, 9);
-            304:
+            297:
                 Pg.FlowFieldInt.AssertEquals('0');
-            305:
+            298:
                 Pg.FlowFieldInt.AssertEquals('1');
-            306:
+            299:
                 Pg.FlowFieldInt.AssertEquals(1);
-            307:
+            300:
                 Pg.FlowFieldInt.AssertEquals('');
-            308:
+            301:
                 Pg.FlowFieldOpt.AssertEquals('0');
-            309:
+            302:
                 Pg.FlowFieldOpt.AssertEquals('1');
-            310:
+            303:
                 Pg.FlowFieldOpt.AssertEquals(1);
-            311:
+            304:
                 Pg.FlowFieldOpt.AssertEquals('');
-            312:
+            305:
                 Pg.FlowFieldOpt.AssertEquals('One');
-            313:
+            306:
                 Pg.FlowFieldEnum.AssertEquals('0');
-            314:
+            307:
                 Pg.FlowFieldEnum.AssertEquals('1');
-            315:
+            308:
                 Pg.FlowFieldEnum.AssertEquals(1);
-            316:
+            309:
                 Pg.FlowFieldEnum.AssertEquals('');
-            317:
+            310:
                 Pg.FlowFieldEnum.AssertEquals('One');
-            318:
+            311:
                 Pg.FlowFieldDec.AssertEquals('0');
-            319:
+            312:
                 Pg.FlowFieldDec.AssertEquals(1.5);
-            320:
+            313:
                 Pg.FlowFieldText.AssertEquals('0');
+            314:
+                Pg.FlowFieldText.AssertEquals('Alpha');
+            315:
+                Pg.FlowFieldText.AssertEquals(0);
+            316:
+                Pg.FlowFieldText.AssertEquals(false);
+            317:
+                Pg.FlowFieldCode.AssertEquals('0');
+            318:
+                Pg.FlowFieldCode.AssertEquals('BETA');
+            319:
+                Pg.FlowFieldCode.AssertEquals(0);
+            320:
+                Pg.FlowFieldCode.AssertEquals(false);
         end;
     end;
 
@@ -3470,85 +7236,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             321:
-                Pg.FlowFieldText.AssertEquals('Alpha');
-            322:
-                Pg.FlowFieldText.AssertEquals(0);
-            323:
-                Pg.FlowFieldText.AssertEquals(false);
-            324:
-                Pg.FlowFieldCode.AssertEquals('0');
-            325:
-                Pg.FlowFieldCode.AssertEquals('BETA');
-            326:
-                Pg.FlowFieldCode.AssertEquals(0);
-            327:
-                Pg.FlowFieldCode.AssertEquals(false);
-            328:
                 Pg.FlowFieldBool.AssertEquals('0');
-            329:
+            322:
                 Pg.FlowFieldBool.AssertEquals('Yes');
-            330:
+            323:
                 Pg.FlowFieldDate.AssertEquals('0');
-            331:
+            324:
                 Pg.FlowFieldBig.AssertEquals('0');
-            332:
+            325:
                 Pg.FlowFieldTime.AssertEquals('0');
-            333:
+            326:
                 Pg.FlowFieldDateTime.AssertEquals('0');
-            334:
+            327:
                 Pg.FlowFieldGuid.AssertEquals('0');
-            335:
+            328:
                 Pg.FlowFieldDur.AssertEquals('0');
-            336:
+            329:
                 Shown := Pg.FlowFieldInt.Value();
-            337:
-                Shown := Format(Pg.FlowFieldInt.AsInteger(), 0, 9);
-            338:
+            330:
                 Pg.FlowFieldInt.AssertEquals('999+');
-            339:
+            331:
                 Pg.FlowFieldInt.AssertEquals('1000');
-            340:
+            332:
                 Pg.FlowFieldInt.AssertEquals(1000);
-            341:
+            333:
                 Shown := Pg.FlowFieldOpt.Value();
-            342:
-                Shown := Format(Pg.FlowFieldOpt.AsInteger(), 0, 9);
-            343:
+            334:
                 Pg.FlowFieldOpt.AssertEquals('999+');
-            344:
+            335:
                 Pg.FlowFieldOpt.AssertEquals('1000');
-            345:
+            336:
                 Pg.FlowFieldOpt.AssertEquals(1000);
-            346:
+            337:
                 Shown := Pg.FlowFieldEnum.Value();
-            347:
-                Shown := Format(Pg.FlowFieldEnum.AsInteger(), 0, 9);
-            348:
+            338:
                 Pg.FlowFieldEnum.AssertEquals('999+');
-            349:
+            339:
                 Pg.FlowFieldEnum.AssertEquals('1000');
-            350:
+            340:
                 Pg.FlowFieldEnum.AssertEquals(1000);
-            351:
+            341:
                 Shown := Format(Pg.HideValueText.AsInteger(), 0, 9);
-            352:
+            342:
                 Shown := Format(Pg.HideValueCode.AsInteger(), 0, 9);
-            353:
+            343:
                 Shown := Format(Pg.HideValueInt.AsInteger(), 0, 9);
-            354:
+            344:
                 Shown := Format(Pg.HideValueOpt.AsInteger(), 0, 9);
-            355:
+            345:
                 Shown := Format(Pg.HideValueEnum.AsInteger(), 0, 9);
-            356:
+            346:
                 Shown := Format(Pg.HideValueDec.AsInteger(), 0, 9);
-            357:
+            347:
                 Shown := Format(Pg.HideValueBool.AsInteger(), 0, 9);
-            358:
+            348:
                 Shown := Format(Pg.HideValueDate.AsInteger(), 0, 9);
-            359:
+            349:
                 Shown := Format(Pg.HideValueBig.AsInteger(), 0, 9);
-            360:
+            350:
                 Shown := Format(Pg.HideValueTime.AsInteger(), 0, 9);
+            351:
+                Shown := Format(Pg.HideValueDateTime.AsInteger(), 0, 9);
+            352:
+                Shown := Format(Pg.HideValueGuid.AsInteger(), 0, 9);
+            353:
+                Shown := Format(Pg.HideValueDur.AsInteger(), 0, 9);
+            354:
+                Shown := Format(Pg.HideValueText.AsDecimal(), 0, 9);
+            355:
+                Shown := Format(Pg.HideValueCode.AsDecimal(), 0, 9);
+            356:
+                Shown := Format(Pg.HideValueInt.AsDecimal(), 0, 9);
+            357:
+                Shown := Format(Pg.HideValueOpt.AsDecimal(), 0, 9);
+            358:
+                Shown := Format(Pg.HideValueEnum.AsDecimal(), 0, 9);
+            359:
+                Shown := Format(Pg.HideValueDec.AsDecimal(), 0, 9);
+            360:
+                Shown := Format(Pg.HideValueBool.AsDecimal(), 0, 9);
         end;
     end;
 
@@ -3558,85 +7324,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             361:
-                Shown := Format(Pg.HideValueDateTime.AsInteger(), 0, 9);
-            362:
-                Shown := Format(Pg.HideValueGuid.AsInteger(), 0, 9);
-            363:
-                Shown := Format(Pg.HideValueDur.AsInteger(), 0, 9);
-            364:
-                Shown := Format(Pg.HideValueText.AsDecimal(), 0, 9);
-            365:
-                Shown := Format(Pg.HideValueCode.AsDecimal(), 0, 9);
-            366:
-                Shown := Format(Pg.HideValueInt.AsDecimal(), 0, 9);
-            367:
-                Shown := Format(Pg.HideValueOpt.AsDecimal(), 0, 9);
-            368:
-                Shown := Format(Pg.HideValueEnum.AsDecimal(), 0, 9);
-            369:
-                Shown := Format(Pg.HideValueDec.AsDecimal(), 0, 9);
-            370:
-                Shown := Format(Pg.HideValueBool.AsDecimal(), 0, 9);
-            371:
                 Shown := Format(Pg.HideValueDate.AsDecimal(), 0, 9);
-            372:
+            362:
                 Shown := Format(Pg.HideValueBig.AsDecimal(), 0, 9);
-            373:
+            363:
                 Shown := Format(Pg.HideValueTime.AsDecimal(), 0, 9);
-            374:
+            364:
                 Shown := Format(Pg.HideValueDateTime.AsDecimal(), 0, 9);
-            375:
+            365:
                 Shown := Format(Pg.HideValueGuid.AsDecimal(), 0, 9);
-            376:
+            366:
                 Shown := Format(Pg.HideValueDur.AsDecimal(), 0, 9);
-            377:
+            367:
                 Shown := Format(Pg.HideValueText.AsBoolean(), 0, 9);
-            378:
+            368:
                 Shown := Format(Pg.HideValueCode.AsBoolean(), 0, 9);
-            379:
+            369:
                 Shown := Format(Pg.HideValueInt.AsBoolean(), 0, 9);
-            380:
+            370:
                 Shown := Format(Pg.HideValueOpt.AsBoolean(), 0, 9);
-            381:
+            371:
                 Shown := Format(Pg.HideValueEnum.AsBoolean(), 0, 9);
-            382:
+            372:
                 Shown := Format(Pg.HideValueDec.AsBoolean(), 0, 9);
-            383:
+            373:
                 Shown := Format(Pg.HideValueBool.AsBoolean(), 0, 9);
-            384:
+            374:
                 Shown := Format(Pg.HideValueDate.AsBoolean(), 0, 9);
-            385:
+            375:
                 Shown := Format(Pg.HideValueBig.AsBoolean(), 0, 9);
-            386:
+            376:
                 Shown := Format(Pg.HideValueTime.AsBoolean(), 0, 9);
-            387:
+            377:
                 Shown := Format(Pg.HideValueDateTime.AsBoolean(), 0, 9);
-            388:
+            378:
                 Shown := Format(Pg.HideValueGuid.AsBoolean(), 0, 9);
-            389:
+            379:
                 Shown := Format(Pg.HideValueDur.AsBoolean(), 0, 9);
-            390:
+            380:
                 Shown := Format(Pg.HideValueText.AsDate(), 0, 9);
-            391:
+            381:
                 Shown := Format(Pg.HideValueCode.AsDate(), 0, 9);
-            392:
+            382:
                 Shown := Format(Pg.HideValueInt.AsDate(), 0, 9);
-            393:
+            383:
                 Shown := Format(Pg.HideValueOpt.AsDate(), 0, 9);
-            394:
+            384:
                 Shown := Format(Pg.HideValueEnum.AsDate(), 0, 9);
-            395:
+            385:
                 Shown := Format(Pg.HideValueDec.AsDate(), 0, 9);
-            396:
+            386:
                 Shown := Format(Pg.HideValueBool.AsDate(), 0, 9);
-            397:
+            387:
                 Shown := Format(Pg.HideValueDate.AsDate(), 0, 9);
-            398:
+            388:
                 Shown := Format(Pg.HideValueBig.AsDate(), 0, 9);
-            399:
+            389:
                 Shown := Format(Pg.HideValueTime.AsDate(), 0, 9);
-            400:
+            390:
                 Shown := Format(Pg.HideValueDateTime.AsDate(), 0, 9);
+            391:
+                Shown := Format(Pg.HideValueGuid.AsDate(), 0, 9);
+            392:
+                Shown := Format(Pg.HideValueDur.AsDate(), 0, 9);
+            393:
+                Shown := Format(Pg.HideValueText.AsTime(), 0, 9);
+            394:
+                Shown := Format(Pg.HideValueCode.AsTime(), 0, 9);
+            395:
+                Shown := Format(Pg.HideValueInt.AsTime(), 0, 9);
+            396:
+                Shown := Format(Pg.HideValueOpt.AsTime(), 0, 9);
+            397:
+                Shown := Format(Pg.HideValueEnum.AsTime(), 0, 9);
+            398:
+                Shown := Format(Pg.HideValueDec.AsTime(), 0, 9);
+            399:
+                Shown := Format(Pg.HideValueBool.AsTime(), 0, 9);
+            400:
+                Shown := Format(Pg.HideValueDate.AsTime(), 0, 9);
         end;
     end;
 
@@ -3646,85 +7412,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             401:
-                Shown := Format(Pg.HideValueGuid.AsDate(), 0, 9);
-            402:
-                Shown := Format(Pg.HideValueDur.AsDate(), 0, 9);
-            403:
-                Shown := Format(Pg.HideValueText.AsTime(), 0, 9);
-            404:
-                Shown := Format(Pg.HideValueCode.AsTime(), 0, 9);
-            405:
-                Shown := Format(Pg.HideValueInt.AsTime(), 0, 9);
-            406:
-                Shown := Format(Pg.HideValueOpt.AsTime(), 0, 9);
-            407:
-                Shown := Format(Pg.HideValueEnum.AsTime(), 0, 9);
-            408:
-                Shown := Format(Pg.HideValueDec.AsTime(), 0, 9);
-            409:
-                Shown := Format(Pg.HideValueBool.AsTime(), 0, 9);
-            410:
-                Shown := Format(Pg.HideValueDate.AsTime(), 0, 9);
-            411:
                 Shown := Format(Pg.HideValueBig.AsTime(), 0, 9);
-            412:
+            402:
                 Shown := Format(Pg.HideValueTime.AsTime(), 0, 9);
-            413:
+            403:
                 Shown := Format(Pg.HideValueDateTime.AsTime(), 0, 9);
-            414:
+            404:
                 Shown := Format(Pg.HideValueGuid.AsTime(), 0, 9);
-            415:
+            405:
                 Shown := Format(Pg.HideValueDur.AsTime(), 0, 9);
-            416:
+            406:
                 Pg.HideValueInt.AssertEquals('0');
-            417:
+            407:
                 Pg.HideValueInt.AssertEquals('1');
-            418:
+            408:
                 Pg.HideValueInt.AssertEquals(1);
-            419:
+            409:
                 Pg.HideValueInt.AssertEquals('');
-            420:
+            410:
                 Pg.HideValueOpt.AssertEquals('0');
-            421:
+            411:
                 Pg.HideValueOpt.AssertEquals('1');
-            422:
+            412:
                 Pg.HideValueOpt.AssertEquals(1);
-            423:
+            413:
                 Pg.HideValueOpt.AssertEquals('');
-            424:
+            414:
                 Pg.HideValueOpt.AssertEquals('One');
-            425:
+            415:
                 Pg.HideValueEnum.AssertEquals('0');
-            426:
+            416:
                 Pg.HideValueEnum.AssertEquals('1');
-            427:
+            417:
                 Pg.HideValueEnum.AssertEquals(1);
-            428:
+            418:
                 Pg.HideValueEnum.AssertEquals('');
-            429:
+            419:
                 Pg.HideValueEnum.AssertEquals('One');
-            430:
+            420:
                 Pg.HideValueDec.AssertEquals('0');
-            431:
+            421:
                 Pg.HideValueDec.AssertEquals(1.5);
-            432:
+            422:
                 Pg.HideValueText.AssertEquals('0');
-            433:
+            423:
                 Pg.HideValueText.AssertEquals('Alpha');
-            434:
+            424:
                 Pg.HideValueText.AssertEquals(0);
-            435:
+            425:
                 Pg.HideValueText.AssertEquals(false);
-            436:
+            426:
                 Pg.HideValueCode.AssertEquals('0');
-            437:
+            427:
                 Pg.HideValueCode.AssertEquals('BETA');
-            438:
+            428:
                 Pg.HideValueCode.AssertEquals(0);
-            439:
+            429:
                 Pg.HideValueCode.AssertEquals(false);
-            440:
+            430:
                 Pg.HideValueBool.AssertEquals('0');
+            431:
+                Pg.HideValueBool.AssertEquals('Yes');
+            432:
+                Pg.HideValueDate.AssertEquals('0');
+            433:
+                Pg.HideValueBig.AssertEquals('0');
+            434:
+                Pg.HideValueTime.AssertEquals('0');
+            435:
+                Pg.HideValueDateTime.AssertEquals('0');
+            436:
+                Pg.HideValueGuid.AssertEquals('0');
+            437:
+                Pg.HideValueDur.AssertEquals('0');
+            438:
+                Shown := Pg.HideValueInt.Value();
+            439:
+                Pg.HideValueInt.AssertEquals('999+');
+            440:
+                Pg.HideValueInt.AssertEquals('1000');
         end;
     end;
 
@@ -3734,85 +7500,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             441:
-                Pg.HideValueBool.AssertEquals('Yes');
-            442:
-                Pg.HideValueDate.AssertEquals('0');
-            443:
-                Pg.HideValueBig.AssertEquals('0');
-            444:
-                Pg.HideValueTime.AssertEquals('0');
-            445:
-                Pg.HideValueDateTime.AssertEquals('0');
-            446:
-                Pg.HideValueGuid.AssertEquals('0');
-            447:
-                Pg.HideValueDur.AssertEquals('0');
-            448:
-                Shown := Pg.HideValueInt.Value();
-            449:
-                Shown := Format(Pg.HideValueInt.AsInteger(), 0, 9);
-            450:
-                Pg.HideValueInt.AssertEquals('999+');
-            451:
-                Pg.HideValueInt.AssertEquals('1000');
-            452:
                 Pg.HideValueInt.AssertEquals(1000);
-            453:
+            442:
                 Shown := Pg.HideValueOpt.Value();
-            454:
-                Shown := Format(Pg.HideValueOpt.AsInteger(), 0, 9);
-            455:
+            443:
                 Pg.HideValueOpt.AssertEquals('999+');
-            456:
+            444:
                 Pg.HideValueOpt.AssertEquals('1000');
-            457:
+            445:
                 Pg.HideValueOpt.AssertEquals(1000);
-            458:
+            446:
                 Shown := Pg.HideValueEnum.Value();
-            459:
-                Shown := Format(Pg.HideValueEnum.AsInteger(), 0, 9);
-            460:
+            447:
                 Pg.HideValueEnum.AssertEquals('999+');
-            461:
+            448:
                 Pg.HideValueEnum.AssertEquals('1000');
-            462:
+            449:
                 Pg.HideValueEnum.AssertEquals(1000);
-            463:
+            450:
                 Shown := Format(Pg.FormatInt.AsInteger(), 0, 9);
-            464:
+            451:
                 Shown := Format(Pg.FormatIntAuto.AsInteger(), 0, 9);
-            465:
+            452:
                 Shown := Format(Pg.FormatIntFld.AsInteger(), 0, 9);
-            466:
+            453:
                 Shown := Format(Pg.FormatOpt.AsInteger(), 0, 9);
-            467:
+            454:
                 Shown := Format(Pg.FormatDec.AsInteger(), 0, 9);
-            468:
+            455:
                 Shown := Format(Pg.FormatDecPlaces.AsInteger(), 0, 9);
-            469:
+            456:
                 Shown := Format(Pg.FormatBig.AsInteger(), 0, 9);
-            470:
+            457:
                 Shown := Format(Pg.FormatInt.AsDecimal(), 0, 9);
-            471:
+            458:
                 Shown := Format(Pg.FormatIntAuto.AsDecimal(), 0, 9);
-            472:
+            459:
                 Shown := Format(Pg.FormatIntFld.AsDecimal(), 0, 9);
-            473:
+            460:
                 Shown := Format(Pg.FormatOpt.AsDecimal(), 0, 9);
-            474:
+            461:
                 Shown := Format(Pg.FormatDec.AsDecimal(), 0, 9);
-            475:
+            462:
                 Shown := Format(Pg.FormatDecPlaces.AsDecimal(), 0, 9);
-            476:
+            463:
                 Shown := Format(Pg.FormatBig.AsDecimal(), 0, 9);
-            477:
+            464:
                 Shown := Format(Pg.FormatInt.AsBoolean(), 0, 9);
-            478:
+            465:
                 Shown := Format(Pg.FormatIntAuto.AsBoolean(), 0, 9);
-            479:
+            466:
                 Shown := Format(Pg.FormatIntFld.AsBoolean(), 0, 9);
-            480:
+            467:
                 Shown := Format(Pg.FormatOpt.AsBoolean(), 0, 9);
+            468:
+                Shown := Format(Pg.FormatDec.AsBoolean(), 0, 9);
+            469:
+                Shown := Format(Pg.FormatDecPlaces.AsBoolean(), 0, 9);
+            470:
+                Shown := Format(Pg.FormatBig.AsBoolean(), 0, 9);
+            471:
+                Shown := Format(Pg.FormatInt.AsDate(), 0, 9);
+            472:
+                Shown := Format(Pg.FormatIntAuto.AsDate(), 0, 9);
+            473:
+                Shown := Format(Pg.FormatIntFld.AsDate(), 0, 9);
+            474:
+                Shown := Format(Pg.FormatOpt.AsDate(), 0, 9);
+            475:
+                Shown := Format(Pg.FormatDec.AsDate(), 0, 9);
+            476:
+                Shown := Format(Pg.FormatDecPlaces.AsDate(), 0, 9);
+            477:
+                Shown := Format(Pg.FormatBig.AsDate(), 0, 9);
+            478:
+                Shown := Format(Pg.FormatInt.AsTime(), 0, 9);
+            479:
+                Shown := Format(Pg.FormatIntAuto.AsTime(), 0, 9);
+            480:
+                Shown := Format(Pg.FormatIntFld.AsTime(), 0, 9);
         end;
     end;
 
@@ -3822,85 +7588,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             481:
-                Shown := Format(Pg.FormatDec.AsBoolean(), 0, 9);
-            482:
-                Shown := Format(Pg.FormatDecPlaces.AsBoolean(), 0, 9);
-            483:
-                Shown := Format(Pg.FormatBig.AsBoolean(), 0, 9);
-            484:
-                Shown := Format(Pg.FormatInt.AsDate(), 0, 9);
-            485:
-                Shown := Format(Pg.FormatIntAuto.AsDate(), 0, 9);
-            486:
-                Shown := Format(Pg.FormatIntFld.AsDate(), 0, 9);
-            487:
-                Shown := Format(Pg.FormatOpt.AsDate(), 0, 9);
-            488:
-                Shown := Format(Pg.FormatDec.AsDate(), 0, 9);
-            489:
-                Shown := Format(Pg.FormatDecPlaces.AsDate(), 0, 9);
-            490:
-                Shown := Format(Pg.FormatBig.AsDate(), 0, 9);
-            491:
-                Shown := Format(Pg.FormatInt.AsTime(), 0, 9);
-            492:
-                Shown := Format(Pg.FormatIntAuto.AsTime(), 0, 9);
-            493:
-                Shown := Format(Pg.FormatIntFld.AsTime(), 0, 9);
-            494:
                 Shown := Format(Pg.FormatOpt.AsTime(), 0, 9);
-            495:
+            482:
                 Shown := Format(Pg.FormatDec.AsTime(), 0, 9);
-            496:
+            483:
                 Shown := Format(Pg.FormatDecPlaces.AsTime(), 0, 9);
-            497:
+            484:
                 Shown := Format(Pg.FormatBig.AsTime(), 0, 9);
-            498:
+            485:
                 Pg.FormatInt.AssertEquals('0');
-            499:
+            486:
                 Pg.FormatInt.AssertEquals('1');
-            500:
+            487:
                 Pg.FormatInt.AssertEquals(1);
-            501:
+            488:
                 Pg.FormatInt.AssertEquals('');
-            502:
+            489:
                 Pg.FormatIntAuto.AssertEquals('0');
-            503:
+            490:
                 Pg.FormatIntAuto.AssertEquals('1');
-            504:
+            491:
                 Pg.FormatIntAuto.AssertEquals(1);
-            505:
+            492:
                 Pg.FormatIntAuto.AssertEquals('');
-            506:
+            493:
                 Pg.FormatIntFld.AssertEquals('0');
-            507:
+            494:
                 Pg.FormatIntFld.AssertEquals('1');
-            508:
+            495:
                 Pg.FormatIntFld.AssertEquals(1);
-            509:
+            496:
                 Pg.FormatIntFld.AssertEquals('');
-            510:
+            497:
                 Pg.FormatOpt.AssertEquals('0');
-            511:
+            498:
                 Pg.FormatOpt.AssertEquals('1');
-            512:
+            499:
                 Pg.FormatOpt.AssertEquals(1);
-            513:
+            500:
                 Pg.FormatOpt.AssertEquals('');
-            514:
+            501:
                 Pg.FormatOpt.AssertEquals('One');
-            515:
+            502:
                 Pg.FormatDec.AssertEquals('0');
-            516:
+            503:
                 Pg.FormatDec.AssertEquals(1.5);
-            517:
+            504:
                 Pg.FormatDecPlaces.AssertEquals('0');
-            518:
+            505:
                 Pg.FormatDecPlaces.AssertEquals(1.5);
-            519:
+            506:
                 Pg.FormatBig.AssertEquals('0');
-            520:
+            507:
                 Shown := Pg.FormatInt.Value();
+            508:
+                Pg.FormatInt.AssertEquals('999+');
+            509:
+                Pg.FormatInt.AssertEquals('1000');
+            510:
+                Pg.FormatInt.AssertEquals(1000);
+            511:
+                Shown := Pg.FormatIntAuto.Value();
+            512:
+                Pg.FormatIntAuto.AssertEquals('999+');
+            513:
+                Pg.FormatIntAuto.AssertEquals('1000');
+            514:
+                Pg.FormatIntAuto.AssertEquals(1000);
+            515:
+                Shown := Pg.FormatIntFld.Value();
+            516:
+                Pg.FormatIntFld.AssertEquals('999+');
+            517:
+                Pg.FormatIntFld.AssertEquals('1000');
+            518:
+                Pg.FormatIntFld.AssertEquals(1000);
+            519:
+                Shown := Pg.FormatOpt.Value();
+            520:
+                Pg.FormatOpt.AssertEquals('999+');
         end;
     end;
 
@@ -3910,85 +7676,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             521:
-                Shown := Format(Pg.FormatInt.AsInteger(), 0, 9);
-            522:
-                Pg.FormatInt.AssertEquals('999+');
-            523:
-                Pg.FormatInt.AssertEquals('1000');
-            524:
-                Pg.FormatInt.AssertEquals(1000);
-            525:
-                Shown := Pg.FormatIntAuto.Value();
-            526:
-                Shown := Format(Pg.FormatIntAuto.AsInteger(), 0, 9);
-            527:
-                Pg.FormatIntAuto.AssertEquals('999+');
-            528:
-                Pg.FormatIntAuto.AssertEquals('1000');
-            529:
-                Pg.FormatIntAuto.AssertEquals(1000);
-            530:
-                Shown := Pg.FormatIntFld.Value();
-            531:
-                Shown := Format(Pg.FormatIntFld.AsInteger(), 0, 9);
-            532:
-                Pg.FormatIntFld.AssertEquals('999+');
-            533:
-                Pg.FormatIntFld.AssertEquals('1000');
-            534:
-                Pg.FormatIntFld.AssertEquals(1000);
-            535:
-                Shown := Pg.FormatOpt.Value();
-            536:
-                Shown := Format(Pg.FormatOpt.AsInteger(), 0, 9);
-            537:
-                Pg.FormatOpt.AssertEquals('999+');
-            538:
                 Pg.FormatOpt.AssertEquals('1000');
-            539:
+            522:
                 Pg.FormatOpt.AssertEquals(1000);
-            540:
+            523:
                 Shown := Format(Pg.ExtFieldText.AsInteger(), 0, 9);
-            541:
+            524:
                 Shown := Format(Pg.ExtFieldCode.AsInteger(), 0, 9);
-            542:
+            525:
                 Shown := Format(Pg.ExtFieldInt.AsInteger(), 0, 9);
-            543:
+            526:
                 Shown := Format(Pg.ExtFieldOpt.AsInteger(), 0, 9);
-            544:
+            527:
                 Shown := Format(Pg.ExtFieldEnum.AsInteger(), 0, 9);
-            545:
+            528:
                 Shown := Format(Pg.ExtFieldDec.AsInteger(), 0, 9);
-            546:
+            529:
                 Shown := Format(Pg.ExtFieldBool.AsInteger(), 0, 9);
-            547:
+            530:
                 Shown := Format(Pg.ExtFieldDate.AsInteger(), 0, 9);
-            548:
+            531:
                 Shown := Format(Pg.ExtFieldBig.AsInteger(), 0, 9);
-            549:
+            532:
                 Shown := Format(Pg.ExtFieldTime.AsInteger(), 0, 9);
-            550:
+            533:
                 Shown := Format(Pg.ExtFieldDateTime.AsInteger(), 0, 9);
-            551:
+            534:
                 Shown := Format(Pg.ExtFieldGuid.AsInteger(), 0, 9);
-            552:
+            535:
                 Shown := Format(Pg.ExtFieldDur.AsInteger(), 0, 9);
-            553:
+            536:
                 Shown := Format(Pg.ExtFieldText.AsDecimal(), 0, 9);
-            554:
+            537:
                 Shown := Format(Pg.ExtFieldCode.AsDecimal(), 0, 9);
-            555:
+            538:
                 Shown := Format(Pg.ExtFieldInt.AsDecimal(), 0, 9);
-            556:
+            539:
                 Shown := Format(Pg.ExtFieldOpt.AsDecimal(), 0, 9);
-            557:
+            540:
                 Shown := Format(Pg.ExtFieldEnum.AsDecimal(), 0, 9);
-            558:
+            541:
                 Shown := Format(Pg.ExtFieldDec.AsDecimal(), 0, 9);
-            559:
+            542:
                 Shown := Format(Pg.ExtFieldBool.AsDecimal(), 0, 9);
-            560:
+            543:
                 Shown := Format(Pg.ExtFieldDate.AsDecimal(), 0, 9);
+            544:
+                Shown := Format(Pg.ExtFieldBig.AsDecimal(), 0, 9);
+            545:
+                Shown := Format(Pg.ExtFieldTime.AsDecimal(), 0, 9);
+            546:
+                Shown := Format(Pg.ExtFieldDateTime.AsDecimal(), 0, 9);
+            547:
+                Shown := Format(Pg.ExtFieldGuid.AsDecimal(), 0, 9);
+            548:
+                Shown := Format(Pg.ExtFieldDur.AsDecimal(), 0, 9);
+            549:
+                Shown := Format(Pg.ExtFieldText.AsBoolean(), 0, 9);
+            550:
+                Shown := Format(Pg.ExtFieldCode.AsBoolean(), 0, 9);
+            551:
+                Shown := Format(Pg.ExtFieldInt.AsBoolean(), 0, 9);
+            552:
+                Shown := Format(Pg.ExtFieldOpt.AsBoolean(), 0, 9);
+            553:
+                Shown := Format(Pg.ExtFieldEnum.AsBoolean(), 0, 9);
+            554:
+                Shown := Format(Pg.ExtFieldDec.AsBoolean(), 0, 9);
+            555:
+                Shown := Format(Pg.ExtFieldBool.AsBoolean(), 0, 9);
+            556:
+                Shown := Format(Pg.ExtFieldDate.AsBoolean(), 0, 9);
+            557:
+                Shown := Format(Pg.ExtFieldBig.AsBoolean(), 0, 9);
+            558:
+                Shown := Format(Pg.ExtFieldTime.AsBoolean(), 0, 9);
+            559:
+                Shown := Format(Pg.ExtFieldDateTime.AsBoolean(), 0, 9);
+            560:
+                Shown := Format(Pg.ExtFieldGuid.AsBoolean(), 0, 9);
         end;
     end;
 
@@ -3998,85 +7764,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             561:
-                Shown := Format(Pg.ExtFieldBig.AsDecimal(), 0, 9);
-            562:
-                Shown := Format(Pg.ExtFieldTime.AsDecimal(), 0, 9);
-            563:
-                Shown := Format(Pg.ExtFieldDateTime.AsDecimal(), 0, 9);
-            564:
-                Shown := Format(Pg.ExtFieldGuid.AsDecimal(), 0, 9);
-            565:
-                Shown := Format(Pg.ExtFieldDur.AsDecimal(), 0, 9);
-            566:
-                Shown := Format(Pg.ExtFieldText.AsBoolean(), 0, 9);
-            567:
-                Shown := Format(Pg.ExtFieldCode.AsBoolean(), 0, 9);
-            568:
-                Shown := Format(Pg.ExtFieldInt.AsBoolean(), 0, 9);
-            569:
-                Shown := Format(Pg.ExtFieldOpt.AsBoolean(), 0, 9);
-            570:
-                Shown := Format(Pg.ExtFieldEnum.AsBoolean(), 0, 9);
-            571:
-                Shown := Format(Pg.ExtFieldDec.AsBoolean(), 0, 9);
-            572:
-                Shown := Format(Pg.ExtFieldBool.AsBoolean(), 0, 9);
-            573:
-                Shown := Format(Pg.ExtFieldDate.AsBoolean(), 0, 9);
-            574:
-                Shown := Format(Pg.ExtFieldBig.AsBoolean(), 0, 9);
-            575:
-                Shown := Format(Pg.ExtFieldTime.AsBoolean(), 0, 9);
-            576:
-                Shown := Format(Pg.ExtFieldDateTime.AsBoolean(), 0, 9);
-            577:
-                Shown := Format(Pg.ExtFieldGuid.AsBoolean(), 0, 9);
-            578:
                 Shown := Format(Pg.ExtFieldDur.AsBoolean(), 0, 9);
-            579:
+            562:
                 Shown := Format(Pg.ExtFieldText.AsDate(), 0, 9);
-            580:
+            563:
                 Shown := Format(Pg.ExtFieldCode.AsDate(), 0, 9);
-            581:
+            564:
                 Shown := Format(Pg.ExtFieldInt.AsDate(), 0, 9);
-            582:
+            565:
                 Shown := Format(Pg.ExtFieldOpt.AsDate(), 0, 9);
-            583:
+            566:
                 Shown := Format(Pg.ExtFieldEnum.AsDate(), 0, 9);
-            584:
+            567:
                 Shown := Format(Pg.ExtFieldDec.AsDate(), 0, 9);
-            585:
+            568:
                 Shown := Format(Pg.ExtFieldBool.AsDate(), 0, 9);
-            586:
+            569:
                 Shown := Format(Pg.ExtFieldDate.AsDate(), 0, 9);
-            587:
+            570:
                 Shown := Format(Pg.ExtFieldBig.AsDate(), 0, 9);
-            588:
+            571:
                 Shown := Format(Pg.ExtFieldTime.AsDate(), 0, 9);
-            589:
+            572:
                 Shown := Format(Pg.ExtFieldDateTime.AsDate(), 0, 9);
-            590:
+            573:
                 Shown := Format(Pg.ExtFieldGuid.AsDate(), 0, 9);
-            591:
+            574:
                 Shown := Format(Pg.ExtFieldDur.AsDate(), 0, 9);
-            592:
+            575:
                 Shown := Format(Pg.ExtFieldText.AsTime(), 0, 9);
-            593:
+            576:
                 Shown := Format(Pg.ExtFieldCode.AsTime(), 0, 9);
-            594:
+            577:
                 Shown := Format(Pg.ExtFieldInt.AsTime(), 0, 9);
-            595:
+            578:
                 Shown := Format(Pg.ExtFieldOpt.AsTime(), 0, 9);
-            596:
+            579:
                 Shown := Format(Pg.ExtFieldEnum.AsTime(), 0, 9);
-            597:
+            580:
                 Shown := Format(Pg.ExtFieldDec.AsTime(), 0, 9);
-            598:
+            581:
                 Shown := Format(Pg.ExtFieldBool.AsTime(), 0, 9);
-            599:
+            582:
                 Shown := Format(Pg.ExtFieldDate.AsTime(), 0, 9);
-            600:
+            583:
                 Shown := Format(Pg.ExtFieldBig.AsTime(), 0, 9);
+            584:
+                Shown := Format(Pg.ExtFieldTime.AsTime(), 0, 9);
+            585:
+                Shown := Format(Pg.ExtFieldDateTime.AsTime(), 0, 9);
+            586:
+                Shown := Format(Pg.ExtFieldGuid.AsTime(), 0, 9);
+            587:
+                Shown := Format(Pg.ExtFieldDur.AsTime(), 0, 9);
+            588:
+                Pg.ExtFieldInt.AssertEquals('0');
+            589:
+                Pg.ExtFieldInt.AssertEquals('1');
+            590:
+                Pg.ExtFieldInt.AssertEquals(1);
+            591:
+                Pg.ExtFieldInt.AssertEquals('');
+            592:
+                Pg.ExtFieldOpt.AssertEquals('0');
+            593:
+                Pg.ExtFieldOpt.AssertEquals('1');
+            594:
+                Pg.ExtFieldOpt.AssertEquals(1);
+            595:
+                Pg.ExtFieldOpt.AssertEquals('');
+            596:
+                Pg.ExtFieldOpt.AssertEquals('One');
+            597:
+                Pg.ExtFieldEnum.AssertEquals('0');
+            598:
+                Pg.ExtFieldEnum.AssertEquals('1');
+            599:
+                Pg.ExtFieldEnum.AssertEquals(1);
+            600:
+                Pg.ExtFieldEnum.AssertEquals('');
         end;
     end;
 
@@ -4086,85 +7852,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             601:
-                Shown := Format(Pg.ExtFieldTime.AsTime(), 0, 9);
-            602:
-                Shown := Format(Pg.ExtFieldDateTime.AsTime(), 0, 9);
-            603:
-                Shown := Format(Pg.ExtFieldGuid.AsTime(), 0, 9);
-            604:
-                Shown := Format(Pg.ExtFieldDur.AsTime(), 0, 9);
-            605:
-                Pg.ExtFieldInt.AssertEquals('0');
-            606:
-                Pg.ExtFieldInt.AssertEquals('1');
-            607:
-                Pg.ExtFieldInt.AssertEquals(1);
-            608:
-                Pg.ExtFieldInt.AssertEquals('');
-            609:
-                Pg.ExtFieldOpt.AssertEquals('0');
-            610:
-                Pg.ExtFieldOpt.AssertEquals('1');
-            611:
-                Pg.ExtFieldOpt.AssertEquals(1);
-            612:
-                Pg.ExtFieldOpt.AssertEquals('');
-            613:
-                Pg.ExtFieldOpt.AssertEquals('One');
-            614:
-                Pg.ExtFieldEnum.AssertEquals('0');
-            615:
-                Pg.ExtFieldEnum.AssertEquals('1');
-            616:
-                Pg.ExtFieldEnum.AssertEquals(1);
-            617:
-                Pg.ExtFieldEnum.AssertEquals('');
-            618:
                 Pg.ExtFieldEnum.AssertEquals('One');
-            619:
+            602:
                 Pg.ExtFieldDec.AssertEquals('0');
-            620:
+            603:
                 Pg.ExtFieldDec.AssertEquals(1.5);
-            621:
+            604:
                 Pg.ExtFieldText.AssertEquals('0');
-            622:
+            605:
                 Pg.ExtFieldText.AssertEquals('Alpha');
-            623:
+            606:
                 Pg.ExtFieldText.AssertEquals(0);
-            624:
+            607:
                 Pg.ExtFieldText.AssertEquals(false);
-            625:
+            608:
                 Pg.ExtFieldCode.AssertEquals('0');
-            626:
+            609:
                 Pg.ExtFieldCode.AssertEquals('BETA');
-            627:
+            610:
                 Pg.ExtFieldCode.AssertEquals(0);
-            628:
+            611:
                 Pg.ExtFieldCode.AssertEquals(false);
-            629:
+            612:
                 Pg.ExtFieldBool.AssertEquals('0');
-            630:
+            613:
                 Pg.ExtFieldBool.AssertEquals('Yes');
-            631:
+            614:
                 Pg.ExtFieldDate.AssertEquals('0');
-            632:
+            615:
                 Pg.ExtFieldBig.AssertEquals('0');
-            633:
+            616:
                 Pg.ExtFieldTime.AssertEquals('0');
-            634:
+            617:
                 Pg.ExtFieldDateTime.AssertEquals('0');
-            635:
+            618:
                 Pg.ExtFieldGuid.AssertEquals('0');
-            636:
+            619:
                 Pg.ExtFieldDur.AssertEquals('0');
-            637:
+            620:
                 Shown := Pg.ExtFieldInt.Value();
-            638:
-                Shown := Format(Pg.ExtFieldInt.AsInteger(), 0, 9);
-            639:
+            621:
                 Pg.ExtFieldInt.AssertEquals('999+');
-            640:
+            622:
                 Pg.ExtFieldInt.AssertEquals('1000');
+            623:
+                Pg.ExtFieldInt.AssertEquals(1000);
+            624:
+                Shown := Pg.ExtFieldOpt.Value();
+            625:
+                Pg.ExtFieldOpt.AssertEquals('999+');
+            626:
+                Pg.ExtFieldOpt.AssertEquals('1000');
+            627:
+                Pg.ExtFieldOpt.AssertEquals(1000);
+            628:
+                Shown := Pg.ExtFieldEnum.Value();
+            629:
+                Pg.ExtFieldEnum.AssertEquals('999+');
+            630:
+                Pg.ExtFieldEnum.AssertEquals('1000');
+            631:
+                Pg.ExtFieldEnum.AssertEquals(1000);
+            632:
+                Shown := Format(Pg.ExtVariableText.AsInteger(), 0, 9);
+            633:
+                Shown := Format(Pg.ExtVariableCode.AsInteger(), 0, 9);
+            634:
+                Shown := Format(Pg.ExtVariableInt.AsInteger(), 0, 9);
+            635:
+                Shown := Format(Pg.ExtVariableOpt.AsInteger(), 0, 9);
+            636:
+                Shown := Format(Pg.ExtVariableEnum.AsInteger(), 0, 9);
+            637:
+                Shown := Format(Pg.ExtVariableDec.AsInteger(), 0, 9);
+            638:
+                Shown := Format(Pg.ExtVariableBool.AsInteger(), 0, 9);
+            639:
+                Shown := Format(Pg.ExtVariableDate.AsInteger(), 0, 9);
+            640:
+                Shown := Format(Pg.ExtVariableBig.AsInteger(), 0, 9);
         end;
     end;
 
@@ -4174,85 +7940,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             641:
-                Pg.ExtFieldInt.AssertEquals(1000);
-            642:
-                Shown := Pg.ExtFieldOpt.Value();
-            643:
-                Shown := Format(Pg.ExtFieldOpt.AsInteger(), 0, 9);
-            644:
-                Pg.ExtFieldOpt.AssertEquals('999+');
-            645:
-                Pg.ExtFieldOpt.AssertEquals('1000');
-            646:
-                Pg.ExtFieldOpt.AssertEquals(1000);
-            647:
-                Shown := Pg.ExtFieldEnum.Value();
-            648:
-                Shown := Format(Pg.ExtFieldEnum.AsInteger(), 0, 9);
-            649:
-                Pg.ExtFieldEnum.AssertEquals('999+');
-            650:
-                Pg.ExtFieldEnum.AssertEquals('1000');
-            651:
-                Pg.ExtFieldEnum.AssertEquals(1000);
-            652:
-                Shown := Format(Pg.ExtVariableText.AsInteger(), 0, 9);
-            653:
-                Shown := Format(Pg.ExtVariableCode.AsInteger(), 0, 9);
-            654:
-                Shown := Format(Pg.ExtVariableInt.AsInteger(), 0, 9);
-            655:
-                Shown := Format(Pg.ExtVariableOpt.AsInteger(), 0, 9);
-            656:
-                Shown := Format(Pg.ExtVariableEnum.AsInteger(), 0, 9);
-            657:
-                Shown := Format(Pg.ExtVariableDec.AsInteger(), 0, 9);
-            658:
-                Shown := Format(Pg.ExtVariableBool.AsInteger(), 0, 9);
-            659:
-                Shown := Format(Pg.ExtVariableDate.AsInteger(), 0, 9);
-            660:
-                Shown := Format(Pg.ExtVariableBig.AsInteger(), 0, 9);
-            661:
                 Shown := Format(Pg.ExtVariableTime.AsInteger(), 0, 9);
-            662:
+            642:
                 Shown := Format(Pg.ExtVariableDateTime.AsInteger(), 0, 9);
-            663:
+            643:
                 Shown := Format(Pg.ExtVariableGuid.AsInteger(), 0, 9);
-            664:
+            644:
                 Shown := Format(Pg.ExtVariableDur.AsInteger(), 0, 9);
-            665:
+            645:
                 Shown := Format(Pg.ExtVariableText.AsDecimal(), 0, 9);
-            666:
+            646:
                 Shown := Format(Pg.ExtVariableCode.AsDecimal(), 0, 9);
-            667:
+            647:
                 Shown := Format(Pg.ExtVariableInt.AsDecimal(), 0, 9);
-            668:
+            648:
                 Shown := Format(Pg.ExtVariableOpt.AsDecimal(), 0, 9);
-            669:
+            649:
                 Shown := Format(Pg.ExtVariableEnum.AsDecimal(), 0, 9);
-            670:
+            650:
                 Shown := Format(Pg.ExtVariableDec.AsDecimal(), 0, 9);
-            671:
+            651:
                 Shown := Format(Pg.ExtVariableBool.AsDecimal(), 0, 9);
-            672:
+            652:
                 Shown := Format(Pg.ExtVariableDate.AsDecimal(), 0, 9);
-            673:
+            653:
                 Shown := Format(Pg.ExtVariableBig.AsDecimal(), 0, 9);
-            674:
+            654:
                 Shown := Format(Pg.ExtVariableTime.AsDecimal(), 0, 9);
-            675:
+            655:
                 Shown := Format(Pg.ExtVariableDateTime.AsDecimal(), 0, 9);
-            676:
+            656:
                 Shown := Format(Pg.ExtVariableGuid.AsDecimal(), 0, 9);
-            677:
+            657:
                 Shown := Format(Pg.ExtVariableDur.AsDecimal(), 0, 9);
-            678:
+            658:
                 Shown := Format(Pg.ExtVariableText.AsBoolean(), 0, 9);
-            679:
+            659:
                 Shown := Format(Pg.ExtVariableCode.AsBoolean(), 0, 9);
-            680:
+            660:
                 Shown := Format(Pg.ExtVariableInt.AsBoolean(), 0, 9);
+            661:
+                Shown := Format(Pg.ExtVariableOpt.AsBoolean(), 0, 9);
+            662:
+                Shown := Format(Pg.ExtVariableEnum.AsBoolean(), 0, 9);
+            663:
+                Shown := Format(Pg.ExtVariableDec.AsBoolean(), 0, 9);
+            664:
+                Shown := Format(Pg.ExtVariableBool.AsBoolean(), 0, 9);
+            665:
+                Shown := Format(Pg.ExtVariableDate.AsBoolean(), 0, 9);
+            666:
+                Shown := Format(Pg.ExtVariableBig.AsBoolean(), 0, 9);
+            667:
+                Shown := Format(Pg.ExtVariableTime.AsBoolean(), 0, 9);
+            668:
+                Shown := Format(Pg.ExtVariableDateTime.AsBoolean(), 0, 9);
+            669:
+                Shown := Format(Pg.ExtVariableGuid.AsBoolean(), 0, 9);
+            670:
+                Shown := Format(Pg.ExtVariableDur.AsBoolean(), 0, 9);
+            671:
+                Shown := Format(Pg.ExtVariableText.AsDate(), 0, 9);
+            672:
+                Shown := Format(Pg.ExtVariableCode.AsDate(), 0, 9);
+            673:
+                Shown := Format(Pg.ExtVariableInt.AsDate(), 0, 9);
+            674:
+                Shown := Format(Pg.ExtVariableOpt.AsDate(), 0, 9);
+            675:
+                Shown := Format(Pg.ExtVariableEnum.AsDate(), 0, 9);
+            676:
+                Shown := Format(Pg.ExtVariableDec.AsDate(), 0, 9);
+            677:
+                Shown := Format(Pg.ExtVariableBool.AsDate(), 0, 9);
+            678:
+                Shown := Format(Pg.ExtVariableDate.AsDate(), 0, 9);
+            679:
+                Shown := Format(Pg.ExtVariableBig.AsDate(), 0, 9);
+            680:
+                Shown := Format(Pg.ExtVariableTime.AsDate(), 0, 9);
         end;
     end;
 
@@ -4262,85 +8028,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             681:
-                Shown := Format(Pg.ExtVariableOpt.AsBoolean(), 0, 9);
-            682:
-                Shown := Format(Pg.ExtVariableEnum.AsBoolean(), 0, 9);
-            683:
-                Shown := Format(Pg.ExtVariableDec.AsBoolean(), 0, 9);
-            684:
-                Shown := Format(Pg.ExtVariableBool.AsBoolean(), 0, 9);
-            685:
-                Shown := Format(Pg.ExtVariableDate.AsBoolean(), 0, 9);
-            686:
-                Shown := Format(Pg.ExtVariableBig.AsBoolean(), 0, 9);
-            687:
-                Shown := Format(Pg.ExtVariableTime.AsBoolean(), 0, 9);
-            688:
-                Shown := Format(Pg.ExtVariableDateTime.AsBoolean(), 0, 9);
-            689:
-                Shown := Format(Pg.ExtVariableGuid.AsBoolean(), 0, 9);
-            690:
-                Shown := Format(Pg.ExtVariableDur.AsBoolean(), 0, 9);
-            691:
-                Shown := Format(Pg.ExtVariableText.AsDate(), 0, 9);
-            692:
-                Shown := Format(Pg.ExtVariableCode.AsDate(), 0, 9);
-            693:
-                Shown := Format(Pg.ExtVariableInt.AsDate(), 0, 9);
-            694:
-                Shown := Format(Pg.ExtVariableOpt.AsDate(), 0, 9);
-            695:
-                Shown := Format(Pg.ExtVariableEnum.AsDate(), 0, 9);
-            696:
-                Shown := Format(Pg.ExtVariableDec.AsDate(), 0, 9);
-            697:
-                Shown := Format(Pg.ExtVariableBool.AsDate(), 0, 9);
-            698:
-                Shown := Format(Pg.ExtVariableDate.AsDate(), 0, 9);
-            699:
-                Shown := Format(Pg.ExtVariableBig.AsDate(), 0, 9);
-            700:
-                Shown := Format(Pg.ExtVariableTime.AsDate(), 0, 9);
-            701:
                 Shown := Format(Pg.ExtVariableDateTime.AsDate(), 0, 9);
-            702:
+            682:
                 Shown := Format(Pg.ExtVariableGuid.AsDate(), 0, 9);
-            703:
+            683:
                 Shown := Format(Pg.ExtVariableDur.AsDate(), 0, 9);
-            704:
+            684:
                 Shown := Format(Pg.ExtVariableText.AsTime(), 0, 9);
-            705:
+            685:
                 Shown := Format(Pg.ExtVariableCode.AsTime(), 0, 9);
-            706:
+            686:
                 Shown := Format(Pg.ExtVariableInt.AsTime(), 0, 9);
-            707:
+            687:
                 Shown := Format(Pg.ExtVariableOpt.AsTime(), 0, 9);
-            708:
+            688:
                 Shown := Format(Pg.ExtVariableEnum.AsTime(), 0, 9);
-            709:
+            689:
                 Shown := Format(Pg.ExtVariableDec.AsTime(), 0, 9);
-            710:
+            690:
                 Shown := Format(Pg.ExtVariableBool.AsTime(), 0, 9);
-            711:
+            691:
                 Shown := Format(Pg.ExtVariableDate.AsTime(), 0, 9);
-            712:
+            692:
                 Shown := Format(Pg.ExtVariableBig.AsTime(), 0, 9);
-            713:
+            693:
                 Shown := Format(Pg.ExtVariableTime.AsTime(), 0, 9);
-            714:
+            694:
                 Shown := Format(Pg.ExtVariableDateTime.AsTime(), 0, 9);
-            715:
+            695:
                 Shown := Format(Pg.ExtVariableGuid.AsTime(), 0, 9);
-            716:
+            696:
                 Shown := Format(Pg.ExtVariableDur.AsTime(), 0, 9);
-            717:
+            697:
                 Pg.ExtVariableInt.AssertEquals('0');
-            718:
+            698:
                 Pg.ExtVariableInt.AssertEquals('1');
-            719:
+            699:
                 Pg.ExtVariableInt.AssertEquals(1);
-            720:
+            700:
                 Pg.ExtVariableInt.AssertEquals('');
+            701:
+                Pg.ExtVariableOpt.AssertEquals('0');
+            702:
+                Pg.ExtVariableOpt.AssertEquals('1');
+            703:
+                Pg.ExtVariableOpt.AssertEquals(1);
+            704:
+                Pg.ExtVariableOpt.AssertEquals('');
+            705:
+                Pg.ExtVariableOpt.AssertEquals('One');
+            706:
+                Pg.ExtVariableEnum.AssertEquals('0');
+            707:
+                Pg.ExtVariableEnum.AssertEquals('1');
+            708:
+                Pg.ExtVariableEnum.AssertEquals(1);
+            709:
+                Pg.ExtVariableEnum.AssertEquals('');
+            710:
+                Pg.ExtVariableEnum.AssertEquals('One');
+            711:
+                Pg.ExtVariableDec.AssertEquals('0');
+            712:
+                Pg.ExtVariableDec.AssertEquals(1.5);
+            713:
+                Pg.ExtVariableText.AssertEquals('0');
+            714:
+                Pg.ExtVariableText.AssertEquals('Alpha');
+            715:
+                Pg.ExtVariableText.AssertEquals(0);
+            716:
+                Pg.ExtVariableText.AssertEquals(false);
+            717:
+                Pg.ExtVariableCode.AssertEquals('0');
+            718:
+                Pg.ExtVariableCode.AssertEquals('BETA');
+            719:
+                Pg.ExtVariableCode.AssertEquals(0);
+            720:
+                Pg.ExtVariableCode.AssertEquals(false);
         end;
     end;
 
@@ -4350,85 +8116,85 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             721:
-                Pg.ExtVariableOpt.AssertEquals('0');
-            722:
-                Pg.ExtVariableOpt.AssertEquals('1');
-            723:
-                Pg.ExtVariableOpt.AssertEquals(1);
-            724:
-                Pg.ExtVariableOpt.AssertEquals('');
-            725:
-                Pg.ExtVariableOpt.AssertEquals('One');
-            726:
-                Pg.ExtVariableEnum.AssertEquals('0');
-            727:
-                Pg.ExtVariableEnum.AssertEquals('1');
-            728:
-                Pg.ExtVariableEnum.AssertEquals(1);
-            729:
-                Pg.ExtVariableEnum.AssertEquals('');
-            730:
-                Pg.ExtVariableEnum.AssertEquals('One');
-            731:
-                Pg.ExtVariableDec.AssertEquals('0');
-            732:
-                Pg.ExtVariableDec.AssertEquals(1.5);
-            733:
-                Pg.ExtVariableText.AssertEquals('0');
-            734:
-                Pg.ExtVariableText.AssertEquals('Alpha');
-            735:
-                Pg.ExtVariableText.AssertEquals(0);
-            736:
-                Pg.ExtVariableText.AssertEquals(false);
-            737:
-                Pg.ExtVariableCode.AssertEquals('0');
-            738:
-                Pg.ExtVariableCode.AssertEquals('BETA');
-            739:
-                Pg.ExtVariableCode.AssertEquals(0);
-            740:
-                Pg.ExtVariableCode.AssertEquals(false);
-            741:
                 Pg.ExtVariableBool.AssertEquals('0');
-            742:
+            722:
                 Pg.ExtVariableBool.AssertEquals('Yes');
-            743:
+            723:
                 Pg.ExtVariableDate.AssertEquals('0');
-            744:
+            724:
                 Pg.ExtVariableBig.AssertEquals('0');
-            745:
+            725:
                 Pg.ExtVariableTime.AssertEquals('0');
-            746:
+            726:
                 Pg.ExtVariableDateTime.AssertEquals('0');
-            747:
+            727:
                 Pg.ExtVariableGuid.AssertEquals('0');
-            748:
+            728:
                 Pg.ExtVariableDur.AssertEquals('0');
-            749:
+            729:
                 Shown := Pg.ExtVariableInt.Value();
-            750:
-                Shown := Format(Pg.ExtVariableInt.AsInteger(), 0, 9);
-            751:
+            730:
                 Pg.ExtVariableInt.AssertEquals('999+');
-            752:
+            731:
                 Pg.ExtVariableInt.AssertEquals('1000');
-            753:
+            732:
                 Pg.ExtVariableInt.AssertEquals(1000);
-            754:
+            733:
                 Shown := Pg.ExtVariableOpt.Value();
-            755:
-                Shown := Format(Pg.ExtVariableOpt.AsInteger(), 0, 9);
-            756:
+            734:
                 Pg.ExtVariableOpt.AssertEquals('999+');
-            757:
+            735:
                 Pg.ExtVariableOpt.AssertEquals('1000');
-            758:
+            736:
                 Pg.ExtVariableOpt.AssertEquals(1000);
-            759:
+            737:
                 Shown := Pg.ExtVariableEnum.Value();
+            738:
+                Pg.ExtVariableEnum.AssertEquals('999+');
+            739:
+                Pg.ExtVariableEnum.AssertEquals('1000');
+            740:
+                Pg.ExtVariableEnum.AssertEquals(1000);
+            741:
+                Shown := Pg.VariableText.Value();
+            742:
+                Shown := Pg.VariableCode.Value();
+            743:
+                Shown := Pg.VariableDec.Value();
+            744:
+                Shown := Pg.VariableBool.Value();
+            745:
+                Shown := Pg.VariableDate.Value();
+            746:
+                Shown := Pg.VariableBig.Value();
+            747:
+                Shown := Pg.VariableTime.Value();
+            748:
+                Shown := Pg.VariableDateTime.Value();
+            749:
+                Shown := Pg.VariableGuid.Value();
+            750:
+                Shown := Pg.VariableDur.Value();
+            751:
+                Pg.VariableText.AssertEquals('');
+            752:
+                Pg.VariableText.AssertEquals(1000);
+            753:
+                Pg.VariableCode.AssertEquals('');
+            754:
+                Pg.VariableDec.AssertEquals('');
+            755:
+                Pg.VariableBool.AssertEquals('');
+            756:
+                Pg.VariableDate.AssertEquals('');
+            757:
+                Pg.VariableBig.AssertEquals('');
+            758:
+                Pg.VariableTime.AssertEquals('');
+            759:
+                Pg.VariableDateTime.AssertEquals('');
             760:
-                Shown := Format(Pg.ExtVariableEnum.AsInteger(), 0, 9);
+                Pg.VariableGuid.AssertEquals('');
         end;
     end;
 
@@ -4438,11 +8204,741 @@ codeunit 70275 "TP Cue Read Tests"
         Shown := 'equal';
         case Cell of
             761:
-                Pg.ExtVariableEnum.AssertEquals('999+');
+                Pg.VariableDur.AssertEquals('');
             762:
-                Pg.ExtVariableEnum.AssertEquals('1000');
+                Pg.VariableDec.AssertEquals(1000);
             763:
-                Pg.ExtVariableEnum.AssertEquals(1000);
+                Shown := Pg.ExpressionText.Value();
+            764:
+                Shown := Pg.ExpressionCode.Value();
+            765:
+                Shown := Pg.ExpressionDec.Value();
+            766:
+                Shown := Pg.ExpressionBool.Value();
+            767:
+                Shown := Pg.ExpressionDate.Value();
+            768:
+                Shown := Pg.ExpressionBig.Value();
+            769:
+                Shown := Pg.ExpressionTime.Value();
+            770:
+                Shown := Pg.ExpressionDateTime.Value();
+            771:
+                Shown := Pg.ExpressionGuid.Value();
+            772:
+                Shown := Pg.ExpressionDur.Value();
+            773:
+                Pg.ExpressionText.AssertEquals('');
+            774:
+                Pg.ExpressionText.AssertEquals(1000);
+            775:
+                Pg.ExpressionCode.AssertEquals('');
+            776:
+                Pg.ExpressionDec.AssertEquals('');
+            777:
+                Pg.ExpressionBool.AssertEquals('');
+            778:
+                Pg.ExpressionDate.AssertEquals('');
+            779:
+                Pg.ExpressionBig.AssertEquals('');
+            780:
+                Pg.ExpressionTime.AssertEquals('');
+            781:
+                Pg.ExpressionDateTime.AssertEquals('');
+            782:
+                Pg.ExpressionGuid.AssertEquals('');
+            783:
+                Pg.ExpressionDur.AssertEquals('');
+            784:
+                Pg.ExpressionDec.AssertEquals(1000);
+            785:
+                Shown := Pg.FlowFieldText.Value();
+            786:
+                Shown := Pg.FlowFieldCode.Value();
+            787:
+                Shown := Pg.FlowFieldDec.Value();
+            788:
+                Shown := Pg.FlowFieldBool.Value();
+            789:
+                Shown := Pg.FlowFieldDate.Value();
+            790:
+                Shown := Pg.FlowFieldBig.Value();
+            791:
+                Shown := Pg.FlowFieldTime.Value();
+            792:
+                Shown := Pg.FlowFieldDateTime.Value();
+            793:
+                Shown := Pg.FlowFieldGuid.Value();
+            794:
+                Shown := Pg.FlowFieldDur.Value();
+            795:
+                Pg.FlowFieldText.AssertEquals('');
+            796:
+                Pg.FlowFieldText.AssertEquals(1000);
+            797:
+                Pg.FlowFieldCode.AssertEquals('');
+            798:
+                Pg.FlowFieldDec.AssertEquals('');
+            799:
+                Pg.FlowFieldBool.AssertEquals('');
+            800:
+                Pg.FlowFieldDate.AssertEquals('');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure Try21(var Pg: TestPage "TP Cue Read Card"; Cell: Integer; var Shown: Text)
+    begin
+        Shown := 'equal';
+        case Cell of
+            801:
+                Pg.FlowFieldBig.AssertEquals('');
+            802:
+                Pg.FlowFieldTime.AssertEquals('');
+            803:
+                Pg.FlowFieldDateTime.AssertEquals('');
+            804:
+                Pg.FlowFieldGuid.AssertEquals('');
+            805:
+                Pg.FlowFieldDur.AssertEquals('');
+            806:
+                Pg.FlowFieldDec.AssertEquals(1000);
+            807:
+                Shown := Pg.HideValueText.Value();
+            808:
+                Shown := Pg.HideValueCode.Value();
+            809:
+                Shown := Pg.HideValueDec.Value();
+            810:
+                Shown := Pg.HideValueBool.Value();
+            811:
+                Shown := Pg.HideValueDate.Value();
+            812:
+                Shown := Pg.HideValueBig.Value();
+            813:
+                Shown := Pg.HideValueTime.Value();
+            814:
+                Shown := Pg.HideValueDateTime.Value();
+            815:
+                Shown := Pg.HideValueGuid.Value();
+            816:
+                Shown := Pg.HideValueDur.Value();
+            817:
+                Pg.HideValueText.AssertEquals('');
+            818:
+                Pg.HideValueText.AssertEquals(1000);
+            819:
+                Pg.HideValueCode.AssertEquals('');
+            820:
+                Pg.HideValueDec.AssertEquals('');
+            821:
+                Pg.HideValueBool.AssertEquals('');
+            822:
+                Pg.HideValueDate.AssertEquals('');
+            823:
+                Pg.HideValueBig.AssertEquals('');
+            824:
+                Pg.HideValueTime.AssertEquals('');
+            825:
+                Pg.HideValueDateTime.AssertEquals('');
+            826:
+                Pg.HideValueGuid.AssertEquals('');
+            827:
+                Pg.HideValueDur.AssertEquals('');
+            828:
+                Pg.HideValueDec.AssertEquals(1000);
+            829:
+                Shown := Pg.FormatDec.Value();
+            830:
+                Shown := Pg.FormatBig.Value();
+            831:
+                Pg.FormatDec.AssertEquals('');
+            832:
+                Pg.FormatBig.AssertEquals('');
+            833:
+                Pg.FormatDec.AssertEquals(1000);
+            834:
+                Shown := Pg.FormatDecPlaces.Value();
+            835:
+                Pg.FormatDecPlaces.AssertEquals('');
+            836:
+                Pg.FormatDecPlaces.AssertEquals(1000);
+            837:
+                Shown := Pg.ExtFieldText.Value();
+            838:
+                Shown := Pg.ExtFieldCode.Value();
+            839:
+                Shown := Pg.ExtFieldDec.Value();
+            840:
+                Shown := Pg.ExtFieldBool.Value();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure Try22(var Pg: TestPage "TP Cue Read Card"; Cell: Integer; var Shown: Text)
+    begin
+        Shown := 'equal';
+        case Cell of
+            841:
+                Shown := Pg.ExtFieldDate.Value();
+            842:
+                Shown := Pg.ExtFieldBig.Value();
+            843:
+                Shown := Pg.ExtFieldTime.Value();
+            844:
+                Shown := Pg.ExtFieldDateTime.Value();
+            845:
+                Shown := Pg.ExtFieldGuid.Value();
+            846:
+                Shown := Pg.ExtFieldDur.Value();
+            847:
+                Pg.ExtFieldText.AssertEquals('');
+            848:
+                Pg.ExtFieldText.AssertEquals(1000);
+            849:
+                Pg.ExtFieldCode.AssertEquals('');
+            850:
+                Pg.ExtFieldDec.AssertEquals('');
+            851:
+                Pg.ExtFieldBool.AssertEquals('');
+            852:
+                Pg.ExtFieldDate.AssertEquals('');
+            853:
+                Pg.ExtFieldBig.AssertEquals('');
+            854:
+                Pg.ExtFieldTime.AssertEquals('');
+            855:
+                Pg.ExtFieldDateTime.AssertEquals('');
+            856:
+                Pg.ExtFieldGuid.AssertEquals('');
+            857:
+                Pg.ExtFieldDur.AssertEquals('');
+            858:
+                Pg.ExtFieldDec.AssertEquals(1000);
+            859:
+                Shown := Pg.ExtVariableText.Value();
+            860:
+                Shown := Pg.ExtVariableCode.Value();
+            861:
+                Shown := Pg.ExtVariableDec.Value();
+            862:
+                Shown := Pg.ExtVariableBool.Value();
+            863:
+                Shown := Pg.ExtVariableDate.Value();
+            864:
+                Shown := Pg.ExtVariableBig.Value();
+            865:
+                Shown := Pg.ExtVariableTime.Value();
+            866:
+                Shown := Pg.ExtVariableDateTime.Value();
+            867:
+                Shown := Pg.ExtVariableGuid.Value();
+            868:
+                Shown := Pg.ExtVariableDur.Value();
+            869:
+                Pg.ExtVariableText.AssertEquals('');
+            870:
+                Pg.ExtVariableText.AssertEquals(1000);
+            871:
+                Pg.ExtVariableCode.AssertEquals('');
+            872:
+                Pg.ExtVariableDec.AssertEquals('');
+            873:
+                Pg.ExtVariableBool.AssertEquals('');
+            874:
+                Pg.ExtVariableDate.AssertEquals('');
+            875:
+                Pg.ExtVariableBig.AssertEquals('');
+            876:
+                Pg.ExtVariableTime.AssertEquals('');
+            877:
+                Pg.ExtVariableDateTime.AssertEquals('');
+            878:
+                Pg.ExtVariableGuid.AssertEquals('');
+            879:
+                Pg.ExtVariableDur.AssertEquals('');
+            880:
+                Pg.ExtVariableDec.AssertEquals(1000);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure Try23(var Pg: TestPage "TP Cue Read Card"; Cell: Integer; var Shown: Text)
+    begin
+        Shown := 'equal';
+        case Cell of
+            881:
+                Shown := Pg.OpenVariableText.Value();
+            882:
+                Shown := Format(Pg.OpenVariableText.AsInteger(), 0, 9);
+            883:
+                Shown := Format(Pg.OpenVariableText.AsBoolean(), 0, 9);
+            884:
+                Shown := Pg.OpenVariableCode.Value();
+            885:
+                Shown := Format(Pg.OpenVariableCode.AsInteger(), 0, 9);
+            886:
+                Shown := Format(Pg.OpenVariableCode.AsBoolean(), 0, 9);
+            887:
+                Shown := Pg.OpenVariableInt.Value();
+            888:
+                Shown := Format(Pg.OpenVariableInt.AsInteger(), 0, 9);
+            889:
+                Shown := Format(Pg.OpenVariableInt.AsBoolean(), 0, 9);
+            890:
+                Shown := Pg.OpenVariableOpt.Value();
+            891:
+                Shown := Format(Pg.OpenVariableOpt.AsInteger(), 0, 9);
+            892:
+                Shown := Format(Pg.OpenVariableOpt.AsBoolean(), 0, 9);
+            893:
+                Shown := Pg.OpenVariableEnum.Value();
+            894:
+                Shown := Format(Pg.OpenVariableEnum.AsInteger(), 0, 9);
+            895:
+                Shown := Format(Pg.OpenVariableEnum.AsBoolean(), 0, 9);
+            896:
+                Shown := Pg.OpenVariableDec.Value();
+            897:
+                Shown := Format(Pg.OpenVariableDec.AsInteger(), 0, 9);
+            898:
+                Shown := Format(Pg.OpenVariableDec.AsBoolean(), 0, 9);
+            899:
+                Shown := Pg.OpenVariableBool.Value();
+            900:
+                Shown := Format(Pg.OpenVariableBool.AsInteger(), 0, 9);
+            901:
+                Shown := Format(Pg.OpenVariableBool.AsBoolean(), 0, 9);
+            902:
+                Shown := Pg.OpenVariableDate.Value();
+            903:
+                Shown := Format(Pg.OpenVariableDate.AsInteger(), 0, 9);
+            904:
+                Shown := Format(Pg.OpenVariableDate.AsBoolean(), 0, 9);
+            905:
+                Shown := Pg.OpenVariableBig.Value();
+            906:
+                Shown := Format(Pg.OpenVariableBig.AsInteger(), 0, 9);
+            907:
+                Shown := Format(Pg.OpenVariableBig.AsBoolean(), 0, 9);
+            908:
+                Shown := Pg.OpenVariableTime.Value();
+            909:
+                Shown := Format(Pg.OpenVariableTime.AsInteger(), 0, 9);
+            910:
+                Shown := Format(Pg.OpenVariableTime.AsBoolean(), 0, 9);
+            911:
+                Shown := Pg.OpenVariableDateTime.Value();
+            912:
+                Shown := Format(Pg.OpenVariableDateTime.AsInteger(), 0, 9);
+            913:
+                Shown := Format(Pg.OpenVariableDateTime.AsBoolean(), 0, 9);
+            914:
+                Shown := Pg.OpenVariableGuid.Value();
+            915:
+                Shown := Format(Pg.OpenVariableGuid.AsInteger(), 0, 9);
+            916:
+                Shown := Format(Pg.OpenVariableGuid.AsBoolean(), 0, 9);
+            917:
+                Shown := Pg.OpenVariableDur.Value();
+            918:
+                Shown := Format(Pg.OpenVariableDur.AsInteger(), 0, 9);
+            919:
+                Shown := Format(Pg.OpenVariableDur.AsBoolean(), 0, 9);
+            920:
+                Shown := Format(Pg.OpenVariableText.AsDecimal(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure Try24(var Pg: TestPage "TP Cue Read Card"; Cell: Integer; var Shown: Text)
+    begin
+        Shown := 'equal';
+        case Cell of
+            921:
+                Shown := Format(Pg.OpenVariableText.AsDate(), 0, 9);
+            922:
+                Shown := Format(Pg.OpenVariableText.AsTime(), 0, 9);
+            923:
+                Shown := Format(Pg.OpenVariableCode.AsDecimal(), 0, 9);
+            924:
+                Shown := Format(Pg.OpenVariableCode.AsDate(), 0, 9);
+            925:
+                Shown := Format(Pg.OpenVariableCode.AsTime(), 0, 9);
+            926:
+                Shown := Format(Pg.OpenVariableInt.AsDecimal(), 0, 9);
+            927:
+                Shown := Format(Pg.OpenVariableInt.AsDate(), 0, 9);
+            928:
+                Shown := Format(Pg.OpenVariableInt.AsTime(), 0, 9);
+            929:
+                Shown := Format(Pg.OpenVariableOpt.AsDecimal(), 0, 9);
+            930:
+                Shown := Format(Pg.OpenVariableOpt.AsDate(), 0, 9);
+            931:
+                Shown := Format(Pg.OpenVariableOpt.AsTime(), 0, 9);
+            932:
+                Shown := Format(Pg.OpenVariableEnum.AsDecimal(), 0, 9);
+            933:
+                Shown := Format(Pg.OpenVariableEnum.AsDate(), 0, 9);
+            934:
+                Shown := Format(Pg.OpenVariableEnum.AsTime(), 0, 9);
+            935:
+                Shown := Format(Pg.OpenVariableDec.AsDecimal(), 0, 9);
+            936:
+                Shown := Format(Pg.OpenVariableDec.AsDate(), 0, 9);
+            937:
+                Shown := Format(Pg.OpenVariableDec.AsTime(), 0, 9);
+            938:
+                Shown := Format(Pg.OpenVariableBool.AsDecimal(), 0, 9);
+            939:
+                Shown := Format(Pg.OpenVariableBool.AsDate(), 0, 9);
+            940:
+                Shown := Format(Pg.OpenVariableBool.AsTime(), 0, 9);
+            941:
+                Shown := Format(Pg.OpenVariableDate.AsDecimal(), 0, 9);
+            942:
+                Shown := Format(Pg.OpenVariableDate.AsDate(), 0, 9);
+            943:
+                Shown := Format(Pg.OpenVariableDate.AsTime(), 0, 9);
+            944:
+                Shown := Format(Pg.OpenVariableBig.AsDecimal(), 0, 9);
+            945:
+                Shown := Format(Pg.OpenVariableBig.AsDate(), 0, 9);
+            946:
+                Shown := Format(Pg.OpenVariableBig.AsTime(), 0, 9);
+            947:
+                Shown := Format(Pg.OpenVariableTime.AsDecimal(), 0, 9);
+            948:
+                Shown := Format(Pg.OpenVariableTime.AsDate(), 0, 9);
+            949:
+                Shown := Format(Pg.OpenVariableTime.AsTime(), 0, 9);
+            950:
+                Shown := Format(Pg.OpenVariableDateTime.AsDecimal(), 0, 9);
+            951:
+                Shown := Format(Pg.OpenVariableDateTime.AsDate(), 0, 9);
+            952:
+                Shown := Format(Pg.OpenVariableDateTime.AsTime(), 0, 9);
+            953:
+                Shown := Format(Pg.OpenVariableGuid.AsDecimal(), 0, 9);
+            954:
+                Shown := Format(Pg.OpenVariableGuid.AsDate(), 0, 9);
+            955:
+                Shown := Format(Pg.OpenVariableGuid.AsTime(), 0, 9);
+            956:
+                Shown := Format(Pg.OpenVariableDur.AsDecimal(), 0, 9);
+            957:
+                Shown := Format(Pg.OpenVariableDur.AsDate(), 0, 9);
+            958:
+                Shown := Format(Pg.OpenVariableDur.AsTime(), 0, 9);
+            959:
+                Pg.OpenVariableText.AssertEquals('0');
+            960:
+                Pg.OpenVariableText.AssertEquals('');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure Try25(var Pg: TestPage "TP Cue Read Card"; Cell: Integer; var Shown: Text)
+    begin
+        Shown := 'equal';
+        case Cell of
+            961:
+                Pg.OpenVariableText.AssertEquals(1000);
+            962:
+                Pg.OpenVariableCode.AssertEquals('0');
+            963:
+                Pg.OpenVariableCode.AssertEquals('');
+            964:
+                Pg.OpenVariableInt.AssertEquals('0');
+            965:
+                Pg.OpenVariableInt.AssertEquals('');
+            966:
+                Pg.OpenVariableOpt.AssertEquals('0');
+            967:
+                Pg.OpenVariableOpt.AssertEquals('');
+            968:
+                Pg.OpenVariableEnum.AssertEquals('0');
+            969:
+                Pg.OpenVariableEnum.AssertEquals('');
+            970:
+                Pg.OpenVariableDec.AssertEquals('0');
+            971:
+                Pg.OpenVariableDec.AssertEquals('');
+            972:
+                Pg.OpenVariableBool.AssertEquals('0');
+            973:
+                Pg.OpenVariableBool.AssertEquals('');
+            974:
+                Pg.OpenVariableDate.AssertEquals('0');
+            975:
+                Pg.OpenVariableDate.AssertEquals('');
+            976:
+                Pg.OpenVariableBig.AssertEquals('0');
+            977:
+                Pg.OpenVariableBig.AssertEquals('');
+            978:
+                Pg.OpenVariableTime.AssertEquals('0');
+            979:
+                Pg.OpenVariableTime.AssertEquals('');
+            980:
+                Pg.OpenVariableDateTime.AssertEquals('0');
+            981:
+                Pg.OpenVariableDateTime.AssertEquals('');
+            982:
+                Pg.OpenVariableGuid.AssertEquals('0');
+            983:
+                Pg.OpenVariableGuid.AssertEquals('');
+            984:
+                Pg.OpenVariableDur.AssertEquals('0');
+            985:
+                Pg.OpenVariableDur.AssertEquals('');
+            986:
+                Pg.OpenVariableInt.AssertEquals(1000);
+            987:
+                Pg.OpenVariableOpt.AssertEquals(1000);
+            988:
+                Pg.OpenVariableDec.AssertEquals(1000);
+            989:
+                Shown := Pg.OpenExpressionText.Value();
+            990:
+                Shown := Format(Pg.OpenExpressionText.AsInteger(), 0, 9);
+            991:
+                Shown := Format(Pg.OpenExpressionText.AsBoolean(), 0, 9);
+            992:
+                Shown := Pg.OpenExpressionCode.Value();
+            993:
+                Shown := Format(Pg.OpenExpressionCode.AsInteger(), 0, 9);
+            994:
+                Shown := Format(Pg.OpenExpressionCode.AsBoolean(), 0, 9);
+            995:
+                Shown := Pg.OpenExpressionInt.Value();
+            996:
+                Shown := Format(Pg.OpenExpressionInt.AsInteger(), 0, 9);
+            997:
+                Shown := Format(Pg.OpenExpressionInt.AsBoolean(), 0, 9);
+            998:
+                Shown := Pg.OpenExpressionOpt.Value();
+            999:
+                Shown := Format(Pg.OpenExpressionOpt.AsInteger(), 0, 9);
+            1000:
+                Shown := Format(Pg.OpenExpressionOpt.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure Try26(var Pg: TestPage "TP Cue Read Card"; Cell: Integer; var Shown: Text)
+    begin
+        Shown := 'equal';
+        case Cell of
+            1001:
+                Shown := Pg.OpenExpressionEnum.Value();
+            1002:
+                Shown := Format(Pg.OpenExpressionEnum.AsInteger(), 0, 9);
+            1003:
+                Shown := Format(Pg.OpenExpressionEnum.AsBoolean(), 0, 9);
+            1004:
+                Shown := Pg.OpenExpressionDec.Value();
+            1005:
+                Shown := Format(Pg.OpenExpressionDec.AsInteger(), 0, 9);
+            1006:
+                Shown := Format(Pg.OpenExpressionDec.AsBoolean(), 0, 9);
+            1007:
+                Shown := Pg.OpenExpressionBool.Value();
+            1008:
+                Shown := Format(Pg.OpenExpressionBool.AsInteger(), 0, 9);
+            1009:
+                Shown := Format(Pg.OpenExpressionBool.AsBoolean(), 0, 9);
+            1010:
+                Shown := Pg.OpenExpressionDate.Value();
+            1011:
+                Shown := Format(Pg.OpenExpressionDate.AsInteger(), 0, 9);
+            1012:
+                Shown := Format(Pg.OpenExpressionDate.AsBoolean(), 0, 9);
+            1013:
+                Shown := Pg.OpenExpressionBig.Value();
+            1014:
+                Shown := Format(Pg.OpenExpressionBig.AsInteger(), 0, 9);
+            1015:
+                Shown := Format(Pg.OpenExpressionBig.AsBoolean(), 0, 9);
+            1016:
+                Shown := Pg.OpenExpressionTime.Value();
+            1017:
+                Shown := Format(Pg.OpenExpressionTime.AsInteger(), 0, 9);
+            1018:
+                Shown := Format(Pg.OpenExpressionTime.AsBoolean(), 0, 9);
+            1019:
+                Shown := Pg.OpenExpressionDateTime.Value();
+            1020:
+                Shown := Format(Pg.OpenExpressionDateTime.AsInteger(), 0, 9);
+            1021:
+                Shown := Format(Pg.OpenExpressionDateTime.AsBoolean(), 0, 9);
+            1022:
+                Shown := Pg.OpenExpressionGuid.Value();
+            1023:
+                Shown := Format(Pg.OpenExpressionGuid.AsInteger(), 0, 9);
+            1024:
+                Shown := Format(Pg.OpenExpressionGuid.AsBoolean(), 0, 9);
+            1025:
+                Shown := Pg.OpenExpressionDur.Value();
+            1026:
+                Shown := Format(Pg.OpenExpressionDur.AsInteger(), 0, 9);
+            1027:
+                Shown := Format(Pg.OpenExpressionDur.AsBoolean(), 0, 9);
+            1028:
+                Shown := Format(Pg.OpenExpressionText.AsDecimal(), 0, 9);
+            1029:
+                Shown := Format(Pg.OpenExpressionText.AsDate(), 0, 9);
+            1030:
+                Shown := Format(Pg.OpenExpressionText.AsTime(), 0, 9);
+            1031:
+                Shown := Format(Pg.OpenExpressionCode.AsDecimal(), 0, 9);
+            1032:
+                Shown := Format(Pg.OpenExpressionCode.AsDate(), 0, 9);
+            1033:
+                Shown := Format(Pg.OpenExpressionCode.AsTime(), 0, 9);
+            1034:
+                Shown := Format(Pg.OpenExpressionInt.AsDecimal(), 0, 9);
+            1035:
+                Shown := Format(Pg.OpenExpressionInt.AsDate(), 0, 9);
+            1036:
+                Shown := Format(Pg.OpenExpressionInt.AsTime(), 0, 9);
+            1037:
+                Shown := Format(Pg.OpenExpressionOpt.AsDecimal(), 0, 9);
+            1038:
+                Shown := Format(Pg.OpenExpressionOpt.AsDate(), 0, 9);
+            1039:
+                Shown := Format(Pg.OpenExpressionOpt.AsTime(), 0, 9);
+            1040:
+                Shown := Format(Pg.OpenExpressionEnum.AsDecimal(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure Try27(var Pg: TestPage "TP Cue Read Card"; Cell: Integer; var Shown: Text)
+    begin
+        Shown := 'equal';
+        case Cell of
+            1041:
+                Shown := Format(Pg.OpenExpressionEnum.AsDate(), 0, 9);
+            1042:
+                Shown := Format(Pg.OpenExpressionEnum.AsTime(), 0, 9);
+            1043:
+                Shown := Format(Pg.OpenExpressionDec.AsDecimal(), 0, 9);
+            1044:
+                Shown := Format(Pg.OpenExpressionDec.AsDate(), 0, 9);
+            1045:
+                Shown := Format(Pg.OpenExpressionDec.AsTime(), 0, 9);
+            1046:
+                Shown := Format(Pg.OpenExpressionBool.AsDecimal(), 0, 9);
+            1047:
+                Shown := Format(Pg.OpenExpressionBool.AsDate(), 0, 9);
+            1048:
+                Shown := Format(Pg.OpenExpressionBool.AsTime(), 0, 9);
+            1049:
+                Shown := Format(Pg.OpenExpressionDate.AsDecimal(), 0, 9);
+            1050:
+                Shown := Format(Pg.OpenExpressionDate.AsDate(), 0, 9);
+            1051:
+                Shown := Format(Pg.OpenExpressionDate.AsTime(), 0, 9);
+            1052:
+                Shown := Format(Pg.OpenExpressionBig.AsDecimal(), 0, 9);
+            1053:
+                Shown := Format(Pg.OpenExpressionBig.AsDate(), 0, 9);
+            1054:
+                Shown := Format(Pg.OpenExpressionBig.AsTime(), 0, 9);
+            1055:
+                Shown := Format(Pg.OpenExpressionTime.AsDecimal(), 0, 9);
+            1056:
+                Shown := Format(Pg.OpenExpressionTime.AsDate(), 0, 9);
+            1057:
+                Shown := Format(Pg.OpenExpressionTime.AsTime(), 0, 9);
+            1058:
+                Shown := Format(Pg.OpenExpressionDateTime.AsDecimal(), 0, 9);
+            1059:
+                Shown := Format(Pg.OpenExpressionDateTime.AsDate(), 0, 9);
+            1060:
+                Shown := Format(Pg.OpenExpressionDateTime.AsTime(), 0, 9);
+            1061:
+                Shown := Format(Pg.OpenExpressionGuid.AsDecimal(), 0, 9);
+            1062:
+                Shown := Format(Pg.OpenExpressionGuid.AsDate(), 0, 9);
+            1063:
+                Shown := Format(Pg.OpenExpressionGuid.AsTime(), 0, 9);
+            1064:
+                Shown := Format(Pg.OpenExpressionDur.AsDecimal(), 0, 9);
+            1065:
+                Shown := Format(Pg.OpenExpressionDur.AsDate(), 0, 9);
+            1066:
+                Shown := Format(Pg.OpenExpressionDur.AsTime(), 0, 9);
+            1067:
+                Pg.OpenExpressionText.AssertEquals('0');
+            1068:
+                Pg.OpenExpressionText.AssertEquals('');
+            1069:
+                Pg.OpenExpressionText.AssertEquals(1000);
+            1070:
+                Pg.OpenExpressionCode.AssertEquals('0');
+            1071:
+                Pg.OpenExpressionCode.AssertEquals('');
+            1072:
+                Pg.OpenExpressionInt.AssertEquals('0');
+            1073:
+                Pg.OpenExpressionInt.AssertEquals('');
+            1074:
+                Pg.OpenExpressionOpt.AssertEquals('0');
+            1075:
+                Pg.OpenExpressionOpt.AssertEquals('');
+            1076:
+                Pg.OpenExpressionEnum.AssertEquals('0');
+            1077:
+                Pg.OpenExpressionEnum.AssertEquals('');
+            1078:
+                Pg.OpenExpressionDec.AssertEquals('0');
+            1079:
+                Pg.OpenExpressionDec.AssertEquals('');
+            1080:
+                Pg.OpenExpressionBool.AssertEquals('0');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure Try28(var Pg: TestPage "TP Cue Read Card"; Cell: Integer; var Shown: Text)
+    begin
+        Shown := 'equal';
+        case Cell of
+            1081:
+                Pg.OpenExpressionBool.AssertEquals('');
+            1082:
+                Pg.OpenExpressionDate.AssertEquals('0');
+            1083:
+                Pg.OpenExpressionDate.AssertEquals('');
+            1084:
+                Pg.OpenExpressionBig.AssertEquals('0');
+            1085:
+                Pg.OpenExpressionBig.AssertEquals('');
+            1086:
+                Pg.OpenExpressionTime.AssertEquals('0');
+            1087:
+                Pg.OpenExpressionTime.AssertEquals('');
+            1088:
+                Pg.OpenExpressionDateTime.AssertEquals('0');
+            1089:
+                Pg.OpenExpressionDateTime.AssertEquals('');
+            1090:
+                Pg.OpenExpressionGuid.AssertEquals('0');
+            1091:
+                Pg.OpenExpressionGuid.AssertEquals('');
+            1092:
+                Pg.OpenExpressionDur.AssertEquals('0');
+            1093:
+                Pg.OpenExpressionDur.AssertEquals('');
+            1094:
+                Pg.OpenExpressionInt.AssertEquals(1000);
+            1095:
+                Pg.OpenExpressionOpt.AssertEquals(1000);
+            1096:
+                Pg.OpenExpressionDec.AssertEquals(1000);
         end;
     end;
 }

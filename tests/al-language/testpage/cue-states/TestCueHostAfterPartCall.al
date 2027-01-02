@@ -59,6 +59,22 @@ page 70258 "TP Cue Host Part"
     }
 }
 
+page 70276 "TP Cue Host Box"
+{
+    PageType = CardPart;
+    SourceTable = "TP Cue Read Row";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field(BoxNo; Rec."No.") { }
+            field(BoxInt; Rec.IntValue) { }
+        }
+    }
+}
+
 page 70259 "TP Cue Host Card"
 {
     PageType = Card;
@@ -78,6 +94,7 @@ page 70259 "TP Cue Host Card"
                 field(CueBool; Rec.BoolValue) { }
             }
             part(Lines; "TP Cue Host Part") { }
+            part(Box; "TP Cue Host Box") { }
         }
     }
 }
@@ -105,11 +122,36 @@ page 70262 "TP Cue Host List"
                 field(CueBool; Rec.BoolValue) { }
             }
             part(Lines; "TP Cue Host Part") { }
+            part(Box; "TP Cue Host Box") { }
         }
     }
 }
 
-codeunit 70258 "TP Cue Host Card Tests"
+page 70277 "TP Cue Host Document"
+{
+    PageType = Document;
+    SourceTable = "TP Cue Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            cuegroup(Cues)
+            {
+                field(CueInt; Rec.IntValue) { }
+                field(CueText; Rec.TextValue) { }
+                field(CueDec; Rec.DecValue) { }
+                field(CueBool; Rec.BoolValue) { }
+            }
+            part(Lines; "TP Cue Host Part") { }
+            part(Box; "TP Cue Host Box") { }
+        }
+    }
+}
+
+codeunit 70277 "TP Cue Host Card Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -412,6 +454,81 @@ codeunit 70258 "TP Cue Host Card Tests"
         Pg.Close();
     end;
 
+    // The host opened on an empty table; then BoxValue on the part; then each read.
+    [Test]
+    procedure Card_NoRow_OpenView_BoxValue()
+    var
+        Pg: TestPage "TP Cue Host Card";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Assert.AreEqual('L1', Pg.Box.BoxNo.Value(), 'the box');
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then BoxNext on the part; then each read.
+    [Test]
+    procedure Card_NoRow_OpenView_BoxNext()
+    var
+        Pg: TestPage "TP Cue Host Card";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        if Pg.Box.Next() then;
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then BoxFilter on the part; then each read.
+    [Test]
+    procedure Card_NoRow_OpenView_BoxFilter()
+    var
+        Pg: TestPage "TP Cue Host Card";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Pg.Box.Filter.SetFilter("No.", 'L2');
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
     // The host opened on an empty table; then no call; then each read.
     [Test]
     procedure Card_NoRow_OpenEdit_NoCall()
@@ -522,6 +639,31 @@ codeunit 70258 "TP Cue Host Card Tests"
         Initialize(false);
         Pg.OpenEdit();
         Pg.Lines.LineInt.SetValue(7);
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then BoxWrite on the part; then each read.
+    [Test]
+    procedure Card_NoRow_OpenEdit_BoxWrite()
+    var
+        Pg: TestPage "TP Cue Host Card";
+    begin
+        Initialize(false);
+        Pg.OpenEdit();
+        Pg.Box.BoxInt.SetValue(7);
         Assert.AreEqual(
             'Int=0; ' +
             'Text=0; ' +
@@ -823,6 +965,84 @@ codeunit 70258 "TP Cue Host Card Tests"
         Pg.Close();
     end;
 
+    // A filter took the row of the host; then BoxValue on the part; then each read.
+    [Test]
+    procedure Card_FilterWithoutMatch_OpenView_BoxValue()
+    var
+        Pg: TestPage "TP Cue Host Card";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual('L1', Pg.Box.BoxNo.Value(), 'the box');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then BoxNext on the part; then each read.
+    [Test]
+    procedure Card_FilterWithoutMatch_OpenView_BoxNext()
+    var
+        Pg: TestPage "TP Cue Host Card";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        if Pg.Box.Next() then;
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then BoxFilter on the part; then each read.
+    [Test]
+    procedure Card_FilterWithoutMatch_OpenView_BoxFilter()
+    var
+        Pg: TestPage "TP Cue Host Card";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Box.Filter.SetFilter("No.", 'L2');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
     // A filter took the row of the host; then no call; then each read.
     [Test]
     procedure Card_FilterWithoutMatch_OpenEdit_NoCall()
@@ -938,6 +1158,32 @@ codeunit 70258 "TP Cue Host Card Tests"
         Pg.OpenEdit();
         Pg.Filter.SetFilter("No.", 'X');
         Pg.Lines.LineInt.SetValue(7);
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then BoxWrite on the part; then each read.
+    [Test]
+    procedure Card_FilterWithoutMatch_OpenEdit_BoxWrite()
+    var
+        Pg: TestPage "TP Cue Host Card";
+    begin
+        Initialize(true);
+        Pg.OpenEdit();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Box.BoxInt.SetValue(7);
         Assert.AreEqual(
             'Int=; ' +
             'Text=0; ' +
@@ -1318,6 +1564,81 @@ codeunit 70259 "TP Cue Host List Tests"
         Pg.Close();
     end;
 
+    // The host opened on an empty table; then BoxValue on the part; then each read.
+    [Test]
+    procedure List_NoRow_OpenView_BoxValue()
+    var
+        Pg: TestPage "TP Cue Host List";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Assert.AreEqual('L1', Pg.Box.BoxNo.Value(), 'the box');
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then BoxNext on the part; then each read.
+    [Test]
+    procedure List_NoRow_OpenView_BoxNext()
+    var
+        Pg: TestPage "TP Cue Host List";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        if Pg.Box.Next() then;
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then BoxFilter on the part; then each read.
+    [Test]
+    procedure List_NoRow_OpenView_BoxFilter()
+    var
+        Pg: TestPage "TP Cue Host List";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Pg.Box.Filter.SetFilter("No.", 'L2');
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
     // The host opened on an empty table; then no call; then each read.
     [Test]
     procedure List_NoRow_OpenEdit_NoCall()
@@ -1428,6 +1749,31 @@ codeunit 70259 "TP Cue Host List Tests"
         Initialize(false);
         Pg.OpenEdit();
         Pg.Lines.LineInt.SetValue(7);
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0.00; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then BoxWrite on the part; then each read.
+    [Test]
+    procedure List_NoRow_OpenEdit_BoxWrite()
+    var
+        Pg: TestPage "TP Cue Host List";
+    begin
+        Initialize(false);
+        Pg.OpenEdit();
+        Pg.Box.BoxInt.SetValue(7);
         Assert.AreEqual(
             'Int=0; ' +
             'Text=0; ' +
@@ -1729,6 +2075,84 @@ codeunit 70259 "TP Cue Host List Tests"
         Pg.Close();
     end;
 
+    // A filter took the row of the host; then BoxValue on the part; then each read.
+    [Test]
+    procedure List_FilterWithoutMatch_OpenView_BoxValue()
+    var
+        Pg: TestPage "TP Cue Host List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual('L1', Pg.Box.BoxNo.Value(), 'the box');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then BoxNext on the part; then each read.
+    [Test]
+    procedure List_FilterWithoutMatch_OpenView_BoxNext()
+    var
+        Pg: TestPage "TP Cue Host List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        if Pg.Box.Next() then;
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then BoxFilter on the part; then each read.
+    [Test]
+    procedure List_FilterWithoutMatch_OpenView_BoxFilter()
+    var
+        Pg: TestPage "TP Cue Host List";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Box.Filter.SetFilter("No.", 'L2');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
     // A filter took the row of the host; then no call; then each read.
     [Test]
     procedure List_FilterWithoutMatch_OpenEdit_NoCall()
@@ -1860,6 +2284,32 @@ codeunit 70259 "TP Cue Host List Tests"
         Pg.Close();
     end;
 
+    // A filter took the row of the host; then BoxWrite on the part; then each read.
+    [Test]
+    procedure List_FilterWithoutMatch_OpenEdit_BoxWrite()
+    var
+        Pg: TestPage "TP Cue Host List";
+    begin
+        Initialize(true);
+        Pg.OpenEdit();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Box.BoxInt.SetValue(7);
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0.00; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
     local procedure ReadAll(var Pg: TestPage "TP Cue Host List") Shown: Text
     begin
         Shown += 'Int=' + Read(Pg, 1) + '; ';
@@ -1892,6 +2342,1116 @@ codeunit 70259 "TP Cue Host List Tests"
 
     [TryFunction]
     local procedure Try1(var Pg: TestPage "TP Cue Host List"; Cell: Integer; var Shown: Text)
+    begin
+        Shown := 'equal';
+        case Cell of
+            1:
+                Shown := Pg.CueInt.Value();
+            2:
+                Shown := Pg.CueText.Value();
+            3:
+                Shown := Pg.CueDec.Value();
+            4:
+                Shown := Pg.CueBool.Value();
+            5:
+                Shown := Format(Pg.CueInt.AsInteger(), 0, 9);
+            6:
+                Shown := Format(Pg.CueText.AsInteger(), 0, 9);
+            7:
+                Shown := Format(Pg.CueBool.AsBoolean(), 0, 9);
+            8:
+                Pg.CueInt.AssertEquals('0');
+            9:
+                Pg.CueInt.AssertEquals('');
+            10:
+                Pg.CueText.AssertEquals('0');
+            11:
+                Pg.CueText.AssertEquals('');
+        end;
+    end;
+}
+
+codeunit 70276 "TP Cue Host Document Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Assert: Codeunit Assert;
+
+    local procedure Initialize(Stored: Boolean)
+    var
+        Row: Record "TP Cue Host Row";
+        Line: Record "TP Cue Read Row";
+    begin
+        Row.DeleteAll();
+        Line.DeleteAll();
+        Line."No." := 'L1';
+        Line.Insert();
+        Line."No." := 'L2';
+        Line.Insert();
+        if not Stored then
+            exit;
+        Row."No." := 'R1';
+        Row.IntValue := 5;
+        Row.TextValue := 'Alpha';
+        Row.DecValue := 1.5;
+        Row.BoolValue := true;
+        Row.Insert();
+    end;
+
+    // The host opened on an empty table; then no call; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_NoCall()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then First on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_First()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        if Pg.Lines.First() then;
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then Last on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_Last()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        if Pg.Lines.Last() then;
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then Next on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_Next()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        if Pg.Lines.Next() then;
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then Previous on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_Previous()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        if Pg.Lines.Previous() then;
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then GoToKey on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_GoToKey()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        if Pg.Lines.GoToKey('L2') then;
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then Action on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_Action()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Pg.Lines.DoNothing.Invoke();
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then Filter on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_Filter()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Pg.Lines.Filter.SetFilter("No.", 'L2');
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then Value on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_Value()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Assert.AreEqual('L1', Pg.Lines.LineNo.Value(), 'the line');
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then Caption on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_Caption()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Assert.AreEqual('IntValue', Pg.Lines.LineInt.Caption(), 'the caption of the line');
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then AssertEquals on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Pg.Lines.LineNo.AssertEquals('L1');
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then BoxValue on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_BoxValue()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Assert.AreEqual('L1', Pg.Box.BoxNo.Value(), 'the box');
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then BoxNext on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_BoxNext()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        if Pg.Box.Next() then;
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then BoxFilter on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenView_BoxFilter()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenView();
+        Pg.Box.Filter.SetFilter("No.", 'L2');
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then no call; then each read.
+    [Test]
+    procedure Document_NoRow_OpenEdit_NoCall()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenEdit();
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then First on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenEdit_First()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenEdit();
+        if Pg.Lines.First() then;
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then New on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenEdit_New()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenEdit();
+        Pg.Lines.New();
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then NewAndWrite on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenEdit_NewAndWrite()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenEdit();
+        Pg.Lines.New();
+        Pg.Lines.LineNo.SetValue('L9');
+        Pg.Lines.LineInt.SetValue(9);
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then Write on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenEdit_Write()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenEdit();
+        Pg.Lines.LineInt.SetValue(7);
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // The host opened on an empty table; then BoxWrite on the part; then each read.
+    [Test]
+    procedure Document_NoRow_OpenEdit_BoxWrite()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(false);
+        Pg.OpenEdit();
+        Pg.Box.BoxInt.SetValue(7);
+        Assert.AreEqual(
+            'Int=0; ' +
+            'Text=0; ' +
+            'Dec=0; ' +
+            'Bool=0; ' +
+            'IntAsInteger=0; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=equal; ' +
+            'IntEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueInt Expected = '''', Actual = ''0''; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then no call; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_NoCall()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then First on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_First()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        if Pg.Lines.First() then;
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then Last on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_Last()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        if Pg.Lines.Last() then;
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then Next on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_Next()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        if Pg.Lines.Next() then;
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then Previous on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_Previous()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        if Pg.Lines.Previous() then;
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then GoToKey on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_GoToKey()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        if Pg.Lines.GoToKey('L2') then;
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then Action on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_Action()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Lines.DoNothing.Invoke();
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then Filter on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_Filter()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Lines.Filter.SetFilter("No.", 'L2');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then Value on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_Value()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual('L1', Pg.Lines.LineNo.Value(), 'the line');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then Caption on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_Caption()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual('IntValue', Pg.Lines.LineInt.Caption(), 'the caption of the line');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then AssertEquals on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_AssertEquals()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Lines.LineNo.AssertEquals('L1');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then BoxValue on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_BoxValue()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual('L1', Pg.Box.BoxNo.Value(), 'the box');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then BoxNext on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_BoxNext()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        if Pg.Box.Next() then;
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then BoxFilter on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenView_BoxFilter()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenView();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Box.Filter.SetFilter("No.", 'L2');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then no call; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenEdit_NoCall()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenEdit();
+        Pg.Filter.SetFilter("No.", 'X');
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then First on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenEdit_First()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenEdit();
+        Pg.Filter.SetFilter("No.", 'X');
+        if Pg.Lines.First() then;
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then New on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenEdit_New()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenEdit();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Lines.New();
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then NewAndWrite on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenEdit_NewAndWrite()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenEdit();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Lines.New();
+        Pg.Lines.LineNo.SetValue('L9');
+        Pg.Lines.LineInt.SetValue(9);
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then Write on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenEdit_Write()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenEdit();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Lines.LineInt.SetValue(7);
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    // A filter took the row of the host; then BoxWrite on the part; then each read.
+    [Test]
+    procedure Document_FilterWithoutMatch_OpenEdit_BoxWrite()
+    var
+        Pg: TestPage "TP Cue Host Document";
+    begin
+        Initialize(true);
+        Pg.OpenEdit();
+        Pg.Filter.SetFilter("No.", 'X');
+        Pg.Box.BoxInt.SetValue(7);
+        Assert.AreEqual(
+            'Int=; ' +
+            'Text=0; ' +
+            'Dec=; ' +
+            'Bool=0; ' +
+            'IntAsInteger=error Argument: Invalid Conversion. Source: String, Destination: NavInteger.; ' +
+            'TextAsInteger=0; ' +
+            'BoolAsBoolean=error Argument: Invalid Conversion. Source: Int32, Destination: NavBoolean.; ' +
+            'IntEqualsZero=error TestAssertEquals: AssertEquals for Field: CueInt Expected = ''0'', Actual = ''''; ' +
+            'IntEqualsEmpty=equal; ' +
+            'TextEqualsZero=equal; ' +
+            'TextEqualsEmpty=error TestAssertEquals: AssertEquals for Field: CueText Expected = '''', Actual = ''0''; ',
+            ReadAll(Pg), 'Each read');
+        Pg.Close();
+    end;
+
+    local procedure ReadAll(var Pg: TestPage "TP Cue Host Document") Shown: Text
+    begin
+        Shown += 'Int=' + Read(Pg, 1) + '; ';
+        Shown += 'Text=' + Read(Pg, 2) + '; ';
+        Shown += 'Dec=' + Read(Pg, 3) + '; ';
+        Shown += 'Bool=' + Read(Pg, 4) + '; ';
+        Shown += 'IntAsInteger=' + Read(Pg, 5) + '; ';
+        Shown += 'TextAsInteger=' + Read(Pg, 6) + '; ';
+        Shown += 'BoolAsBoolean=' + Read(Pg, 7) + '; ';
+        Shown += 'IntEqualsZero=' + Read(Pg, 8) + '; ';
+        Shown += 'IntEqualsEmpty=' + Read(Pg, 9) + '; ';
+        Shown += 'TextEqualsZero=' + Read(Pg, 10) + '; ';
+        Shown += 'TextEqualsEmpty=' + Read(Pg, 11) + '; ';
+    end;
+
+    local procedure Read(var Pg: TestPage "TP Cue Host Document"; Cell: Integer): Text
+    var
+        Shown: Text;
+        Done: Boolean;
+    begin
+        ClearLastError();
+        case (Cell - 1) div 40 of
+            0:
+                Done := Try1(Pg, Cell, Shown);
+        end;
+        if Done then
+            exit(Shown);
+        exit('error ' + GetLastErrorCode() + ': ' + GetLastErrorText());
+    end;
+
+    [TryFunction]
+    local procedure Try1(var Pg: TestPage "TP Cue Host Document"; Cell: Integer; var Shown: Text)
     begin
         Shown := 'equal';
         case Cell of
