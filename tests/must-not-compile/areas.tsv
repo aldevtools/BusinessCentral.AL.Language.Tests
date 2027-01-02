@@ -2985,3 +2985,10 @@ stem	area
 6540-copyarray-integer-from-text	collections
 6541-copyarray-integer-from-variant	collections
 6542-array-param-other-element-type	collections
+6640-page-action-area-applicationarea	pages
+6641-page-action-group-applicationarea	pages
+6642-page-action-separator-actionref-applicationarea	pages
+6643-pageext-action-applicationarea	pages
+6644-pagecust-action-group-applicationarea	pages
+6645-requestpage-action-applicationarea	pages
+6646-pageext-pagecust-modify-action-applicationarea	pages
