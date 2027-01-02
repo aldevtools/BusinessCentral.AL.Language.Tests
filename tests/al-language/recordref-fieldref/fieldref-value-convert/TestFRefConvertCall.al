@@ -5,7 +5,8 @@
 // Area: the conversions of "REC FRef Convert Number Tests" at the places next to a plain call on a fresh RecordRef.
 //   FilterTexts_: eight filter texts with one value, three with two values, and SetRange with two values.
 //   ValueCount_: SetFilter with three and ten values, the value that raises at each place, other filter texts, values the text
-//   does not name. BC converts the values in the order the filter text names them.
+//   does not name. BC converts the values in the order the filter text names them. On BC 27.5 only the readings of
+//   ValueCount_TwoRaise with a Guid and a text show the order: there the error of a text names no text.
 //   State_: a new, a temporary and a stored record, GetTable, filter groups -1, 1, 2 and 6, a FieldRef of a KeyRef, the primary key
 //   field, a Count and a Lookup FlowField, a FlowFilter and a field of a table extension.
 //   RecordCalls_: Record.SetRange, Record.SetFilter and Record.Validate with a Variant.
@@ -4087,7 +4088,7 @@ codeunit 96108 "REC FRef Convert Call Tests"
     end;
 
     [Test]
-    procedure ValueCount_Converts_Option_IntoText()
+    procedure ValueCount_Converts_Enum_IntoText()
     // CLAIM: an Enum value for a Text field converts at every place of three and of ten values of SetFilter.
     var
         Observer: Codeunit "Probe Observer";
@@ -4290,25 +4291,49 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure ValueCount_TwoRaise()
-    // CLAIM: of two texts that are no number, the error names the one whose placeholder comes first in the filter text.
+    // CLAIM: of two values that do not convert, the one whose placeholder comes first in the filter text raises. On BC 27.5 the
+    //   error of a text names no text; there the readings with a Guid and a text show the order.
     var
         Observer: Codeunit "Probe Observer";
+        G: Guid;
     begin
         Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
         Observer.Observe('%1|%2|%3', ThreeValues('Integer', '%1|%2|%3', 'XY', 'AB', '5'));
         Observer.Observe('%2|%1|%3', ThreeValues('Integer', '%2|%1|%3', 'XY', 'AB', '5'));
         Observer.Observe('%3|%2|%1', ThreeValues('Integer', '%3|%2|%1', 'XY', 'AB', '5'));
-        Observer.Observe('first and third', ThreeValues('Integer', '%1|%2|%3', '5', 'AB', 'XY'));
+        Observer.Observe('second and third', ThreeValues('Integer', '%1|%2|%3', '5', 'AB', 'XY'));
+        Observer.Observe('%1|%2|%3, Guid and text', ThreeValues('Integer', '%1|%2|%3', G, 'XY', '5'));
+        Observer.Observe('%2|%1|%3, Guid and text', ThreeValues('Integer', '%2|%1|%3', G, 'XY', '5'));
+        Observer.Observe('%3|%2|%1, Guid and text', ThreeValues('Integer', '%3|%2|%1', G, 'XY', '5'));
+        Observer.Observe('%1|%2|%3, text and Guid', ThreeValues('Integer', '%1|%2|%3', 'XY', G, '5'));
+        Observer.Observe('%2|%1|%3, text and Guid', ThreeValues('Integer', '%2|%1|%3', 'XY', G, '5'));
+        Observer.Observe('Record, %1|%2|%3, Guid and text', RecordThree('%1|%2|%3', G, 'XY', '5'));
+        Observer.Observe('Record, %2|%1|%3, Guid and text', RecordThree('%2|%1|%3', G, 'XY', '5'));
 #if BC28PLUS // BC 27.5 raises other error texts
         Observer.Expect('%1|%2|%3', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
         Observer.Expect('%2|%1|%3', 'E: The value "AB" can''t be evaluated into type Integer. | Evaluate:Format');
         Observer.Expect('%3|%2|%1', 'E: The value "AB" can''t be evaluated into type Integer. | Evaluate:Format');
-        Observer.Expect('first and third', 'E: The value "AB" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('second and third', 'E: The value "AB" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%1|%2|%3, Guid and text', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type Integer. | Evaluate:Conversion');
+        Observer.Expect('%2|%1|%3, Guid and text', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%3|%2|%1, Guid and text', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%1|%2|%3, text and Guid', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%2|%1|%3, text and Guid', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type Integer. | Evaluate:Conversion');
+        Observer.Expect('Record, %1|%2|%3, Guid and text', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type Integer. | Evaluate:Conversion');
+        Observer.Expect('Record, %2|%1|%3, Guid and text', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
 #else
         Observer.Expect('%1|%2|%3', 'E: The type NavInteger is unknown. | NotSupportedType');
         Observer.Expect('%2|%1|%3', 'E: The type NavInteger is unknown. | NotSupportedType');
         Observer.Expect('%3|%2|%1', 'E: The type NavInteger is unknown. | NotSupportedType');
-        Observer.Expect('first and third', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('second and third', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%1|%2|%3, Guid and text', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavGuid to System.Int32. | Conversion');
+        Observer.Expect('%2|%1|%3, Guid and text', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%3|%2|%1, Guid and text', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%1|%2|%3, text and Guid', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%2|%1|%3, text and Guid', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavGuid to System.Int32. | Conversion');
+        Observer.Expect('Record, %1|%2|%3, Guid and text', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavGuid to System.Int32. | Conversion');
+        Observer.Expect('Record, %2|%1|%3, Guid and text', 'E: The type NavInteger is unknown. | NotSupportedType');
 #endif
         Observer.Verify();
     end;
@@ -4337,7 +4362,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure ValueCount_Typed_TextIntoInteger()
-    // CLAIM: typed texts for an Integer field, not in a Variant, convert or raise at every place of three and of ten values.
+    // CLAIM: typed texts for an Integer field, not in a Variant, convert or raise at every place of three values and at the first
+    //   and the last of ten.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -4372,7 +4398,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure ValueCount_Typed_TextIntoOption()
-    // CLAIM: typed texts for an Option field, not in a Variant, convert or raise at every place of three and of ten values.
+    // CLAIM: typed texts for an Option field, not in a Variant, convert or raise at every place of three values and at the first
+    //   and the last of ten.
     var
         Observer: Codeunit "Probe Observer";
     begin
