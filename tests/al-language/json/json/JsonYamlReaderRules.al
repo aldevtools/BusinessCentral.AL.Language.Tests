@@ -23,7 +23,7 @@ codeunit 77482 "JSON Yaml Reader Rules"
     var
         Cleanup: Codeunit ALTFixtureCleanup;
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
     end;
 
     // Src read as a Text and as an InStream gives the JSON text Json.
