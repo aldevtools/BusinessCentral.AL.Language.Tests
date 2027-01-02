@@ -7,8 +7,9 @@ namespace ALLanguage.IsolationProbe;
 //   ("Isol Probe Runner Function", 61300) and under Microsoft's "Test Runner - Isol. Codeunit" (130450).
 // Fixtures used: "LT SQPR Cell" of SqCodeunitRunFunction.al and "LT SQTE Errors" of SqTrappedErrorFunction.al. No helper of its own.
 // Probe (AL Runner issue 9473). It runs by the job "BC WebService" of ci.yml, in a web-service session without a client. The web service
-//   (tests/al-language-webservice-runner) leaves out every test whose name ends in _LeftOut. Each such test would take Range(100) and write a
-//   line "x:" in the cell's log, so the last test of the cell, which compares the whole log, fails when a left-out test ran.
+//   (tests/al-language-webservice-runner) leaves out every test whose name ends in _LeftOut, and raises an error when one of them has a result
+//   after the run (RunTests of WsTestRunner.al). That check covers every cell. A left-out test after test A would also show in the cell's log: it
+//   would take Range(100) and write a line "x:". One that is the first test of its codeunit (L2, L7, L8) would not, because the next test clears the log.
 // Each cell runs three times: under 61300 before the other cells of the app, under 130450, and under 61300 again after them.
 // The last letter: C = company-specific, the overloads without CompanySpecific; F = CompanySpecific = false.
 //   L1 C: A: Range(3). B is left out. C reads and takes a Next.
@@ -21,8 +22,8 @@ namespace ALLanguage.IsolationProbe;
 //   L8 C: the first test is left out. A only reads. B: Range(3). C is left out. D reads and takes a Next.
 //   L9 F: the control, no test is left out. A: Range(3). B: Range(100). C reads and takes a Next.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it. nostart = no number is drawn yet.
-// Every expected value is a prediction until the job "BC WebService" has run: a test that is left out changes nothing, and the numbers the
-//   tests before it drew stay drawn.
+// Measured by the job "BC WebService" on BC 27.5, 28.5 and 29.0, the same in all three passes: a test that is left out changes nothing, and the
+//   numbers the tests before it drew stay drawn.
 // Not in this file: a left-out test around a Restart, a Delete, a Codeunit.Run, a trapped error or a report; IsolatedStorage.
 // Object ids: codeunits 59830-59838, the cells in the order above.
 // BC versions: 27.5, 28.5 and 29.0 by CI
