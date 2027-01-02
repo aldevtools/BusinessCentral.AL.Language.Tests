@@ -70,6 +70,8 @@
 //     PartTrigger_ (days 200, opens on 100): no walk 100, P to 79 79, P to 1 59, short refill then P to 1 -.
 //   Observe round: the Close_Long_ tests with Next2 to Next39, Next_HostNext_Next and OKNotInvoked at the end of the codeunit record
 //   what BC does and assert nothing yet. M<k> in a script is k part Next(). OKNotInvoked: the handler reads P.OK().Visible() and returns.
+//   Observe round: the Previous2_AssertEquals, Previous2_PageClose and Previous2_OKInvoke tests at the end of the codeunit record
+//   what BC does and assert nothing yet. Q<day> in a script is a successful part "Day No.".AssertEquals(<day>).
 //   Rows above those held are read 20 at a time when Previous() leaves the top row held. The first such call answers Yes. A
 //   second one in the same walk answers No although it reads the next rows, and the call after it answers Yes (named
 //   PreviousNoOnALaterRead_); so does the third (Close_NearEnd_*_Previous65).
@@ -1620,6 +1622,11 @@ codeunit 77693 "PAG RFW Moves Tests"
                     begin
                         Result := P.Next();
                         CallStep(Op, Format(Result) + '|' + CurrentPlain(P));
+                    end;
+                Op.StartsWith('Q'):
+                    begin
+                        P.Lines."Day No.".AssertEquals(CopyStr(Op, 2));
+                        CallStep(Op, '');
                     end;
                 Op = 'HF':
                     begin
@@ -4448,6 +4455,58 @@ codeunit 77693 "PAG RFW Moves Tests"
     begin
         InitializeCalls('P2', 200, 100, 1, true);
         CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [ModalPageHandler]
+    procedure HandlerPageClose(var P: TestPage "XA RFW Host")
+    begin
+        DriveCalls(P);
+        P.Close();
+        CallStep('pageClose', '');
+    end;
+
+    local procedure CallsOpenEditOKInvoke()
+    var
+        P: TestPage "XA RFW Host";
+    begin
+        P.OpenEdit();
+        DriveCalls(P);
+        P.OK().Invoke();
+        CallStep('closed', '');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Close_Long_RunModal_Previous2_AssertEquals()
+    begin
+        InitializeCalls('P2,Q98', 200, 100, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Previous2_AssertEquals()
+    begin
+        InitializeCalls('P2,Q98', 200, 100, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerPageClose')]
+    procedure Close_Long_RunModal_Previous2_PageClose()
+    begin
+        InitializeCalls('P2', 200, 100, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Close_Long_OpenEdit_Previous2_OKInvoke()
+    begin
+        InitializeCalls('P2', 200, 100, 1, false);
+        CallsOpenEditOKInvoke();
         Observer.Finish();
     end;
 }
