@@ -9,6 +9,8 @@
 // BC (CI 27.5/28.5/29.0, same values): Export and Import from code (instance and static) never open the request page and run with
 //   the globals as code set them. Xmlport.Run(Id, false, false) runs without the page. Xmlport.Run(Id, true, false) and the instance
 //   Run() open the page: OnInitXmlPort runs, then 'Unhandled UI: RequestPage 92728' (MissingUIHandler), also outside a TryFunction.
+// OnInit of the request page (XPT RpInit xmlports) runs when the xmlport is set up, before OnInitXmlPort, with or without a request
+//   window; OnOpenPage does not run when no handler takes the window. al-runner issue 11319.
 // BC versions: 27 - 29
 table 92726 "LT Y40 XRP Row"
 {
@@ -175,6 +177,125 @@ xmlport 92729 "LT Y40 XRP Import"
     end;
 }
 
+// local object: the request page's OnInit and OnOpenPage triggers and their place next to OnInitXmlPort are what is measured
+xmlport 68363 "XPT RpInit Export"
+{
+    Direction = Export;
+    Format = Xml;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Row; "LT P128 PE Row")
+            {
+                fieldelement(Id; Row.Id) { }
+            }
+        }
+    }
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            Log.Add('rp-init');
+        end;
+
+        trigger OnOpenPage()
+        begin
+            Log.Add('rp-open');
+        end;
+    }
+
+    trigger OnInitXmlPort()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreXmlPort()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostXmlPort()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "SH Trace";
+}
+
+// local object: an Error in the request page's OnInit shows whether it runs before OnInitXmlPort and before the request window
+xmlport 68364 "XPT RpInit Error"
+{
+    Direction = Export;
+    Format = Xml;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Row; "LT P128 PE Row")
+            {
+                fieldelement(Id; Row.Id) { }
+            }
+        }
+    }
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            Log.Add('rp-init');
+            Error('rp-init error');
+        end;
+    }
+
+    trigger OnInitXmlPort()
+    begin
+        Log.Add('init');
+    end;
+
+    var
+        Log: Codeunit "SH Trace";
+}
+
+// local object: a Message in the request page's OnInit reaches a handler before the request window is asked for
+xmlport 68365 "XPT RpInit Message"
+{
+    Direction = Export;
+    Format = Xml;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Row; "LT P128 PE Row")
+            {
+                fieldelement(Id; Row.Id) { }
+            }
+        }
+    }
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            Message('rp-init message');
+            Log.Add('rp-init');
+        end;
+    }
+
+    trigger OnInitXmlPort()
+    begin
+        Log.Add('init');
+    end;
+
+    var
+        Log: Codeunit "SH Trace";
+}
+
 codeunit 92731 "LT Y40 XRP Tests"
 {
     Subtype = Test;
@@ -182,6 +303,7 @@ codeunit 92731 "LT Y40 XRP Tests"
 
     var
         Log: Codeunit "SH Trace";
+        ReceivedMessages: Text;
 
     local procedure Seed()
     var
@@ -417,5 +539,151 @@ codeunit 92731 "LT Y40 XRP Tests"
         Observer.Expect('error', 'Unhandled UI: RequestPage 92728|MissingUIHandler');
         Observer.Expect('log', 'init;');
         Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        R: Record "LT P128 PE Row";
+    begin
+        R.DeleteAll();
+        Log.Reset();
+        ClearLastError();
+        ReceivedMessages := '';
+    end;
+
+    [Test]
+    procedure XmlPort_Export_InstanceVariable_RequestPageOnInitRunsBeforeOnInitXmlPort()
+    // CLAIM: Export() of an xmlport variable with a destination stream runs OnInit of the request page, then OnInitXmlPort, and not OnOpenPage.
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Observer: Codeunit "Probe Observer";
+        Port: XmlPort "XPT RpInit Export";
+        Stream: OutStream;
+    begin
+        Initialize();
+        TempBlob.CreateOutStream(Stream);
+        Port.SetDestination(Stream);
+        Port.Export();
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log', 'rp-init;init;pre;post;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_Export_Static_RequestPageOnInitRunsBeforeOnInitXmlPort()
+    // CLAIM: Xmlport.Export(Id, OutStream) runs OnInit of the request page, then OnInitXmlPort, and not OnOpenPage.
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Observer: Codeunit "Probe Observer";
+        Stream: OutStream;
+    begin
+        Initialize();
+        TempBlob.CreateOutStream(Stream);
+        Xmlport.Export(Xmlport::"XPT RpInit Export", Stream);
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log', 'rp-init;init;pre;post;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_SetDestination_OnlyCallOnVariable_RequestPageOnInitHasRun()
+    // CLAIM: an xmlport variable on which only SetDestination is called has run OnInit of its request page and then OnInitXmlPort.
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Observer: Codeunit "Probe Observer";
+        Port: XmlPort "XPT RpInit Export";
+        Stream: OutStream;
+    begin
+        Initialize();
+        TempBlob.CreateOutStream(Stream);
+        Port.SetDestination(Stream);
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log', 'rp-init;init;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_Run_StaticRequestWindowNoHandler_OnInitRunsOnOpenPageDoesNot()
+    // CLAIM: Xmlport.Run(Id, true, false) without a handler runs OnInit of the request page and OnInitXmlPort, then raises Unhandled UI; OnOpenPage does not run.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        asserterror Xmlport.Run(Xmlport::"XPT RpInit Export", true, false);
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('code', 'MissingUIHandler');
+        Observer.Expect('log', 'rp-init;init;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_Run_InstanceNoHandler_OnInitRunsOnOpenPageDoesNot()
+    // CLAIM: Run() of an xmlport variable without a handler runs OnInit of the request page and OnInitXmlPort, then raises Unhandled UI; OnOpenPage does not run.
+    var
+        Observer: Codeunit "Probe Observer";
+        Port: XmlPort "XPT RpInit Export";
+    begin
+        Initialize();
+        asserterror Port.Run();
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('code', 'MissingUIHandler');
+        Observer.Expect('log', 'rp-init;init;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_Run_RequestPageOnInitError_EndsBeforeOnInitXmlPortAndRequestWindow()
+    // CLAIM: an Error in OnInit of the request page is the error of Xmlport.Run(Id, true, false), not Unhandled UI, and OnInitXmlPort does not run.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        asserterror Xmlport.Run(Xmlport::"XPT RpInit Error", true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('error', 'rp-init error');
+        Observer.Expect('log', 'rp-init;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPort_Run_NoRequestWindow_RequestPageOnInitErrorIsRaised()
+    // CLAIM: Xmlport.Run(Id, false, false), which shows no request window, still runs OnInit of the request page and raises its Error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        asserterror Xmlport.Run(Xmlport::"XPT RpInit Error", false, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('error', 'rp-init error');
+        Observer.Expect('log', 'rp-init;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RpInitMessageHandler')]
+    procedure XmlPort_Run_RequestPageOnInitMessage_ReachesHandlerBeforeUnhandledUI()
+    // CLAIM: a Message in OnInit of the request page reaches the MessageHandler before Xmlport.Run raises Unhandled UI for the request window.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        asserterror Xmlport.Run(Xmlport::"XPT RpInit Message", true, false);
+        Observer.Observe('message', ReceivedMessages);
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('message', 'rp-init message;');
+        Observer.Expect('code', 'MissingUIHandler');
+        Observer.Expect('log', 'rp-init;init;');
+        Observer.Verify();
+    end;
+
+    [MessageHandler]
+    procedure RpInitMessageHandler(Message: Text[1024])
+    begin
+        ReceivedMessages += Message + ';';
     end;
 }

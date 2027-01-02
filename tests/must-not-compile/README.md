@@ -859,5 +859,7 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 6328 to 6330 | AL0162 | A trigger name that no page has, in the request page of a reportextension (6328), a report (6329) and an XMLport (6330). |
 | 6410 to 6412 | AL0107, AL0104, AL0105, AL0198, AL0301, AL0162, AL0303 | a variable named, unquoted, by a keyword (al-runner 8539), at the positions 6300 to 6302 do not have, in the global, procedure and trigger var section of a codeunit: every word after a comma in a declaration with an attribute and in a declaration that is not the first, and the words rejected as the first name after an attribute there. One object per word and place, 153 in all; measured with AL 16.2, 17.0 and 18.1. |
 | 6413 to 6415 | AL0107, AL0104, AL0105, AL0198, AL0301, AL0303 | the same in every other object kind, `protected var`, request page and trigger place, one word for each diagnostic of the position. One object per word and place, 260 in all; measured with AL 16.2, 17.0 and 18.1. |
+| 6530 | AL0440 | A codeunit procedure named `Run` without parameters: local, public, internal, with a return value, other case (al-runner 11754). |
+| 6531 | AL0155 | A codeunit global variable named `Run`, also in a test codeunit (al-runner 11754). |
 
 Legacy Statistics compatibility: cases 2971 (extension anchor, AL0271) and 2972 (TestPage member, AL0132) apply from BC29. The public replacements are SalesOrderStatistics and SalesStatistics.

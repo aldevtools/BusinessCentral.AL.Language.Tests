@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 95620 (head with FlowFields), 95621 (lines), 95622 (log), test codeunit 95623
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); tables 95620 (head with FlowFields), 95621 (lines), 95622 (log), test codeunit 95623;
+//   tables 68108, 68109 and subscriber codeunit 68110 (R6961DeleteAllFlowSubscribers.al)
 // Probe (al-runner issue 6961): DeleteAll() and DeleteAll(true) on a record filtered on a FlowField: an Exist, a Sum (also with a FlowFilter),
 //   a Count, a Lookup and an Exist over the same table (a head whose parent head exists). Which rows go, does OnDelete run per row, and are
 //   the rows chosen before the first delete (the self-referencing Exist: deleting a parent would make its child match the filter).
@@ -10,6 +11,8 @@
 //   Exist deletes heads 1 and 5 only). DeleteAll(true) runs OnDelete per row in the key order (descending with Ascending(false)) and
 //   tests each row against the filters when it reaches it, after the earlier deletes: the self-referencing Exist = false deletes the whole
 //   chain 1..5; Exist = true deletes 2 and 4 (head 3 lost its parent when head 2 went). A temporary record calculates from the real tables.
+// With delete event subscribers on the table (al-runner issue 8258), DeleteAll() without RunTrigger also works row by row and tests each row
+//   against the FlowField filter when it reaches it.
 // BC versions: 27, 28, 29
 
 table 95620 "LT R6961 Head"
@@ -461,6 +464,183 @@ codeunit 95623 "LT R6961 DeleteAll FlowFilter"
         Observer.Observe('log', Log.Dump());
         Observer.Expect('heads', '1,3,');
         Observer.Expect('log', 'del 2;del 4;');
+        Observer.Verify();
+    end;
+
+    // A chain 1 <- 2 <- 3 <- 4 and head 5 whose parent 9 does not exist, as in SeedChain, on a table with delete event subscribers.
+    local procedure SeedSubHeads()
+    var
+        Head: Record "REC DelAll Sub Head";
+        Trace: Codeunit "SH Trace";
+        i: Integer;
+    begin
+        Head.DeleteAll();
+        for i := 1 to 5 do begin
+            Head.Init();
+            Head.Id := i;
+            Head.Parent := i - 1;
+            if i = 5 then
+                Head.Parent := 9;
+            Head.Insert();
+        end;
+        Trace.Reset();
+    end;
+
+    // The same chain; heads 1, 3 and 5 are of kind A, heads 2 and 4 of kind B.
+    local procedure SeedSubAfter()
+    var
+        Head: Record "REC DelAll Sub After";
+        Trace: Codeunit "SH Trace";
+        i: Integer;
+    begin
+        Head.DeleteAll();
+        for i := 1 to 5 do begin
+            Head.Init();
+            Head.Id := i;
+            Head.Parent := i - 1;
+            if i = 5 then
+                Head.Parent := 9;
+            if i mod 2 = 1 then
+                Head.Kind := 'A'
+            else
+                Head.Kind := 'B';
+            Head.Insert();
+        end;
+        Trace.Reset();
+    end;
+
+    local procedure SubHeads(): Text
+    var
+        Head: Record "REC DelAll Sub Head";
+        Result: Text;
+    begin
+        if Head.FindSet() then
+            repeat
+                Result += Format(Head.Id) + ',';
+            until Head.Next() = 0;
+        exit(Result);
+    end;
+
+    local procedure SubAfterHeads(): Text
+    var
+        Head: Record "REC DelAll Sub After";
+        Result: Text;
+    begin
+        if Head.FindSet() then
+            repeat
+                Result += Format(Head.Id) + ',';
+            until Head.Next() = 0;
+        exit(Result);
+    end;
+
+    [Test]
+    procedure DeleteAll_DeleteSubscribers_SelfReferenceExistFalse_DeletesWholeChain()
+    // CLAIM: with OnBeforeDelete and OnAfterDelete subscribers, DeleteAll() filtered on ParentExists = false deletes all five chained rows, not only the two that match before the first delete.
+    var
+        Observer: Codeunit "Probe Observer";
+        Head: Record "REC DelAll Sub Head";
+        Trace: Codeunit "SH Trace";
+    begin
+        SeedSubHeads();
+        Head.SetRange(ParentExists, false);
+        Observer.Observe('count before', Format(Head.Count()));
+        Head.DeleteAll();
+        Observer.Observe('heads', SubHeads());
+        Observer.Observe('trace', Trace.Joined());
+        Observer.Expect('count before', '2');
+        Observer.Expect('heads', '');
+        Observer.Expect('trace', 'B10;A10;B20;A20;B30;A30;B40;A40;B50;A50;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeleteAll_DeleteSubscribers_SelfReferenceExistTrue_SkipsRowsThatStoppedMatching()
+    // CLAIM: with delete event subscribers, DeleteAll() filtered on ParentExists = true deletes heads 2 and 4 only: head 3 no longer matches when it is reached.
+    var
+        Observer: Codeunit "Probe Observer";
+        Head: Record "REC DelAll Sub Head";
+        Trace: Codeunit "SH Trace";
+    begin
+        SeedSubHeads();
+        Head.SetRange(ParentExists, true);
+        Head.DeleteAll();
+        Observer.Observe('heads', SubHeads());
+        Observer.Observe('trace', Trace.Joined());
+        Observer.Expect('heads', '1,3,5,');
+        Observer.Expect('trace', 'B20;A20;B40;A40;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeleteAll_DeleteSubscribers_RunTrigger_RunsBeforeTriggerAfterPerRow()
+    // CLAIM: DeleteAll(true) with delete event subscribers runs OnBeforeDelete, OnDelete and OnAfterDelete row by row, only for the rows that still match.
+    var
+        Observer: Codeunit "Probe Observer";
+        Head: Record "REC DelAll Sub Head";
+        Trace: Codeunit "SH Trace";
+    begin
+        SeedSubHeads();
+        Head.SetRange(ParentExists, true);
+        Head.DeleteAll(true);
+        Observer.Observe('heads', SubHeads());
+        Observer.Observe('trace', Trace.Joined());
+        Observer.Expect('heads', '1,3,5,');
+        Observer.Expect('trace', 'B21;T2;A21;B41;T4;A41;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeleteAll_AfterDeleteSubscriberOnly_SelfReferenceExistTrue_SkipsRowsThatStoppedMatching()
+    // CLAIM: one OnAfterDelete subscriber and no OnDelete trigger: DeleteAll() filtered on ParentExists = true deletes heads 2 and 4 and raises the event for those two.
+    var
+        Observer: Codeunit "Probe Observer";
+        Head: Record "REC DelAll Sub After";
+        Trace: Codeunit "SH Trace";
+    begin
+        SeedSubAfter();
+        Head.SetRange(ParentExists, true);
+        Head.DeleteAll();
+        Observer.Observe('heads', SubAfterHeads());
+        Observer.Observe('trace', Trace.Joined());
+        Observer.Expect('heads', '1,3,5,');
+        Observer.Expect('trace', 'A20;A40;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeleteAll_AfterDeleteSubscriberOnly_RunTriggerWithoutOnDelete_RaisesRunTriggerTrue()
+    // CLAIM: DeleteAll(true) on a table without OnDelete but with an OnAfterDelete subscriber applies the FlowField filter and raises the event with RunTrigger = true per deleted row.
+    var
+        Observer: Codeunit "Probe Observer";
+        Head: Record "REC DelAll Sub After";
+        Trace: Codeunit "SH Trace";
+    begin
+        SeedSubAfter();
+        Head.SetRange(ParentExists, true);
+        Head.DeleteAll(true);
+        Observer.Observe('heads', SubAfterHeads());
+        Observer.Observe('trace', Trace.Joined());
+        Observer.Expect('heads', '1,3,5,');
+        Observer.Expect('trace', 'A21;A41;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeleteAll_AfterDeleteSubscriberOnly_LookupFilter_DeletesMatchingRows()
+    // CLAIM: with an OnAfterDelete subscriber, DeleteAll() filtered on a lookup FlowField deletes the rows whose looked-up value matches and keeps the others.
+    var
+        Observer: Codeunit "Probe Observer";
+        Head: Record "REC DelAll Sub After";
+        Trace: Codeunit "SH Trace";
+    begin
+        SeedSubAfter();
+        // Heads 2 and 4 look up a parent of kind A; head 3 looks up B, heads 1 and 5 have no parent row.
+        Head.SetRange(ParentKind, 'A');
+        Head.DeleteAll();
+        Observer.Observe('heads', SubAfterHeads());
+        Observer.Observe('trace', Trace.Joined());
+        Observer.Expect('heads', '1,3,5,');
+        Observer.Expect('trace', 'A20;A40;');
         Observer.Verify();
     end;
 }

@@ -8,6 +8,7 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - `../language/methods/general/`, `../datatypes/record/data-type/`: procedures named like built-in methods (2 AL files).
 - `../objects/table/properties/captionclass/`, `../datatypes/record/fieldcaption/`: captions and CaptionClass of fields and records (12 AL files).
 - `crud/`: Insert, Modify, Delete, Rename, Get, Find*, TransferFields, Copy and Init (49 AL files).
+- `media-rollback/`: what an error that rolls back does to media imported with ImportStream (1 AL file).
 - `../datatypes/record/fieldno/`: CurrFieldNo passed on (1 AL file).
 - `events/`: record and table events seen from the record (2 AL files).
 - `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (72 AL files).

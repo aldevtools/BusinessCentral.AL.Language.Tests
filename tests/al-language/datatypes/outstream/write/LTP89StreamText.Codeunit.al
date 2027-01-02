@@ -11,6 +11,7 @@
 //   one text on a UTF-8 stream (JsonReadFromZeroBytes.al); WriteText(Text, Length) (P130WriteText.al).
 // The tests from OutStream_WriteChar_Utf8_WithAndWithoutLength on (same issue): a Char on every encoding, with a Length and without one, and in a Variant.
 // A stream on a File: codeunit "LT P110 File Streams" (on-premises app). The streams of two report events: "LT P89 Stream Events".
+// The last tests (review of corpus #2817): a Text and a Code field of a record as the argument, and the lengths 0, -1 and 2147483647 for values of a fixed size.
 // Not measured: Record and RecordId.
 // BC versions: 29 (the tests for #11695: 27, 28, 29)
 
@@ -873,7 +874,7 @@ codeunit 74646 "LT P89 Stream Text"
 
     [Test]
     procedure OutStream_WriteTextLength_ArgumentKinds_Utf8_WriteWholeText()
-    // CLAIM: every kind of text argument is written whole on a UTF-8 stream.
+    // CLAIM: every kind of text argument measured here is written whole on a UTF-8 stream.
     begin
         Initialize();
         EachArgument(TextEncoding::UTF8);
@@ -896,7 +897,7 @@ codeunit 74646 "LT P89 Stream Text"
 
     [Test]
     procedure OutStream_WriteTextLength_ArgumentKinds_Utf16_WriteWholeText()
-    // CLAIM: every kind of text argument is written whole on a UTF-16 stream.
+    // CLAIM: every kind of text argument measured here is written whole on a UTF-16 stream.
     begin
         Initialize();
         EachArgument(TextEncoding::UTF16);
@@ -919,7 +920,7 @@ codeunit 74646 "LT P89 Stream Text"
 
     [Test]
     procedure OutStream_WriteTextLength_ArgumentKinds_Windows_OnlyCodeIsNotCut()
-    // CLAIM: every kind of text argument is cut on a Windows stream, except a Code and a Variant that holds one.
+    // CLAIM: every kind of text argument measured here is cut on a Windows stream, except a Code and a Variant that holds one.
     begin
         Initialize();
         EachArgument(TextEncoding::Windows);
@@ -942,7 +943,7 @@ codeunit 74646 "LT P89 Stream Text"
 
     [Test]
     procedure OutStream_WriteTextLength_ArgumentKinds_MsDos_OnlyCodeIsNotCut()
-    // CLAIM: every kind of text argument is cut on an MS-DOS stream, except a Code and a Variant that holds one.
+    // CLAIM: every kind of text argument measured here is cut on an MS-DOS stream, except a Code and a Variant that holds one.
     begin
         Initialize();
         EachArgument(TextEncoding::MSDos);
@@ -1053,7 +1054,7 @@ codeunit 74646 "LT P89 Stream Text"
 
     [Test]
     procedure OutStream_WriteLength_FixedSize_Utf8_OnlyOwnWidthWrites()
-    // CLAIM: Write(Value, Length) of a value of a fixed size on a UTF-8 stream writes with the width of its type as Length, two bytes for a Char (its width is 1), and raises InvalidStreamLength for every other Length.
+    // CLAIM: Write(Value, Length) of a value of a fixed size on a UTF-8 stream writes with the width of its type as Length, two bytes for a Char (its width is 1), and raises InvalidStreamLength for every other Length out of 1, 2, 3, 4, 8, 12 and 16 (0, -1 and 2147483647: OutStream_WriteLength_FixedSize_*_LengthOutOfRange_Refused).
     begin
         Initialize();
         EachFixedSize(TextEncoding::UTF8);
@@ -1086,7 +1087,7 @@ codeunit 74646 "LT P89 Stream Text"
 
     [Test]
     procedure OutStream_WriteLength_FixedSize_Utf16_OnlyOwnWidthWrites()
-    // CLAIM: Write(Value, Length) of a value of a fixed size on a UTF-16 stream writes with the width of its type as Length, two bytes for a Char (its width is 1), and raises InvalidStreamLength for every other Length.
+    // CLAIM: Write(Value, Length) of a value of a fixed size on a UTF-16 stream writes with the width of its type as Length, two bytes for a Char (its width is 1), and raises InvalidStreamLength for every other Length out of 1, 2, 3, 4, 8, 12 and 16 (0, -1 and 2147483647: OutStream_WriteLength_FixedSize_*_LengthOutOfRange_Refused).
     begin
         Initialize();
         EachFixedSize(TextEncoding::UTF16);
@@ -1119,7 +1120,7 @@ codeunit 74646 "LT P89 Stream Text"
 
     [Test]
     procedure OutStream_WriteLength_FixedSize_Windows_OnlyOwnWidthWrites()
-    // CLAIM: Write(Value, Length) of a value of a fixed size on a Windows stream writes with the width of its type as Length, one byte for a Char, and raises InvalidStreamLength for every other Length.
+    // CLAIM: Write(Value, Length) of a value of a fixed size on a Windows stream writes with the width of its type as Length, one byte for a Char, and raises InvalidStreamLength for every other Length out of 1, 2, 3, 4, 8, 12 and 16 (0, -1 and 2147483647: OutStream_WriteLength_FixedSize_*_LengthOutOfRange_Refused).
     begin
         Initialize();
         EachFixedSize(TextEncoding::Windows);
@@ -1720,5 +1721,247 @@ codeunit 74646 "LT P89 Stream Text"
             N := Out.Write(V)
         else
             N := Out.Write(V, Len);
+    end;
+
+    [Test]
+    procedure OutStream_WriteTextLength_RecordFields_LikeTheirType()
+    // CLAIM: a Text field and a Code field of a record are written like a variable of their type: whole on UTF-8 and UTF-16, a Text cut and a Code whole on Windows and MS-DOS.
+    begin
+        Initialize();
+        RecordFields('utf8', TextEncoding::UTF8);
+        RecordFields('utf16', TextEncoding::UTF16);
+        RecordFields('windows', TextEncoding::Windows);
+        RecordFields('msdos', TextEncoding::MSDos);
+        Checks.Expect('utf8_textfield', '6/6:616263646500');
+        Checks.Expect('utf8_codefield', '6/6:414243444500');
+        Checks.Expect('utf16_textfield', '12/12:610062006300640065000000');
+        Checks.Expect('utf16_codefield', '12/12:410042004300440045000000');
+        Checks.Expect('windows_textfield', '3/3:616200');
+        Checks.Expect('windows_codefield', '6/6:414243444500');
+        Checks.Expect('msdos_textfield', '3/3:616200');
+        Checks.Expect('msdos_codefield', '6/6:414243444500');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_WriteLength_FixedSize_Utf8_LengthOutOfRange_Refused()
+    // CLAIM: Write(Value, Length) of a value of a fixed size on a UTF-8 stream raises InvalidStreamLength for the lengths 0, -1 and 2147483647, and writes nothing.
+    begin
+        Initialize();
+        EachLengthOutOfRange(TextEncoding::UTF8);
+        Checks.Expect('integer_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('integer_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('integer_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_0', 'error:An invalid length 0 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_-1', 'error:An invalid length -1 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_0', 'error:An invalid length 0 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_-1', 'error:An invalid length -1 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_WriteLength_FixedSize_Utf16_LengthOutOfRange_Refused()
+    // CLAIM: Write(Value, Length) of a value of a fixed size on a UTF-16 stream raises InvalidStreamLength for the lengths 0, -1 and 2147483647, and writes nothing.
+    begin
+        Initialize();
+        EachLengthOutOfRange(TextEncoding::UTF16);
+        Checks.Expect('integer_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('integer_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('integer_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_0', 'error:An invalid length 0 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_-1', 'error:An invalid length -1 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_0', 'error:An invalid length 0 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_-1', 'error:An invalid length -1 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_WriteLength_FixedSize_Windows_LengthOutOfRange_Refused()
+    // CLAIM: Write(Value, Length) of a value of a fixed size on a Windows stream raises InvalidStreamLength for the lengths 0, -1 and 2147483647, and writes nothing.
+    begin
+        Initialize();
+        EachLengthOutOfRange(TextEncoding::Windows);
+        Checks.Expect('integer_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('integer_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('integer_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_0', 'error:An invalid length 0 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_-1', 'error:An invalid length -1 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_0', 'error:An invalid length 0 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_-1', 'error:An invalid length -1 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_WriteLength_FixedSize_MsDos_LengthOutOfRange_Refused()
+    // CLAIM: Write(Value, Length) of a value of a fixed size on an MS-DOS stream raises InvalidStreamLength for the lengths 0, -1 and 2147483647, and writes nothing.
+    begin
+        Initialize();
+        EachLengthOutOfRange(TextEncoding::MSDos);
+        Checks.Expect('integer_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('integer_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('integer_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('boolean_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('biginteger_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('byte_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_0', 'error:An invalid length 0 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_-1', 'error:An invalid length -1 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('char_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 1 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_0', 'error:An invalid length 0 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_-1', 'error:An invalid length -1 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('decimal_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 12 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_0', 'error:An invalid length 0 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_-1', 'error:An invalid length -1 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('guid_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 16 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('option_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('date_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_0', 'error:An invalid length 0 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_-1', 'error:An invalid length -1 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('time_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 4 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('datetime_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_0', 'error:An invalid length 0 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_-1', 'error:An invalid length -1 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Expect('duration_2147483647', 'error:An invalid length 2147483647 was specified in stream function. 8 was expected.|InvalidStreamLength/0:');
+        Checks.Verify();
+    end;
+
+    local procedure RecordFields(Name: Text; Encoding: TextEncoding)
+    var
+        Universal: Record "ALT Universal";
+        Rec: Record "LT P89 Rec";
+        Out: OutStream;
+        N: Integer;
+    begin
+        Universal."Text Field" := 'abcde';
+        Universal."Code Field" := 'ABCDE';
+        Bytes.Fresh(Rec);
+        Rec.Data.CreateOutStream(Out, Encoding);
+        N := Out.Write(Universal."Text Field", 2);
+        Written(Name + '_textfield', true, N, Rec);
+        Bytes.Fresh(Rec);
+        Rec.Data.CreateOutStream(Out, Encoding);
+        N := Out.Write(Universal."Code Field", 2);
+        Written(Name + '_codefield', true, N, Rec);
+    end;
+
+    local procedure EachLengthOutOfRange(Encoding: TextEncoding)
+    var
+        Kind: Integer;
+        Names: List of [Text];
+        Lens: List of [Integer];
+        Len: Integer;
+        Rec: Record "LT P89 Rec";
+        Out: OutStream;
+        N: Integer;
+    begin
+        Names := 'integer,boolean,biginteger,byte,char,decimal,guid,option,date,time,datetime,duration'.Split(',');
+        Lens.Add(0);
+        Lens.Add(-1);
+        Lens.Add(2147483647);
+        for Kind := 1 to Names.Count() do
+            foreach Len in Lens do begin
+                Bytes.Fresh(Rec);
+                Rec.Data.CreateOutStream(Out, Encoding);
+                N := 0;
+                Written(Names.Get(Kind) + '_' + Format(Len, 0, 9), TryWriteFixed(Out, Kind, Len, N), N, Rec);
+            end;
     end;
 }
