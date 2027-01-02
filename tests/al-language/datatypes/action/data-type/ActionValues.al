@@ -1630,6 +1630,650 @@ codeunit 89976 "DTY Action Values Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure FormatString_EdgeArguments()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        FormatString(Observer, Action::OK, '<Standard Format,11>');
+        FormatString(Observer, Action::OK, '<Standard Format,100>');
+        FormatString(Observer, Action::OK, '<Standard Format,3>x');
+        FormatString(Observer, Action::OK, 'x<Standard Format,3>');
+        FormatString(Observer, Action::OK, '<Foo><Standard Format,3>');
+        FormatString(Observer, Action::OK, '<Standard Format,3><Foo>');
+        FormatString(Observer, Action::OK, '<Standard Format,3><Standard Format,4>');
+        FormatString(Observer, Action::OK, '<Standard Format,0><Standard Format,3>');
+        FormatString(Observer, Action::OK, '<Precision,:>');
+        FormatString(Observer, Action::OK, '<Precision,:>x');
+        FormatString(Observer, Action::OK, '<Precision, >');
+        FormatString(Observer, Action::OK, '<Standard Format,3');
+        FormatString(Observer, Action::OK, '<Standard Format,-0>');
+        Observer.Expect('OK <Standard Format,11>', 'Standard format number 11 does not exist for the type ''None''.|InvalidStandardFormat');
+        Observer.Expect('OK <Standard Format,100>', 'Standard format number 100 does not exist for the type ''None''.|InvalidStandardFormat');
+        Observer.Expect('OK <Standard Format,3>x', 'Standard format number 3 does not exist for the type ''None''.|InvalidStandardFormat');
+        Observer.Expect('OK x<Standard Format,3>', 'Standard format number 3 does not exist for the type ''None''.|InvalidStandardFormat');
+        Observer.Expect('OK <Foo><Standard Format,3>', 'invalid <Foo><Standard Format,3>|InvalidFormatString');
+        Observer.Expect('OK <Standard Format,3><Foo>', 'invalid <Standard Format,3><Foo>|InvalidFormatString');
+        Observer.Expect('OK <Standard Format,3><Standard Format,4>', 'Standard format number 3 does not exist for the type ''None''.|InvalidStandardFormat');
+        Observer.Expect('OK <Standard Format,0><Standard Format,3>', 'Standard format number 3 does not exist for the type ''None''.|InvalidStandardFormat');
+        Observer.Expect('OK <Precision,:>', 'formatted []');
+        Observer.Expect('OK <Precision,:>x', 'formatted [x]');
+        Observer.Expect('OK <Precision, >', 'invalid <Precision, >|InvalidFormatString');
+        Observer.Expect('OK <Standard Format,3', 'invalid <Standard Format,3|InvalidFormatString');
+        Observer.Expect('OK <Standard Format,-0>', 'formatted [OK]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FormatString_StandardFormatNumberOutOfRange()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        FormatString(Observer, Action::OK, '<Standard Format,-1>');
+        FormatString(Observer, Action::OK, '<Standard Format,-5>');
+        FormatString(Observer, Action::OK, '<Standard Format,65535>');
+        FormatString(Observer, Action::OK, '<Standard Format,65536>');
+        FormatString(Observer, Action::OK, '<Standard Format,2147483647>');
+        FormatString(Observer, Action::OK, '<Standard Format,2147483648>');
+        FormatString(Observer, Action::OK, '<Standard Format,-2147483649>');
+        FormatString(Observer, Action::OK, '<Foo><Standard Format,-1>');
+        FormatString(Observer, Action::OK, '<Standard Format,3><Standard Format,-1>');
+        FormatString(Observer, Action::OK, '<Standard Format,-1><Standard Format,3>');
+        FormatString(Observer, Action::OK, '<Standard Format,-1><Foo>');
+        FormatString(Observer, Action::OK, '<Standard Format,-1><Text');
+        Observer.Expect('OK <Standard Format,-1>', 'Value was either too large or too small for a character.|AL:Overflow');
+        Observer.Expect('OK <Standard Format,-5>', 'Value was either too large or too small for a character.|AL:Overflow');
+        Observer.Expect('OK <Standard Format,65535>', 'Standard format number 65535 does not exist for the type ''None''.|InvalidStandardFormat');
+        Observer.Expect('OK <Standard Format,65536>', 'Value was either too large or too small for a character.|AL:Overflow');
+        Observer.Expect('OK <Standard Format,2147483647>', 'Value was either too large or too small for a character.|AL:Overflow');
+        Observer.Expect('OK <Standard Format,2147483648>', 'invalid <Standard Format,2147483648>|InvalidFormatString');
+        Observer.Expect('OK <Standard Format,-2147483649>', 'invalid <Standard Format,-2147483649>|InvalidFormatString');
+        Observer.Expect('OK <Foo><Standard Format,-1>', 'invalid <Foo><Standard Format,-1>|InvalidFormatString');
+        Observer.Expect('OK <Standard Format,3><Standard Format,-1>', 'Value was either too large or too small for a character.|AL:Overflow');
+        Observer.Expect('OK <Standard Format,-1><Standard Format,3>', 'Value was either too large or too small for a character.|AL:Overflow');
+        Observer.Expect('OK <Standard Format,-1><Foo>', 'Value was either too large or too small for a character.|AL:Overflow');
+        Observer.Expect('OK <Standard Format,-1><Text', 'Value was either too large or too small for a character.|AL:Overflow');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Evaluate_VariantThatHoldsAnotherType_IsRejected()
+    var
+        Observer: Codeunit "Probe Observer";
+        Members: Option First,Second;
+        Kind: Enum "ALT Status";
+        Id: Guid;
+        Short: Code[10];
+        Span: Duration;
+        Blank: Variant;
+    begin
+        Initialize();
+        Members := Members::Second;
+        Short := 'a';
+        RejectedVariant(Observer, 'Integer', 1, '3');
+        RejectedVariant(Observer, 'BigInteger', 4294967296L, '3');
+        RejectedVariant(Observer, 'Decimal', 1.5, '3');
+        RejectedVariant(Observer, 'Boolean', true, 'false');
+        RejectedVariant(Observer, 'Text', 'a', 'b');
+        RejectedVariant(Observer, 'Code', Short, 'b');
+        RejectedVariant(Observer, 'Date', 20250101D, '01/02/2025');
+        RejectedVariant(Observer, 'Time', 120000T, '13:00');
+        RejectedVariant(Observer, 'DateTime', CreateDateTime(20250101D, 120000T), '01/02/2025 13:00');
+        RejectedVariant(Observer, 'Duration', Span, '1 hour');
+        RejectedVariant(Observer, 'Option', Members, 'First');
+        RejectedVariant(Observer, 'Enum', Kind, '1');
+        RejectedVariant(Observer, 'Guid', Id, 'b5c1b6c1-0000-0000-0000-000000000001');
+        RejectedVariant(Observer, 'blank', Blank, 'x');
+        RejectedVariant(Observer, 'Integer and its own text', 1, '1');
+        Observer.Expect('Integer', 'No, kept Yes');
+        Observer.Expect('Integer statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('BigInteger', 'No, kept Yes');
+        Observer.Expect('BigInteger statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Decimal', 'No, kept Yes');
+        Observer.Expect('Decimal statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Boolean', 'No, kept Yes');
+        Observer.Expect('Boolean statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Text', 'No, kept Yes');
+        Observer.Expect('Text statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Code', 'No, kept Yes');
+        Observer.Expect('Code statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Date', 'No, kept Yes');
+        Observer.Expect('Date statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Time', 'No, kept Yes');
+        Observer.Expect('Time statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('DateTime', 'No, kept Yes');
+        Observer.Expect('DateTime statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Duration', 'No, kept Yes');
+        Observer.Expect('Duration statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Option', 'No, kept Yes');
+        Observer.Expect('Option statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Enum', 'No, kept Yes');
+        Observer.Expect('Enum statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Guid', 'No, kept Yes');
+        Observer.Expect('Guid statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('blank', 'No, kept Yes');
+        Observer.Expect('blank statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Integer and its own text', 'No, kept Yes');
+        Observer.Expect('Integer and its own text statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Sweep(Observer, 1, 31);
+        Sweep(Observer, 127, 160);
+        Sweep(Observer, 8192, 8207);
+        ReadControl(Observer, 1, '', 'bogus');
+        ReadControl(Observer, 1, 'a', 'b');
+        ReadControl(Observer, 28, 'a', '');
+        ReadControl(Observer, 133, 'a', '');
+        Observer.Expect('1 to 31 read before', '9 10 11 12 13 ');
+        Observer.Expect('1 to 31 read after', '9 10 11 12 13 ');
+        Observer.Expect('1 to 31 read alone', '9 10 11 12 13 ');
+        Observer.Expect('127 to 160 read before', '133 160 ');
+        Observer.Expect('127 to 160 read after', '133 160 ');
+        Observer.Expect('127 to 160 read alone', '133 160 ');
+        Observer.Expect('8192 to 8207 read before', '8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('8192 to 8207 read after', '8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('8192 to 8207 read alone', '8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('{1}bogus', '''{1}bogus'' is not an option. The existing options are: None, OK, Cancel, LookupOK, LookupCancel, Yes, No, CloseOK, FormHelp, RunObject, RunSystem, Print, Preview, Import, Export, Pdf, Word, Excel, Xml, Parameters, Schedule, PreviewPrint, ExcelDataset');
+        Observer.Expect('a{1}b', '''a{1}b'' is not an option. The existing options are: None, OK, Cancel, LookupOK, LookupCancel, Yes, No, CloseOK, FormHelp, RunObject, RunSystem, Print, Preview, Import, Export, Pdf, Word, Excel, Xml, Parameters, Schedule, PreviewPrint, ExcelDataset');
+        Observer.Expect('a{28}', '''a{28}'' is not an option. The existing options are: None, OK, Cancel, LookupOK, LookupCancel, Yes, No, CloseOK, FormHelp, RunObject, RunSystem, Print, Preview, Import, Export, Pdf, Word, Excel, Xml, Parameters, Schedule, PreviewPrint, ExcelDataset');
+        Observer.Expect('a{133}', '''a'' is not an option. The existing options are: None, OK, Cancel, LookupOK, LookupCancel, Yes, No, CloseOK, FormHelp, RunObject, RunSystem, Print, Preview, Import, Export, Pdf, Word, Excel, Xml, Parameters, Schedule, PreviewPrint, ExcelDataset');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Evaluate_Statement_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Action;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(A, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(A, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(A, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(A, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(A, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(A, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: None, OK, Cancel, LookupOK, LookupCancel, Yes, No, CloseOK, FormHelp, RunObject, RunSystem, Print, Preview, Import, Export, Pdf, Word, Excel, Xml, Parameters, Schedule, PreviewPrint, ExcelDataset');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : None, OK, Cancel, LookupOK, LookupCancel, Yes, No, CloseOK, FormHelp, RunObject, RunSystem, Print, Preview, Import, Export, Pdf, Word, Excel, Xml, Parameters, Schedule, PreviewPrint, ExcelDataset');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: None, OK, Cancel, LookupOK, LookupCancel, Yes, No, CloseOK, FormHelp, RunObject, RunSystem, Print, Preview, Import, Export, Pdf, Word, Excel, Xml, Parameters, Schedule, PreviewPrint, ExcelDataset');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: None, OK, Cancel, LookupOK, LookupCancel, Yes, No, CloseOK, FormHelp, RunObject, RunSystem, Print, Preview, Import, Export, Pdf, Word, Excel, Xml, Parameters, Schedule, PreviewPrint, ExcelDataset');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: None, OK, Cancel, LookupOK, LookupCancel, Yes, No, CloseOK, FormHelp, RunObject, RunSystem, Print, Preview, Import, Export, Pdf, Word, Excel, Xml, Parameters, Schedule, PreviewPrint, ExcelDataset');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: None, OK, Cancel, LookupOK, LookupCancel, Yes, No, CloseOK, FormHelp, RunObject, RunSystem, Print, Preview, Import, Export, Pdf, Word, Excel, Xml, Parameters, Schedule, PreviewPrint, ExcelDataset');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure VariantIntoAction_ErrorInOtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Action;
+        Held: Variant;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        Held := 1;
+        asserterror A := Held;
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(1036);
+        Held := 1;
+        asserterror A := Held;
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        Held := 1;
+        asserterror A := Held;
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        Held := 1;
+        asserterror A := Held;
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        GlobalLanguage(2055);
+        Held := 1;
+        asserterror A := Held;
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        Held := 1;
+        asserterror A := Held;
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        Observer.Expect('2057', 'The expression Variant cannot be type-converted to a Action value.');
+        Observer.Expect('1036', 'L''expression Variant ne peut pas être convertie vers une valeur de type Action.');
+        Observer.Expect('1043', 'Typeconversie van de expressie Variant naar een Action-waarde is niet mogelijk.');
+        Observer.Expect('1030', 'Udtrykket Variant kan ikke typekonverteres til en Action-værdi.');
+        Observer.Expect('2055', 'Der Ausdruck Variant kann nicht in einen Action-Wert typkonvertiert werden.');
+        Observer.Expect('3079', 'Der Ausdruck Variant kann nicht in einen Action-Wert typkonvertiert werden.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldRefValue_IntoAction_ErrorInOtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Action;
+        RowRef: RecordRef;
+        FldRef: FieldRef;
+        Result: Text;
+    begin
+        Initialize();
+        RowRef.Open(Database::"ALT Universal");
+        FldRef := RowRef.Field(3);
+        GlobalLanguage(1031);
+        asserterror A := FldRef.Value;
+        GlobalLanguage(1031);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1031', Result);
+        GlobalLanguage(2057);
+        asserterror A := FldRef.Value;
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(1036);
+        asserterror A := FldRef.Value;
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror A := FldRef.Value;
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror A := FldRef.Value;
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        GlobalLanguage(2055);
+        asserterror A := FldRef.Value;
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror A := FldRef.Value;
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        Observer.Expect('1031', 'Die Konvertierung von Microsoft.Dynamics.Nav.Runtime.NavInteger in Microsoft.Dynamics.Nav.Types.FormResult ist nicht möglich.');
+        Observer.Expect('2057', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to Microsoft.Dynamics.Nav.Types.FormResult.');
+        Observer.Expect('1036', 'Impossible de convertir de Microsoft.Dynamics.Nav.Runtime.NavInteger à Microsoft.Dynamics.Nav.Types.FormResult.');
+        Observer.Expect('1043', 'Kan niet converteren van Microsoft.Dynamics.Nav.Runtime.NavInteger naar Microsoft.Dynamics.Nav.Types.FormResult.');
+        Observer.Expect('1030', 'Der kan ikke konverteres fra Microsoft.Dynamics.Nav.Runtime.NavInteger til Microsoft.Dynamics.Nav.Types.FormResult.');
+        Observer.Expect('2055', 'Die Konvertierung von Microsoft.Dynamics.Nav.Runtime.NavInteger in Microsoft.Dynamics.Nav.Types.FormResult ist nicht möglich.');
+        Observer.Expect('3079', 'Die Konvertierung von Microsoft.Dynamics.Nav.Runtime.NavInteger in Microsoft.Dynamics.Nav.Types.FormResult ist nicht möglich.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Evaluate_VariantThatHoldsAnAction_ErrorInOtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Held: Variant;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(1031);
+        Held := Action::OK;
+        asserterror Evaluate(Held, 'OK');
+        GlobalLanguage(1031);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1031', Result);
+        GlobalLanguage(2057);
+        Held := Action::OK;
+        asserterror Evaluate(Held, 'OK');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(1036);
+        Held := Action::OK;
+        asserterror Evaluate(Held, 'OK');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        Held := Action::OK;
+        asserterror Evaluate(Held, 'OK');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        Held := Action::OK;
+        asserterror Evaluate(Held, 'OK');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        GlobalLanguage(2055);
+        Held := Action::OK;
+        asserterror Evaluate(Held, 'OK');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        Held := Action::OK;
+        asserterror Evaluate(Held, 'OK');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        Observer.Expect('1031', 'Typ Variant ist unbekannt.');
+        Observer.Expect('2057', 'The type Variant is unknown.');
+        Observer.Expect('1036', 'Type Variant inconnu.');
+        Observer.Expect('1043', 'Het type Variant is onbekend.');
+        Observer.Expect('1030', 'Typen Variant kendes ikke.');
+        Observer.Expect('2055', 'Typ Variant ist unbekannt.');
+        Observer.Expect('3079', 'Typ Variant ist unbekannt.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Format_ErrorsInOtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Error(Format(Action::OK, 0, 3));
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057 3', Result);
+        GlobalLanguage(2057);
+        asserterror Error(Format(Action::OK, 0, '<Standard Format,3>'));
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057 ''<Standard Format,3>''', Result);
+        GlobalLanguage(2057);
+        asserterror Error(Format(Action::OK, 0, '<Text>'));
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057 ''<Text>''', Result);
+        GlobalLanguage(1036);
+        asserterror Error(Format(Action::OK, 0, 3));
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036 3', Result);
+        GlobalLanguage(1036);
+        asserterror Error(Format(Action::OK, 0, '<Standard Format,3>'));
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036 ''<Standard Format,3>''', Result);
+        GlobalLanguage(1036);
+        asserterror Error(Format(Action::OK, 0, '<Text>'));
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036 ''<Text>''', Result);
+        GlobalLanguage(1043);
+        asserterror Error(Format(Action::OK, 0, 3));
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043 3', Result);
+        GlobalLanguage(1043);
+        asserterror Error(Format(Action::OK, 0, '<Standard Format,3>'));
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043 ''<Standard Format,3>''', Result);
+        GlobalLanguage(1043);
+        asserterror Error(Format(Action::OK, 0, '<Text>'));
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043 ''<Text>''', Result);
+        GlobalLanguage(1030);
+        asserterror Error(Format(Action::OK, 0, 3));
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030 3', Result);
+        GlobalLanguage(1030);
+        asserterror Error(Format(Action::OK, 0, '<Standard Format,3>'));
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030 ''<Standard Format,3>''', Result);
+        GlobalLanguage(1030);
+        asserterror Error(Format(Action::OK, 0, '<Text>'));
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030 ''<Text>''', Result);
+        GlobalLanguage(2055);
+        asserterror Error(Format(Action::OK, 0, 3));
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055 3', Result);
+        GlobalLanguage(2055);
+        asserterror Error(Format(Action::OK, 0, '<Standard Format,3>'));
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055 ''<Standard Format,3>''', Result);
+        GlobalLanguage(2055);
+        asserterror Error(Format(Action::OK, 0, '<Text>'));
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055 ''<Text>''', Result);
+        GlobalLanguage(3079);
+        asserterror Error(Format(Action::OK, 0, 3));
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079 3', Result);
+        GlobalLanguage(3079);
+        asserterror Error(Format(Action::OK, 0, '<Standard Format,3>'));
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079 ''<Standard Format,3>''', Result);
+        GlobalLanguage(3079);
+        asserterror Error(Format(Action::OK, 0, '<Text>'));
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079 ''<Text>''', Result);
+        Observer.Expect('2057 3', 'Standard format number 3 does not exist for the type ''Action''.');
+        Observer.Expect('2057 ''<Standard Format,3>''', 'Standard format number 3 does not exist for the type ''None''.');
+        Observer.Expect('2057 ''<Text>''', 'An invalid field or attribute has been specified for the ''Format'' property.\\<Text>');
+        Observer.Expect('1036 3', 'Le format standard numéro 3 n''existe pas pour le type « Action ».');
+        Observer.Expect('1036 ''<Standard Format,3>''', 'Le format standard numéro 3 n''existe pas pour le type « None ».');
+        Observer.Expect('1036 ''<Text>''', 'Un champ ou un attribut non valide a été spécifié pour la propriété « Format ».\\<Text>');
+        Observer.Expect('1043 3', 'Het standaardformaatnummer 3 is niet toegestaan voor type Action.');
+        Observer.Expect('1043 ''<Standard Format,3>''', 'Het standaardformaatnummer 3 is niet toegestaan voor type None.');
+        Observer.Expect('1043 ''<Text>''', 'Er is een ongeldig veld of kenmerk opgegeven voor de eigenschap Format.\\<Text>');
+        Observer.Expect('1030 3', 'Standardformatnummeret 3 findes ikke for typen ''Action''.');
+        Observer.Expect('1030 ''<Standard Format,3>''', 'Standardformatnummeret 3 findes ikke for typen ''None''.');
+        Observer.Expect('1030 ''<Text>''', 'Der er blevet angivet et ugyldigt felt eller en ugyldig attribut for egenskaben ''Format''.\\<Text>');
+        Observer.Expect('2055 3', 'Die Standardformatnummer 3 ist für den Typ ''Action'' nicht vorhanden.');
+        Observer.Expect('2055 ''<Standard Format,3>''', 'Die Standardformatnummer 3 ist für den Typ ''None'' nicht vorhanden.');
+        Observer.Expect('2055 ''<Text>''', 'Ein ungültiges Feld oder Attribut wurde für die Eigenschaft ''Format'' angegeben.\\<Text>');
+        Observer.Expect('3079 3', 'Die Standardformatnummer 3 ist für den Typ ''Action'' nicht vorhanden.');
+        Observer.Expect('3079 ''<Standard Format,3>''', 'Die Standardformatnummer 3 ist für den Typ ''None'' nicht vorhanden.');
+        Observer.Expect('3079 ''<Text>''', 'Ein ungültiges Feld oder Attribut wurde für die Eigenschaft ''Format'' angegeben.\\<Text>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldRefValue_IntoActionElsewhere()
+    var
+        Observer: Codeunit "Probe Observer";
+        RowRef: RecordRef;
+        FldRef: FieldRef;
+    begin
+        Initialize();
+        RowRef.Open(Database::"ALT Universal");
+        FldRef := RowRef.Field(2);
+        FldRef.Value := true;
+        FieldRefElsewhere(Observer, 'Boolean field', FldRef);
+        FldRef := RowRef.Field(3);
+        FldRef.Value := 1;
+        FieldRefElsewhere(Observer, 'Integer field', FldRef);
+        FldRef := RowRef.Field(6);
+        FldRef.Value := 'OK';
+        FieldRefElsewhere(Observer, 'Text field', FldRef);
+        Observer.Expect('Boolean field parameter', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavBoolean to Microsoft.Dynamics.Nav.Types.FormResult.|Conversion');
+        Observer.Expect('Boolean field result', 'the same');
+        Observer.Expect('Boolean field named result', 'the same');
+        Observer.Expect('Boolean field array element', 'the same');
+        Observer.Expect('Boolean field global', 'the same');
+        Observer.Expect('Integer field parameter', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to Microsoft.Dynamics.Nav.Types.FormResult.|Conversion');
+        Observer.Expect('Integer field result', 'the same');
+        Observer.Expect('Integer field named result', 'the same');
+        Observer.Expect('Integer field array element', 'the same');
+        Observer.Expect('Integer field global', 'the same');
+        Observer.Expect('Text field parameter', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to Microsoft.Dynamics.Nav.Types.FormResult.|Conversion');
+        Observer.Expect('Text field result', 'the same');
+        Observer.Expect('Text field named result', 'the same');
+        Observer.Expect('Text field array element', 'the same');
+        Observer.Expect('Text field global', 'the same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldRefValue_IntoActionElsewhere_OtherTypes()
+    var
+        Observer: Codeunit "Probe Observer";
+        RowRef: RecordRef;
+        FldRef: FieldRef;
+    begin
+        Initialize();
+        RowRef.Open(Database::"ALT Universal");
+        FldRef := RowRef.Field(8);
+        FldRef.Value := 20250101D;
+        FieldRefElsewhere(Observer, 'Date field', FldRef);
+        FldRef := RowRef.Field(14);
+        FldRef.Value := 1;
+        FieldRefElsewhere(Observer, 'Option field', FldRef);
+        FldRef := RowRef.Field(15);
+        FldRef.Value := 1;
+        FieldRefElsewhere(Observer, 'Enum field', FldRef);
+        Observer.Expect('Date field parameter', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDate to Microsoft.Dynamics.Nav.Types.FormResult.|Conversion');
+        Observer.Expect('Date field result', 'the same');
+        Observer.Expect('Date field named result', 'the same');
+        Observer.Expect('Date field array element', 'the same');
+        Observer.Expect('Date field global', 'the same');
+        Observer.Expect('Option field parameter', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavOption to Microsoft.Dynamics.Nav.Types.FormResult.|Conversion');
+        Observer.Expect('Option field result', 'the same');
+        Observer.Expect('Option field named result', 'the same');
+        Observer.Expect('Option field array element', 'the same');
+        Observer.Expect('Option field global', 'the same');
+        Observer.Expect('Enum field parameter', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavOption to Microsoft.Dynamics.Nav.Types.FormResult.|Conversion');
+        Observer.Expect('Enum field result', 'the same');
+        Observer.Expect('Enum field named result', 'the same');
+        Observer.Expect('Enum field array element', 'the same');
+        Observer.Expect('Enum field global', 'the same');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure VariantOfAction_IntoBooleanElsewhere()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        BooleanElsewhere(Observer, 'None');
+        BooleanElsewhere(Observer, 'OK');
+        BooleanElsewhere(Observer, 'Print');
+        Observer.Expect('None', 'No/No/No/No');
+        Observer.Expect('None FieldRef.Value|text', 'given No');
+        Observer.Expect('None FieldRef.Value|code', 'Dialog');
+        Observer.Expect('None FieldRef.Value from a Variant|text', 'given No');
+        Observer.Expect('None FieldRef.Value from a Variant|code', 'Dialog');
+        Observer.Expect('None FieldRef.SetRange|text', 'range No');
+        Observer.Expect('None FieldRef.SetRange|code', 'Dialog');
+        Observer.Expect('OK', 'Yes/Yes/Yes/Yes');
+        Observer.Expect('OK FieldRef.Value|text', 'given Yes');
+        Observer.Expect('OK FieldRef.Value|code', 'Dialog');
+        Observer.Expect('OK FieldRef.Value from a Variant|text', 'given Yes');
+        Observer.Expect('OK FieldRef.Value from a Variant|code', 'Dialog');
+        Observer.Expect('OK FieldRef.SetRange|text', 'range Yes');
+        Observer.Expect('OK FieldRef.SetRange|code', 'Dialog');
+        Observer.Expect('Print', 'Yes/Yes/Yes/Yes');
+        Observer.Expect('Print FieldRef.Value|text', 'given Yes');
+        Observer.Expect('Print FieldRef.Value|code', 'Dialog');
+        Observer.Expect('Print FieldRef.Value from a Variant|text', 'given Yes');
+        Observer.Expect('Print FieldRef.Value from a Variant|code', 'Dialog');
+        Observer.Expect('Print FieldRef.SetRange|text', 'range Yes');
+        Observer.Expect('Print FieldRef.SetRange|code', 'Dialog');
+        Observer.Verify();
+    end;
+
     local procedure Initialize()
     var
         FixtureCleanup: Codeunit ALTFixtureCleanup;
@@ -1830,6 +2474,139 @@ codeunit 89976 "DTY Action Values Tests"
     local procedure ResultOf(Held: Variant): Action
     begin
         exit(Held);
+    end;
+
+    // The error text with the character as its number: a test result file cannot hold the character itself.
+    local procedure ReadControl(var Observer: Codeunit "Probe Observer"; Number: Integer; Before: Text; After: Text)
+    var
+        A: Action;
+    begin
+        asserterror begin
+            Evaluate(A, Before + Character(Number) + After);
+            Error('read %1', Shown(A));
+        end;
+        Observer.Observe(Before + '{' + Format(Number) + '}' + After, GetLastErrorText().Replace(Character(Number), '{' + Format(Number) + '}'));
+    end;
+
+    local procedure RejectedVariant(var Observer: Codeunit "Probe Observer"; Name: Text; Held: Variant; Txt: Text)
+    var
+        Before: Text;
+        Ok: Boolean;
+    begin
+        Before := Format(Held);
+        Ok := Evaluate(Held, Txt);
+        Observer.Observe(Name, Format(Ok) + ', kept ' + Format(Format(Held) = Before));
+        ClearLastError();
+        asserterror Evaluate(Held, Txt);
+        Observer.Observe(Name + ' statement', GetLastErrorCode() + '|' + GetLastErrorText());
+    end;
+
+    local procedure Sweep(var Observer: Codeunit "Probe Observer"; FirstNumber: Integer; LastNumber: Integer)
+    var
+        A: Action;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        for Number := FirstNumber to LastNumber do begin
+            if Evaluate(A, Character(Number) + 'Print') then
+                Before += Format(Number) + ' ';
+            if Evaluate(A, 'Print' + Character(Number)) then
+                After += Format(Number) + ' ';
+            if Evaluate(A, Character(Number)) then
+                Alone += Format(Number) + ' ';
+        end;
+        Observer.Observe(Format(FirstNumber) + ' to ' + Format(LastNumber) + ' read before', Before);
+        Observer.Observe(Format(FirstNumber) + ' to ' + Format(LastNumber) + ' read after', After);
+        Observer.Observe(Format(FirstNumber) + ' to ' + Format(LastNumber) + ' read alone', Alone);
+    end;
+
+    local procedure ResultOfField(FldRef: FieldRef): Action
+    begin
+        exit(FldRef.Value);
+    end;
+
+    local procedure NamedResultOfField(FldRef: FieldRef) Result: Action
+    begin
+        Result := FldRef.Value;
+    end;
+
+    local procedure FieldRefElsewhere(var Observer: Codeunit "Probe Observer"; Name: Text; FldRef: FieldRef)
+    var
+        List: array[2] of Action;
+        First: Text;
+    begin
+        asserterror Error('given ' + Parameter(FldRef.Value));
+        First := GetLastErrorText() + '|' + GetLastErrorCode();
+        Observer.Observe(Name + ' parameter', First);
+        asserterror Error('given ' + Format(ResultOfField(FldRef)));
+        Observer.Observe(Name + ' result', SameAs(First));
+        asserterror Error('given ' + Format(NamedResultOfField(FldRef)));
+        Observer.Observe(Name + ' named result', SameAs(First));
+        asserterror begin
+            List[1] := FldRef.Value;
+            Error('given %1', List[1]);
+        end;
+        Observer.Observe(Name + ' array element', SameAs(First));
+        asserterror begin
+            GlobalAction := FldRef.Value;
+            Error('given %1', GlobalAction);
+        end;
+        Observer.Observe(Name + ' global', SameAs(First));
+    end;
+
+    local procedure SameAs(First: Text): Text
+    var
+        Last: Text;
+    begin
+        Last := GetLastErrorText() + '|' + GetLastErrorCode();
+        if Last = First then
+            exit('the same');
+        exit(Last);
+    end;
+
+    local procedure BooleanParameter(Value: Boolean): Text
+    begin
+        exit(Format(Value));
+    end;
+
+    local procedure BooleanResult(Held: Variant): Boolean
+    begin
+        exit(Held);
+    end;
+
+    local procedure BooleanElsewhere(var Observer: Codeunit "Probe Observer"; Txt: Text)
+    var
+        Row: Record "ALT Universal";
+        RowRef: RecordRef;
+        FldRef: FieldRef;
+        A: Action;
+        Held: Variant;
+        List: array[2] of Boolean;
+    begin
+        Evaluate(A, Txt);
+        Held := A;
+        List[1] := Held;
+        Row."Boolean Field" := Held;
+        Observer.Observe(Txt, BooleanParameter(Held) + '/' + Format(BooleanResult(Held)) + '/' + Format(List[1]) + '/' + Format(Row."Boolean Field"));
+        RowRef.Open(Database::"ALT Universal");
+        FldRef := RowRef.Field(Row.FieldNo("Boolean Field"));
+        asserterror begin
+            FldRef.Value := A;
+            Error('given ' + Format(FldRef.Value));
+        end;
+        Observer.ObserveError(Txt + ' FieldRef.Value');
+        asserterror begin
+            FldRef.Value := Held;
+            Error('given ' + Format(FldRef.Value));
+        end;
+        Observer.ObserveError(Txt + ' FieldRef.Value from a Variant');
+        asserterror begin
+            FldRef.SetRange(A);
+            Error('range ' + FldRef.GetFilter());
+        end;
+        Observer.ObserveError(Txt + ' FieldRef.SetRange');
     end;
 
     // The Variant into a variable, a parameter, a function result and an array element: each text that is not the variable's.
