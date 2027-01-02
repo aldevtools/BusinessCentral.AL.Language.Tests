@@ -24,14 +24,14 @@ codeunit 71320 "VE OC Log"
 }
 
 // local object: the enum type of a one-character field.
-enum 71320"VE OC Enum"
+enum 71320 "VE OC Enum"
 {
     value(0; One) { }
     value(1; Two) { }
 }
 
 // local object: the field names and types are what is under test.
-table 71320"VE OC Types"
+table 71320 "VE OC Types"
 {
     DataClassification = SystemMetadata;
 
@@ -77,7 +77,7 @@ table 71320"VE OC Types"
 }
 
 // local object: one subscriber per validate event of the fields of "VE OC Types".
-codeunit 71321"VE OC Type Subscribers"
+codeunit 71321 "VE OC Type Subscribers"
 {
     var
         Log: Codeunit "VE OC Log";
@@ -205,7 +205,7 @@ codeunit 71321"VE OC Type Subscribers"
 }
 
 // local object: the source rows of the FlowFields.
-table 71321"VE OC Src"
+table 71321 "VE OC Src"
 {
     DataClassification = SystemMetadata;
 
@@ -225,7 +225,7 @@ table 71321"VE OC Src"
 }
 
 // local object: the field classes and their names are what is under test.
-table 71322"VE OC Flow"
+table 71322 "VE OC Flow"
 {
     DataClassification = SystemMetadata;
 
@@ -283,7 +283,7 @@ table 71322"VE OC Flow"
 }
 
 // local object: one subscriber per validate event of the fields of "VE OC Flow".
-codeunit 71322"VE OC Flow Subscribers"
+codeunit 71322 "VE OC Flow Subscribers"
 {
     var
         Log: Codeunit "VE OC Log";
@@ -331,7 +331,7 @@ codeunit 71322"VE OC Flow Subscribers"
 }
 
 // local object: the header of the part link.
-table 71323"VE OC Head"
+table 71323 "VE OC Head"
 {
     DataClassification = SystemMetadata;
 
@@ -347,7 +347,7 @@ table 71323"VE OC Head"
 }
 
 // local object: the line whose one-character and two-character key fields the platform fills.
-table 71324"VE OC Line"
+table 71324 "VE OC Line"
 {
     DataClassification = SystemMetadata;
 
@@ -368,7 +368,7 @@ table 71324"VE OC Line"
 }
 
 // local object: one subscriber per validate event of the fields of "VE OC Line".
-codeunit 71323"VE OC Line Subscribers"
+codeunit 71323 "VE OC Line Subscribers"
 {
     var
         Log: Codeunit "VE OC Log";
@@ -392,7 +392,7 @@ codeunit 71323"VE OC Line Subscribers"
 }
 
 // local object: the card of a new line under a page filter.
-page 71320"VE OC Line Card"
+page 71320 "VE OC Line Card"
 {
     PageType = Card;
     SourceTable = "VE OC Line";
@@ -412,7 +412,7 @@ page 71320"VE OC Line Card"
 }
 
 // local object: the linked part.
-page 71321"VE OC Part"
+page 71321 "VE OC Part"
 {
     PageType = ListPart;
     SourceTable = "VE OC Line";
@@ -433,7 +433,7 @@ page 71321"VE OC Part"
 }
 
 // local object: the page that links the part to both key fields.
-page 71322"VE OC Head Card"
+page 71322 "VE OC Head Card"
 {
     PageType = Card;
     SourceTable = "VE OC Head";
@@ -453,7 +453,7 @@ page 71322"VE OC Head Card"
 }
 
 // local object: the related table of the imported fields.
-table 71325"VE OC Rel"
+table 71325 "VE OC Rel"
 {
     DataClassification = SystemMetadata;
 
@@ -469,7 +469,7 @@ table 71325"VE OC Rel"
 }
 
 // local object: the imported fields have a TableRelation.
-table 71326"VE OC Imp"
+table 71326 "VE OC Imp"
 {
     DataClassification = SystemMetadata;
 
@@ -488,7 +488,7 @@ table 71326"VE OC Imp"
 }
 
 // local object: one subscriber per validate event of the fields of "VE OC Imp".
-codeunit 71324"VE OC Imp Subscribers"
+codeunit 71324 "VE OC Imp Subscribers"
 {
     var
         Log: Codeunit "VE OC Log";
@@ -504,7 +504,7 @@ codeunit 71324"VE OC Imp Subscribers"
 }
 
 // local object: an XmlPort import with OnAfterAssignField on both fields.
-xmlport 71320"VE OC Imp Port"
+xmlport 71320 "VE OC Imp Port"
 {
     Direction = Import;
     UseRequestPage = false;
