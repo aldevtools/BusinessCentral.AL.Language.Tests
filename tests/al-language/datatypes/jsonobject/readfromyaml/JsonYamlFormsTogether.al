@@ -23,7 +23,7 @@ codeunit 77566 "JSON Yaml Forms Together"
     var
         Cleanup: Codeunit ALTFixtureCleanup;
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
     end;
 
     // Src read as a Text and as an InStream gives the JSON text Json.

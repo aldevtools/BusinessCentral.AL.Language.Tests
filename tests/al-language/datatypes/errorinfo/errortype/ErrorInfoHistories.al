@@ -32,7 +32,7 @@ codeunit 77565 "ERR ErrorInfo Histories"
     var
         Cleanup: Codeunit ALTFixtureCleanup;
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
         Clear(Observer);
     end;
 

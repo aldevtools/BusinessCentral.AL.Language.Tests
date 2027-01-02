@@ -29,7 +29,7 @@ codeunit 99053 "ERR ErrorInfo Hist Object"
     var
         Cleanup: Codeunit ALTFixtureCleanup;
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
         Clear(Observer);
     end;
 
