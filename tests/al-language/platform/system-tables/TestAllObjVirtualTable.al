@@ -67,6 +67,17 @@
 // reports Base Application's. And "App ID" is filled per object kind: an enum reports the
 // empty guid even when its package columns are filled.
 
+// The AllObj_..._RemovedTable_... tests pin that a table declared ObsoleteState = Removed has neither a Table nor a TableData row, whichever
+// app declares it, while Table Metadata, Field and Key keep their rows for it. They use tables 59243 and 59245 of
+// objects/table/properties/tablerelation/FieldRelationFieldNoTypePairs.al. The compiler takes ObsoleteState = Removed on no other object.
+//
+// The AllObj_..._PermissionSet_... tests pin that a permission set is listed under its name in upper case, and that AllObjWithCaption gives
+// that name as the caption, not the declared Caption (fixtures: permission sets 60930, 60022, permissionsetextension 60019). Names with
+// letters outside ASCII are not asserted.
+//
+// AllObj_Interface_RowFromBC29 pins the columns of an interface's row (fixture: IALTCompute). How the platform makes its Object ID is not
+// pinned, only that it is positive and the same in both tables.
+
 codeunit 60802 "Test AllObj Virtual Table"
 {
     Subtype = Test;
@@ -831,6 +842,220 @@ codeunit 60802 "Test AllObj Virtual Table"
         Observer.Expect('Subtype = Test', 'Test');
         Observer.Expect('normal codeunit', '');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure AllObj_Get_RemovedTable_HasNoRow()
+    // CLAIM: a table declared ObsoleteState = Removed has neither a Table nor a TableData row in AllObj and AllObjWithCaption, while
+    // Table Metadata, Field and Key still describe it.
+    var
+        AllObj: Record AllObj;
+        WithCaption: Record AllObjWithCaption;
+        TableMetadata: Record "Table Metadata";
+        FieldRec: Record Field;
+        KeyRec: Record "Key";
+    begin
+        Initialize();
+
+        Assert.IsTrue(TableMetadata.Get(Database::"MD RelPair Key Code20"), 'control: Table Metadata of a live table');
+        Assert.IsTrue(AllObj.Get(AllObj."Object Type"::Table, Database::"MD RelPair Key Code20"), 'control: AllObj row of a live table');
+
+        Assert.IsTrue(TableMetadata.Get(59243), 'Table Metadata row of the removed table');
+        Assert.AreEqual(TableMetadata.ObsoleteState::Removed, TableMetadata.ObsoleteState, 'its ObsoleteState');
+        Assert.AreEqual('MD RelPair Removed Key', TableMetadata.Name, 'its name');
+        FieldRec.SetRange(TableNo, 59243);
+        Assert.IsFalse(FieldRec.IsEmpty(), 'Field rows of the removed table');
+        KeyRec.SetRange(TableNo, 59243);
+        Assert.IsFalse(KeyRec.IsEmpty(), 'Key rows of the removed table');
+
+        Assert.IsFalse(AllObj.Get(AllObj."Object Type"::Table, 59243), 'AllObj Table row');
+        Assert.IsFalse(AllObj.Get(AllObj."Object Type"::TableData, 59243), 'AllObj TableData row');
+        Assert.IsFalse(WithCaption.Get(WithCaption."Object Type"::Table, 59243), 'AllObjWithCaption Table row');
+        Assert.IsFalse(WithCaption.Get(WithCaption."Object Type"::TableData, 59243), 'AllObjWithCaption TableData row');
+    end;
+
+    [Test]
+    procedure AllObj_Filter_RemovedTable_CountsNothing()
+    // CLAIM: no filter on the id or on the name finds a removed table, and the same filter finds a live one.
+    var
+        AllObj: Record AllObj;
+        WithCaption: Record AllObjWithCaption;
+    begin
+        Initialize();
+
+        AllObj.SetFilter("Object Type", '%1|%2', AllObj."Object Type"::Table, AllObj."Object Type"::TableData);
+        AllObj.SetRange("Object ID", 59243);
+        Assert.AreEqual(0, AllObj.Count(), 'AllObj by id, removed');
+        AllObj.SetRange("Object ID", Database::"MD RelPair Key Code20");
+        Assert.AreEqual(2, AllObj.Count(), 'AllObj by id, live');
+        AllObj.Reset();
+        AllObj.SetRange("Object Name", 'MD RelPair Removed Key');
+        Assert.AreEqual(0, AllObj.Count(), 'AllObj by name, removed');
+        AllObj.SetRange("Object Name", 'MD RelPair Key Code20');
+        Assert.AreEqual(2, AllObj.Count(), 'AllObj by name, live');
+
+        WithCaption.SetRange("Object Name", 'MD RelPair Removed Key');
+        Assert.AreEqual(0, WithCaption.Count(), 'AllObjWithCaption by name, removed');
+        WithCaption.Reset();
+        WithCaption.SetRange("Object Caption", 'MD RelPair Removed Key');
+        Assert.AreEqual(0, WithCaption.Count(), 'AllObjWithCaption by caption, removed');
+        WithCaption.SetRange("Object Caption", 'MD RelPair Key Code20');
+        Assert.AreEqual(2, WithCaption.Count(), 'AllObjWithCaption by caption, live');
+    end;
+
+    [Test]
+    procedure AllObj_EveryRemovedTable_HasNoRow()
+    // CLAIM: the same holds for the removed tables of every installed app and of the platform.
+    var
+        AllObj: Record AllObj;
+        WithCaption: Record AllObjWithCaption;
+        TableMetadata: Record "Table Metadata";
+        Listed: Text;
+        OfThisApp: Integer;
+        OfOtherApps: Integer;
+        OfThePlatform: Integer;
+    begin
+        Initialize();
+
+        TableMetadata.SetRange(ObsoleteState, TableMetadata.ObsoleteState::Removed);
+        TableMetadata.FindSet();
+        repeat
+            case true of
+                TableMetadata.ID > 2000000000:
+                    OfThePlatform += 1;
+                TableMetadata.ID in [59243, 59245]:
+                    OfThisApp += 1;
+                TableMetadata.ID < 50000:
+                    OfOtherApps += 1;
+            end;
+            AllObj.SetFilter("Object Type", '%1|%2', AllObj."Object Type"::Table, AllObj."Object Type"::TableData);
+            AllObj.SetRange("Object ID", TableMetadata.ID);
+            WithCaption.SetFilter("Object Type", '%1|%2', AllObj."Object Type"::Table, AllObj."Object Type"::TableData);
+            WithCaption.SetRange("Object ID", TableMetadata.ID);
+            if not AllObj.IsEmpty() or not WithCaption.IsEmpty() then
+                Listed += Format(TableMetadata.ID) + ' ';
+        until TableMetadata.Next() = 0;
+        Assert.AreEqual(2, OfThisApp, 'removed tables of this app in Table Metadata');
+        Assert.AreNotEqual(0, OfOtherApps, 'removed tables of other apps in Table Metadata');
+        Assert.AreNotEqual(0, OfThePlatform, 'removed tables of the platform in Table Metadata');
+        Assert.AreEqual('', Listed, 'removed tables that are listed');
+    end;
+
+    [Test]
+    procedure AllObj_PermissionSet_NameIsUpperCase()
+    // CLAIM: the name of a permission set is in upper case, and AllObjWithCaption's "Object Caption" is that name too, not the declared
+    // Caption. A permission set extension keeps its name as declared.
+    var
+        AllObj: Record AllObj;
+        WithCaption: Record AllObjWithCaption;
+    begin
+        Initialize();
+
+        AllObj.Get(AllObj."Object Type"::PermissionSet, 60930);
+        Assert.AreEqual('ALT AGG PERM SET', AllObj."Object Name", 'AllObj, quoted name and a Caption');
+        WithCaption.Get(WithCaption."Object Type"::PermissionSet, 60930);
+        Assert.AreEqual('ALT AGG PERM SET', WithCaption."Object Name", 'AllObjWithCaption, quoted name and a Caption');
+        Assert.AreEqual('ALT AGG PERM SET', WithCaption."Object Caption", 'caption, quoted name and a Caption');
+        AllObj.Get(AllObj."Object Type"::PermissionSet, 60022);
+        Assert.AreEqual('ALTPERMISSIONSET', AllObj."Object Name", 'AllObj, name without quotes');
+#if BC29PLUS // the column Name was added to both tables in BC 29
+        Assert.AreEqual('ALTPERMISSIONSET', AllObj.Name, 'AllObj.Name');
+        Assert.AreEqual('ALT AGG PERM SET', WithCaption.Name, 'AllObjWithCaption.Name');
+#endif
+
+        AllObj.Get(AllObj."Object Type"::PermissionSetExtension, 60019);
+        Assert.AreEqual('ALT NonAssignable Ext', AllObj."Object Name", 'permission set extension');
+        WithCaption.Get(WithCaption."Object Type"::PermissionSetExtension, 60019);
+        Assert.AreEqual('ALT NonAssignable Ext', WithCaption."Object Caption", 'caption of a permission set extension');
+    end;
+
+    [Test]
+    procedure AllObj_PermissionSet_FiltersCompareTheUpperCaseName()
+    // CLAIM: a filter on the name or the caption is compared with the upper case name.
+    var
+        AllObj: Record AllObj;
+        WithCaption: Record AllObjWithCaption;
+    begin
+        Initialize();
+
+        AllObj.SetRange("Object Type", AllObj."Object Type"::PermissionSet);
+        AllObj.SetRange("Object Name", 'ALT Agg Perm Set');
+        Assert.AreEqual(0, AllObj.Count(), 'name as declared');
+        AllObj.SetRange("Object Name", 'ALT AGG PERM SET');
+        Assert.AreEqual(1, AllObj.Count(), 'name in upper case');
+        AllObj.SetFilter("Object Name", 'ALT Agg*');
+        Assert.AreEqual(0, AllObj.Count(), 'wildcard as declared');
+        AllObj.SetFilter("Object Name", '@alt agg perm*');
+        Assert.AreEqual(1, AllObj.Count(), 'wildcard without case');
+
+        WithCaption.SetRange("Object Type", WithCaption."Object Type"::PermissionSet);
+        WithCaption.SetRange("Object Caption", 'ALT Agg Perm Set Fixture');
+        Assert.AreEqual(0, WithCaption.Count(), 'declared Caption');
+        WithCaption.SetRange("Object Caption", 'ALT AGG PERM SET');
+        Assert.AreEqual(1, WithCaption.Count(), 'caption in upper case');
+    end;
+
+    [Test]
+    procedure AllObj_EveryPermissionSet_NameIsUpperCase()
+    // CLAIM: the same holds for the permission sets of every installed app.
+    var
+        AllObj: Record AllObj;
+        WithCaption: Record AllObjWithCaption;
+        Other: Text;
+        Lines: Integer;
+    begin
+        Initialize();
+
+        AllObj.SetRange("Object Type", AllObj."Object Type"::PermissionSet);
+        AllObj.FindSet();
+        repeat
+            Lines += 1;
+            WithCaption.Get(AllObj."Object Type", AllObj."Object ID");
+            if (AllObj."Object Name" <> UpperCase(AllObj."Object Name")) or (WithCaption."Object Name" <> AllObj."Object Name") or
+               (WithCaption."Object Caption" <> AllObj."Object Name")
+            then
+                Other += Format(AllObj."Object ID") + ' ';
+        until AllObj.Next() = 0;
+        Assert.IsTrue(Lines > 100, 'more than 100 permission sets are installed');
+        Assert.AreEqual('', Other, 'permission sets with another name or caption');
+    end;
+
+    [Test]
+    procedure AllObj_Interface_RowFromBC29()
+    // CLAIM: from BC 29 on an interface has a row of type Interface (28) with its name as caption, no subtype, the package ids of a table
+    // of its app and the id of its app. Before BC 29 it has none.
+    var
+        AllObj: Record AllObj;
+        WithCaption: Record AllObjWithCaption;
+        OwnTable: Record AllObjWithCaption;
+    begin
+        Initialize();
+
+        AllObj.SetRange("Object Name", 'IALTCompute');
+        WithCaption.SetRange("Object Name", 'IALTCompute');
+#if BC29PLUS // interfaces are listed from BC 29 on
+        Assert.AreEqual(1, AllObj.Count(), 'AllObj rows');
+        Assert.AreEqual(1, WithCaption.Count(), 'AllObjWithCaption rows');
+        AllObj.FindFirst();
+        WithCaption.FindFirst();
+        Assert.AreEqual(28, AllObj."Object Type", 'type number');
+        Assert.AreEqual('Interface', Format(WithCaption."Object Type"), 'type text');
+        Assert.AreEqual(AllObj."Object ID", WithCaption."Object ID", 'the same id in both tables');
+        Assert.IsTrue(AllObj."Object ID" > 0, 'the id is positive');
+        Assert.AreEqual('IALTCompute', AllObj.Name, 'AllObj.Name');
+        Assert.AreEqual('IALTCompute', WithCaption.Name, 'AllObjWithCaption.Name');
+        Assert.AreEqual('IALTCompute', WithCaption."Object Caption", 'caption');
+        Assert.AreEqual('', WithCaption."Object Subtype", 'subtype');
+        OwnTable.Get(OwnTable."Object Type"::Table, Database::"ALT Universal");
+        Assert.AreEqual(OwnTable."App Package ID", AllObj."App Package ID", 'AllObj package id');
+        Assert.AreEqual(OwnTable."App Runtime Package ID", AllObj."App Runtime Package ID", 'AllObj runtime package id');
+        Assert.AreEqual(OwnTable."App Package ID", WithCaption."App Package ID", 'package id');
+        Assert.AreEqual(OwnTable."App Runtime Package ID", WithCaption."App Runtime Package ID", 'runtime package id');
+        Assert.AreEqual(OwnTable."App ID", WithCaption."App ID", 'app id');
+#else
+        Assert.AreEqual(0, AllObj.Count(), 'AllObj rows');
+        Assert.AreEqual(0, WithCaption.Count(), 'AllObjWithCaption rows');
+#endif
     end;
 
     local procedure Initialize()
