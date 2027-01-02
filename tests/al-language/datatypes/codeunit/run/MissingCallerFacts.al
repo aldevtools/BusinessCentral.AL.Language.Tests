@@ -18,15 +18,20 @@
 //   - the triggers of a page, a report and an xmlport, and a helper codeunit each of them calls; the ways to open the page, the
 //     report and the xmlport; the actions of a page with each kind of object;
 //   - Message, Confirm, StrMenu, page, modal page, notification and hyperlink handlers;
+//   - a page without a source table and its extension: OnAfterGetCurrRecord by each way to open it, OnBeforeAction and OnAfterAction;
+//     subscribers of OnBeforeActionEvent and OnAfterActionEvent of an action with and without OnAction;
+//   - a field's OnValidate that FieldRef.Validate or a page's field runs, and a table's OnInsert that RecordRef.Insert runs;
 //   - a table's OnInsert that a page's or an xmlport's own insert runs, and a codeunit that an action's RunObject runs.
 // Facts (observed on a local BC 28.5 under the classic runner, codeunit 130450): one rule gives every name. BC names the object
 //   one frame below the calling code. A trigger of a page, a report or an xmlport names the page, report or xmlport itself
 //   (for a page or report extension: the object it extends), except OnInit, OnInitReport and OnInitXmlPort, which name the
 //   object below. A handler function names the object whose code opened the dialog or page. A page's or an xmlport's own insert
-//   names the page or the xmlport, and so does RunObject.
+//   names the page or the xmlport, and so does RunObject. A RecordRef or a FieldRef adds no object of its own.
 //   The code is AL:MetadataNotFound, but AL:TargetInvocation from OnAfterGetCurrRecord and OnNewRecord, TestWrapped:AL from an
 //   action, TestWrapped from OnModifyRecord, OnClosePage and an insert on Close, MissingUIHandler from OnQueryClosePage and TestValidation from an
 //   OnValidate behind a page's field.
+// Not a cell: OnAfterGetCurrRecord of a page that Page.RunModal opens. The text there is another one ("The metadata object CodeUnit
+//   99999999 was not found. ...").
 // Not a cell: a RequestPageHandler. An error in it leaves as "An error occurred and the transaction is stopped. ...".
 // Not measured: a test runner codeunit of one's own. A test can not run one: "You cannot nest the execution of test codeunits."
 // BC versions: 27, 28, 29
@@ -794,6 +799,31 @@ codeunit 80582 "MCF Inner"
         Ref.Open(99999999);
     end;
 
+    procedure ValidateFieldRef()
+    var
+        Row: Record "MCF Row";
+        Ref: RecordRef;
+        Number: FieldRef;
+    begin
+        Ref.GetTable(Row);
+        Number := Ref.Field(Row.FieldNo(Number));
+        Number.Validate(1);
+    end;
+
+    procedure InsertRef()
+    var
+        Row: Record "MCF Row";
+        Ref: RecordRef;
+    begin
+        Ref.GetTable(Row);
+        Ref.Insert(true);
+    end;
+
+    procedure SetPageField(var Card: TestPage "MCF Card")
+    begin
+        Card.Number.SetValue(5);
+    end;
+
     procedure RunOnRun()
     begin
         Codeunit.Run(Codeunit::"MCF Missing OnRun");
@@ -1410,6 +1440,20 @@ codeunit 80583 "MCF Outer"
         Inner.RunOnRun();
     end;
 
+    procedure ValidateFieldRef()
+    var
+        Inner: Codeunit "MCF Inner";
+    begin
+        Inner.ValidateFieldRef();
+    end;
+
+    procedure InsertRef()
+    var
+        Inner: Codeunit "MCF Inner";
+    begin
+        Inner.InsertRef();
+    end;
+
     procedure Raise()
     var
         Publisher: Codeunit "MCF Publisher";
@@ -1749,6 +1793,42 @@ codeunit 80586 "MCF Subscriber"
         State: Codeunit "MCF State";
     begin
         if State.Is('OnOpenPageEvent') then
+            Codeunit.Run(99999999);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"MCF Plain Card", 'OnBeforeActionEvent', 'ActPlain', false, false)]
+    local procedure OnBeforeActionEventActPlainSub()
+    var
+        State: Codeunit "MCF State";
+    begin
+        if State.Is('OnBeforeActionEvent ActPlain') then
+            Codeunit.Run(99999999);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"MCF Plain Card", 'OnAfterActionEvent', 'ActPlain', false, false)]
+    local procedure OnAfterActionEventActPlainSub()
+    var
+        State: Codeunit "MCF State";
+    begin
+        if State.Is('OnAfterActionEvent ActPlain') then
+            Codeunit.Run(99999999);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"MCF Plain Card", 'OnBeforeActionEvent', 'ActNoTrigger', false, false)]
+    local procedure OnBeforeActionEventActNoTriggerSub()
+    var
+        State: Codeunit "MCF State";
+    begin
+        if State.Is('OnBeforeActionEvent ActNoTrigger') then
+            Codeunit.Run(99999999);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"MCF Plain Card", 'OnAfterActionEvent', 'ActNoTrigger', false, false)]
+    local procedure OnAfterActionEventActNoTriggerSub()
+    var
+        State: Codeunit "MCF State";
+    begin
+        if State.Is('OnAfterActionEvent ActNoTrigger') then
             Codeunit.Run(99999999);
     end;
 
@@ -2381,6 +2461,84 @@ xmlport 80598 "MCF Row XmlPort"
             }
         }
     }
+}
+
+page 70280 "MCF Plain Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ActPlain)
+            {
+                trigger OnAction()
+                begin
+                end;
+            }
+            action(ActNoTrigger)
+            {
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Inner: Codeunit "MCF Inner";
+        State: Codeunit "MCF State";
+    begin
+        if State.Is('plain OnAfterGetCurrRecord') then
+            Codeunit.Run(99999999);
+        if State.Is('plain OnAfterGetCurrRecord helper') then
+            Inner.RunCodeunit();
+    end;
+
+}
+
+pageextension 70281 "MCF Plain Card Ext" extends "MCF Plain Card"
+{
+    actions
+    {
+        modify(ActPlain)
+        {
+            trigger OnBeforeAction()
+            var
+                Inner: Codeunit "MCF Inner";
+                State: Codeunit "MCF State";
+            begin
+                if State.Is('extension OnBeforeAction') then
+                    Codeunit.Run(99999999);
+                if State.Is('extension OnBeforeAction helper') then
+                    Inner.RunCodeunit();
+            end;
+
+            trigger OnAfterAction()
+            var
+                Inner: Codeunit "MCF Inner";
+                State: Codeunit "MCF State";
+            begin
+                if State.Is('extension OnAfterAction') then
+                    Codeunit.Run(99999999);
+                if State.Is('extension OnAfterAction helper') then
+                    Inner.RunCodeunit();
+            end;
+
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Inner: Codeunit "MCF Inner";
+        State: Codeunit "MCF State";
+    begin
+        if State.Is('plain extension OnAfterGetCurrRecord') then
+            Codeunit.Run(99999999);
+        if State.Is('plain extension OnAfterGetCurrRecord helper') then
+            Inner.RunCodeunit();
+    end;
+
 }
 
 codeunit 80589 "MCF Missing Caller Facts"
@@ -6447,6 +6605,436 @@ codeunit 80589 "MCF Missing Caller Facts"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure MissingCaller_PlainPage_OnAfterGetCurrRecord_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        State.Set('plain OnAfterGetCurrRecord');
+        ClearLastError();
+        asserterror Card.OpenView();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:TargetInvocation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PlainPageExtension_OnAfterGetCurrRecord_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        State.Set('plain extension OnAfterGetCurrRecord');
+        ClearLastError();
+        asserterror Card.OpenView();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:TargetInvocation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PlainPage_OnAfterGetCurrRecord_OpenView_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        State.Set('plain OnAfterGetCurrRecord helper');
+        ClearLastError();
+        asserterror Card.OpenView();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:TargetInvocation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PlainPageExtension_OnAfterGetCurrRecord_OpenView_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        State.Set('plain extension OnAfterGetCurrRecord helper');
+        ClearLastError();
+        asserterror Card.OpenView();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card Ext. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:TargetInvocation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PlainPage_OnAfterGetCurrRecord_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        State.Set('plain OnAfterGetCurrRecord');
+        ClearLastError();
+        asserterror Card.OpenEdit();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:TargetInvocation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PlainPageExtension_OnAfterGetCurrRecord_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        State.Set('plain extension OnAfterGetCurrRecord');
+        ClearLastError();
+        asserterror Card.OpenEdit();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:TargetInvocation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PlainPage_OnAfterGetCurrRecord_OpenEdit_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        State.Set('plain OnAfterGetCurrRecord helper');
+        ClearLastError();
+        asserterror Card.OpenEdit();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:TargetInvocation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PlainPageExtension_OnAfterGetCurrRecord_OpenEdit_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        State.Set('plain extension OnAfterGetCurrRecord helper');
+        ClearLastError();
+        asserterror Card.OpenEdit();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card Ext. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:TargetInvocation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure MissingCaller_PlainPage_OnAfterGetCurrRecord_PageRun()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+    begin
+        Initialize();
+
+        State.Set('plain OnAfterGetCurrRecord');
+        ClearLastError();
+        asserterror Page.Run(Page::"MCF Plain Card");
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:TargetInvocation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PageEvent_OnBeforeActionEvent_ActPlain()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        Card.OpenView();
+        State.Set('OnBeforeActionEvent ActPlain');
+        ClearLastError();
+        asserterror Card.ActPlain.Invoke();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'TestWrapped:AL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PageEvent_OnAfterActionEvent_ActPlain()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        Card.OpenView();
+        State.Set('OnAfterActionEvent ActPlain');
+        ClearLastError();
+        asserterror Card.ActPlain.Invoke();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'TestWrapped:AL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PageEvent_OnBeforeActionEvent_ActNoTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        Card.OpenView();
+        State.Set('OnBeforeActionEvent ActNoTrigger');
+        ClearLastError();
+        asserterror Card.ActNoTrigger.Invoke();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'TestWrapped:AL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PageEvent_OnAfterActionEvent_ActNoTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        Card.OpenView();
+        State.Set('OnAfterActionEvent ActNoTrigger');
+        ClearLastError();
+        asserterror Card.ActNoTrigger.Invoke();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'TestWrapped:AL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PageExtension_OnBeforeAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        Card.OpenView();
+        State.Set('extension OnBeforeAction');
+        ClearLastError();
+        asserterror Card.ActPlain.Invoke();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'TestWrapped:AL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PageExtension_OnBeforeAction_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        Card.OpenView();
+        State.Set('extension OnBeforeAction helper');
+        ClearLastError();
+        asserterror Card.ActPlain.Invoke();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card Ext. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'TestWrapped:AL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PageExtension_OnAfterAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        Card.OpenView();
+        State.Set('extension OnAfterAction');
+        ClearLastError();
+        asserterror Card.ActPlain.Invoke();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'TestWrapped:AL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PageExtension_OnAfterAction_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Plain Card";
+    begin
+        Initialize();
+
+        Card.OpenView();
+        State.Set('extension OnAfterAction helper');
+        ClearLastError();
+        asserterror Card.ActPlain.Invoke();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Plain Card Ext. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'TestWrapped:AL');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_FieldRefValidate_FromTest()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Row: Record "MCF Row";
+        Ref: RecordRef;
+        Number: FieldRef;
+    begin
+        Initialize();
+
+        Ref.GetTable(Row);
+        Number := Ref.Field(Row.FieldNo(Number));
+        State.Set('OnValidate field');
+        ClearLastError();
+        asserterror Number.Validate(1);
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Missing Caller Facts. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_FieldRefValidate_Nested()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Outer: Codeunit "MCF Outer";
+    begin
+        Initialize();
+
+        State.Set('OnValidate field');
+        ClearLastError();
+        asserterror Outer.ValidateFieldRef();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Inner. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_FieldRefValidate_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Inner: Codeunit "MCF Inner";
+    begin
+        Initialize();
+
+        State.Set('OnValidate field');
+        ClearLastError();
+        asserterror Inner.ValidateFieldRef();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Inner. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_RecordRefInsert_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Inner: Codeunit "MCF Inner";
+    begin
+        Initialize();
+
+        State.Set('table OnInsert');
+        ClearLastError();
+        asserterror Inner.InsertRef();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Inner. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_RecordRefInsert_Nested()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Outer: Codeunit "MCF Outer";
+    begin
+        Initialize();
+
+        State.Set('table OnInsert');
+        ClearLastError();
+        asserterror Outer.InsertRef();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Inner. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_PageField_OnValidate_FromHelper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Card: TestPage "MCF Card";
+        Row: Record "MCF Row";
+        Inner: Codeunit "MCF Inner";
+    begin
+        Initialize();
+
+        Row.Insert();
+        Card.OpenEdit();
+        State.Set('OnValidate field');
+        ClearLastError();
+        asserterror Inner.SetPageField(Card);
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'Validation error for Field: Number,  Message = ''You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Card. An object with that ID does not exist in the current application compiled with emit version n. (Select Refresh to discard errors)''');
+        Observer.Expect('error|code', 'TestValidation');
+        Observer.Verify();
+    end;
+
     [MessageHandler]
     procedure MessageCodeunit(Msg: Text[1024])
     begin
@@ -6625,6 +7213,11 @@ codeunit 80589 "MCF Missing Caller Facts"
     procedure CardModalMissing(var Card: TestPage "MCF Card")
     begin
         Codeunit.Run(99999999);
+    end;
+
+    [PageHandler]
+    procedure PlainHandler(var Card: TestPage "MCF Plain Card")
+    begin
     end;
 
     [PageHandler]
