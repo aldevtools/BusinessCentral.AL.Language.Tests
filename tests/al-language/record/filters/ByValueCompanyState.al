@@ -474,16 +474,23 @@ codeunit 89534 "BYS Company State Tests"
         Callee: Codeunit "BYS Callee";
         Log: Codeunit "BYS Log";
         Lib: Codeunit "ALT ChangeCompany Lib";
+        CompanyReady: Boolean;
 
     local procedure OtherCompany(): Text[30]
     begin
         exit(Lib.CompanyNameUnderTest());
     end;
 
+    // One other company for the whole codeunit: creating and deleting a company takes most of the run time.
+    // Each cell seeds its rows again. The last test deletes the company; when it does not run, the company stays,
+    // and every user of "ALT ChangeCompany Lib" deletes it before its own use.
     local procedure Start()
     begin
+        if CompanyReady then
+            exit;
         Lib.DeleteCompany();
         Lib.InsertCompany();
+        CompanyReady := true;
     end;
 
     local procedure Finish(var Observer: Codeunit "Probe Observer")
@@ -499,7 +506,7 @@ codeunit 89534 "BYS Company State Tests"
         Line.ChangeCompany(OtherCompany());
         Row.DeleteAll();
         Line.DeleteAll();
-        Lib.DeleteCompany();
+        Commit();
         Observer.Verify();
     end;
 
@@ -1917,6 +1924,7 @@ codeunit 89534 "BYS Company State Tests"
         NoFilterCells(Observer, 'Group10', true, Full, 'co=O iso=Default grp=10 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=O1(0);O2(0);O3(0); n=6');
         NoFilterCells(Observer, 'Marks', true, Full, 'co=O iso=UpdLock grp=0 f={Marked: Yes} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=O3(0);O2(0); n=2');
         Finish(Observer);
+        Lib.DeleteCompany(); // the last test of the codeunit
     end;
 
     local procedure NoFilterCells(var Observer: Codeunit "Probe Observer"; State: Text; Other: Boolean; Copy: Text; After: Text)

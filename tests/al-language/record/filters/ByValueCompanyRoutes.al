@@ -141,16 +141,23 @@ codeunit 89416 "BYC Company Route Tests"
     var
         Lib: Codeunit "ALT ChangeCompany Lib";
         Log: Codeunit "BYC Log";
+        CompanyReady: Boolean;
 
     local procedure OtherCompany(): Text[30]
     begin
         exit(Lib.CompanyNameUnderTest());
     end;
 
+    // One other company for the whole codeunit: creating and deleting a company takes most of the run time.
+    // Each test seeds its rows again. The last test deletes the company; when it does not run, the company stays,
+    // and every user of "ALT ChangeCompany Lib" deletes it before its own use.
     local procedure Start()
     begin
+        if CompanyReady then
+            exit;
         Lib.DeleteCompany();
         Lib.InsertCompany();
+        CompanyReady := true;
     end;
 
     local procedure Finish(var Observer: Codeunit "Probe Observer")
@@ -160,7 +167,7 @@ codeunit 89416 "BYC Company Route Tests"
         Row.DeleteAll();
         Row.ChangeCompany(OtherCompany());
         Row.DeleteAll();
-        Lib.DeleteCompany();
+        Commit();
         Observer.Verify();
     end;
 
@@ -388,6 +395,7 @@ codeunit 89416 "BYC Company Route Tests"
         Cell(Observer, 'modify, session caller', Log.Take() + ' ' + Rows(), '[trigger rec=S xrec=S xname=S1 xamount=11] S{1:11 2:20 } O{1:100 2:200 3:300 }');
 
         Finish(Observer);
+        Lib.DeleteCompany(); // the last test of the codeunit
     end;
 
     local procedure MarksOf(Copy: Record "BYC Row"): Text
