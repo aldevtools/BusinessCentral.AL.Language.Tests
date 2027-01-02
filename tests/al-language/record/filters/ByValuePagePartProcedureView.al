@@ -33,6 +33,13 @@
 // Facts: in every cell the copy has the view of a fresh record (filter group 0, the primary key, ascending, no filter in
 //   any group, Count over all five rows) and keeps the No. the caller's record held; the caller keeps its own view. The
 //   partner's sequence then sums the L2 entries of I1 (7) and counts the two B rows.
+// FlowFilter cells (al-runner issue 13037): a partner's item page hands its FlowFiltered Rec to its ListPart from a local
+//   procedure its triggers call, and from a field's OnValidate. Cells: one and two FlowFilters, with and without a filter
+//   on "No.", from such a procedure (the page run with the record and by SetTableView), from the OnValidate directly and
+//   through the procedure, a local record, and a test method that hands a record to a page variable's procedure. The facts
+//   above and the BC versions below speak of the other cells; these expect the same and are measured by this pull request's CI.
+//   Not measured for these: OpenView with GoToRecord, and
+//   SetTableView with a local record.
 // Skipped cells: a filter in another filter group, a secondary key, descending order, marks, SetLoadFields or
 //   SetAutoCalcFields on the caller's record, and other page types and triggers (ByValuePageProcedureView.al measures
 //   several of them for a page's own Rec); the reported shapes have none of them.
@@ -53,6 +60,7 @@ table 79050 "REC BVPP Item"
             FieldClass = FlowField;
             CalcFormula = sum("REC BVPP Entry".Quantity where("Item No." = field("No."), "Location Code" = field("Location Filter")));
         }
+        field(5; "Variant Filter"; Code[10]) { FieldClass = FlowFilter; }
     }
 
     keys
@@ -97,7 +105,7 @@ table 79052 "REC BVPP Line"
     }
 }
 
-// The readings of the pages, by slot; the last call wins. Mode steers the host's OnAfterGetRecord.
+// The readings of the pages, by slot; the last call wins. Mode steers the host's triggers.
 codeunit 79053 "REC BVPP Log"
 {
     SingleInstance = true;
@@ -199,6 +207,25 @@ page 79055 "REC BVPP Item Card"
         area(Content)
         {
             field("No."; Rec."No.") { ApplicationArea = All; }
+            field(PickLocation; PickedLocation)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                var
+                    Callee: Codeunit "REC BVPP Callee";
+                begin
+                    Rec.SetFilter("Location Filter", PickedLocation);
+                    CurrPage.Lines.Page.SetSlot('validate');
+                    case Log.GetMode() of
+                        12:
+                            ShowRows();
+                        13:
+                            CurrPage.Lines.Page.DescribeItem(Rec);
+                    end;
+                    Log.SetSlot('validate caller', Callee.CallerView(Rec));
+                end;
+            }
             part(Lines; "REC BVPP Lines Part")
             {
                 ApplicationArea = All;
@@ -349,12 +376,42 @@ page 79055 "REC BVPP Item Card"
                     CurrPage.Lines.Page.DescribeItem(Rec);
                     Log.SetSlot('get record caller', Callee.CallerView(Rec));
                 end;
+            10:
+                ShowRows();
+            11:
+                ShowLocalRows();
         end;
     end;
 
     var
         Log: Codeunit "REC BVPP Log";
         GlobalItem: Record "REC BVPP Item";
+        PickedLocation: Code[10];
+
+    // A procedure between the trigger and the hand-over to the part.
+    local procedure ShowRows()
+    var
+        Callee: Codeunit "REC BVPP Callee";
+    begin
+        if Log.GetMode() = 10 then
+            CurrPage.Lines.Page.SetSlot('get record');
+        CurrPage.Lines.Page.DescribeItem(Rec);
+        if Log.GetMode() = 10 then
+            Log.SetSlot('get record caller', Callee.CallerView(Rec));
+    end;
+
+    local procedure ShowLocalRows()
+    var
+        Callee: Codeunit "REC BVPP Callee";
+        LocalItem: Record "REC BVPP Item";
+    begin
+        LocalItem.SetFilter("Location Filter", 'L1');
+        LocalItem.SetFilter("Variant Filter", 'V1');
+        LocalItem.Get('I1');
+        CurrPage.Lines.Page.SetSlot('get record');
+        CurrPage.Lines.Page.DescribeItem(LocalItem);
+        Log.SetSlot('get record caller', Callee.CallerView(LocalItem));
+    end;
 
     // A global procedure of the Card, the shape of al-runner issue 9839's repro.
     procedure DescribeOwnGlobal(Copy: Record "REC BVPP Item"): Text
@@ -1424,5 +1481,159 @@ codeunit 79057 "REC BVPP Tests"
     [PageHandler]
     procedure RunPageHandlerGlobalOpen(var Card: TestPage "REC BVPP Item Card")
     begin
+    end;
+
+    // FlowFilters on the record, and a caller that is a procedure of the page, a field's OnValidate or a test.
+
+    local procedure FlowFilteredItem(var Item: Record "REC BVPP Item"; Location: Text; Variant: Text; OnNo: Boolean)
+    begin
+        Item.Get('I1');
+        if Location <> '' then
+            Item.SetFilter("Location Filter", Location);
+        if Variant <> '' then
+            Item.SetFilter("Variant Filter", Variant);
+        if OnNo then
+            Item.SetRange("No.", 'I1');
+    end;
+
+    local procedure ExpectFreshCopy(Slot: Text; CallerFilters: Text; CallerCount: Integer)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('callee', Log.GetSlot(Slot));
+        Observer.Observe('caller', Log.GetSlot(Slot + ' caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={' + CallerFilters + '} 1={} 2={} 3={} 4={} 5={} 6={} n=' + Format(CallerCount));
+        Observer.Verify();
+    end;
+
+    local procedure RunCard(Mode: Integer; Location: Text; Variant: Text; OnNo: Boolean; var Card: TestPage "REC BVPP Item Card")
+    var
+        Item: Record "REC BVPP Item";
+    begin
+        Log.Arm(Mode);
+        FlowFilteredItem(Item, Location, Variant, OnNo);
+        Card.Trap();
+        Page.Run(Page::"REC BVPP Item Card", Item);
+    end;
+
+    [Test]
+    procedure ByValue_FlowFilters_HostRecToPartProc_FromProcedureOfOnAfterGetRecord_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
+    var
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        RunCard(10, 'L1', 'V1', false, Card);
+        ExpectFreshCopy('get record', 'Location Filter: L1, Variant Filter: V1', 5);
+        Card.Close();
+    end;
+
+    [Test]
+    procedure ByValue_FlowFiltersAndNo_HostRecToPartProc_FromProcedureOfOnAfterGetRecord_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
+    var
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        RunCard(10, 'L1', 'V1', true, Card);
+        ExpectFreshCopy('get record', 'No.: I1, Location Filter: L1, Variant Filter: V1', 1);
+        Card.Close();
+    end;
+
+    [Test]
+    procedure ByValue_OneFlowFilter_HostRecToPartProc_FromProcedureOfOnAfterGetRecord_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
+    var
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        RunCard(10, 'L1', '', false, Card);
+        ExpectFreshCopy('get record', 'Location Filter: L1', 5);
+        Card.Close();
+    end;
+
+    [Test]
+    procedure ByValue_NoOnly_HostRecToPartProc_FromProcedureOfOnAfterGetRecord_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
+    var
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        RunCard(10, '', '', true, Card);
+        ExpectFreshCopy('get record', 'No.: I1', 1);
+        Card.Close();
+    end;
+
+    [Test]
+    procedure ByValue_FlowFiltersAndNo_HostRecToPartProc_SetTableViewRun_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
+    var
+        Item: Record "REC BVPP Item";
+        CardPage: Page "REC BVPP Item Card";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Log.Arm(10);
+        FlowFilteredItem(Item, 'L1', 'V1', true);
+        CardPage.SetTableView(Item);
+        Card.Trap();
+        CardPage.Run();
+        ExpectFreshCopy('get record', 'No.: I1, Location Filter: L1, Variant Filter: V1', 1);
+        Card.Close();
+    end;
+
+    [Test]
+    procedure ByValue_FlowFilters_LocalToPartProc_FromProcedureOfOnAfterGetRecord_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
+    var
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        RunCard(11, '', '', false, Card);
+        ExpectFreshCopy('get record', 'Location Filter: L1, Variant Filter: V1', 5);
+        Card.Close();
+    end;
+
+    [Test]
+    procedure ByValue_FlowFilter_HostRecToPartProc_FromProcedureOfFieldOnValidate_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
+    var
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        RunCard(12, '', '', true, Card);
+        Card.PickLocation.SetValue('L1');
+        ExpectFreshCopy('validate', 'No.: I1, Location Filter: L1', 1);
+        Card.Close();
+    end;
+
+    [Test]
+    procedure ByValue_FlowFilter_HostRecToPartProc_FromFieldOnValidate_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
+    var
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        RunCard(13, '', '', true, Card);
+        Card.PickLocation.SetValue('L1');
+        ExpectFreshCopy('validate', 'No.: I1, Location Filter: L1', 1);
+        Card.Close();
+    end;
+
+    [Test]
+    procedure ByValue_FlowFilters_LocalToPageVariableProc_FromTestMethod_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
+    var
+        Item: Record "REC BVPP Item";
+        Callee: Codeunit "REC BVPP Callee";
+        Part: Page "REC BVPP Lines Part";
+    begin
+        Initialize();
+        FlowFilteredItem(Item, 'L1', 'V1', false);
+        Part.SetSlot('test');
+        Part.DescribeItem(Item);
+        Log.SetSlot('test caller', Callee.CallerView(Item));
+        ExpectFreshCopy('test', 'Location Filter: L1, Variant Filter: V1', 5);
     end;
 }

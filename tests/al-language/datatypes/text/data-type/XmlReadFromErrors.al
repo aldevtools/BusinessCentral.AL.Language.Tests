@@ -1357,4 +1357,55 @@ codeunit 76823 "LT Xml ReadFrom Errors"
         Observer.Expect('before the root', 'Yes got=No last=[The following exception was encountered when processing XML data: ''''\u0001'', hexadecimal value 0x01, is an invalid character. Line 1, position 1.'' at line 1 and position 1.|Xml:Xml]');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure ReadFrom_ElementName_Lengths_EveryForm()
+    begin
+        Initialize();
+        EveryForm('1 letter', '<a~/>', RangeEnds());
+        EveryForm('2 letters', '<ab~/>', RangeEnds());
+        EveryForm('8 letters', '<Customer~/>', RangeEnds());
+        EveryForm('20 letters', '<abcdefghijklmnopqrst~/>', RangeEnds());
+        Observer.Expect('1 letter', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''The ''<c>'' character, hexadecimal value <hex>, cannot be included in a name. Line 1, position 3.'' at line 1 and position 3.|Xml:Xml] root=old');
+        Observer.Expect('2 letters', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''The ''<c>'' character, hexadecimal value <hex>, cannot be included in a name. Line 1, position 4.'' at line 1 and position 4.|Xml:Xml] root=old');
+        Observer.Expect('8 letters', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''The ''<c>'' character, hexadecimal value <hex>, cannot be included in a name. Line 1, position 10.'' at line 1 and position 10.|Xml:Xml] root=old');
+        Observer.Expect('20 letters', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''The ''<c>'' character, hexadecimal value <hex>, cannot be included in a name. Line 1, position 22.'' at line 1 and position 22.|Xml:Xml] root=old');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReadFrom_ElementName_LettersAfter_EveryForm()
+    begin
+        Initialize();
+        EveryForm('1, then 1', '<a~b/>', RangeEnds());
+        EveryForm('1, then 20', '<a~abcdefghijklmnopqrst/>', RangeEnds());
+        EveryForm('8, then 4', '<Customer~Name/>', RangeEnds());
+        EveryForm('20, then 1', '<abcdefghijklmnopqrst~b/>', RangeEnds());
+        EveryForm('20, then 20', '<abcdefghijklmnopqrst~abcdefghijklmnopqrst/>', RangeEnds());
+        Observer.Expect('1, then 1', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''The ''<c>'' character, hexadecimal value <hex>, cannot be included in a name. Line 1, position 3.'' at line 1 and position 3.|Xml:Xml] root=old');
+        Observer.Expect('1, then 20', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''The ''<c>'' character, hexadecimal value <hex>, cannot be included in a name. Line 1, position 3.'' at line 1 and position 3.|Xml:Xml] root=old');
+        Observer.Expect('8, then 4', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''The ''<c>'' character, hexadecimal value <hex>, cannot be included in a name. Line 1, position 10.'' at line 1 and position 10.|Xml:Xml] root=old');
+        Observer.Expect('20, then 1', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''The ''<c>'' character, hexadecimal value <hex>, cannot be included in a name. Line 1, position 22.'' at line 1 and position 22.|Xml:Xml] root=old');
+        Observer.Expect('20, then 20', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''The ''<c>'' character, hexadecimal value <hex>, cannot be included in a name. Line 1, position 22.'' at line 1 and position 22.|Xml:Xml] root=old');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReadFrom_AttributeName_Lengths_EveryForm()
+    begin
+        Initialize();
+        EveryForm('1, then 2', '<a bc~="1"/>', RangeEnds());
+        EveryForm('1, then 20', '<a abcdefghijklmnopqrst~="1"/>', RangeEnds());
+        EveryForm('2, then 1', '<ab c~="1"/>', RangeEnds());
+        EveryForm('8, then 2', '<Customer No~="1"/>', RangeEnds());
+        EveryForm('8, then 20', '<Customer abcdefghijklmnopqrst~="1"/>', RangeEnds());
+        EveryForm('20, then 2', '<abcdefghijklmnopqrst No~="1"/>', RangeEnds());
+        Observer.Expect('1, then 2', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''''<c>'' is an unexpected token. The expected token is ''=''. Line 1, position 6.'' at line 1 and position 6.|Xml:Xml] root=old');
+        Observer.Expect('1, then 20', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''''<c>'' is an unexpected token. The expected token is ''=''. Line 1, position 24.'' at line 1 and position 24.|Xml:Xml] root=old');
+        Observer.Expect('2, then 1', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''''<c>'' is an unexpected token. The expected token is ''=''. Line 1, position 6.'' at line 1 and position 6.|Xml:Xml] root=old');
+        Observer.Expect('8, then 2', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''''<c>'' is an unexpected token. The expected token is ''=''. Line 1, position 13.'' at line 1 and position 13.|Xml:Xml] root=old');
+        Observer.Expect('8, then 20', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''''<c>'' is an unexpected token. The expected token is ''=''. Line 1, position 31.'' at line 1 and position 31.|Xml:Xml] root=old');
+        Observer.Expect('20, then 2', 'all 108, every form: fails last=[The following exception was encountered when processing XML data: ''''<c>'' is an unexpected token. The expected token is ''=''. Line 1, position 25.'' at line 1 and position 25.|Xml:Xml] root=old');
+        Observer.Verify();
+    end;
 }
