@@ -413,9 +413,9 @@ table 57085 "BVFC Buffer"
     // after it (0 when BC hands no SetAutoCalcFields).
     procedure OfState(E: Record "BVFC Entry") Result: Text
     begin
-        Result := E.Facts(E) + ' loaded=' + Format(E.AreFieldsLoaded("Company Name"));
+        Result := 'loaded=' + Format(E.AreFieldsLoaded("Company Name")) + ' ' + E.Facts(E);
         E.FindLast();
-        Result += '/' + Format(E.AreFieldsLoaded("Company Name")) + ' calc=' + Format(E."Item Entries");
+        Result += ' loaded=' + Format(E.AreFieldsLoaded("Company Name")) + ' calc=' + Format(E."Item Entries");
     end;
 
     procedure OfFirstOfTwo(E: Record "BVFC Entry"; Qty: Integer): Text
@@ -1415,10 +1415,10 @@ codeunit 57097 "BVFC By Value Call Facts"
         Clear(E);
         E.PrepareState(E, 'UpdLock', 'Descending');
         Observer.Observe('UpdLock', Buffer.OfState(E));
-        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadUncommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('ReadCommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('RepeatableRead', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('UpdLock', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1433,10 +1433,10 @@ codeunit 57097 "BVFC By Value Call Facts"
         Observer.Observe('ReadCommitted', Third.FromState('ReadCommitted', 'Descending'));
         Observer.Observe('RepeatableRead', Third.FromState('RepeatableRead', 'Descending'));
         Observer.Observe('UpdLock', Third.FromState('UpdLock', 'Descending'));
-        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadUncommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('ReadCommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('RepeatableRead', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('UpdLock', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1451,7 +1451,7 @@ codeunit 57097 "BVFC By Value Call Facts"
         Clear(E);
         E.PrepareState(E, '', 'LoadBeforeRead');
         Observer.Observe('Default', Buffer.OfState(E));
-        Observer.Expect('Default', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('Default', 'loaded=No id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1463,7 +1463,7 @@ codeunit 57097 "BVFC By Value Call Facts"
     begin
         Initialize();
         Observer.Observe('Default', Third.FromState('', 'LoadBeforeRead'));
-        Observer.Expect('Default', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('Default', 'loaded=No id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1478,7 +1478,7 @@ codeunit 57097 "BVFC By Value Call Facts"
         Clear(E);
         E.PrepareState(E, '', 'LoadWithoutRead');
         Observer.Observe('Default', Buffer.OfState(E));
-        Observer.Expect('Default', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('Default', 'loaded=No id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1490,7 +1490,7 @@ codeunit 57097 "BVFC By Value Call Facts"
     begin
         Initialize();
         Observer.Observe('Default', Third.FromState('', 'LoadWithoutRead'));
-        Observer.Expect('Default', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('Default', 'loaded=No id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1507,7 +1507,7 @@ codeunit 57097 "BVFC By Value Call Facts"
         Observer.Observe('Default', Buffer.OfState(E));
         E.FindLast();
         Observer.Observe('caller', Format(E."Item Entries"));
-        Observer.Expect('Default', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('Default', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Expect('caller', '2');
         Observer.Verify();
     end;
@@ -1520,7 +1520,7 @@ codeunit 57097 "BVFC By Value Call Facts"
     begin
         Initialize();
         Observer.Observe('Default', Third.FromState('', 'AutoCalc'));
-        Observer.Expect('Default', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('Default', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1544,10 +1544,10 @@ codeunit 57097 "BVFC By Value Call Facts"
         Clear(E);
         E.PrepareState(E, 'UpdLock', 'LoadBeforeRead');
         Observer.Observe('UpdLock', Buffer.OfState(E));
-        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('ReadUncommitted', 'loaded=No id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('ReadCommitted', 'loaded=No id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('RepeatableRead', 'loaded=No id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('UpdLock', 'loaded=No id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1562,10 +1562,10 @@ codeunit 57097 "BVFC By Value Call Facts"
         Observer.Observe('ReadCommitted', Third.FromState('ReadCommitted', 'LoadBeforeRead'));
         Observer.Observe('RepeatableRead', Third.FromState('RepeatableRead', 'LoadBeforeRead'));
         Observer.Observe('UpdLock', Third.FromState('UpdLock', 'LoadBeforeRead'));
-        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('ReadUncommitted', 'loaded=No id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('ReadCommitted', 'loaded=No id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('RepeatableRead', 'loaded=No id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('UpdLock', 'loaded=No id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1589,10 +1589,10 @@ codeunit 57097 "BVFC By Value Call Facts"
         Clear(E);
         E.PrepareState(E, 'UpdLock', 'LoadAfterRead');
         Observer.Observe('UpdLock', Buffer.OfState(E));
-        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadUncommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('ReadCommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('RepeatableRead', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('UpdLock', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1607,10 +1607,10 @@ codeunit 57097 "BVFC By Value Call Facts"
         Observer.Observe('ReadCommitted', Third.FromState('ReadCommitted', 'LoadAfterRead'));
         Observer.Observe('RepeatableRead', Third.FromState('RepeatableRead', 'LoadAfterRead'));
         Observer.Observe('UpdLock', Third.FromState('UpdLock', 'LoadAfterRead'));
-        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadUncommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('ReadCommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('RepeatableRead', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('UpdLock', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1634,10 +1634,10 @@ codeunit 57097 "BVFC By Value Call Facts"
         Clear(E);
         E.PrepareState(E, 'UpdLock', 'LoadWithoutRead');
         Observer.Observe('UpdLock', Buffer.OfState(E));
-        Observer.Expect('ReadUncommitted', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('ReadCommitted', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('RepeatableRead', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('UpdLock', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('ReadUncommitted', 'loaded=No id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('ReadCommitted', 'loaded=No id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('RepeatableRead', 'loaded=No id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('UpdLock', 'loaded=No id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1652,10 +1652,10 @@ codeunit 57097 "BVFC By Value Call Facts"
         Observer.Observe('ReadCommitted', Third.FromState('ReadCommitted', 'LoadWithoutRead'));
         Observer.Observe('RepeatableRead', Third.FromState('RepeatableRead', 'LoadWithoutRead'));
         Observer.Observe('UpdLock', Third.FromState('UpdLock', 'LoadWithoutRead'));
-        Observer.Expect('ReadUncommitted', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('ReadCommitted', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('RepeatableRead', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
-        Observer.Expect('UpdLock', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('ReadUncommitted', 'loaded=No id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('ReadCommitted', 'loaded=No id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('RepeatableRead', 'loaded=No id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('UpdLock', 'loaded=No id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1681,10 +1681,10 @@ codeunit 57097 "BVFC By Value Call Facts"
         Observer.Observe('UpdLock', Buffer.OfState(E));
         E.FindLast();
         Observer.Observe('caller', Format(E."Item Entries"));
-        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadUncommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('ReadCommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('RepeatableRead', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('UpdLock', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Expect('caller', '2');
         Observer.Verify();
     end;
@@ -1700,10 +1700,10 @@ codeunit 57097 "BVFC By Value Call Facts"
         Observer.Observe('ReadCommitted', Third.FromState('ReadCommitted', 'AutoCalc'));
         Observer.Observe('RepeatableRead', Third.FromState('RepeatableRead', 'AutoCalc'));
         Observer.Observe('UpdLock', Third.FromState('UpdLock', 'AutoCalc'));
-        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
-        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadUncommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('ReadCommitted', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('RepeatableRead', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
+        Observer.Expect('UpdLock', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
@@ -1715,7 +1715,7 @@ codeunit 57097 "BVFC By Value Call Facts"
     begin
         Initialize();
         Observer.Observe('Default', Third.FromState('', 'LoadAfterRead'));
-        Observer.Expect('Default', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('Default', 'loaded=Yes id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes calc=0');
         Observer.Verify();
     end;
 
