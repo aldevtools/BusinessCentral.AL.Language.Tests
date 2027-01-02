@@ -297,6 +297,131 @@ codeunit 96498 "PKF SecDec Format Region"
     end;
 
     [Test]
+    procedure Length_ElementThenSeconds_Region()
+    begin
+        Same(0, '<Second dec.><Comma,;>:<Seconds,2>', ';789:56~:00~;789:56~:00~:00');
+        Same(2, '<Second dec.><Comma,;>:<Seconds,2>', ';7~:0~;7~:0~:0');
+        Same(12, '<Second dec.><Comma,;>:<Seconds,2>', '_____;789:56~_________:00~_____;789:56~_________:00~_________:00');
+    end;
+
+    [Test]
+    procedure Length_Width1Element_Region()
+    begin
+        Same(0, '<Second dec,1><Comma,;>', '*~0~*~;~0');
+        Same(2, '<Second dec,1><Comma,;>', '_*~_0~_*~_;~_0');
+        Same(12, '<Second dec,1><Comma,;>', '___________*~___________0~___________*~___________;~___________0');
+    end;
+
+    [Test]
+    procedure Length_Width2Element_Region()
+    begin
+        Same(0, '<second dec,2><Comma,;>', '**~00~**~;0~00');
+        Same(2, '<second dec,2><Comma,;>', '**~00~**~;0~00');
+        Same(12, '<second dec,2><Comma,;>', '__________**~__________00~__________**~__________;0~__________00');
+    end;
+
+    [Test]
+    procedure Length_Width3Element_Region()
+    begin
+        Same(0, '<Second dec,3><Comma,;>', '***~000~***~;00~000');
+        Same(2, '<Second dec,3><Comma,;>', '**~00~**~;0~00');
+        Same(12, '<Second dec,3><Comma,;>', '_________***~_________000~_________***~_________;00~_________000');
+    end;
+
+    [Test]
+    procedure Length_Width4Element_Region()
+    begin
+        Same(0, '<Second dec,4><Comma,;>', ';789~0000~;789~;000~0000');
+        Same(2, '<Second dec,4><Comma,;>', ';7~00~;7~;0~00');
+        Same(12, '<Second dec,4><Comma,;>', '________;789~________0000~________;789~________;000~________0000');
+    end;
+
+    [Test]
+    procedure Length_Width5Element_Region()
+    begin
+        Same(0, '<Second dec.,5><Comma,;>', ';7890~00000~;7890~;0000~00000');
+        Same(2, '<Second dec.,5><Comma,;>', ';7~00~;7~;0~00');
+        Same(12, '<Second dec.,5><Comma,;>', '_______;7890~_______00000~_______;7890~_______;0000~_______00000');
+    end;
+
+    [Test]
+    procedure Length_Element_Region()
+    begin
+        Same(0, '<second dec.><Comma,;>', ';789~~;789~~');
+        Same(2, '<second dec.><Comma,;>', ';7~__~;7~__~__');
+        Same(12, '<second dec.><Comma,;>', '________;789~____________~________;789~____________~____________');
+    end;
+
+    [Test]
+    procedure Length_ElementBehindLiteral_Region()
+    begin
+        FiveCell(0, '<Second dec.>x<Comma,;>', '.789x~x~.789x~x~x', ',789x~x~,789x~x~x');
+        FiveCell(2, '<Second dec.>x<Comma,;>', '.7~_x~.7~_x~_x', ',7~_x~,7~_x~_x');
+        FiveCell(12, '<Second dec.>x<Comma,;>',
+            '_______.789x~___________x~_______.789x~___________x~___________x',
+            '_______,789x~___________x~_______,789x~___________x~___________x');
+    end;
+
+    [Test]
+    procedure Length_SecondsThenElement_Region()
+    begin
+        Same(0, '<Seconds,2>:<Second dec.><Comma,;>', '56:;789~00:~56:;789~00:~00:');
+        Same(2, '<Seconds,2>:<Second dec.><Comma,;>', '56~00~56~00~00');
+        Same(12, '<Seconds,2>:<Second dec.><Comma,;>', '_____56:;789~_________00:~_____56:;789~_________00:~_________00:');
+    end;
+
+    [Test]
+    procedure Length_FillerInFront_Region()
+    begin
+        FiveCell(0, '<Filler Character,*><Second dec.>', '.789~~.789~~', ',789~~,789~~');
+        FiveCell(2, '<Filler Character,*><Second dec.>', '.7~__~.7~__~__', ',7~__~,7~__~__');
+        FiveCell(12, '<Filler Character,*><Second dec.>',
+            '________.789~____________~________.789~____________~____________',
+            '________,789~____________~________,789~____________~____________');
+    end;
+
+    [Test]
+    procedure Length_MinutesSecondsElement_Region()
+    begin
+        Same(0, '<Minutes,2>:<Seconds,2><Comma,;>', '34:56~05:00~34:56~05:00~00:00');
+        Same(2, '<Minutes,2>:<Seconds,2><Comma,;>', '34~05~34~05~00');
+        Same(12, '<Minutes,2>:<Seconds,2><Comma,;>', '_______34:56~_______05:00~_______34:56~_______05:00~_______00:00');
+    end;
+
+    [Test]
+    procedure Length_HoursElementMinutes_Region()
+    begin
+        Same(0, '<Hours24><Comma,;><Minutes,2>', '1234~1205~1234~1205~000');
+        Same(2, '<Hours24><Comma,;><Minutes,2>', '12~12~12~12~00');
+        Same(12, '<Hours24><Comma,;><Minutes,2>', '________1234~________1205~________1234~________1205~_________000');
+    end;
+
+    [Test]
+    procedure Length_StandardFormatElement_Region()
+    begin
+        FiveCell(0, '<Standard Format,0><Comma,.>',
+            '12:34:56_PM~12:05:00_PM~03/15/26_12:34_PM~03/15/26_12:05_PM~12:00:00_AM',
+            '12:34:56~12:05:00~15.03.26_12:34~15.03.26_12:05~00:00:00');
+        FiveCell(2, '<Standard Format,0><Comma,.>', '12~12~03~03~12', '12~12~15~15~00');
+        FiveCell(12, '<Standard Format,0><Comma,.>',
+            '_12:34:56_PM~_12:05:00_PM~03/15/26_12:~03/15/26_12:~_12:00:00_AM',
+            '____12:34:56~____12:05:00~15.03.26_12:~15.03.26_12:~____00:00:00');
+    end;
+
+    [Test]
+    procedure Length_SecondsElement_Region()
+    begin
+        Same(0, '<Seconds,2><Comma,;>', '56~00~56~00~00');
+        Same(2, '<Seconds,2><Comma,;>', '56~00~56~00~00');
+        Same(12, '<Seconds,2><Comma,;>', '__________56~__________00~__________56~__________00~__________00');
+    end;
+
+    local procedure Same(Length: Integer; F: Text; Text: Text)
+    begin
+        FiveCell(Length, F, Text, Text);
+    end;
+
+    [Test]
     procedure PointFirstWithPrecision_Region()
     begin
         Number('<Comma,.><Precision,0:3><Sign><Integer><Decimals>', '1234.5~-1234.5', '1234,5~-1234,5');
