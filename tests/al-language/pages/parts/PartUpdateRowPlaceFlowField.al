@@ -11,6 +11,8 @@
 // Not measured: Update(false), a stored part, another host page type, another FlowField type, a FlowField value that
 //   changes between the open and the update, more rows than one page load, no rows. With FlowField 0: the first row of
 //   three and a single row. A part action after the update on a row other than the middle one.
+// The cells do not show what CurrPage.Update() itself did: they show that the host's OnAfterGetRecord did not run
+//   again (no "Fill") and which row the part stands on.
 // BC versions: measured by the pull request's CI.
 
 table 68482 "PAG RV Box"
@@ -261,6 +263,8 @@ codeunit 68488 "PAG RV Tests"
         Card: TestPage "PAG RV Box Card";
     begin
         Open(Card, 5, 3, 1);
+        Observer.Observe('total', Format(Card.Total.AsInteger()));
+        Observer.Expect('total', '5');
         Log.Clear();
         Card.Lines.Qty.SetValue(9);
         Card.Lines.Which.Invoke();
@@ -274,6 +278,8 @@ codeunit 68488 "PAG RV Tests"
         Card: TestPage "PAG RV Box Card";
     begin
         Open(Card, Stock, Rows, Moves);
+        Observer.Observe('total', Format(Card.Total.AsInteger()));
+        Observer.Expect('total', Format(Stock));
         Log.Clear();
         Card.Lines.Qty.SetValue(9);
         // One observation, so a difference reports the calls and the row together.
