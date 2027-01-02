@@ -7,7 +7,7 @@
 
 namespace LNG.If.Lookup.Table.Local;
 
-table 53820 "LNG KwSegment Row"
+table 53620 "LNG KwSegment Row"
 {
     DataClassification = CustomerContent;
 

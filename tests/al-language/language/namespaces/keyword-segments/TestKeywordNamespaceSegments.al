@@ -11,7 +11,7 @@ namespace LNG.Where.Exit.Page;
 
 using LNG.If.Lookup.Table.Local;
 
-table 53821 "LNG KwSegment Total"
+table 53621 "LNG KwSegment Total"
 {
     DataClassification = CustomerContent;
 
@@ -30,7 +30,7 @@ table 53821 "LNG KwSegment Total"
     }
 }
 
-codeunit 53822 "LNG KwSegment Runner"
+codeunit 53622 "LNG KwSegment Runner"
 {
     TableNo = LNG."If"."Lookup".Table.Local."LNG KwSegment Row";
 
@@ -40,7 +40,7 @@ codeunit 53822 "LNG KwSegment Runner"
     end;
 }
 
-codeunit 53823 "LNG KwSegment Answer 42" implements LNG.If.Lookup.Table.Local."LNG KwSegment Answer"
+codeunit 53623 "LNG KwSegment Answer 42" implements LNG.If.Lookup.Table.Local."LNG KwSegment Answer"
 {
     procedure Answer(): Integer
     begin
@@ -48,15 +48,15 @@ codeunit 53823 "LNG KwSegment Answer 42" implements LNG.If.Lookup.Table.Local."L
     end;
 }
 
-tableextension 53824 "LNG KwSegment Row Ext" extends LNG.If.Lookup.Table.Local."LNG KwSegment Row"
+tableextension 53624 "LNG KwSegment Row Ext" extends LNG.If.Lookup.Table.Local."LNG KwSegment Row"
 {
     fields
     {
-        field(53824; "LNG KwSegment Note"; Text[30]) { }
+        field(53624; "LNG KwSegment Note"; Text[30]) { }
     }
 }
 
-table 53826 "Key"
+table 53626 "Key"
 {
     DataClassification = CustomerContent;
 
@@ -77,21 +77,23 @@ table 53826 "Key"
     }
 }
 
-page 53827 "LNG KwSegment Card"
+page 53627 "LNG KwSegment Card"
 {
     PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
     SourceTable = LNG."If"."Lookup".Table.Local."LNG KwSegment Row";
 
     layout
     {
         area(Content)
         {
-            field(AmtCtl; Rec.Amt) { }
+            field(AmtCtl; Rec.Amt) { ApplicationArea = All; }
         }
     }
 }
 
-report 53828 "LNG KwSegment Report"
+report 53628 "LNG KwSegment Report"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -119,7 +121,7 @@ report 53828 "LNG KwSegment Report"
 
 // The compiler skips the value of a property that is not for an action in this `modify`, so the unquoted segment Lookup, which SourceTable
 // does not take on a page, compiles here.
-reportextension 53829 "LNG KwSegment Report Ext" extends "LNG KwSegment Report"
+reportextension 53629 "LNG KwSegment Report Ext" extends "LNG KwSegment Report"
 {
     requestpage
     {
@@ -133,7 +135,7 @@ reportextension 53829 "LNG KwSegment Report Ext" extends "LNG KwSegment Report"
     }
 }
 
-codeunit 53825 "LNG KwSegment Tests"
+codeunit 53625 "LNG KwSegment Tests"
 {
     Subtype = Test;
 
@@ -252,7 +254,7 @@ codeunit 53825 "LNG KwSegment Tests"
     // CLAIM: in code Lookup is an unquoted segment and If a quoted one.
     begin
         Initialize();
-        Assert.AreEqual(53820, Database::LNG."If".Lookup.Table.Local."LNG KwSegment Row", 'the table id');
+        Assert.AreEqual(53620, Database::LNG."If".Lookup.Table.Local."LNG KwSegment Row", 'the table id');
     end;
 
     [Test]
