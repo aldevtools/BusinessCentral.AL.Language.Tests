@@ -1,12 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/blob/blob-createoutstream-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT P89 Rec (74625), LT P89 Helper (74627); System Application codeunit "Temp Blob"
+// Fixtures used: Probe Observer (69160), LT P89 Rec (74625), LT P89 Helper (74627), ALT Universal Query (60022), LT Y24 Row Xml (91943),
+//   LT RPStr Rpt (76400); System Application codeunit "Temp Blob"
 // Probe (aldevtools/BusinessCentral.AL.Runner#11954): several OutStreams on one Blob. Where does each of them write, and what stays of the other one's bytes?
 //   Area: order of the writes, two and three streams, an assigned and a passed stream variable, content that exists already, each pair of encodings,
-//   each writer, each step on the record between two writes, a reader between them; on a Blob field of a row, of a temporary record and on "Temp Blob".
+//   each writer, each step on the record between two writes and two steps (also with one stream), a whole copy through each of them, a reader between them; on a Blob field of a row, of a temporary record and on "Temp Blob".
 //   Each cell is a script; its observed name is the script itself (see Play).
 // Not measured here: Get of a temporary record between two writes without a Modify (its Blob then answers a Length without content),
-//   XmlPort.Export and Report.SaveAs as writers, two OutStreams of one File (on-premises only), a record that left its row
+//   Query.SaveAsCsv and Base64 as writers, two OutStreams of one File (on-premises only), a record that left its row
 //   (aldevtools/BusinessCentral.AL.Runner#11730).
 // Measured locally on 28.5.54976.60678; 27.5 and 29.0 by CI.
 // BC versions: 27, 28, 29
@@ -924,10 +925,577 @@ codeunit 89937 "STM OutStreams One Blob"
         Checks.Verify();
     end;
 
+    [Test]
+    procedure OutStream_Row_ClearOfTheBlob_KeepsPositionAndBytes()
+    // CLAIM: Clear of a Blob field of a table row: the OutStreams created before write on where they stood, and the bytes before that place come back.
+    begin
+        Initialize();
+        Cell('row', 'A+ A:abcd clear A:e');
+        Cell('row', 'A+ A:abcdef A+ A:12 clear A:3');
+        Cell('row', 'A+ A:abcdefgh clear length A:z length');
+        Cell('row', 'A+ A:abcdefgh clear A!emptytext');
+        Cell('row', 'A+ A:abcdefgh clear A!copyempty');
+        Cell('row', 'A+ A:abcdefgh clear A!json A:z');
+        Cell('row', 'A+ A:abcdefgh clear A!line B+ B:1');
+        Cell('row', 'A+ A:abcdefgh clear modify A:z');
+        Cell('row', 'A+ A:abcdefgh clear copyrow self A:z');
+        Cell('row', 'A+ A:abcdefgh clear assign A:z');
+        Cell('row', 'A+ A:abcdefgh assign clear A:z');
+        Cell('row', 'A+ A:abcdefgh assign assign A:z');
+        Cell('row', 'A+ A:abcdef B+ B!copy clear A:g');
+        Cell('row', 'A+ A:abcdef B+ clear B!copy A:g');
+        Checks.Expect('A+ A:abcd clear A:e', '5:abcde');
+        Checks.Expect('A+ A:abcdef A+ A:12 clear A:3', '3:123');
+        Checks.Expect('A+ A:abcdefgh clear length A:z length', '[0] [9] 9:abcdefghz');
+        Checks.Expect('A+ A:abcdefgh clear A!emptytext', '8:abcdefgh');
+        Checks.Expect('A+ A:abcdefgh clear A!copyempty', '8:abcdefgh');
+        Checks.Expect('A+ A:abcdefgh clear A!json A:z', '15:abcdefghz"p":1}');
+        Checks.Expect('A+ A:abcdefgh clear A!line B+ B:1', '10:1bcdefgh<0D><0A>');
+        Checks.Expect('A+ A:abcdefgh clear modify A:z', '9:abcdefghz');
+        Checks.Expect('A+ A:abcdefgh clear copyrow self A:z', '9:abcdefghz');
+        Checks.Expect('A+ A:abcdefgh clear assign A:z', '9:otherfghz');
+        Checks.Expect('A+ A:abcdefgh assign clear A:z', '9:otherfghz');
+        Checks.Expect('A+ A:abcdefgh assign assign A:z', '9:otherfghz');
+        Checks.Expect('A+ A:abcdef B+ B!copy clear A:g', '7:pqrsefg');
+        Checks.Expect('A+ A:abcdef B+ clear B!copy A:g', '7:pqrsefg');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_Row_TwoStepsBetween()
+    // CLAIM: two steps on the record between the writes of two OutStreams on a Blob field of a table row.
+    begin
+        Initialize();
+        Cell('row', 'A+ B+ A:abcd modify clear A:e B:1');
+        Cell('row', 'A+ B+ A:abcd modify assign A:e B:1');
+        Cell('row', 'A+ B+ A:abcd modify copyrow A:e B:1');
+        Cell('row', 'A+ B+ A:abcd modify self A:e B:1');
+        Cell('row', 'A+ B+ A:abcd assign modify A:e B:1');
+        Cell('row', 'A+ B+ A:abcd assign copyrow A:e B:1');
+        Cell('row', 'A+ B+ A:abcd assign self A:e B:1');
+        Cell('row', 'A+ B+ A:abcd copyrow modify A:e B:1');
+        Cell('row', 'A+ B+ A:abcd copyrow assign A:e B:1');
+        Cell('row', 'A+ B+ A:abcd self modify A:e B:1');
+        Cell('row', 'A+ B+ A:abcd self assign A:e B:1');
+        Cell('row', 'A+ B+ A:abcd self copyrow A:e B:1');
+        Cell('row', 'A+ B+ A:abcd clear self A:e B:1');
+        Checks.Expect('A+ B+ A:abcd modify clear A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd modify assign A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd modify copyrow A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd modify self A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd assign modify A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd assign copyrow A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd assign self A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd copyrow modify A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd copyrow assign A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd self modify A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd self assign A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd self copyrow A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd clear self A:e B:1', '5:1bcde');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_Row_CalcFields_StreamCreatedBefore()
+    // CLAIM: CalcFields of a Blob field of a table row after an OutStream was created on it and wrote, and then a write through that stream.
+    begin
+        Initialize();
+        Cell('row', 'A+ A:abcd calc A:e');
+        Cell('row', 'A+ A:a calc A:b');
+        Cell('row', 'A+ B+ A:abcd calc A:e B:1');
+        Cell('row', 'A+ A:abcdef A+ A:12 calc A:3');
+        Cell('row', 'A+ A:abcd modify calc A:e');
+        Cell('row', 'A+ B+ A:abcd modify calc A:e B:1');
+        Cell('row', 'A+ B+ A:abcd modify calc calc A:e B:1');
+        Cell('row', 'A+ B+ A:abcd calc clear A:e B:1');
+        Cell('row', 'A+ B+ A:abcd calc modify A:e B:1');
+        Cell('row', 'A+ B+ A:abcd calc assign A:e B:1');
+        Cell('row', 'A+ B+ A:abcd clear calc A:e B:1');
+        Cell('row', 'A+ A:abcd modify A:e calc A:f');
+        Cell('row', 'A+ A:abcd modify get B+ C+ B:12 C:3 B:4');
+        Cell('row', 'A+ A:abcd calc A!copy A:z');
+        Cell('row', 'A+ A:abcdef B+ calc B!copy A:z');
+        Cell('row', 'A+ A:abcdef A+ calc A!copy A:z');
+        Cell('row', 'A+ A:abcdef modify A+ calc A!copy A:z');
+        Checks.Expect('A+ A:abcd calc A:e', '5:abcde');
+        Checks.Expect('A+ A:a calc A:b', '2:ab');
+        Checks.Expect('A+ B+ A:abcd calc A:e B:1', '5:1bcde');
+        Checks.Expect('A+ A:abcdef A+ A:12 calc A:3', '6:123def');
+        Checks.Expect('A+ A:abcd modify calc A:e', '5:abcde');
+        Checks.Expect('A+ B+ A:abcd modify calc A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd modify calc calc A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd calc clear A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd calc modify A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd calc assign A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd clear calc A:e B:1', '5:1bcde');
+        Checks.Expect('A+ A:abcd modify A:e calc A:f', '6:abcdef');
+        Checks.Expect('A+ A:abcd modify get B+ C+ B:12 C:3 B:4', '3:324');
+        Checks.Expect('A+ A:abcd calc A!copy A:z', '9:abcdpqrsz');
+        Checks.Expect('A+ A:abcdef B+ calc B!copy A:z', '7:pqrsefz');
+        Checks.Expect('A+ A:abcdef A+ calc A!copy A:z', '5:pqrsz');
+        Checks.Expect('A+ A:abcdef modify A+ calc A!copy A:z', '5:pqrsz');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_Row_ModifyThenAWriteThenCalcFields()
+    // CLAIM: CalcFields of a Blob field of a table row after a Modify and a write that nothing stored: the stored content comes back, and the OutStreams stay where they stood.
+    begin
+        Initialize();
+        Cell('row', 'A+ A:abcd modify B+ B:12 calc A:f B:3');
+        Checks.Expect('A+ A:abcd modify B+ B:12 calc A:f B:3', '5:ab3df');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_TemporaryRow_ClearOfTheBlob_KeepsPositionAndBytes()
+    // CLAIM: Clear of a Blob field of a temporary record: the OutStreams created before write on where they stood, and the bytes before that place come back.
+    begin
+        Initialize();
+        Cell('temporary', 'A+ A:abcd clear A:e');
+        Cell('temporary', 'A+ A:abcdef A+ A:12 clear A:3');
+        Cell('temporary', 'A+ A:abcdefgh clear length A:z length');
+        Cell('temporary', 'A+ A:abcdefgh clear A!emptytext');
+        Cell('temporary', 'A+ A:abcdefgh clear A!copyempty');
+        Cell('temporary', 'A+ A:abcdefgh clear A!json A:z');
+        Cell('temporary', 'A+ A:abcdefgh clear A!line B+ B:1');
+        Cell('temporary', 'A+ A:abcdefgh clear modify A:z');
+        Cell('temporary', 'A+ A:abcdefgh clear copyrow self A:z');
+        Cell('temporary', 'A+ A:abcdefgh clear assign A:z');
+        Cell('temporary', 'A+ A:abcdefgh assign clear A:z');
+        Cell('temporary', 'A+ A:abcdefgh assign assign A:z');
+        Cell('temporary', 'A+ A:abcdef B+ B!copy clear A:g');
+        Cell('temporary', 'A+ A:abcdef B+ clear B!copy A:g');
+        Checks.Expect('A+ A:abcd clear A:e', '5:abcde');
+        Checks.Expect('A+ A:abcdef A+ A:12 clear A:3', '3:123');
+        Checks.Expect('A+ A:abcdefgh clear length A:z length', '[0] [9] 9:abcdefghz');
+        Checks.Expect('A+ A:abcdefgh clear A!emptytext', '8:abcdefgh');
+        Checks.Expect('A+ A:abcdefgh clear A!copyempty', '8:abcdefgh');
+        Checks.Expect('A+ A:abcdefgh clear A!json A:z', '15:abcdefghz"p":1}');
+        Checks.Expect('A+ A:abcdefgh clear A!line B+ B:1', '10:1bcdefgh<0D><0A>');
+        Checks.Expect('A+ A:abcdefgh clear modify A:z', '9:abcdefghz');
+        Checks.Expect('A+ A:abcdefgh clear copyrow self A:z', '9:abcdefghz');
+        Checks.Expect('A+ A:abcdefgh clear assign A:z', '9:otherfghz');
+        Checks.Expect('A+ A:abcdefgh assign clear A:z', '9:otherfghz');
+        Checks.Expect('A+ A:abcdefgh assign assign A:z', '9:otherfghz');
+        Checks.Expect('A+ A:abcdef B+ B!copy clear A:g', '7:pqrsefg');
+        Checks.Expect('A+ A:abcdef B+ clear B!copy A:g', '7:pqrsefg');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_TemporaryRow_TwoStepsBetween()
+    // CLAIM: two steps on the record between the writes of two OutStreams on a Blob field of a temporary record.
+    begin
+        Initialize();
+        Cell('temporary', 'A+ B+ A:abcd modify clear A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd modify assign A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd modify copyrow A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd modify self A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd assign modify A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd assign copyrow A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd assign self A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd copyrow modify A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd copyrow assign A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd self modify A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd self assign A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd self copyrow A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd clear self A:e B:1');
+        Checks.Expect('A+ B+ A:abcd modify clear A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd modify assign A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd modify copyrow A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd modify self A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd assign modify A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd assign copyrow A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd assign self A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd copyrow modify A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd copyrow assign A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd self modify A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd self assign A:e B:1', '5:1thee');
+        Checks.Expect('A+ B+ A:abcd self copyrow A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd clear self A:e B:1', '5:1bcde');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_TemporaryRow_CalcFields_StreamCreatedBefore()
+    // CLAIM: CalcFields of a Blob field of a temporary record after an OutStream was created on it and wrote, and then a write through that stream.
+    begin
+        Initialize();
+        Cell('temporary', 'A+ A:abcd calc A:e');
+        Cell('temporary', 'A+ A:a calc A:b');
+        Cell('temporary', 'A+ B+ A:abcd calc A:e B:1');
+        Cell('temporary', 'A+ A:abcdef A+ A:12 calc A:3');
+        Cell('temporary', 'A+ A:abcd modify calc A:e');
+        Cell('temporary', 'A+ B+ A:abcd modify calc A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd modify calc calc A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd calc clear A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd calc modify A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd calc assign A:e B:1');
+        Cell('temporary', 'A+ B+ A:abcd clear calc A:e B:1');
+        Cell('temporary', 'A+ A:abcd modify A:e calc A:f');
+        Cell('temporary', 'A+ A:abcd modify get B+ C+ B:12 C:3 B:4');
+        Cell('temporary', 'A+ A:abcd calc A!copy A:z');
+        Cell('temporary', 'A+ A:abcdef B+ calc B!copy A:z');
+        Cell('temporary', 'A+ A:abcdef A+ calc A!copy A:z');
+        Cell('temporary', 'A+ A:abcdef modify A+ calc A!copy A:z');
+        Checks.Expect('A+ A:abcd calc A:e', '4:abcd');
+        Checks.Expect('A+ A:a calc A:b', '1:a');
+        Checks.Expect('A+ B+ A:abcd calc A:e B:1', '4:abcd');
+        Checks.Expect('A+ A:abcdef A+ A:12 calc A:3', '6:12cdef');
+        Checks.Expect('A+ A:abcd modify calc A:e', '5:abcde');
+        Checks.Expect('A+ B+ A:abcd modify calc A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd modify calc calc A:e B:1', '5:1bcde');
+        Checks.Expect('A+ B+ A:abcd calc clear A:e B:1', '0:');
+        Checks.Expect('A+ B+ A:abcd calc modify A:e B:1', '4:abcd');
+        Checks.Expect('A+ B+ A:abcd calc assign A:e B:1', '5:other');
+        Checks.Expect('A+ B+ A:abcd clear calc A:e B:1', '0:');
+        Checks.Expect('A+ A:abcd modify A:e calc A:f', '6:abcdef');
+        Checks.Expect('A+ A:abcd modify get B+ C+ B:12 C:3 B:4', '3:324');
+        Checks.Expect('A+ A:abcd calc A!copy A:z', '4:abcd');
+        Checks.Expect('A+ A:abcdef B+ calc B!copy A:z', '6:abcdef');
+        Checks.Expect('A+ A:abcdef A+ calc A!copy A:z', '6:abcdef');
+        Checks.Expect('A+ A:abcdef modify A+ calc A!copy A:z', '5:pqrsz');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_TemporaryRow_ModifyThenAWriteThenCalcFields()
+    // CLAIM: CalcFields of a Blob field of a temporary record after a Modify and a write that nothing stored: the stored content comes back, and the OutStreams stay where they stood.
+    begin
+        Initialize();
+        Cell('temporary', 'A+ A:abcd modify B+ B:12 calc A:f B:3');
+        Checks.Expect('A+ A:abcd modify B+ B:12 calc A:f B:3', '5:ab3df');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_Row_WholeCopyEndsTheBlob()
+    // CLAIM: CopyStream of a whole InStream through any of several OutStreams on a Blob field of a table row: the Blob ends at the place that stream has then, and a write of another one beyond it brings the bytes between back.
+    begin
+        Initialize();
+        Cell('row', 'A+ A:ab B+ B:123456 A!copy');
+        Cell('row', 'A+ A:ab B+ B:123456 A!copy A:8 B:7');
+        Cell('row', 'A+ A:ab B+ B:123456 A!copyempty');
+        Cell('row', 'A+ A:ab B+ B:123456 A!copyempty A:8 B:7');
+        Cell('row', 'A+ A:abcdef B+ B!copy A:z');
+        Cell('row', 'A+ A:abcdef B+ B!copy length A!copyempty');
+        Cell('row', 'A+ A:abcdef A+ A!copy B+ A:z B:1');
+        Cell('row', 'A+ B+ A:abc B!copyempty');
+        Cell('row', 'A+ A:abcdefgh B+ B!copy R+ A!emptytext R2 R2 R2');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copy', '6:12pqrs');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copy A:8 B:7', '7:12pqrs7');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copyempty', '2:12');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copyempty A:8 B:7', '7:1284567');
+        Checks.Expect('A+ A:abcdef B+ B!copy A:z', '7:pqrsefz');
+        Checks.Expect('A+ A:abcdef B+ B!copy length A!copyempty', '[4] 6:pqrsef');
+        Checks.Expect('A+ A:abcdef A+ A!copy B+ A:z B:1', '5:1qrsz');
+        Checks.Expect('A+ B+ A:abc B!copyempty', '0:');
+        Checks.Expect('A+ A:abcdefgh B+ B!copy R+ A!emptytext R2 R2 R2', '[pq] [rs] [ef] 8:pqrsefgh');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_Row_CopyFromTheSameBlob()
+    // CLAIM: CopyStream from an InStream of the same Blob through one of several OutStreams on a Blob field of a table row: it reads from the place of the OutStream.
+    begin
+        Initialize();
+        Cell('row', 'A+ A:abcd R+ B+ B!self');
+        Cell('row', 'A+ A:abcd R+ B+ B!self A:z B:1');
+        Cell('row', 'A+ A:abcd B+ R+ B:1 B!self A:z');
+        Cell('row', 'A+ A:abcd B+ R+ B:12 A!self B:3 A:z');
+        Cell('row', 'A+ B+ A:abcd B:1 R+ A!self');
+        Cell('row', 'A+ A:abcd R+ R2 B+ B!self A:z');
+        Cell('row', 'A+ A:abcd B+ B:1 R+ R2 A!self A:z B:9');
+        Cell('row', 'A+ A:abcd B+ B:1 R+ B!self3 A:z B:9');
+        Checks.Expect('A+ A:abcd R+ B+ B!self', '8:abcdabcd');
+        Checks.Expect('A+ A:abcd R+ B+ B!self A:z B:1', '9:abcdzbcd1');
+        Checks.Expect('A+ A:abcd B+ R+ B:1 B!self A:z', '7:1bcdzcd');
+        Checks.Expect('A+ A:abcd B+ R+ B:12 A!self B:3 A:z', '5:123dz');
+        Checks.Expect('A+ B+ A:abcd B:1 R+ A!self', '4:1bcd');
+        Checks.Expect('A+ A:abcd R+ R2 B+ B!self A:z', '[ab] 8:abcdzbcd');
+        Checks.Expect('A+ A:abcd B+ B:1 R+ R2 A!self A:z B:9', '[1b] 5:19cdz');
+        Checks.Expect('A+ A:abcd B+ B:1 R+ B!self3 A:z B:9', '8:1bcdzcd9');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_TemporaryRow_WholeCopyEndsTheBlob()
+    // CLAIM: CopyStream of a whole InStream through any of several OutStreams on a Blob field of a temporary record: the Blob ends at the place that stream has then, and a write of another one beyond it brings the bytes between back.
+    begin
+        Initialize();
+        Cell('temporary', 'A+ A:ab B+ B:123456 A!copy');
+        Cell('temporary', 'A+ A:ab B+ B:123456 A!copy A:8 B:7');
+        Cell('temporary', 'A+ A:ab B+ B:123456 A!copyempty');
+        Cell('temporary', 'A+ A:ab B+ B:123456 A!copyempty A:8 B:7');
+        Cell('temporary', 'A+ A:abcdef B+ B!copy A:z');
+        Cell('temporary', 'A+ A:abcdef B+ B!copy length A!copyempty');
+        Cell('temporary', 'A+ A:abcdef A+ A!copy B+ A:z B:1');
+        Cell('temporary', 'A+ B+ A:abc B!copyempty');
+        Cell('temporary', 'A+ A:abcdefgh B+ B!copy R+ A!emptytext R2 R2 R2');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copy', '6:12pqrs');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copy A:8 B:7', '7:12pqrs7');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copyempty', '2:12');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copyempty A:8 B:7', '7:1284567');
+        Checks.Expect('A+ A:abcdef B+ B!copy A:z', '7:pqrsefz');
+        Checks.Expect('A+ A:abcdef B+ B!copy length A!copyempty', '[4] 6:pqrsef');
+        Checks.Expect('A+ A:abcdef A+ A!copy B+ A:z B:1', '5:1qrsz');
+        Checks.Expect('A+ B+ A:abc B!copyempty', '0:');
+        Checks.Expect('A+ A:abcdefgh B+ B!copy R+ A!emptytext R2 R2 R2', '[pq] [rs] [ef] 8:pqrsefgh');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_TemporaryRow_CopyFromTheSameBlob()
+    // CLAIM: CopyStream from an InStream of the same Blob through one of several OutStreams on a Blob field of a temporary record: it reads from the place of the OutStream.
+    begin
+        Initialize();
+        Cell('temporary', 'A+ A:abcd R+ B+ B!self');
+        Cell('temporary', 'A+ A:abcd R+ B+ B!self A:z B:1');
+        Cell('temporary', 'A+ A:abcd B+ R+ B:1 B!self A:z');
+        Cell('temporary', 'A+ A:abcd B+ R+ B:12 A!self B:3 A:z');
+        Cell('temporary', 'A+ B+ A:abcd B:1 R+ A!self');
+        Cell('temporary', 'A+ A:abcd R+ R2 B+ B!self A:z');
+        Cell('temporary', 'A+ A:abcd B+ B:1 R+ R2 A!self A:z B:9');
+        Cell('temporary', 'A+ A:abcd B+ B:1 R+ B!self3 A:z B:9');
+        Checks.Expect('A+ A:abcd R+ B+ B!self', '8:abcdabcd');
+        Checks.Expect('A+ A:abcd R+ B+ B!self A:z B:1', '9:abcdzbcd1');
+        Checks.Expect('A+ A:abcd B+ R+ B:1 B!self A:z', '7:1bcdzcd');
+        Checks.Expect('A+ A:abcd B+ R+ B:12 A!self B:3 A:z', '5:123dz');
+        Checks.Expect('A+ B+ A:abcd B:1 R+ A!self', '4:1bcd');
+        Checks.Expect('A+ A:abcd R+ R2 B+ B!self A:z', '[ab] 8:abcdzbcd');
+        Checks.Expect('A+ A:abcd B+ B:1 R+ R2 A!self A:z B:9', '[1b] 5:19cdz');
+        Checks.Expect('A+ A:abcd B+ B:1 R+ B!self3 A:z B:9', '8:1bcdzcd9');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_TempBlob_WholeCopyEndsTheBlob()
+    // CLAIM: CopyStream of a whole InStream through any of several OutStreams on codeunit "Temp Blob": the Blob ends at the place that stream has then, and a write of another one beyond it brings the bytes between back.
+    begin
+        Initialize();
+        Cell('tempblob', 'A+ A:ab B+ B:123456 A!copy');
+        Cell('tempblob', 'A+ A:ab B+ B:123456 A!copy A:8 B:7');
+        Cell('tempblob', 'A+ A:ab B+ B:123456 A!copyempty');
+        Cell('tempblob', 'A+ A:ab B+ B:123456 A!copyempty A:8 B:7');
+        Cell('tempblob', 'A+ A:abcdef B+ B!copy A:z');
+        Cell('tempblob', 'A+ A:abcdef B+ B!copy length A!copyempty');
+        Cell('tempblob', 'A+ A:abcdef A+ A!copy B+ A:z B:1');
+        Cell('tempblob', 'A+ B+ A:abc B!copyempty');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!copy R+ A!emptytext R2 R2 R2');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copy', '6:12pqrs');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copy A:8 B:7', '7:12pqrs7');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copyempty', '2:12');
+        Checks.Expect('A+ A:ab B+ B:123456 A!copyempty A:8 B:7', '7:1284567');
+        Checks.Expect('A+ A:abcdef B+ B!copy A:z', '7:pqrsefz');
+        Checks.Expect('A+ A:abcdef B+ B!copy length A!copyempty', '[4] 6:pqrsef');
+        Checks.Expect('A+ A:abcdef A+ A!copy B+ A:z B:1', '5:1qrsz');
+        Checks.Expect('A+ B+ A:abc B!copyempty', '0:');
+        Checks.Expect('A+ A:abcdefgh B+ B!copy R+ A!emptytext R2 R2 R2', '[pq] [rs] [ef] 8:pqrsefgh');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_TempBlob_CopyFromTheSameBlob()
+    // CLAIM: CopyStream from an InStream of the same Blob through one of several OutStreams on codeunit "Temp Blob": it reads from the place of the OutStream.
+    begin
+        Initialize();
+        Cell('tempblob', 'A+ A:abcd R+ B+ B!self');
+        Cell('tempblob', 'A+ A:abcd R+ B+ B!self A:z B:1');
+        Cell('tempblob', 'A+ A:abcd B+ R+ B:1 B!self A:z');
+        Cell('tempblob', 'A+ A:abcd B+ R+ B:12 A!self B:3 A:z');
+        Cell('tempblob', 'A+ B+ A:abcd B:1 R+ A!self');
+        Cell('tempblob', 'A+ A:abcd R+ R2 B+ B!self A:z');
+        Cell('tempblob', 'A+ A:abcd B+ B:1 R+ R2 A!self A:z B:9');
+        Cell('tempblob', 'A+ A:abcd B+ B:1 R+ B!self3 A:z B:9');
+        Checks.Expect('A+ A:abcd R+ B+ B!self', '8:abcdabcd');
+        Checks.Expect('A+ A:abcd R+ B+ B!self A:z B:1', '9:abcdzbcd1');
+        Checks.Expect('A+ A:abcd B+ R+ B:1 B!self A:z', '7:1bcdzcd');
+        Checks.Expect('A+ A:abcd B+ R+ B:12 A!self B:3 A:z', '5:123dz');
+        Checks.Expect('A+ B+ A:abcd B:1 R+ A!self', '4:1bcd');
+        Checks.Expect('A+ A:abcd R+ R2 B+ B!self A:z', '[ab] 8:abcdzbcd');
+        Checks.Expect('A+ A:abcd B+ B:1 R+ R2 A!self A:z B:9', '[1b] 5:19cdz');
+        Checks.Expect('A+ A:abcd B+ B:1 R+ B!self3 A:z B:9', '8:1bcdzcd9');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_Row_MoreWriters()
+    // CLAIM: other values of Write and WriteTo of a JSON and an XML node on two OutStreams of a Blob field of a table row.
+    begin
+        Initialize();
+        Cell('row', 'A+ A:abcdefgh B+ B!boolean A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!boolean B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!biginteger A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!biginteger B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!byte A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!byte B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!option A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!option B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!jsonarray A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!jsonarray B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!jsonvalue A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!jsonvalue B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!jsontoken A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!jsontoken B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!xmlelement A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!xmlelement B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!xmlnode A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!xmlnode B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!xmlcomment A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!xmlcomment B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!xmltext A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!xmltext B:5 A:z');
+        Cell('row', 'A+ A:abcdefgh B+ B!xmlattr A:z B:3');
+        Cell('row', 'A+ A:ab B+ B:1234 A!xmlattr B:5 A:z');
+        Checks.Expect('A+ A:abcdefgh B+ B!boolean A:z B:3', '9:<01><00><00><00>3fghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!boolean B:5 A:z', '7:12<01><00>5<00>z');
+        Checks.Expect('A+ A:abcdefgh B+ B!biginteger A:z B:3', '9:222222223');
+        Checks.Expect('A+ A:ab B+ B:1234 A!biginteger B:5 A:z', '11:1222522222z');
+        Checks.Expect('A+ A:abcdefgh B+ B!byte A:z B:3', '9:23cdefghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!byte B:5 A:z', '5:122z5');
+        Checks.Expect('A+ A:abcdefgh B+ B!option A:z B:3', '9:<02><00><00><00>3fghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!option B:5 A:z', '7:12<02><00>5<00>z');
+        Checks.Expect('A+ A:abcdefgh B+ B!jsonarray A:z B:3', '9:31]defghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!jsonarray B:5 A:z', '5:12z15');
+        Checks.Expect('A+ A:abcdefgh B+ B!jsonvalue A:z B:3', '9:3q"defghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!jsonvalue B:5 A:z', '5:12zq5');
+        Checks.Expect('A+ A:abcdefgh B+ B!jsontoken A:z B:3', '9:3"p":1}hz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!jsontoken B:5 A:z', '9:12z"5":1}');
+        Checks.Expect('A+ A:abcdefgh B+ B!xmlelement A:z B:3', '9:3<BB><BF><q<20>/>z');
+        Checks.Expect('A+ A:ab B+ B:1234 A!xmlelement B:5 A:z', '7:12zq5/>');
+        Checks.Expect('A+ A:abcdefgh B+ B!xmlnode A:z B:3', '9:3<BB><BF><q<20>/>z');
+        Checks.Expect('A+ A:ab B+ B:1234 A!xmlnode B:5 A:z', '7:12zq5/>');
+        Checks.Expect('A+ A:abcdefgh B+ B!xmlcomment A:z B:3', '11:3<BB><BF><!--qz->');
+        Checks.Expect('A+ A:ab B+ B:1234 A!xmlcomment B:5 A:z', '10:12z!5-q-->');
+        Checks.Expect('A+ A:abcdefgh B+ B!xmltext A:z B:3', '9:3<BB><BF>qefghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!xmltext B:5 A:z', '5:12z45');
+        Checks.Expect('A+ A:abcdefgh B+ B!xmlattr A:z B:3', '9:q="r"3ghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!xmlattr B:5 A:z', '8:12q=5r"z');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_Row_ExportsStart()
+    // CLAIM: Query.SaveAsXml, XmlPort.Export and Report.SaveAs on one of two OutStreams of a Blob field of a table row: the first bytes of the Blob.
+    begin
+        Initialize();
+        Cell('row', 'A+ A:abcdefgh B+ B!queryxml A:z B:3 start');
+        Cell('row', 'A+ A:ab B+ B:1234 A!queryxml B:5 A:z start');
+        Cell('row', 'A+ A:abcdefgh B+ B!portxml A:z B:3 start');
+        Cell('row', 'A+ A:ab B+ B:1234 A!portxml B:5 A:z start');
+        Cell('row', 'A+ A:abcdefgh B+ B!reportxml A:z B:3 start');
+        Cell('row', 'A+ A:ab B+ B:1234 A!reportxml B:5 A:z start');
+        Cell('row', 'A+ A:abcd clear A!queryxml A:z start');
+        Cell('row', 'A+ A:abcd clear A!portxml A:z start');
+        Checks.Expect('A+ A:abcdefgh B+ B!queryxml A:z B:3 start', '3<BB><BF><?xmlzversion="');
+        Checks.Expect('A+ A:ab B+ B:1234 A!queryxml B:5 A:z start', '12z?5ml<20>version="1.0"');
+        Checks.Expect('A+ A:abcdefgh B+ B!portxml A:z B:3 start', '<?xml<20>vezsion="1.0"<2');
+        Checks.Expect('A+ A:ab B+ B:1234 A!portxml B:5 A:z start', '12<?5ml<20>version="1.0"');
+        Checks.Expect('A+ A:abcdefgh B+ B!reportxml A:z B:3 start', '3<BB><BF><?xmlzversion="');
+        Checks.Expect('A+ A:ab B+ B:1234 A!reportxml B:5 A:z start', '12z<BB>5<?xml<20>version');
+        Checks.Expect('A+ A:abcd clear A!queryxml A:z start', 'abcdz?xml<20>version="1.');
+        Checks.Expect('A+ A:abcd clear A!portxml A:z start', 'abcd<?xml<20>version="1.');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_TempBlob_MoreWriters()
+    // CLAIM: other values of Write and WriteTo of a JSON and an XML node on two OutStreams of codeunit "Temp Blob".
+    begin
+        Initialize();
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!boolean A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!boolean B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!biginteger A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!biginteger B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!byte A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!byte B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!option A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!option B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!jsonarray A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!jsonarray B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!jsonvalue A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!jsonvalue B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!jsontoken A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!jsontoken B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!xmlelement A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!xmlelement B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!xmlnode A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!xmlnode B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!xmlcomment A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!xmlcomment B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!xmltext A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!xmltext B:5 A:z');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!xmlattr A:z B:3');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!xmlattr B:5 A:z');
+        Checks.Expect('A+ A:abcdefgh B+ B!boolean A:z B:3', '9:<01><00><00><00>3fghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!boolean B:5 A:z', '7:12<01><00>5<00>z');
+        Checks.Expect('A+ A:abcdefgh B+ B!biginteger A:z B:3', '9:222222223');
+        Checks.Expect('A+ A:ab B+ B:1234 A!biginteger B:5 A:z', '11:1222522222z');
+        Checks.Expect('A+ A:abcdefgh B+ B!byte A:z B:3', '9:23cdefghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!byte B:5 A:z', '5:122z5');
+        Checks.Expect('A+ A:abcdefgh B+ B!option A:z B:3', '9:<02><00><00><00>3fghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!option B:5 A:z', '7:12<02><00>5<00>z');
+        Checks.Expect('A+ A:abcdefgh B+ B!jsonarray A:z B:3', '9:31]defghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!jsonarray B:5 A:z', '5:12z15');
+        Checks.Expect('A+ A:abcdefgh B+ B!jsonvalue A:z B:3', '9:3q"defghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!jsonvalue B:5 A:z', '5:12zq5');
+        Checks.Expect('A+ A:abcdefgh B+ B!jsontoken A:z B:3', '9:3"p":1}hz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!jsontoken B:5 A:z', '9:12z"5":1}');
+        Checks.Expect('A+ A:abcdefgh B+ B!xmlelement A:z B:3', '9:3<BB><BF><q<20>/>z');
+        Checks.Expect('A+ A:ab B+ B:1234 A!xmlelement B:5 A:z', '7:12zq5/>');
+        Checks.Expect('A+ A:abcdefgh B+ B!xmlnode A:z B:3', '9:3<BB><BF><q<20>/>z');
+        Checks.Expect('A+ A:ab B+ B:1234 A!xmlnode B:5 A:z', '7:12zq5/>');
+        Checks.Expect('A+ A:abcdefgh B+ B!xmlcomment A:z B:3', '11:3<BB><BF><!--qz->');
+        Checks.Expect('A+ A:ab B+ B:1234 A!xmlcomment B:5 A:z', '10:12z!5-q-->');
+        Checks.Expect('A+ A:abcdefgh B+ B!xmltext A:z B:3', '9:3<BB><BF>qefghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!xmltext B:5 A:z', '5:12z45');
+        Checks.Expect('A+ A:abcdefgh B+ B!xmlattr A:z B:3', '9:q="r"3ghz');
+        Checks.Expect('A+ A:ab B+ B:1234 A!xmlattr B:5 A:z', '8:12q=5r"z');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure TwoOutStreams_TempBlob_ExportsStart()
+    // CLAIM: Query.SaveAsXml, XmlPort.Export and Report.SaveAs on one of two OutStreams of codeunit "Temp Blob": the first bytes of the Blob.
+    begin
+        Initialize();
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!queryxml A:z B:3 start');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!queryxml B:5 A:z start');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!portxml A:z B:3 start');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!portxml B:5 A:z start');
+        Cell('tempblob', 'A+ A:abcdefgh B+ B!reportxml A:z B:3 start');
+        Cell('tempblob', 'A+ A:ab B+ B:1234 A!reportxml B:5 A:z start');
+        Checks.Expect('A+ A:abcdefgh B+ B!queryxml A:z B:3 start', '3<BB><BF><?xmlzversion="');
+        Checks.Expect('A+ A:ab B+ B:1234 A!queryxml B:5 A:z start', '12z?5ml<20>version="1.0"');
+        Checks.Expect('A+ A:abcdefgh B+ B!portxml A:z B:3 start', '<?xml<20>vezsion="1.0"<2');
+        Checks.Expect('A+ A:ab B+ B:1234 A!portxml B:5 A:z start', '12<?5ml<20>version="1.0"');
+        Checks.Expect('A+ A:abcdefgh B+ B!reportxml A:z B:3 start', '3<BB><BF><?xmlzversion="');
+        Checks.Expect('A+ A:ab B+ B:1234 A!reportxml B:5 A:z start', '12z<BB>5<?xml<20>version');
+        Checks.Verify();
+    end;
+
+    [Test]
+    procedure OutStream_Row_JsonBehindText_StaysThere()
+    // CLAIM: WriteTo of a JSON object, array and value on an OutStream that wrote a text: it writes behind the text and the stream stays in front of it.
+    begin
+        Initialize();
+        Cell('row', 'A+ A:ab A!json A:z');
+        Cell('row', 'A+ A:ab A!jsonarray A:z');
+        Cell('row', 'A+ A:ab A!jsonvalue A:z');
+        Cell('row', 'A+ A:ab A!json A!jsonarray A:z');
+        Checks.Expect('A+ A:ab A!json A:z', '9:abz"p":1}');
+        Checks.Expect('A+ A:ab A!jsonarray A:z', '5:abz1]');
+        Checks.Expect('A+ A:ab A!jsonvalue A:z', '5:abzq"');
+        Checks.Expect('A+ A:ab A!json A!jsonarray A:z', '9:abz1]":1}');
+        Checks.Verify();
+    end;
+
     // Plays the steps of a script, separated by spaces, on one Blob and answers '<number of bytes>:<content>'. A byte outside 33..126 reads <hex>.
     //   A+       CreateOutStream into the variable A (also B and C); A+u, A+w, A+x, A+d: with TextEncoding UTF8, UTF16, Windows, MSDos
     //   A:text   A.WriteText(text)          A!name   another writer, see WriteWith       A=B   the variable A is assigned the variable B
     //   A(text   written by a procedure that gets A as a var parameter; A)text: by value
+    //   A!self   CopyStream from the InStream (A!self3: three bytes)    start, at the end: only the first 24 characters of the content
     //   A-       Clear(A)                   any other step: see Between
     local procedure Play(Host: Text; Script: Text) Result: Text
     var
@@ -937,6 +1505,7 @@ codeunit 89937 "STM OutStreams One Blob"
         Outs: array[3] of OutStream;
         InS: InStream;
         Step: Text;
+        Value: Text;
         I: Integer;
     begin
         Row.DeleteAll();
@@ -955,7 +1524,14 @@ codeunit 89937 "STM OutStreams One Blob"
                     ':':
                         Outs[I].WriteText(CopyStr(Step, 3));
                     '!':
-                        WriteWith(Outs[I], CopyStr(Step, 3));
+                        case CopyStr(Step, 3) of
+                            'self':
+                                CopyStream(Outs[I], InS);
+                            'self3':
+                                CopyStream(Outs[I], InS, 3);
+                            else
+                                WriteWith(Outs[I], CopyStr(Step, 3));
+                        end;
                     '=':
                         Outs[I] := Outs[StrPos('ABC', CopyStr(Step, 3, 1))];
                     '(':
@@ -966,7 +1542,10 @@ codeunit 89937 "STM OutStreams One Blob"
                         Clear(Outs[I]);
                 end;
         end;
-        Result += Content(Host, Row, TempRow, TempBlob);
+        Value := Content(Host, Row, TempRow, TempBlob);
+        if Script.EndsWith(' start') then
+            Value := CopyStr(Value, StrPos(Value, ':') + 1, 24);
+        Result += Value;
     end;
 
     local procedure Open(Host: Text; Encoding: Text; var Row: Record "LT P89 Rec"; var TempRow: Record "LT P89 Rec" temporary; var TempBlob: Codeunit "Temp Blob"; var Out: OutStream)
@@ -1025,8 +1604,22 @@ codeunit 89937 "STM OutStreams One Blob"
         Ch: Char;
         N: Integer;
         Number: Integer;
+        BigNumber: BigInteger;
+        SmallNumber: Byte;
+        Choice: Option a,b,c;
+        Arr: JsonArray;
+        Val: JsonValue;
+        Token: JsonToken;
+        Element: XmlElement;
+        Node: XmlNode;
+        Comment: XmlComment;
+        TextNode: XmlText;
+        Attribute: XmlAttribute;
     begin
         Number := 842150450;
+        BigNumber := 3617008641903833650L;
+        SmallNumber := 50;
+        Choice := Choice::c;
         Ch := '#';
         case Name of
             'emptytext':
@@ -1071,6 +1664,61 @@ codeunit 89937 "STM OutStreams One Blob"
                     XmlDocument.ReadFrom('<p/>', Xml);
                     Xml.WriteTo(Out);
                 end;
+            'boolean':
+                Out.Write(true);
+            'biginteger':
+                Out.Write(BigNumber);
+            'byte':
+                Out.Write(SmallNumber);
+            'option':
+                Out.Write(Choice);
+            'jsonarray':
+                begin
+                    Arr.Add(1);
+                    Arr.WriteTo(Out);
+                end;
+            'jsonvalue':
+                begin
+                    Val.SetValue('q');
+                    Val.WriteTo(Out);
+                end;
+            'jsontoken':
+                begin
+                    Json.Add('p', 1);
+                    Token := Json.AsToken();
+                    Token.WriteTo(Out);
+                end;
+            'xmlelement':
+                begin
+                    Element := XmlElement.Create('q');
+                    Element.WriteTo(Out);
+                end;
+            'xmlnode':
+                begin
+                    Node := XmlElement.Create('q').AsXmlNode();
+                    Node.WriteTo(Out);
+                end;
+            'xmlcomment':
+                begin
+                    Comment := XmlComment.Create('q');
+                    Comment.WriteTo(Out);
+                end;
+            'xmltext':
+                begin
+                    TextNode := XmlText.Create('q');
+                    TextNode.WriteTo(Out);
+                end;
+            'xmlattr':
+                begin
+                    Attribute := XmlAttribute.Create('q', 'r');
+                    Attribute.WriteTo(Out);
+                end;
+            'queryxml':
+                Query.SaveAsXml(Query::"ALT Universal Query", Out);
+            'portxml':
+                Xmlport.Export(Xmlport::"LT Y24 Row Xml", Out);
+            'reportxml':
+                Report.SaveAs(Report::"LT RPStr Rpt", '', ReportFormat::Xml, Out);
             'used':
                 N := Out.WriteText('pq');
         end;
