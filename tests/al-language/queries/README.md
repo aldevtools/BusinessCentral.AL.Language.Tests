@@ -9,6 +9,7 @@ The query object: joins and links, filters and FlowFields, reading.
 - `joins-links/`: query joins and links (23 AL files).
 - `read-lifecycle/`: Open, Read, Close and SaveAs (7 AL files).
 - `trailing-space/`: grouping, filters and ordering of Text with trailing spaces (3 AL files).
+- `virtual-tables/`: queries over system tables, and the save, permission and failed-open cases (12 AL files, plus 1 in `tests/al-language-onprem/queries/virtual-tables/`).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
