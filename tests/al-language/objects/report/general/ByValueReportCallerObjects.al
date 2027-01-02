@@ -11,7 +11,8 @@
 //   record, shaped by ApplyShape), the triggers OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem and OnPostReport (each
 //   calling ValidateLocal or ValidateGlobal), and Row, the data item's own record. BVR Report View has a DataItemTableView on the data
 //   item; BVR Report Dataset has a dataset column, so that Report.SaveAs can render it. Take and Describe record what they see in
-//   BVR Log (SingleInstance, used by the one test codeunit BVR Tests).
+//   BVR Log (SingleInstance, used by the test codeunits BVR Tests, BVX Item Tests and BVX Request Tests).
+// singleinstance-shared-on-purpose: BVR Log only collects one test's observations; every test starts with Log.Reset() in Seed.
 table 74385 "BVR Row"
 {
     DataClassification = SystemMetadata;
