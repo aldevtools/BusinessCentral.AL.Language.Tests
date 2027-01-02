@@ -19,15 +19,18 @@ What is selected, per test job of .github/workflows/ci.yml:
     nothing new is found. An extension object
     (tableextension, pageextension, enumextension, ...) also counts as a change of the object it extends. A changed
     object is one whose code changed, not every object of a changed file.
+    A number held only as a string ('80861') by an object that names an object with that id is that object's number
+    only, not also the page or report that shares it (drop_typed_numbers).
   * event subscribers: an object that runs a publisher may run its automatic subscribers, so the tests that use the
     publisher are selected for a changed subscriber (Graph.fires). A Manual subscriber runs only once bound, which names
     its codeunit. A subscriber that can run in any test (platform publisher, install or upgrade event, a publisher more
     than MAX_PUBLISHER_USERS test codeunits use, a name the scan cannot resolve) means a full run.
   * shared fixtures (CONTRIBUTING.md, standing rule 3): a change to a file the base already has under
     tests/<app>/_fixtures/ (an edit, a deletion, a move out) means a full run. A new fixture file is selected as usual.
-  * every job also runs one small test codeunit outside any #if (the sentinel): the reusable workflow fails a leg that
+  * every job also runs one test codeunit outside any #if (the sentinel): the reusable workflow fails a leg that
     ran no test at all, and a selected codeunit can be compiled out on an older BC version. The leg still compiles and
-    publishes every app.
+    publishes every app. The sentinel is the app's lowest id of those: codeunits run in id order, so it cannot need
+    what an earlier codeunit of its app left behind.
 Only codeunits inside the job's own codeunit_range are selected, so a codeunit the full run leaves out stays out.
 
 --codeunits (ci.yml: the workflow_dispatch input select_codeunits) skips the diff and uses a given selection: a JSON
@@ -244,7 +247,7 @@ def last_name(qualified):
 
 class Obj:
     __slots__ = ('path', 'kind', 'id', 'name', 'display', 'target', 'subtype', 'tests', 'handlers', 'subscriber', 'size',
-                 'tokens', 'aliases', 'conditional', 'subscriptions', 'words', 'manual', 'single', 'text')
+                 'tokens', 'aliases', 'conditional', 'subscriptions', 'words', 'manual', 'single', 'text', 'quoted')
 
     def keys(self):
         """What other objects use to name this one."""
@@ -381,6 +384,19 @@ def without_plain_numbers(body):
     return out
 
 
+def drop_typed_numbers(objs):
+    """A number held only as a string has no object type of its own. When the object names an object with that id, the
+    string is read as that object's number (a table number a test expects), so it does not also stand for a page, report
+    or codeunit that happens to share the number: the named object is reached by its name. A number in code (Page.Run(N))
+    still stands for every kind."""
+    by_id = {}
+    for o in objs:
+        if o.id and o.name:
+            by_id.setdefault(o.id, []).append(o.name)
+    for o in objs:
+        o.tokens -= {n for n in o.quoted if any(name in o.tokens for name in by_id.get(n, ()))}
+
+
 def finish(o, body):
     text = ''.join(body)
     # what the object is, comments left out and whitespace outside strings folded: equal text = unchanged object
@@ -388,6 +404,9 @@ def finish(o, body):
     head, tokens = words(o.tokens), words(without_plain_numbers(body))
     # The header's own id and name are not a reference: without this, table 60985 would "name" codeunit 60985.
     o.tokens = tokens | (head - {o.id, o.name})
+    # numbers the object holds only as a string ('80861'), never as a number in code (drop_typed_numbers)
+    quoted = {p[1:-1] for p in body if p[:1] == "'" and p[1:-1].isdigit()}
+    o.quoted = quoted - head - words(p for p in without_plain_numbers(body) if p[:1] != "'")
     sm = SUBTYPE.search(text)
     o.subtype = sm.group(1).lower() if (sm and o.kind == 'codeunit') else None
     o.tests = len(TEST_ATTR.findall(text)) if o.subtype == 'test' else 0
@@ -666,6 +685,7 @@ class Head:
         self.objs = []
         for f in al_files:
             self.objs.extend(parse_al(f, self.texts[f]))
+        drop_typed_numbers(self.objs)
         index = {}
         for n, o in enumerate(self.objs):
             for t in o.tokens:
@@ -1204,10 +1224,9 @@ def add_sentinel(entry, objs, in_app, picked):
 
 
 def sentinel(objs, candidates):
-    """The cheapest-looking test codeunit: no handler functions, fewest tests, least code, lowest id."""
-    if not candidates:
-        return None
-    return min(candidates, key=lambda n: (objs[n].handlers, objs[n].tests, objs[n].size, int(objs[n].id)))
+    """The test codeunit that runs first (lowest id). A test may read what an earlier codeunit of the same session left
+    (SingleInstance state, rows), so only the first one is sure to pass when it runs without the others."""
+    return min(candidates, key=lambda n: int(objs[n].id), default=None)
 
 
 def resource_dirs(git, head, apps):

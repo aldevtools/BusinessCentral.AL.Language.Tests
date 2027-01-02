@@ -339,19 +339,19 @@ def given_cases():
     git(repo, 'commit', '-q', '-m', 'base')
     g = st.Git(repo)
 
-    r = st.given(g, 'HEAD', '{"tests/main":"50010,50011..50012"}')
+    r = st.given(g, 'HEAD', '{"tests/main":"50011,50012..50014"}')
     check('given: ids and ranges are used as they are; no diff is read', r['mode'] == 'subset' and r.get('given')
-          and ids(r, 'tests/main') == [50010, 50011, 50012] and r['changed_files'] == [], r)
+          and ids(r, 'tests/main') == [50011, 50012, 50014] and r['changed_files'] == [], r)
     check('given: an app the input leaves out runs only its sentinel', r['apps']['tests/onprem'].get('sentinel')
-          and ids(r, 'tests/onprem') == [] and sentinels(r, 'tests/onprem') == [60011], r['apps'].get('tests/onprem'))
-    check('given: the sentinel is added when the input lacks it', sentinels(r, 'tests/main') == [50014], r['apps']['tests/main'])
+          and ids(r, 'tests/onprem') == [] and sentinels(r, 'tests/onprem') == [60010], r['apps'].get('tests/onprem'))
+    check('given: the sentinel is added when the input lacks it', sentinels(r, 'tests/main') == [50010], r['apps']['tests/main'])
     check('given: subset output lists every id (a range is expanded)',
-          st.subset_output(r) == {'tests/main': '50010,50011,50012,50014', 'tests/onprem': '60011'}, st.subset_output(r))
+          st.subset_output(r) == {'tests/main': '50011,50012,50014,50010', 'tests/onprem': '60010'}, st.subset_output(r))
 
-    r = st.given(g, 'HEAD', '{"tests/main":"50010..50015|50150|50999", "tests/onprem":"60010"}')
+    r = st.given(g, 'HEAD', '{"tests/main":"50010..50015|50150|50999", "tests/onprem":"60011"}')
     check('given: a range keeps only runnable test codeunits of the job range (no [Test] fixture, nothing out of range)',
           r['mode'] == 'subset' and ids(r, 'tests/main') == [50010, 50011, 50012, 50014, 50015]
-          and ids(r, 'tests/onprem') == [60010] and sentinels(r, 'tests/onprem') == [60011], r)
+          and ids(r, 'tests/onprem') == [60011] and sentinels(r, 'tests/onprem') == [60010], r)
     check('given: listed ids that are no runnable test codeunit are reported', r['apps']['tests/main'].get('dropped') == [50150, 50999],
           r['apps']['tests/main'])
     check('given: the summary says the selection was given', 'select_codeunits' in st.summary(r), st.summary(r))
@@ -377,7 +377,7 @@ def given_cases():
         os.environ.clear()
         os.environ.update(old)
     check('given: --codeunits --github writes the job output subset',
-          out.read_text().strip() == 'subset=' + json.dumps({'tests/main': '50011,50014', 'tests/onprem': '60011'},
+          out.read_text().strip() == 'subset=' + json.dumps({'tests/main': '50011,50010', 'tests/onprem': '60010'},
                                                             separators=(',', ':')), out.read_text())
 
     # the real ci.yml hands the dispatch input to the script unchanged, through the environment (not inlined in the shell)
@@ -1001,6 +1001,36 @@ def real_repo_case(jobs):
           and all(e['sentinel'] for a, e in r['apps'].items() if a != app), r['reasons'] or {a: ids(r, a)[:5] for a in r['apps']})
 
 
+def sentinel_order_cases():
+    """The sentinel is the app's first codeunit, not the smallest: a later one may read what an earlier one left."""
+    unit = lambda n, body: ('codeunit %d "S%d"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n    begin %s end;\n}\n'
+                            % (n, n, body))
+    files = dict(BASE_FILES)
+    files['tests/onprem/O0.al'] = unit(60000, 'Message(\'writes the state\'); Message(\'and more\');')
+    files['tests/onprem/O3.al'] = unit(60020, '')
+    r = make(touch('tests/main/T1.al'), files)
+    check('the sentinel is the first codeunit of the app, not a smaller later one', sentinels(r, 'tests/onprem') == [60000],
+          r['apps'].get('tests/onprem'))
+
+
+def typed_number_cases():
+    """A number held as a string by an object that names the table with that id is the table's number, not the page's."""
+    unit = lambda n, body: ('codeunit %d "N%d"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n%s\n}\n' % (n, n, body))
+    files = dict(BASE_FILES)
+    files['tests/main/Page.al'] = 'page 50001 "Probe Page"\n{\n}\n'
+    files['tests/main/N1.al'] = unit(50030, "    var R: Record \"Probe Rec\";\n    begin Message('50001'); end;")
+    files['tests/main/N2.al'] = unit(50031, '    begin Page.Run(50001); end;')
+    files['tests/main/N3.al'] = unit(50032, "    begin Message('50001'); end;")
+    files['tests/main/N4.al'] = unit(50033, "    var R: Record \"Probe Rec\";\n    begin Message('50001'); Page.Run(50001); end;")
+    r = make({'tests/main/Page.al': files['tests/main/Page.al'] + '\n// changed\n'}, files)
+    check("changed page: not the user of the table that holds the table's number as a string; a number in code and a string "
+          'without the table name still count', r['mode'] == 'subset' and ids(r, 'tests/main') == [50031, 50032, 50033],
+          r.get('reasons') or ids(r, 'tests/main'))
+    r = make({'tests/main/Probe.Table.al': files['tests/main/Probe.Table.al'] + '\n// changed\n'}, files)
+    check('changed table: the user that names it still runs', r['mode'] == 'subset' and 50030 in ids(r, 'tests/main'),
+          r.get('reasons') or r)
+
+
 def header_cases():
     """A header may have no space before a quoted name; the AL compiler accepts it."""
     for head in ('page 92951"LT Y49 Blob Shared Card"', 'page 92951 "LT Y49 Blob Shared Card"',
@@ -1016,16 +1046,17 @@ def main():
     r = make(touch('tests/main/T1.al'))
     check('changed test codeunit runs alone', r['mode'] == 'subset' and ids(r, 'tests/main') == [50010], r)
     check('app with nothing selected runs only its sentinel', r['apps']['tests/onprem'].get('sentinel')
-          and ids(r, 'tests/onprem') == [] and sentinels(r, 'tests/onprem') == [60011], r['apps'].get('tests/onprem'))
-    check('every app also runs one sentinel: the smallest codeunit with one test and no #if',
-          sentinels(r, 'tests/main') == [50014], r['apps']['tests/main'])
-    check('subset output is {app: "ids"}', st.subset_output(r) == {'tests/main': '50010,50014', 'tests/onprem': '60011'},
+          and ids(r, 'tests/onprem') == [] and sentinels(r, 'tests/onprem') == [60010], r['apps'].get('tests/onprem'))
+    r = make(touch('tests/main/T2.al'))
+    check('every app also runs one sentinel: its first codeunit with a test and no #if',
+          sentinels(r, 'tests/main') == [50010] and ids(r, 'tests/main') == [50011], r['apps']['tests/main'])
+    check('subset output is {app: "ids"}', st.subset_output(r) == {'tests/main': '50011,50010', 'tests/onprem': '60010'},
           st.subset_output(r))
 
     with_if = dict(BASE_FILES)
-    with_if['tests/main/Tiny.al'] = '#if BC29PLUS\ncodeunit 50016 Tiny\n{\n    Subtype = Test;\n    [Test]\n    procedure A() begin end;\n}\n#endif\n'
-    r = make(touch('tests/main/T1.al'), with_if)
-    check('a codeunit in #if is never the sentinel', sentinels(r, 'tests/main') == [50014], r['apps']['tests/main'])
+    with_if['tests/main/Tiny.al'] = '#if BC29PLUS\ncodeunit 50006 Tiny\n{\n    Subtype = Test;\n    [Test]\n    procedure A() begin end;\n}\n#endif\n'
+    r = make(touch('tests/main/T2.al'), with_if)
+    check('a codeunit in #if is never the sentinel', sentinels(r, 'tests/main') == [50010], r['apps']['tests/main'])
 
     # Corpus PR 2402 added an app whose only test codeunit has an #if inside a procedure; every pull request then ran everything.
     body_if = {k: v for k, v in BASE_FILES.items() if k != 'tests/onprem/O2.al'}
@@ -1046,9 +1077,9 @@ def main():
               and ids(r, 'tests/main') == [50010], r)
 
     after_if = dict(BASE_FILES)
-    after_if['tests/onprem/O2.al'] = ('#if BC29PLUS\ncodeunit 60012 A\n{\n}\n#endif\n' + BASE_FILES['tests/onprem/O2.al'])
+    after_if['tests/onprem/O1.al'] = ('#if BC29PLUS\ncodeunit 60012 A\n{\n}\n#endif\n' + BASE_FILES['tests/onprem/O1.al'])
     r = make(touch('tests/main/T1.al'), after_if)
-    check('a codeunit after a closed #if can be the sentinel', sentinels(r, 'tests/onprem') == [60011], r['apps'].get('tests/onprem'))
+    check('a codeunit after a closed #if can be the sentinel', sentinels(r, 'tests/onprem') == [60010], r['apps'].get('tests/onprem'))
 
     comment_only = dict(BASE_FILES)
     comment_only['tests/main/Notes.al'] = '// placeholder, no object yet\n'
@@ -1242,6 +1273,8 @@ def main():
         check('a new file with a space in its path is read, and selects its own codeunit', False, repr(e))
 
     header_cases()
+    sentinel_order_cases()
+    typed_number_cases()
     blind_cases()
     number_cases()
     ws_edit_cases()
