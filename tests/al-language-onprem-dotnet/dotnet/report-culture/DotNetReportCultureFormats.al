@@ -17,6 +17,7 @@
 //   - Other formats and Parse follow the region too (RcFormats_MoreTexts_*).
 //   - A copy of the region's culture (Clone) can be changed, and a culture object that OnPreReport keeps gives the region's texts
 //     after the report too (RcFormats_Copy_*).
+//   - The list separator follows the region and is read-only there; RegionInfo.CurrentRegion stays US (RcFormats_Info_*, RcFormats_List_*).
 // Possible Linux suspect: the long date of de-DE in RcFormats_NoWrite, RcFormats_MoreTexts_*, and AM/PM of en-GB in RcFormats_Copy_*.
 // Not covered: a write in OnPreDataItem, OnPostDataItem and OnPostReport, other regions and other formats.
 // BC versions: 27, 28, 29
@@ -30,6 +31,8 @@ dotnet
         type("System.Globalization.CultureInfo"; LtRfCulture) { }
         type("System.Globalization.DateTimeFormatInfo"; LtRfDateFormat) { }
         type("System.Globalization.NumberFormatInfo"; LtRfNumberFormat) { }
+        type("System.Globalization.RegionInfo"; LtRfRegion) { }
+        type("System.Globalization.TextInfo"; LtRfTextInfo) { }
     }
 }
 
@@ -83,7 +86,7 @@ codeunit 99440 "DOT RcFormats Log"
         if (Kinds = 'copy') and (Place in ['before', 'OnPreReport']) then
             Kept := Culture.CurrentCulture;
         if (Place = WritePlace) and (WriteKind <> '') then begin
-            if TryWrite(WriteKind = 'date') then
+            if TryWrite(WriteKind) then
                 Place += ' written'
             else
                 Place += ' not written (' + GetLastErrorText() + ')';
@@ -109,12 +112,25 @@ codeunit 99440 "DOT RcFormats Log"
     end;
 
     [TryFunction]
-    local procedure TryWrite(Dates: Boolean)
+    local procedure TryWrite(Kind: Text)
     begin
-        if Dates then
-            WriteDate('yyyy_MM_dd')
-        else
-            WriteNumber('#');
+        case Kind of
+            'date':
+                WriteDate('yyyy_MM_dd');
+            'number':
+                WriteNumber('#');
+            'list':
+                WriteList('#');
+        end;
+    end;
+
+    procedure WriteList(Separator: Text)
+    var
+        Culture: DotNet LtRfCulture;
+        TextInfo: DotNet LtRfTextInfo;
+    begin
+        TextInfo := Culture.CurrentCulture.TextInfo;
+        TextInfo.ListSeparator := Separator;
     end;
 
     procedure WriteDate(Pattern: Text)
@@ -150,6 +166,10 @@ codeunit 99440 "DOT RcFormats Log"
             exit(More());
         if Kinds = 'copy' then
             exit(Copied());
+        if Kinds = 'info' then
+            exit(Info());
+        if Kinds = 'list' then
+            exit(Culture.CurrentCulture.Name + ' ' + Culture.CurrentCulture.TextInfo.ListSeparator);
         if Kinds = 'number' then
             exit(Culture.CurrentCulture.Name + ' ' + Number.ToString('N1'));
         exit(Culture.CurrentCulture.Name + ' [' + Number.ToString('N1') + '] [' + Number.ToString() + '] [' + Dn.ToString() + '] [' + Dn.ToString('D') + ']');
@@ -176,6 +196,20 @@ codeunit 99440 "DOT RcFormats Log"
         Result := Copy.Name + ' [' + Dn.ToString('d', Copy) + '] [' + Dn.ToString('dddd', Copy) + '] [' + Number.ToString('N1', Copy) + ']';
         Result += ' [' + Dn.ToString('d') + '] [' + Number.ToString() + '] [' + Dn.ToString('tt') + ']';
         exit(Result + ' kept ' + Kept.Name + ' [' + Dn.ToString('d', Kept) + '] [' + Number.ToString(Kept) + ']');
+    end;
+
+    // Settings of the culture beside its formats, and the region .NET derives from the current culture.
+    local procedure Info(): Text
+    var
+        Culture: DotNet LtRfCulture;
+        Region: DotNet LtRfRegion;
+        Result: Text;
+    begin
+        Culture := Culture.CurrentCulture;
+        Result := Culture.Name + ' [' + Culture.TextInfo.ListSeparator + '] [' + Culture.Parent.Name + ']';
+        if Culture.IsReadOnly then
+            Result += ' read-only';
+        exit(Result + ' region ' + Region.CurrentRegion.Name + ' [' + Region.CurrentRegion.CurrencySymbol + ']');
     end;
 
     // Other standard and custom formats, and texts read back: 2023-01-15 15:04:05, 1234.5, `03/04/2023`, `1,234.5`.
@@ -370,6 +404,7 @@ codeunit 99441 "DOT RcFormats Tests"
         Obs.Observe(Name + ', next run', L.Take());
         L.WriteDate('M/d/yyyy');
         L.WriteNumber('.');
+        L.WriteList(',');
     end;
 
     [Test]
@@ -751,6 +786,79 @@ codeunit 99441 "DOT RcFormats Tests"
         L.At('after');
         Obs.Observe('texts', L.Take());
         Obs.Expect('texts', 'before, OnInitReport, page OnInit, OnOpenPage, handler, OnClosePage: en-US [2023_01_15] [Sunday] [1,234#5] [1/15/2023] [1234.5] [PM] kept en-US [1/15/2023] [1234.5] | OnPreReport, OnPreReport again: de-DE [2023_01_15] [Sonntag] [1.234#5] [15.01.2023] [1234,5] [PM] kept de-DE [15.01.2023] [1234,5] | OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport, after: en-US [2023_01_15] [Sunday] [1,234#5] [1/15/2023] [1234.5] [PM] kept de-DE [15.01.2023] [1234,5]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageHandlerDe')]
+    procedure RcFormats_Info_PropertyDe()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start('', 'info', '');
+        L.At('before');
+        Report.Run(Report::"DOT RcFormats De", true);
+        L.At('after');
+        Obs.Observe('texts', L.Take());
+        Obs.Expect('texts', 'before, OnInitReport, page OnInit: en-US [,] [en] region US [$] | OnOpenPage, handler, OnClosePage, OnPreReport, OnPreReport again, OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport: de-DE [;] [de] read-only region US [$] | after: en-US [,] [en] region US [$]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageHandlerNone')]
+    procedure RcFormats_Info_SetterEnGB()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start('', 'info', 'en-GB');
+        L.At('before');
+        Report.Run(Report::"DOT RcFormats None", true);
+        L.At('after');
+        Obs.Observe('texts', L.Take());
+        Obs.Expect('texts', 'before, OnInitReport, page OnInit, OnOpenPage, handler, OnClosePage: en-US [,] [en] region US [$] | OnPreReport, OnPreReport again: en-GB [,] [en] read-only region US [$] | OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport, after: en-US [,] [en] region US [$]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageHandlerNone')]
+    procedure RcFormats_Info_SetterDe()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start('', 'info', 'de-DE');
+        L.At('before');
+        Report.Run(Report::"DOT RcFormats None", true);
+        L.At('after');
+        Obs.Observe('texts', L.Take());
+        Obs.Expect('texts', 'before, OnInitReport, page OnInit, OnOpenPage, handler, OnClosePage: en-US [,] [en] region US [$] | OnPreReport, OnPreReport again: de-DE [;] [de] read-only region US [$] | OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport, after: en-US [,] [en] region US [$]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageHandlerDe,PageHandlerNone')]
+    procedure RcFormats_List_OnPreReport()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        Both('OnPreReport', 'list', Obs);
+        Obs.Expect('de-DE', 'before, OnInitReport, page OnInit: en-US , | OnOpenPage, handler, OnClosePage, OnPreReport not written (A call to System.Globalization.TextInfo.ListSeparator failed with this message: Instance is read-only.), OnPreReport again, OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport: de-DE ; | after: en-US ,');
+        Obs.Expect('de-DE, next run', 'OnInitReport, page OnInit: en-US , | OnOpenPage, handler, OnClosePage, OnPreReport, OnPreReport again, OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport: de-DE ; | after: en-US ,');
+        Obs.Expect('none', 'before, OnInitReport, page OnInit, OnOpenPage, handler, OnClosePage: en-US , | OnPreReport written, OnPreReport again, OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport, after: en-US #');
+        Obs.Expect('none, next run', 'OnInitReport, page OnInit, OnOpenPage, handler, OnClosePage, OnPreReport, OnPreReport again, OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport, after: en-US #');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageHandlerDe,PageHandlerNone')]
+    procedure RcFormats_List_OnOpenPage()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        Both('OnOpenPage', 'list', Obs);
+        Obs.Expect('de-DE', 'before, OnInitReport, page OnInit: en-US , | OnOpenPage not written (A call to System.Globalization.TextInfo.ListSeparator failed with this message: Instance is read-only.), handler, OnClosePage, OnPreReport, OnPreReport again, OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport: de-DE ; | after: en-US ,');
+        Obs.Expect('de-DE, next run', 'OnInitReport, page OnInit: en-US , | OnOpenPage, handler, OnClosePage, OnPreReport, OnPreReport again, OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport: de-DE ; | after: en-US ,');
+        Obs.Expect('none', 'before, OnInitReport, page OnInit: en-US , | OnOpenPage written, handler, OnClosePage, OnPreReport, OnPreReport again, OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport, after: en-US #');
+        Obs.Expect('none, next run', 'OnInitReport, page OnInit, OnOpenPage, handler, OnClosePage, OnPreReport, OnPreReport again, OnPreDataItem, OnAfterGetRecord 1, OnAfterGetRecord 2, OnPostDataItem, OnPostReport, after: en-US #');
         Obs.Verify();
     end;
 
