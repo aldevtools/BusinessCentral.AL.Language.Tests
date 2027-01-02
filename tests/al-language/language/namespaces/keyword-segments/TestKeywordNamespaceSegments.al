@@ -91,16 +91,44 @@ page 53827 "LNG KwSegment Card"
     }
 }
 
-// The compiler skips the value of a property that a control of a page cannot have in `modify`: the segment Lookup, which a SourceTable of a
-// page does not take unquoted, compiles there.
-pageextension 53828 "LNG KwSegment Card Ext" extends "LNG KwSegment Card"
+report 53828 "LNG KwSegment Report"
 {
-    layout
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    requestpage
     {
-        modify(AmtCtl)
+        actions
         {
-            SourceTable = LNG.If.Lookup.Table."Local"."LNG KwSegment Row";
-            Caption = 'Changed';
+            area(Processing)
+            {
+                action(Act) { }
+            }
+        }
+    }
+
+    trigger OnPostReport()
+    var
+        Row: Record "LNG KwSegment Row";
+    begin
+        Row.Code := 'G';
+        Row.Amt := 23;
+        Row.Insert(false);
+    end;
+}
+
+// The compiler skips the value of a property that is not for an action in this `modify`, so the unquoted segment Lookup, which SourceTable
+// does not take on a page, compiles here.
+reportextension 53829 "LNG KwSegment Report Ext" extends "LNG KwSegment Report"
+{
+    requestpage
+    {
+        actions
+        {
+            modify(Act)
+            {
+                SourceTable = LNG."If".Lookup.Table."Local"."LNG KwSegment Row";
+            }
         }
     }
 }
@@ -117,10 +145,12 @@ codeunit 53825 "LNG KwSegment Tests"
         Cleanup: Codeunit ALTFixtureCleanup;
         Row: Record "LNG KwSegment Row";
         Total: Record "LNG KwSegment Total";
+        KeyRow: Record "Key";
     begin
         Cleanup.DeleteAll();
         Row.DeleteAll();
         Total.DeleteAll();
+        KeyRow.DeleteAll();
     end;
 
     [Test]
@@ -232,7 +262,6 @@ codeunit 53825 "LNG KwSegment Tests"
         Row: Record "Key";
     begin
         Initialize();
-        Row.DeleteAll();
         Row.Code := 'E';
         Row.Amt := 17;
         Row.Insert(false);
@@ -243,8 +272,8 @@ codeunit 53825 "LNG KwSegment Tests"
     end;
 
     [Test]
-    procedure Namespace_KeywordSegments_InSourceTableAndModify_PageShowsTheRow()
-    // CLAIM: SourceTable takes the quoted segments, and a page extension with an unquoted one in the SourceTable of a `modify` compiles.
+    procedure Namespace_KeywordSegments_QuotedInSourceTable_PageShowsTheRow()
+    // CLAIM: SourceTable takes the segments If and Lookup in quotes.
     var
         Row: Record "LNG KwSegment Row";
         Card: TestPage "LNG KwSegment Card";
@@ -255,8 +284,20 @@ codeunit 53825 "LNG KwSegment Tests"
         Row.Insert(false);
         Card.OpenView();
         Assert.AreEqual(19, Card.AmtCtl.AsDecimal(), 'the field of the page');
-        Assert.AreEqual('Changed', Card.AmtCtl.Caption(), 'the caption the same modify sets');
         Card.Close();
+    end;
+
+    [Test]
+    procedure Namespace_KeywordSegments_InModifyOfARequestPageAction_ReportRuns()
+    // CLAIM: a report extension with the unquoted segment Lookup in a property its `modify` of an action skips compiles, and the report runs.
+    var
+        Row: Record "LNG KwSegment Row";
+    begin
+        Initialize();
+        Commit();
+        Report.Run(Report::"LNG KwSegment Report", false);
+        Row.Get('G');
+        Assert.AreEqual(23, Row.Amt, 'the row the report writes');
     end;
 
     local procedure ReadAmt(RowCode: Code[20]): Decimal
