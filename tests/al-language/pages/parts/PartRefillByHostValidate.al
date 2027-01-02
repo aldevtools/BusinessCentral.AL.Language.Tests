@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 83080..83085 (PAG RF Header, PAG RF Line, PAG RF Lines,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 55420..55425 (PAG RF Header, PAG RF Line, PAG RF Lines,
 //   PAG RF Card, PAG RF Read Card, PAG RF Linked Card, PAG RF LinkRead Card, PAG RF Tests)
 // local object: the host page shapes (with or without a host OnAfterGetRecord and a SubPageLink) over a ListPart on a
 //   temporary table are what is under test.
@@ -14,7 +14,7 @@
 //   standing on another row than the first when it is filled.
 // BC versions: to be measured by the pull request's CI on 27.5, 28.5 and 29.0.
 
-table 83080 "PAG RF Header"
+table 55420 "PAG RF Header"
 {
     DataClassification = SystemMetadata;
 
@@ -29,7 +29,7 @@ table 83080 "PAG RF Header"
     }
 }
 
-table 83081 "PAG RF Line"
+table 55421 "PAG RF Line"
 {
     DataClassification = SystemMetadata;
 
@@ -48,7 +48,7 @@ table 83081 "PAG RF Line"
     }
 }
 
-page 83080 "PAG RF Lines"
+page 55420 "PAG RF Lines"
 {
     PageType = ListPart;
     SourceTable = "PAG RF Line";
@@ -104,7 +104,7 @@ page 83080 "PAG RF Lines"
     end;
 }
 
-page 83081 "PAG RF Card"
+page 55421 "PAG RF Card"
 {
     PageType = Card;
     SourceTable = "PAG RF Header";
@@ -148,7 +148,7 @@ page 83081 "PAG RF Card"
         PickText: Text[50];
 }
 
-page 83082 "PAG RF Read Card"
+page 55422 "PAG RF Read Card"
 {
     PageType = Card;
     SourceTable = "PAG RF Header";
@@ -192,7 +192,7 @@ page 83082 "PAG RF Read Card"
         PickText: Text[50];
 }
 
-page 83083 "PAG RF Linked Card"
+page 55423 "PAG RF Linked Card"
 {
     PageType = Card;
     SourceTable = "PAG RF Header";
@@ -237,7 +237,7 @@ page 83083 "PAG RF Linked Card"
         PickText: Text[50];
 }
 
-page 83084 "PAG RF LinkRead Card"
+page 55424 "PAG RF LinkRead Card"
 {
     PageType = Card;
     SourceTable = "PAG RF Header";
@@ -282,7 +282,7 @@ page 83084 "PAG RF LinkRead Card"
         PickText: Text[50];
 }
 
-codeunit 83085 "PAG RF Tests"
+codeunit 55425 "PAG RF Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
