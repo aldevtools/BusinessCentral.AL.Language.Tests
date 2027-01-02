@@ -13,6 +13,7 @@ Permission sets, entitlements, access control, inherent permissions and TestPerm
 - `testpermissions/`: TestPermissions and the runner permission sets (16 AL files).
 - `../objects/permissionset/general/`: wildcard object scope in permission sets (3 AL files).
 - `temp-flowfield/`: FlowFields of a temporary record without read on the CalcFormula table (2 AL files).
+- `stored-flowfield/`: FlowField filters and User reads without read on the source table (2 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
