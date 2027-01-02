@@ -2,7 +2,7 @@
 //   of a table with TableType = CRM (AL Runner issue 11633)
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-addlink-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 59456 (CRM) and 59457 (ordinary), test codeunit 59456
+// Fixtures used: Probe Observer (69160); own tables 59346 (CRM) and 59347 (ordinary), test codeunit 59346
 // The test connection is '@@test@@', registered and default; Seed puts rows 1 (one, 10) and 2 (two, 20) into it. In the names: Record is a
 //   record variable, Opened a RecordRef after Open, Bound a RecordRef that took a used record by GetTable, NoConn is unregistered after
 //   the record or RecordRef was used. Every cell uses local variables. CrmRecordRefOpen.al measures the other methods.
@@ -11,7 +11,7 @@
 // BC versions: 27, 28, 29 by CI
 
 // local object: a CRM table with a FlowField and a Blob, which the shared CRM table does not have.
-table 59456 "REC CrmLinks Row"
+table 59346 "REC CrmLinks Row"
 {
     TableType = CRM;
     ExternalName = 'rec_crmlinksrow';
@@ -63,7 +63,7 @@ table 59456 "REC CrmLinks Row"
 }
 
 // local object: the ordinary table the FlowField counts.
-table 59457 "REC CrmLinks Side"
+table 59347 "REC CrmLinks Side"
 {
     Caption = 'REC CrmLinks Side Caption';
     DataClassification = SystemMetadata;
@@ -89,7 +89,7 @@ table 59457 "REC CrmLinks Side"
     }
 }
 
-codeunit 59456 "REC CrmLinks Tests"
+codeunit 59346 "REC CrmLinks Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -421,7 +421,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             LinkId := Ref.AddLink('http://a', 'a');
@@ -449,7 +449,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             LinkId := Ref.AddLink('http://a', 'a');
@@ -477,7 +477,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             LinkId := Ref.AddLink('http://a', 'a');
@@ -505,7 +505,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             LinkId := Ref.AddLink('http://a', 'a');
@@ -534,7 +534,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             LinkId := Ref.AddLink('http://a', 'a');
@@ -564,7 +564,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             LinkId := Ref.AddLink('http://a', 'a');
@@ -594,7 +594,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             LinkId := Ref.AddLink('http://a', 'a');
@@ -622,7 +622,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         Disconnect('LTCRL');
         asserterror begin
@@ -654,7 +654,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         Side.FindFirst();
         LinkId := Side.AddLink('http://p', 'p');
@@ -687,7 +687,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         Other.FindLast();
         LinkId := Other.AddLink('http://p', 'p');
@@ -717,7 +717,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         Side.FindFirst();
         LinkId := Ref.AddLink('http://a', 'a');
@@ -1500,7 +1500,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Out.WriteText('hello');
         Row.Modify();
         Clear(Row);
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             Held := Format(Ref.Field(5).CalcField());
@@ -1530,7 +1530,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             Held := Format(Ref.Field(5).CalcField());
@@ -1564,7 +1564,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Out.WriteText('hello');
         Row.Modify();
         Clear(Row);
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         Disconnect('LTCRL');
         asserterror begin
@@ -1599,7 +1599,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Out.WriteText('hello');
         Row.Modify();
         Clear(Row);
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             Ref.SetAutoCalcFields(5);
@@ -1629,7 +1629,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             Held := Format(Ref.Field(3).CalcSum()) + Format(Ref.Field(3).Value());
@@ -1654,7 +1654,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         Ref.Field(2).SetRange('two');
         asserterror begin
@@ -1680,7 +1680,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         Disconnect('LTCRL');
         asserterror begin
@@ -1706,7 +1706,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             Held := Format(Ref.Field(4).CalcField()) + Format(Ref.Field(4).Value());
@@ -1731,7 +1731,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         Disconnect('LTCRL');
         asserterror begin
@@ -2196,7 +2196,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Row.SystemId := IdOf(9);
         Row.Insert(false, true);
         Clear(Row);
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             Held := Format(Ref.GetBySystemId(IdOf(9))) + Format(Ref.Field(2).Value());
@@ -2228,7 +2228,7 @@ codeunit 59456 "REC CrmLinks Tests"
             Error('caught');
         end;
         Clear(Row);
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             Held := Format(Ref.GetBySystemId(IdOf(0))) + Format(Ref.Field(2).Value());
@@ -2253,7 +2253,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         Disconnect('LTCRL');
         asserterror begin
@@ -2281,7 +2281,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Connect('LTCRL');
         Seed();
         Clear(Row);
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             Ref.GetBySystemId(IdOf(0));
@@ -2309,7 +2309,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Connect('LTCRL');
         Seed();
         Clear(Row);
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         asserterror begin
             Ref.GetBySystemId(IdOf(8));
@@ -2335,7 +2335,7 @@ codeunit 59456 "REC CrmLinks Tests"
         Initialize();
         Connect('LTCRL');
         Seed();
-        Ref.Open(59456);
+        Ref.Open(59346);
         Ref.FindFirst();
         Ref.Field(Ref.SystemIdNo()).SetRange(IdOf(0));
         asserterror begin
