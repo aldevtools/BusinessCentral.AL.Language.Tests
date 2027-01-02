@@ -14,7 +14,7 @@
 //   NumberForms tests (codeunit's end, al-runner issue 10765): the number is read alike with and without a table: blanks and tabs around it and after the colon, no blank
 //   after the colon, leading zeros, a plus sign, double quotes and the word Table in any case in front; brackets from BC 28 only. A blank after the plus, a minus sign,
 //   a decimal point, a thousands separator and an exponent give false. Equal with the result used, as a statement and with the format numbers 1, 2 and 9.
-//   A number without a table answers true and still leaves the MetadataNotFound last error.
+//   A number without a table answers true and still leaves the MetadataNotFound last error, with no call stack; GetLastErrorText(true) gives its text.
 // Probe of the NumberForms tests: observed on BC 27.5 and 28.5 (local containers); BC 29.0 by the corpus CI matrix.
 // BC versions: 27, 28, 29
 
@@ -1116,5 +1116,49 @@ codeunit 97458 "SSX Evaluate RecordId Readers"
         O.Expect('table used older', 'Yes|SSX Row: E1|Dialog|older');
         O.Expect('table stmt older', 'Yes|SSX Row: E1|Dialog|older');
         O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_NoTable_NumberForms_LastErrorReaders()
+    // CLAIM: the call stack and the GetLastErrorText(true) text of the last error that Evaluate leaves for a table number that no table has, with the result used, as a statement, in a try function and after an older error.
+    var
+        R: RecordId;
+        Ok: Boolean;
+        O: Codeunit "Probe Observer";
+    begin
+        Setup();
+        ClearLastError();
+        Ok := Evaluate(R, '99999: E1');
+        ErrReaders(O, 'used', Ok);
+        ClearLastError();
+        Evaluate(R, '99999: E1');
+        ErrReaders(O, 'stmt', true);
+        ClearLastError();
+        Ok := TryEvaluateStmt(R, '99999:E1');
+        ErrReaders(O, 'try', Ok);
+        ClearLastError();
+        asserterror Error('older');
+        Ok := Evaluate(R, '99999');
+        ErrReaders(O, 'older', Ok);
+        ClearLastError();
+        Ok := Evaluate(R, '2000000999');
+        ErrReaders(O, 'system number', Ok);
+        O.Expect('used stack', 'Yes|');
+        O.Expect('used flag', 'Yes|\      The metadata object Table 99999 was not found.\      ');
+        O.Expect('stmt stack', 'Yes|');
+        O.Expect('stmt flag', 'Yes|\      The metadata object Table 99999 was not found.\      ');
+        O.Expect('try stack', 'Yes|');
+        O.Expect('try flag', 'Yes|\      The metadata object Table 99999 was not found.\      ');
+        O.Expect('older stack', 'Yes|');
+        O.Expect('older flag', 'Yes|\      The metadata object Table 99999 was not found.\      ');
+        O.Expect('system number stack', 'Yes|');
+        O.Expect('system number flag', 'Yes|\      The system metadata object Table 2000000999 was not f');
+        O.Verify();
+    end;
+
+    local procedure ErrReaders(var O: Codeunit "Probe Observer"; Name: Text; Ok: Boolean)
+    begin
+        O.Observe(Name + ' stack', Format(Ok) + '|' + GetLastErrorCallStack());
+        O.Observe(Name + ' flag', Format(GetLastErrorText(true) = GetLastErrorText()) + '|' + CopyStr(GetLastErrorText(true), 1, 60));
     end;
 }
