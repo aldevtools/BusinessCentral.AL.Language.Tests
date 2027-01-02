@@ -1,11 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-maxoccurs-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-linktable-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALT Shape 03 (temporary, the export target); own tables 69961-69962, xmlports 69961-69966
+// Fixtures used: Probe Observer (69160), ALT Shape 03 (temporary, the export target); own tables 69961-69962, xmlports 69961-69967
 // The written XML document of an XmlPort export for MaxOccurs = Once table elements and their neighbors (al-runner issue 12191):
 //   a table element as the root, a table element below a table element without LinkTable (MaxOccurs = Once without MinOccurs, and
 //   MinOccurs = Zero with MaxOccurs = Unbounded), a skipped first row, and the row a linked MaxOccurs = Once element writes for a
 //   parent without linked rows.
+// After a parent with one linked row, see XOM_RealOnce_TwoOneZeroChildren (codeunit 95887): that row is written again.
 
 // local object: the rows of the table element under test, keys chosen by the test
 table 69961 "XP Once Doc Row"
@@ -438,20 +439,6 @@ codeunit 69964 "XP Once Doc Tests"
         Seed(2, 0);
         Observer.Observe('export', Export(69965, 0));
         Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<R>|  <P>|    <J>1</J>|    <C>|      <I>110</I>|    </C>|  </P>|  <P>|    <J>2</J>|    <C>|      <I>120</I>|    </C>|  </P>|</R>|');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Xmlport_MaxOccursOnce_LinkedParentWithoutRowsAfterOneRow_WritesThatRow()
-    // CLAIM: after a parent with one linked row, a parent row without linked rows writes that row again.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize();
-        Seed(1, 1);
-        Seed(2, 0);
-        Observer.Observe('export', Export(69965, 0));
-        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<R>|  <P>|    <J>1</J>|    <C>|      <I>110</I>|    </C>|  </P>|  <P>|    <J>2</J>|    <C>|      <I>110</I>|    </C>|  </P>|</R>|');
         Observer.Verify();
     end;
 
