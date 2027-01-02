@@ -11226,6 +11226,22 @@ page 56289 "PGF Card Save Host"
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(SomeAction)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    SaveLog.RunAction();
+                end;
+            }
+        }
+    }
+
     trigger OnOpenPage()
     begin
         OpenedInTest := SaveLog.CurrentTest();
@@ -11256,6 +11272,22 @@ page 56293 "PGF Quiet Save Part"
             repeater(Rows)
             {
                 field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(LineAction)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    SaveLog.RunAction();
+                end;
             }
         }
     }
@@ -11335,6 +11367,22 @@ page 56290 "PGF Document Save Host"
             {
                 ApplicationArea = All;
                 SubPageLink = "Head Code" = field("Code");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(SomeAction)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    SaveLog.RunAction();
+                end;
             }
         }
     }
@@ -11509,6 +11557,11 @@ codeunit 56292 "PGF Host Save Log"
     begin
         Result := Entries.Trim();
         Entries := '';
+    end;
+
+    procedure RunAction()
+    begin
+        Entries += 'ACTION ';
     end;
 
     // After a Close that left an edit with a TestField error, BC tries to store it again as the next test types into its page.
