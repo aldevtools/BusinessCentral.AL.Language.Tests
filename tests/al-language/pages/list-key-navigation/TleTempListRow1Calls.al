@@ -10,14 +10,16 @@
 //   onto the last row read after a property read (F_*). Sibling of TleTempListOpenEdges.al, same page shape.
 // Log: R<from>..<to> for a run of OnAfterGetRecord, H for the MessageHandler. A Steps observation is
 //   <last answer>|<last row>|<step>:<row>:<log> for each step that read.
-// Sizes: after the open, 65 rows only (45 and 65 rows both leave more than a block unread there); after 20 Next(), 45 rows
+// Sizes: the A_* and D_* cells after the open, 65 rows only (45 and 65 rows both leave more than a block unread there); after 20 Next(), 45 rows
 //   (less than a block unread) and 65. Rec.Get of rows 1 to 22 on 65 rows only (a block from there ends before row 45 on
 //   both sizes); GoTo after Rec.Get on 65 rows only (45 rows leave no row unread below).
 // Not measured: a part, a modal page, a filtered or descending view, an editable list, OnNextRecord, Rec.Get or a GoTo
 //   after it following 20 Next().
 // Results, the same on 27.5, 28.5 and 29.0: a property read keeps the unread rows (a Caption read right after the open
-//   reads the next block); every action that runs to its end reads the list again the same way, whatever it does; after an
-//   action that raises, the next move reads the list again; a GoTo with rows unread above reads them first.
+//   reads the next block); the six measured actions that leave Rec on its row read the list again the same way (a Message
+//   only adds its handler); after an action that does Rec.Get, the list is read from the row it found, in a pattern that
+//   depends on that row; after an action that raises, the next move reads the list again; after an action's Rec.Get of
+//   row 30, a GoTo reads the unread rows above first.
 // BC versions: 27, 28, 29
 
 table 69442 "LT TE Call Row"
