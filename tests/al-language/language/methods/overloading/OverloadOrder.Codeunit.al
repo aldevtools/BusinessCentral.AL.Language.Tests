@@ -629,6 +629,48 @@ codeunit 90277 "LANG Overload Order Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Overload_IntegerLiteral_LimitsOfByteAndChar()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('BigInteger against Byte: 0 255 256', BigIntegerOrByte(0) + ' ' + BigIntegerOrByte(255) + ' ' + BigIntegerOrByte(256));
+        Observer.Observe('BigInteger against Char: 0 256 32767 32768 65535', BigIntegerOrChar(0) + ' ' + BigIntegerOrChar(256) + ' ' + BigIntegerOrChar(32767) + ' ' + BigIntegerOrChar(32768) + ' ' + BigIntegerOrChar(65535));
+        Observer.Observe('Option against Byte: 255 256', OptionOrByte(255) + ' ' + OptionOrByte(256));
+        Observer.Observe('Option against Char: 32767 32768', OptionOrChar(32767) + ' ' + OptionOrChar(32768));
+        Observer.Expect('BigInteger against Byte: 0 255 256', 'Byte Byte BigInteger');
+        Observer.Expect('BigInteger against Char: 0 256 32767 32768 65535', 'Char Char Char BigInteger BigInteger');
+        Observer.Expect('Option against Byte: 255 256', 'Byte Option');
+        Observer.Expect('Option against Char: 32767 32768', 'Char Option');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Overload_FiveParameters()
+    var
+        Observer: Codeunit "Probe Observer";
+        O: Option A,B;
+        L: BigInteger;
+    begin
+        Initialize();
+        Observer.Observe('Two earlier, three equal', FiveParameters(O, O, 'x', O, L));
+        Observer.Observe('With an option member', FiveParameters(O, O, 'x', O::B, L));
+        Observer.Expect('Two earlier, three equal', 'second');
+        Observer.Expect('With an option member', 'second');
+        Observer.Verify();
+    end;
+
+    local procedure FiveParameters(P1: Option C,D; P2: Option C,D; P3: Text; P4: Option C,D; P5: Decimal): Text
+    begin
+        exit('first');
+    end;
+
+    local procedure FiveParameters(P1: Integer; P2: Option C,D; P3: Text; P4: Integer; P5: Decimal): Text
+    begin
+        exit('second');
+    end;
+
     local procedure OptionOrInteger(P: Option C,D): Text
     begin
         exit('Option');
