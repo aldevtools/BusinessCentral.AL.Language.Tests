@@ -611,3 +611,10 @@ page 65022 "LT XS Both Locale Card"
         }
     }
 }
+
+// No file has a unit for its captions: used by XliffSwedishFinland.al.
+enum 65022 "LT XS Both Locale Plain Kind"
+{
+    value(0; First) { Caption = 'S First'; }
+    value(1; Second) { Caption = 'S Second'; }
+}

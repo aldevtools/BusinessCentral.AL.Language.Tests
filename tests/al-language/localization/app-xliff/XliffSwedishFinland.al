@@ -313,4 +313,46 @@ codeunit 69906 "LT XS Swedish Finland Tests"
         Observer.Expect('NoUnit', 'S NoUnit');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure SwedishFinland_EvaluateEnumStatement_SetsTheValue()
+    // CLAIM: Evaluate as a statement sets the value that the translated caption or the value name names
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Enum "LT XS Both Locale Kind";
+    begin
+        GlobalLanguage(2077);
+        Evaluate(Kind, 'FI FiOnly');
+        Observer.Observe('Caption', Format(Kind.AsInteger()));
+        Evaluate(Kind, 'SeOnly');
+        Observer.Observe('Name', Format(Kind.AsInteger()));
+        GlobalLanguage(1033);
+        Observer.Expect('Caption', Format("LT XS Both Locale Kind"::FiOnly.AsInteger()));
+        Observer.Expect('Name', Format("LT XS Both Locale Kind"::SeOnly.AsInteger()));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SwedishFinland_EvaluateEnumWithoutUnits_ReadsTheSourceCaptions()
+    // CLAIM: for an Enum that no file translates, Evaluate takes the source caption, keeps an ordinal no value has, and lists the source
+    //   captions in its error
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Enum "LT XS Both Locale Plain Kind";
+    begin
+        GlobalLanguage(2077);
+        Evaluate(Kind, 'S Second');
+        Observer.Observe('Caption', Format(Kind.AsInteger()));
+        Evaluate(Kind, '99');
+        Observer.Observe('Ordinal', Format(Kind.AsInteger()));
+        Observer.Observe('Rejected', Format(Evaluate(Kind, 'Bogus'), 0, 9));
+        asserterror Evaluate(Kind, 'Bogus');
+        Observer.Observe('Error', GetLastErrorText());
+        GlobalLanguage(1033);
+        Observer.Expect('Caption', '1');
+        Observer.Expect('Ordinal', '99');
+        Observer.Expect('Rejected', 'false');
+        Observer.Expect('Error', '''Bogus'' is not an option. The existing options are: S First,S Second');
+        Observer.Verify();
+    end;
 }
