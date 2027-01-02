@@ -7,7 +7,7 @@ The query object: joins and links, filters and FlowFields, reading.
 - (area folder itself): 108 AL files that are about the area as a whole or were not given a topic yet.
 - `../objects/query/general/`, `../objects/query/properties/columnfilter/`, `../datatypes/query/setrange/`: query filters and FlowFields (5 AL files).
 - `joins-links/`: query joins and links (23 AL files).
-- `read-lifecycle/`: Open, Read, Close and SaveAs (7 AL files).
+- `read-lifecycle/`: Open, Read, Close and SaveAs (8 AL files).
 - `trailing-space/`: grouping, filters and ordering of Text with trailing spaces (3 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
