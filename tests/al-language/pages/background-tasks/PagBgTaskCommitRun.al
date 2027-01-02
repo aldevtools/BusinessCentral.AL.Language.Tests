@@ -156,7 +156,7 @@ codeunit 68874 "PAG BgTx Worker"
 }
 
 // local object: the page that runs the worker.
-page 68974 "PAG BgTx Card"
+page 68872 "PAG BgTx Card"
 {
     PageType = Card;
     SourceTable = "PAG BgTx Row";
