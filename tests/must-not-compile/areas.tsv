@@ -2985,3 +2985,4 @@ stem	area
 6540-copyarray-integer-from-text	collections
 6541-copyarray-integer-from-variant	collections
 6542-array-param-other-element-type	collections
+6543-overload-option-own-members-integer	types
