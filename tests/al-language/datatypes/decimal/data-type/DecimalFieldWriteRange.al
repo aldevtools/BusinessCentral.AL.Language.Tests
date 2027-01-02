@@ -27,8 +27,9 @@
 //   - Text_*: Format and Evaluate of a value between the limit and 1,000,000,000,000,000.
 //   A cell presets the field to 1, runs the write once per value and records for each value `<field>` when nothing raises, or
 //   `raises <value in the text>, <field>` for the range error (text and code compared whole; any other error is written out).
-//   Every write past the range raises, and the field keeps what it had just before that write. List.Get and Dictionary.Get with
-//   the result used answer false instead (the cell then writes 7 when the last error is the range error, 8 for another one).
+//   Every write past the range raises, and the field keeps what it had just before that write. List.Get, Dictionary.Get
+//   and List.Set with the result used answer false instead: the cell then writes 10 * the field + 7 when the last error is the range
+//   error, + 8 for another one, so 17 says that the field kept its 1.
 //   `/=` divides by 1 / value, so its result is the value to 18 digits (1,000,000,000,000,000 for the last three).
 //   Measured on a local BC 28.5.54976.60507 (Linux, W1, en-US session).
 //   Not in this file: `foreach Rec.Field in ..` (does not compile, AL0104); the field passed to a
@@ -503,12 +504,12 @@ codeunit 95942 "DEC FieldWrite Probe"
                 L.Get(1, Row.Amount);
             'direct list get used':
                 if not L.Get(1, Row.Amount) then
-                    Row.Amount := LastErrorMark();
+                    Row.Amount := 10 * Row.Amount + LastErrorMark();
             'direct list set':
                 L.Set(1, 5, Row.Amount);
             'direct list set used':
                 if not L.Set(1, 5, Row.Amount) then
-                    Row.Amount := LastErrorMark();
+                    Row.Amount := 10 * Row.Amount + LastErrorMark();
             'direct list set element':
                 begin
                     if not L.Set(1, 5, Row.Amount) then;
@@ -519,16 +520,16 @@ codeunit 95942 "DEC FieldWrite Probe"
                 M.Set(1, 5, Row.Amount);
             'direct dictionary set used':
                 if not M.Set(1, 5, Row.Amount) then
-                    Row.Amount := LastErrorMark();
+                    Row.Amount := 10 * Row.Amount + LastErrorMark();
             'direct dictionary get':
                 M.Get(1, Row.Amount);
             'direct dictionary get used':
                 if not M.Get(1, Row.Amount) then
-                    Row.Amount := LastErrorMark();
+                    Row.Amount := 10 * Row.Amount + LastErrorMark();
         end;
     end;
 
-    // 7 when the last error is the range error, the mark of a Get that answered false; 8 for any other last error.
+    // 7 when the last error is the range error, the mark of a call that answered false; 8 for any other last error.
     local procedure LastErrorMark(): Decimal
     begin
         if GetLastErrorCode() = 'OutsidePermittedRange' then
@@ -584,22 +585,22 @@ codeunit 95942 "DEC FieldWrite Probe"
                 L.Get(2, X);
             'var list get used':
                 if not L.Get(1, X) then
-                    X := LastErrorMark();
+                    X := 10 * X + LastErrorMark();
             'var list set':
                 L.Set(1, 5, X);
             'var list set used':
                 if not L.Set(1, 5, X) then
-                    X := LastErrorMark();
+                    X := 10 * X + LastErrorMark();
             'var dictionary set':
                 M.Set(1, 5, X);
             'var dictionary set used':
                 if not M.Set(1, 5, X) then
-                    X := LastErrorMark();
+                    X := 10 * X + LastErrorMark();
             'var dictionary get':
                 M.Get(1, X);
             'var dictionary get used':
                 if not M.Get(1, X) then
-                    X := LastErrorMark();
+                    X := 10 * X + LastErrorMark();
             'var foreach':
                 foreach X in L do;
             'var for':
@@ -799,7 +800,7 @@ codeunit 95942 "DEC FieldWrite Probe"
                 if Host.TryRowByValue(Row, V, D) then
                     Row.Amount := D
                 else
-                    Row.Amount := LastErrorMark();
+                    Row.Amount := 10 * Row.Amount + LastErrorMark();
             'route record array':
                 begin
                     Rows[2].Amount := 1;
@@ -989,7 +990,7 @@ codeunit 95942 "DEC FieldWrite Probe"
                 if TryByValue(Name, V, Row) then
                     Row.Amount := CopyAmount
                 else
-                    Row.Amount := LastErrorMark();
+                    Row.Amount := 10 * Row.Amount + LastErrorMark();
             else
                 if TryElement(Name, V, Rows) then
                     Row.Amount := Rows[2].Amount
@@ -1385,9 +1386,9 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.TempCell(Observer, 'direct list get used');
 
         Observer.Expect('direct list get', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('direct list get used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('direct list get used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Expect('temp direct list get', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('temp direct list get used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('temp direct list get used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Verify();
     end;
 
@@ -1406,9 +1407,9 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.TempCell(Observer, 'direct dictionary get used');
 
         Observer.Expect('direct dictionary get', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('direct dictionary get used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('direct dictionary get used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Expect('temp direct dictionary get', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('temp direct dictionary get used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('temp direct dictionary get used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Verify();
     end;
 
@@ -1504,10 +1505,10 @@ codeunit 95943 "DEC FieldWrite Tests"
 
         Observer.Expect('var list get', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('var list get second', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('var list get used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('var list get used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Expect('temp var list get', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('temp var list get second', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('temp var list get used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('temp var list get used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Verify();
     end;
 
@@ -1526,9 +1527,9 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.TempCell(Observer, 'var dictionary get used');
 
         Observer.Expect('var dictionary get', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('var dictionary get used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('var dictionary get used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Expect('temp var dictionary get', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('temp var dictionary get used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('temp var dictionary get used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Verify();
     end;
 
@@ -2090,7 +2091,7 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.Cell(Observer, 'route record array');
         Probe.Cell(Observer, 'route global record');
 
-        Observer.Expect('route record by value', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('route record by value', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Expect('route record array', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Expect('route global record', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Verify();
@@ -2162,7 +2163,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: a result past the range of a Decimal field raises the range error here, and the field keeps its value; a result in range is written.
+    // CLAIM: a write past the range to the field of a by-value Record parameter raises the range error, and the field of the caller keeps its value; a result in range is written to the copy.
     procedure Holder_ByValueParameter_PastRange_Raises()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
@@ -2175,10 +2176,10 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.Cell(Observer, 'holder by value validate');
         Probe.Cell(Observer, 'holder by value fieldref');
 
-        Observer.Expect('holder by value assign', '7 | 7 | 7 | 7 | 999999999999999.99');
-        Observer.Expect('holder by value plus', '7 | 7 | 7 | -999999999999998.995 | 7');
-        Observer.Expect('holder by value validate', '7 | 7 | 7 | 7 | 999999999999999.99');
-        Observer.Expect('holder by value fieldref', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('holder by value assign', '17 | 17 | 17 | 17 | 999999999999999.99');
+        Observer.Expect('holder by value plus', '17 | 17 | 17 | -999999999999998.995 | 17');
+        Observer.Expect('holder by value validate', '17 | 17 | 17 | 17 | 999999999999999.99');
+        Observer.Expect('holder by value fieldref', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Verify();
     end;
 
@@ -2452,10 +2453,10 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.TempCell(Observer, 'direct list set element');
 
         Observer.Expect('direct list set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('direct list set used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('direct list set used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Expect('direct list set element', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 5');
         Observer.Expect('temp direct list set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('temp direct list set used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('temp direct list set used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Expect('temp direct list set element', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 5');
         Observer.Verify();
     end;
@@ -2500,11 +2501,11 @@ codeunit 95943 "DEC FieldWrite Tests"
         Probe.TempCell(Observer, 'var dictionary set used');
 
         Observer.Expect('var list set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('var list set used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('var list set used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Expect('var dictionary set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('var dictionary set used', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('temp var list set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
-        Observer.Expect('temp var list set used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('temp var list set used', '17 | 17 | 17 | 17 | 999999999999999.99');
         Observer.Expect('temp var dictionary set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('temp var dictionary set used', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Verify();
