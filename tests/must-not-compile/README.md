@@ -860,5 +860,6 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 6530 | AL0440 | A codeunit procedure named `Run` without parameters: local, public, internal, with a return value, other case (al-runner 11754). |
 | 6531 | AL0155 | A codeunit global variable named `Run`, also in a test codeunit (al-runner 11754). |
 | 6540 to 6542 | AL0193, AL0133 | `CopyArray` from a Text array (6540) or a Variant array (6541) into an Integer array, and an Integer array passed for a `var` array parameter of Text or Variant (6542). |
+| 6543 | AL0196 | An Option variable passed to a procedure whose overloads take an Option with the same members and an Integer. |
 
 Legacy Statistics compatibility: cases 2971 (extension anchor, AL0271) and 2972 (TestPage member, AL0132) apply from BC29. The public replacements are SalesOrderStatistics and SalesStatistics.
