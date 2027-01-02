@@ -8,6 +8,7 @@ The query object: joins and links, filters and FlowFields, reading.
 - `../objects/query/general/`, `../objects/query/properties/columnfilter/`, `../datatypes/query/setrange/`: query filters and FlowFields (5 AL files).
 - `joins-links/`: query joins and links (23 AL files).
 - `read-lifecycle/`: Open, Read, Close and SaveAs (7 AL files).
+- `execute-permission/`: the Execute permission on a query after an earlier use of it in the session (2 AL files).
 - `trailing-space/`: grouping, filters and ordering of Text with trailing spaces (3 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
