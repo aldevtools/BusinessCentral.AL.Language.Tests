@@ -229,6 +229,7 @@ codeunit 60299 "RQC Refused Cancel Tests"
         Log.Add(How + ' ' + GetLastErrorCode() + ' ' + CopyStr(GetLastErrorText(), 1, 120));
     end;
 
+    // BC shows the error that OnQueryClosePage raises as a message.
     [MessageHandler]
     procedure HM(Message: Text[1024])
     begin
@@ -352,70 +353,70 @@ codeunit 60299 "RQC Refused Cancel Tests"
     end;
 
     [Test]
-    [HandlerFunctions('HM,HT')]
+    [HandlerFunctions('HT')]
     procedure F0_T()
     begin
         Run(Report::"RQC Temporary", 2, 0, 'set ve0;after;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HT')]
+    [HandlerFunctions('HT')]
     procedure F1_T()
     begin
         Run(Report::"RQC Temporary", 2, 1, 'set ve0;qOK B/d1 @;after;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HT')]
+    [HandlerFunctions('HT')]
     procedure F2_T()
     begin
         Run(Report::"RQC Temporary", 2, 2, 'set ve0;qCancel A/d1 @;after;end;qCancel A/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HT')]
+    [HandlerFunctions('HT')]
     procedure F3_T()
     begin
         Run(Report::"RQC Temporary", 2, 3, 'set ve0;qOK B/d1 @;caught Dialog NR;after;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HT')]
+    [HandlerFunctions('HT')]
     procedure F4_T()
     begin
         Run(Report::"RQC Temporary", 2, 4, 'set ve0;qCancel A/d1 @;caught Dialog NR;after;end;qCancel A/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HT')]
+    [HandlerFunctions('HT')]
     procedure F5_T()
     begin
         Run(Report::"RQC Temporary", 2, 5, 'set ve0;qOK B/d1 @;after;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HT')]
+    [HandlerFunctions('HT')]
     procedure F6_T()
     begin
         Run(Report::"RQC Temporary", 2, 6, 'set ve0;qCancel A/d1 @;after;end;qCancel A/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HT')]
+    [HandlerFunctions('HT')]
     procedure F7_T()
     begin
         Run(Report::"RQC Temporary", 2, 7, 'set ve0;qOK B/d1 @;caught Dialog NR;after;qOK B/d1 @;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HT')]
+    [HandlerFunctions('HT')]
     procedure F8_T()
     begin
         Run(Report::"RQC Temporary", 2, 8, 'set ve0;qCancel A/d1 @;caught Dialog NR;after;qCancel A/d1 @;end;qCancel A/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HT')]
+    [HandlerFunctions('HT')]
     procedure F9_T()
     begin
         Run(Report::"RQC Temporary", 2, 9, 'set ve0;after;qOK B/d1 @;caught FormCloseNotAllowed The page cannot be closed at this time. ve1 v=B;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
@@ -492,70 +493,70 @@ codeunit 60299 "RQC Refused Cancel Tests"
     end;
 
     [Test]
-    [HandlerFunctions('HM,HS')]
+    [HandlerFunctions('HS')]
     procedure F0_S()
     begin
         Run(Report::"RQC Stored", 2, 0, 'set ve0;after;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HS')]
+    [HandlerFunctions('HS')]
     procedure F1_S()
     begin
         Run(Report::"RQC Stored", 2, 1, 'set ve0;qOK B/d1 @;after;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HS')]
+    [HandlerFunctions('HS')]
     procedure F2_S()
     begin
         Run(Report::"RQC Stored", 2, 2, 'set ve0;qCancel A/d1 @;after;end;qCancel A/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HS')]
+    [HandlerFunctions('HS')]
     procedure F3_S()
     begin
         Run(Report::"RQC Stored", 2, 3, 'set ve0;qOK B/d1 @;caught Dialog NR;after;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HS')]
+    [HandlerFunctions('HS')]
     procedure F4_S()
     begin
         Run(Report::"RQC Stored", 2, 4, 'set ve0;qCancel A/d1 @;caught Dialog NR;after;end;qCancel A/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HS')]
+    [HandlerFunctions('HS')]
     procedure F5_S()
     begin
         Run(Report::"RQC Stored", 2, 5, 'set ve0;qOK B/d1 @;after;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HS')]
+    [HandlerFunctions('HS')]
     procedure F6_S()
     begin
         Run(Report::"RQC Stored", 2, 6, 'set ve0;qCancel A/d1 @;after;end;qCancel A/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HS')]
+    [HandlerFunctions('HS')]
     procedure F7_S()
     begin
         Run(Report::"RQC Stored", 2, 7, 'set ve0;qOK B/d1 @;caught Dialog NR;after;qOK B/d1 @;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HS')]
+    [HandlerFunctions('HS')]
     procedure F8_S()
     begin
         Run(Report::"RQC Stored", 2, 8, 'set ve0;qCancel A/d1 @;caught Dialog NR;after;qCancel A/d1 @;end;qCancel A/d1 @;RUN;lec FormCloseNotAllowed; => ok');
     end;
 
     [Test]
-    [HandlerFunctions('HM,HS')]
+    [HandlerFunctions('HS')]
     procedure F9_S()
     begin
         Run(Report::"RQC Stored", 2, 9, 'set ve0;after;qOK B/d1 @;caught FormCloseNotAllowed The page cannot be closed at this time. ve1 v=B;end;qCancel B/d1 @;RUN;lec FormCloseNotAllowed; => ok');
