@@ -243,6 +243,36 @@
           <target>en-US OldEnglish</target>
           <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Main - Field OldEnglish - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2831882119 - Field 1962274414 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older name</source>
+          <target>en-US Plain</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Plain - Field Plain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 3321806260 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Added</source>
+          <target>en-US Added</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field Added - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - Method 947829021 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Local</source>
+          <target>en-US Local</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - Method LocalLabel - NamedType LocalLbl</note>
+        </trans-unit>
+        <trans-unit id="Enum 2945490541 - EnumValue 2587701375 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Base</source>
+          <target>en-US Base</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XO Open - EnumValue Base - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2945490541 - EnumValue 3321806260 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Added</source>
+          <target>en-US Added</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XO Open - EnumValue Added - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1333371022 - EnumValue 668446462 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source ByExtension</source>
+          <target>en-US ByExtension</target>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension LT XO Open Ext - EnumValue ByExtension - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>

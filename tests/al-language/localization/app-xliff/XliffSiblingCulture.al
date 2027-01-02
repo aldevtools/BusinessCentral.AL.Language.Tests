@@ -1111,4 +1111,179 @@ codeunit 69976 "LT XS Sibling Tests"
         Observer.Expect('en', 'truefalse');
         Observer.Verify();
     end;
+
+    local procedure OddCaptionsXo(): Text
+    var
+        Row: Record "LT XO Odd";
+    begin
+        exit('GoodOld=' + Row.FieldCaption(GoodOld) + '|' +
+            'OldGood=' + Row.FieldCaption(OldGood) + '|' +
+            'BareGood=' + Row.FieldCaption(BareGood) + '|' +
+            'BareBare=' + Row.FieldCaption(BareBare) + '|' +
+            'GoodEmpty=' + Row.FieldCaption(GoodEmpty) + '|' +
+            'NoSource=' + Row.FieldCaption(NoSource) + '|' +
+            'Blanks=' + Row.FieldCaption(Blanks) + '|' +
+            'Tab=' + Row.FieldCaption(Tab) + '|' +
+            'LineEnd=' + Row.FieldCaption(LineEnd) + '|');
+    end;
+
+    local procedure ChineseCaptionsXo(): Text
+    var
+        Row: Record "LT XO Odd";
+    begin
+        exit('ZAll=' + Row.FieldCaption(ZAll) + '|' +
+            'ZRegions=' + Row.FieldCaption(ZRegions) + '|' +
+            'ZHans=' + Row.FieldCaption(ZHans) + '|' +
+            'ZTaiwan=' + Row.FieldCaption(ZTaiwan) + '|' +
+            'ZNone=' + Row.FieldCaption(ZNone) + '|');
+    end;
+
+    [Test]
+    procedure FieldCaption_Read_RepeatedAndBlankUnits()
+    // CLAIM: of units with one id a file of this app gives the first with translate="yes" and a text, and a file whose `original` names another app the last with a text; then the source of that unit decides in a file of this app; a target of white space gives no text
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(1053);
+        Observer.Observe('own file', OddCaptionsXo());
+        GlobalLanguage(1045);
+        Observer.Observe('file of another app', OddCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('own file', 'GoodOld=sv-SE GoodOld 1|OldGood=Source OldGood|BareGood=sv-SE BareGood 2|BareBare=Source BareBare|GoodEmpty=sv-SE GoodEmpty 1|NoSource=Source NoSource|Blanks=Source Blanks|Tab=Source Tab|LineEnd=Source LineEnd|');
+        Observer.Expect('file of another app', 'GoodOld=pl-PL GoodOld 2|OldGood=pl-PL OldGood 2|BareGood=pl-PL BareGood 2|BareBare=pl-PL BareBare 2|GoodEmpty=pl-PL GoodEmpty 1|NoSource=pl-PL NoSource 1|Blanks=Source Blanks|Tab=Source Tab|LineEnd=Source LineEnd|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Label_Read_RepeatedAndBlankUnits()
+    // CLAIM: of units with one id a file of this app gives the first with translate="yes" and a text, and a file whose `original` names another app the last with a text; then the source of that unit decides in a file of this app; a target of white space gives no text
+    var
+        Observer: Codeunit "Probe Observer";
+        Labels: Codeunit "LT XO Odd Labels";
+    begin
+        GlobalLanguage(1053);
+        Observer.Observe('own file', Labels.ReadOdd());
+        GlobalLanguage(1045);
+        Observer.Observe('file of another app', Labels.ReadOdd());
+        GlobalLanguage(1033);
+        Observer.Expect('own file', 'GoodOld=sv-SE GoodOld 1|OldGood=Source OldGood|BareGood=sv-SE BareGood 2|BareBare=Source BareBare|GoodEmpty=sv-SE GoodEmpty 1|NoSource=Source NoSource|Blanks=Source Blanks|Tab=Source Tab|LineEnd=Source LineEnd|');
+        Observer.Expect('file of another app', 'GoodOld=pl-PL GoodOld 2|OldGood=pl-PL OldGood 2|BareGood=pl-PL BareGood 2|BareBare=pl-PL BareBare 2|GoodEmpty=pl-PL GoodEmpty 1|NoSource=pl-PL NoSource 1|Blanks=Source Blanks|Tab=Source Tab|LineEnd=Source LineEnd|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_Read_ChineseFiles()
+    // CLAIM: under 2052 a caption is read from zh, zh-CN, zh-Hans and zh-TW (the file of the primary language 1028), in this order
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(2052);
+        Observer.Observe('2052', ChineseCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('2052', 'ZAll=zh ZAll|ZRegions=zh-CN ZRegions|ZHans=zh-Hans ZHans|ZTaiwan=zh-TW ZTaiwan|ZNone=Source ZNone|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Label_Read_ChineseFiles()
+    // CLAIM: under 2052 a Label reads zh-CN, then zh-TW (the file of the primary language 1028), and passes over zh and zh-Hans
+    var
+        Observer: Codeunit "Probe Observer";
+        Labels: Codeunit "LT XO Odd Labels";
+    begin
+        GlobalLanguage(2052);
+        Observer.Observe('2052', Labels.ReadChinese());
+        GlobalLanguage(1033);
+        Observer.Expect('2052', 'ZAll=zh-CN ZAll|ZRegions=zh-CN ZRegions|ZHans=zh-TW ZHans|ZTaiwan=zh-TW ZTaiwan|ZNone=Source ZNone|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Label_Read_MaxLength_WholeSourceCutTarget()
+    // CLAIM: the source of a unit is compared with the whole text of a Label that its MaxLength cuts, and the target is cut to that length
+    var
+        Observer: Codeunit "Probe Observer";
+        Labels: Codeunit "LT XO Odd Labels";
+    begin
+        GlobalLanguage(1053);
+        Observer.Observe('own file', Labels.ReadLong());
+        GlobalLanguage(1045);
+        Observer.Observe('file of another app', Labels.ReadLong());
+        GlobalLanguage(1030);
+        Observer.Observe('no unit', Labels.ReadLong());
+        GlobalLanguage(1033);
+        Observer.Expect('own file', 'Full=sv-SE Lo|Cut=Source L|');
+        Observer.Expect('file of another app', 'Full=pl-PL Lo|Cut=pl-PL Lo|');
+        Observer.Expect('no unit', 'Full=Source L|Cut=Source L|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_Read_FieldWithoutCaption_AndOfExtension()
+    // CLAIM: a field without a Caption takes the unit whatever its source, and a field that a table extension of this app adds takes the unit under the name of the table
+    var
+        Observer: Codeunit "Probe Observer";
+        Bare: Record "LT XO Plain";
+        Row: Record "LT XO Odd";
+    begin
+        GlobalLanguage(1033);
+        Observer.Observe('1033', Bare.FieldCaption(Plain) + '|' + Row.FieldCaption(Added));
+        GlobalLanguage(1030);
+        Observer.Observe('1030', Bare.FieldCaption(Plain) + '|' + Row.FieldCaption(Added));
+        GlobalLanguage(1053);
+        Observer.Observe('1053', Bare.FieldCaption(Plain) + '|' + Row.FieldCaption(Added));
+        GlobalLanguage(1045);
+        Observer.Observe('1045', Bare.FieldCaption(Plain) + '|' + Row.FieldCaption(Added));
+        GlobalLanguage(1033);
+        Observer.Expect('1033', 'en-US Plain|en-US Added');
+        Observer.Expect('1030', 'en-US Plain|en-US Added');
+        Observer.Expect('1053', 'sv-SE Plain|en-US Added');
+        Observer.Expect('1045', 'pl-PL Plain|en-US Added');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Label_Read_LocalLabel_EnglishFile()
+    // CLAIM: a Label declared in a procedure takes the unit of the en-US file too, also as an argument of StrSubstNo
+    var
+        Observer: Codeunit "Probe Observer";
+        Labels: Codeunit "LT XO Odd Labels";
+    begin
+        GlobalLanguage(1033);
+        Observer.Observe('1033', StrSubstNo('<%1>', Labels.LocalLabel()));
+        GlobalLanguage(1030);
+        Observer.Observe('1030', StrSubstNo('<%1>', Labels.LocalLabel()));
+        GlobalLanguage(1033);
+        Observer.Expect('1033', '<en-US Local>');
+        Observer.Expect('1030', '<en-US Local>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumReaders_Read_ExtendedEnum_EnglishFile()
+    // CLAIM: Format, Evaluate and FieldRef.OptionCaption give the en-US caption of a value of an extended enum, in English and in a language without a file; a value that an extension of this app adds has its unit under the name of the enum, and one under the name of the extension does not count
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XO Odd";
+        Kind: Enum "LT XO Open";
+        RecRef: RecordRef;
+    begin
+        RecRef.Open(Database::"LT XO Odd", true);
+        GlobalLanguage(1033);
+        Observer.Observe('1033 Format', Format(Enum::"LT XO Open"::Base) + '|' + Format(Enum::"LT XO Open"::Added) + '|' + Format(Enum::"LT XO Open"::ByExtension));
+        Observer.Observe('1033 Evaluate', Format(Evaluate(Kind, 'en-US Added'), 0, 9) + Format(Evaluate(Kind, 'Source Added'), 0, 9));
+        Observer.Observe('1033 OptionCaption', RecRef.Field(Row.FieldNo(Kind)).OptionCaption());
+        GlobalLanguage(1030);
+        Observer.Observe('1030 Format', Format(Enum::"LT XO Open"::Base) + '|' + Format(Enum::"LT XO Open"::Added) + '|' + Format(Enum::"LT XO Open"::ByExtension));
+        Observer.Observe('1030 Evaluate', Format(Evaluate(Kind, 'en-US Added'), 0, 9) + Format(Evaluate(Kind, 'Source Added'), 0, 9));
+        Observer.Observe('1030 OptionCaption', RecRef.Field(Row.FieldNo(Kind)).OptionCaption());
+        GlobalLanguage(1033);
+        Observer.Expect('1033 Format', 'en-US Base|en-US Added|Source ByExtension');
+        Observer.Expect('1033 Evaluate', 'truefalse');
+        Observer.Expect('1033 OptionCaption', 'en-US Base,en-US Added,Source ByExtension');
+        Observer.Expect('1030 Format', 'en-US Base|en-US Added|Source ByExtension');
+        Observer.Expect('1030 Evaluate', 'truefalse');
+        Observer.Expect('1030 OptionCaption', 'en-US Base,en-US Added,Source ByExtension');
+        Observer.Verify();
+    end;
 }

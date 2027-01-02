@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="sv-SE" original="AL Language XApp Xliff Order">
+    <body>
+      <group id="body">
+        <trans-unit id="Table 3952038860 - Field 2228333328 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source GoodOld</source>
+          <target>sv-SE GoodOld 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field GoodOld - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 2228333328 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older GoodOld</source>
+          <target>sv-SE GoodOld 2</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field GoodOld - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 215479082" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source GoodOld</source>
+          <target>sv-SE GoodOld 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType GoodOldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 215479082" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older GoodOld</source>
+          <target>sv-SE GoodOld 2</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType GoodOldLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 1607639032 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older OldGood</source>
+          <target>sv-SE OldGood 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field OldGood - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 1607639032 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source OldGood</source>
+          <target>sv-SE OldGood 2</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field OldGood - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 2617924754" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older OldGood</source>
+          <target>sv-SE OldGood 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType OldGoodLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 2617924754" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source OldGood</source>
+          <target>sv-SE OldGood 2</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType OldGoodLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 3633833545 - Property 2879900210" size-unit="char" xml:space="preserve">
+          <source>Source BareGood</source>
+          <target>sv-SE BareGood 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field BareGood - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 3633833545 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source BareGood</source>
+          <target>sv-SE BareGood 2</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field BareGood - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 706058263" size-unit="char" xml:space="preserve">
+          <source>Source BareGood</source>
+          <target>sv-SE BareGood 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType BareGoodLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 706058263" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source BareGood</source>
+          <target>sv-SE BareGood 2</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType BareGoodLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 2504699396 - Property 2879900210" size-unit="char" xml:space="preserve">
+          <source>Source BareBare</source>
+          <target>sv-SE BareBare 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field BareBare - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 2504699396 - Property 2879900210" size-unit="char" xml:space="preserve">
+          <source>Source BareBare</source>
+          <target>sv-SE BareBare 2</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field BareBare - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 896570622" size-unit="char" xml:space="preserve">
+          <source>Source BareBare</source>
+          <target>sv-SE BareBare 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType BareBareLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 896570622" size-unit="char" xml:space="preserve">
+          <source>Source BareBare</source>
+          <target>sv-SE BareBare 2</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType BareBareLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 1726945978 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source GoodEmpty</source>
+          <target>sv-SE GoodEmpty 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field GoodEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 1726945978 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source GoodEmpty</source>
+          <target></target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field GoodEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 2597596480" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source GoodEmpty</source>
+          <target>sv-SE GoodEmpty 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType GoodEmptyLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 2597596480" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source GoodEmpty</source>
+          <target></target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType GoodEmptyLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 3135977440 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <target>sv-SE NoSource 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field NoSource - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 279397818" size-unit="char" translate="yes" xml:space="preserve">
+          <target>sv-SE NoSource 1</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType NoSourceLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 880133891 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Blanks</source>
+          <target>  </target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field Blanks - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 2360713349" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Blanks</source>
+          <target>  </target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType BlanksLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 3908234057 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Tab</source>
+          <target>	</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field Tab - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 2372957463" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Tab</source>
+          <target>	</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType TabLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 3952038860 - Field 521856579 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source LineEnd</source>
+          <target>
+</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Odd - Field LineEnd - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 953775429" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source LineEnd</source>
+          <target>
+</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType LineEndLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 262759541" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source LongFull</source>
+          <target>sv-SE LongFull</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType LongFullLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2927782023 - NamedType 2454817670" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source L</source>
+          <target>sv-SE LongCut</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Odd Labels - NamedType LongCutLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 2831882119 - Field 1962274414 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older name</source>
+          <target>sv-SE Plain</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Plain - Field Plain - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>

@@ -209,3 +209,139 @@ page 65197 "LT XO Old"
     ApplicationArea = All;
     Caption = 'Source Old';
 }
+
+// Units in a form the files of a compiler do not have, in sv-SE (written for this app) and pl-PL (whose `original` names another app):
+//   GoodOld, OldGood: two units with one id, the one with the older source second / first
+//   BareGood, BareBare: two units with one id, the first / both without the translate attribute
+//   GoodEmpty: two units with one id, the second with an empty target; NoSource: a unit without a source
+//   Blanks, Tab, LineEnd: a target of white space only
+// and units in the files for Chinese: ZAll in zh, zh-CN, zh-Hans and zh-TW, ZRegions in the last three, ZHans in the last two, ZTaiwan in
+// zh-TW, ZNone in none.
+// local object: field captions with a unit in this app's translation files
+table 65197 "LT XO Odd"
+{
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(3; Kind; Enum "LT XO Open") { }
+        field(10; GoodOld; Integer) { Caption = 'Source GoodOld'; }
+        field(11; OldGood; Integer) { Caption = 'Source OldGood'; }
+        field(12; BareGood; Integer) { Caption = 'Source BareGood'; }
+        field(13; BareBare; Integer) { Caption = 'Source BareBare'; }
+        field(14; GoodEmpty; Integer) { Caption = 'Source GoodEmpty'; }
+        field(15; NoSource; Integer) { Caption = 'Source NoSource'; }
+        field(16; Blanks; Integer) { Caption = 'Source Blanks'; }
+        field(17; Tab; Integer) { Caption = 'Source Tab'; }
+        field(18; LineEnd; Integer) { Caption = 'Source LineEnd'; }
+        field(19; ZAll; Integer) { Caption = 'Source ZAll'; }
+        field(20; ZRegions; Integer) { Caption = 'Source ZRegions'; }
+        field(21; ZHans; Integer) { Caption = 'Source ZHans'; }
+        field(22; ZTaiwan; Integer) { Caption = 'Source ZTaiwan'; }
+        field(23; ZNone; Integer) { Caption = 'Source ZNone'; }
+    }
+    keys
+    {
+        key(PK; Id) { }
+    }
+}
+
+// local object: a field without a Caption with a unit in this app's translation files
+table 65195 "LT XO Plain"
+{
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Plain; Integer) { }
+    }
+    keys
+    {
+        key(PK; Id) { }
+    }
+}
+
+// local object: the caption of a field that an extension adds has a unit of its table in this app's translation files
+tableextension 65197 "LT XO Odd Ext" extends "LT XO Odd"
+{
+    fields
+    {
+        field(65197; Added; Integer) { Caption = 'Source Added'; }
+    }
+}
+
+// local object: enum value captions with a unit in this app's en-US file, of an enum that an extension extends
+enum 65197 "LT XO Open"
+{
+    Extensible = true;
+
+    value(0; Base) { Caption = 'Source Base'; }
+}
+
+// Added has the unit the compiler writes, under the name of the enum; the unit of ByExtension is under the name of the extension.
+enumextension 65197 "LT XO Open Ext" extends "LT XO Open"
+{
+    value(65197; Added) { Caption = 'Source Added'; }
+    value(65198; ByExtension) { Caption = 'Source ByExtension'; }
+}
+
+// local object: a translation unit belongs to an object of the app that ships the file
+codeunit 65195 "LT XO Odd Labels"
+{
+    var
+        GoodOldLbl: Label 'Source GoodOld';
+        OldGoodLbl: Label 'Source OldGood';
+        BareGoodLbl: Label 'Source BareGood';
+        BareBareLbl: Label 'Source BareBare';
+        GoodEmptyLbl: Label 'Source GoodEmpty';
+        NoSourceLbl: Label 'Source NoSource';
+        BlanksLbl: Label 'Source Blanks';
+        TabLbl: Label 'Source Tab';
+        LineEndLbl: Label 'Source LineEnd';
+        ZAllLbl: Label 'Source ZAll';
+        ZRegionsLbl: Label 'Source ZRegions';
+        ZHansLbl: Label 'Source ZHans';
+        ZTaiwanLbl: Label 'Source ZTaiwan';
+        ZNoneLbl: Label 'Source ZNone';
+        LongFullLbl: Label 'Source LongFull', MaxLength = 8;
+        LongCutLbl: Label 'Source LongCut', MaxLength = 8;
+
+    /// Every label with an odd unit, as `<case>=<text>|`.
+    procedure ReadOdd(): Text
+    begin
+        exit('GoodOld=' + GoodOldLbl + '|' +
+            'OldGood=' + OldGoodLbl + '|' +
+            'BareGood=' + BareGoodLbl + '|' +
+            'BareBare=' + BareBareLbl + '|' +
+            'GoodEmpty=' + GoodEmptyLbl + '|' +
+            'NoSource=' + NoSourceLbl + '|' +
+            'Blanks=' + BlanksLbl + '|' +
+            'Tab=' + TabLbl + '|' +
+            'LineEnd=' + LineEndLbl + '|');
+    end;
+
+    /// Every label with a unit in a file for Chinese, as `<case>=<text>|`.
+    procedure ReadChinese(): Text
+    begin
+        exit('ZAll=' + ZAllLbl + '|' +
+            'ZRegions=' + ZRegionsLbl + '|' +
+            'ZHans=' + ZHansLbl + '|' +
+            'ZTaiwan=' + ZTaiwanLbl + '|' +
+            'ZNone=' + ZNoneLbl + '|');
+    end;
+
+    /// The labels that their MaxLength cuts: the unit has the whole text as its source / the cut text.
+    procedure ReadLong(): Text
+    begin
+        exit('Full=' + LongFullLbl + '|Cut=' + LongCutLbl + '|');
+    end;
+
+    procedure LocalLabel(): Text
+    var
+        LocalLbl: Label 'Source Local';
+    begin
+        exit(LocalLbl);
+    end;
+}
