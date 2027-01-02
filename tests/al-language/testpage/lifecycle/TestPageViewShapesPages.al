@@ -253,3 +253,76 @@ page 87988 "TP View Shp Closes"
     var
         Log: Codeunit "TP View Shp Log";
 }
+
+// local object: its triggers log what the page reads
+page 87989 "TP View Shp Fixed"
+{
+    PageType = List;
+    ApplicationArea = All;
+    SourceTable = "TP View Shp Day";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Day; Rec.Day) { }
+                field(Note; Rec.Note) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(false);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R' + Format(Rec.Day) + Rec.Note);
+    end;
+
+    var
+        Log: Codeunit "TP View Shp Log";
+}
+
+// local object: its triggers log what the page reads
+page 87990 "TP View Shp Errors"
+{
+    PageType = List;
+    ApplicationArea = All;
+    SourceTable = "TP View Shp Day";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Day; Rec.Day) { }
+                field(Note; Rec.Note) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R' + Format(Rec.Day) + Rec.Note);
+        if Rec.Note <> '' then
+            Error('row %1 does not load', Rec.Day);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('C');
+    end;
+
+    var
+        Log: Codeunit "TP View Shp Log";
+}

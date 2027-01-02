@@ -7,7 +7,8 @@
 // OnAfterGetCurrRecord, with a part, with a page extension that reads, a modal list, a row that was typed on, changed, deleted or renamed in
 // the table, a filter, a descending view, an action before or after the switch, and Close after it.
 // Then, when the list closes or switches back: code on the page's close, a row the filter no longer holds, a modal list closed with OK or
-// switched to Edit, a list opened with OpenNew, and a page without a trigger.
+// switched to Edit, a list opened with OpenNew, a page without a trigger, a page that calls CurrPage.Editable(false), and an error in
+// OnAfterGetRecord: the View raises it as it is, Close inside its own error, and both leave the page closed.
 // An answer is the value of the list's field and the log of the reads since the last move.
 // Left out: a Worksheet and a list with Editable = false, where View ends the test with an exception of BC itself.
 codeunit 87983 "TP View Shape Tests"
@@ -801,6 +802,163 @@ codeunit 87983 "TP View Shape Tests"
         Assert.AreEqual('R2;R2;', Log.Take(), 'what the page shows and logs');
     end;
 
+    [Test]
+    procedure NotEditable_MovedThenView()
+    var
+        Pg: TestPage "TP View Shp Fixed";
+        Seen: Text;
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Pg.Next();
+        Pg.Next();
+        Log.Take();
+        Pg.View().Invoke();
+        Assert.AreEqual('3', Pg.Day.Value() + Log.Take(), 'what the page shows and logs');
+    end;
+
+    [Test]
+    procedure NotEditable_ViewMovedClose()
+    var
+        Pg: TestPage "TP View Shp Fixed";
+        Seen: Text;
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Pg.View().Invoke();
+        Pg.Next();
+        Log.Take();
+        Pg.Close();
+        Assert.AreEqual('R2;', Log.Take(), 'what the page shows and logs');
+    end;
+
+    [Test]
+    procedure NotEditable_MovedViewClose()
+    var
+        Pg: TestPage "TP View Shp Fixed";
+        Seen: Text;
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Pg.Next();
+        Pg.View().Invoke();
+        Log.Take();
+        Pg.Close();
+        Assert.AreEqual('R2;', Log.Take(), 'what the page shows and logs');
+    end;
+
+    [Test]
+    procedure Error_MovedChangedThenView()
+    var
+        Pg: TestPage "TP View Shp Errors";
+        Seen: Text;
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Pg.Next();
+        Change(2);
+        Commit();
+        Log.Take();
+        asserterror Pg.View().Invoke();
+        Seen := GetLastErrorText() + Log.Take();
+        asserterror Pg.Close();
+        Assert.AreEqual('row 2 does not loadR2x;/The TestPage is not open.', Seen + '/' + GetLastErrorText() + Log.Take(), 'what the page shows and logs');
+    end;
+
+    [Test]
+    procedure Error_ChangedThenView()
+    var
+        Pg: TestPage "TP View Shp Errors";
+        Seen: Text;
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Change(1);
+        Commit();
+        Log.Take();
+        asserterror Pg.View().Invoke();
+        Seen := GetLastErrorText() + Log.Take();
+        asserterror Pg.Close();
+        Assert.AreEqual('row 1 does not loadR1x;/The TestPage is not open.', Seen + '/' + GetLastErrorText() + Log.Take(), 'what the page shows and logs');
+    end;
+
+    [Test]
+    procedure Error_ViewMovedChangedClose()
+    var
+        Pg: TestPage "TP View Shp Errors";
+        Seen: Text;
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Pg.View().Invoke();
+        Pg.Next();
+        Change(2);
+        Commit();
+        Log.Take();
+        asserterror Pg.Close();
+        Seen := GetLastErrorText() + Log.Take();
+        Assert.AreEqual('One or more errors occurred while closing the page.\\row 2 does not loadR2x;', Seen, 'what the page shows and logs');
+    end;
+
+    [Test]
+    procedure Error_ViewMovedChangedCloseTwice()
+    var
+        Pg: TestPage "TP View Shp Errors";
+        Seen: Text;
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Pg.View().Invoke();
+        Pg.Next();
+        Change(2);
+        Commit();
+        asserterror Pg.Close();
+        Log.Take();
+        asserterror Pg.Close();
+        Seen := GetLastErrorText() + Log.Take();
+        Assert.AreEqual('The TestPage is not open.', Seen, 'what the page shows and logs');
+    end;
+
+    [Test]
+    procedure Error_ViewMovedChangedCloseThenValue()
+    var
+        Pg: TestPage "TP View Shp Errors";
+        Seen: Text;
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Pg.View().Invoke();
+        Pg.Next();
+        Change(2);
+        Commit();
+        asserterror Pg.Close();
+        Log.Take();
+        asserterror Seen := Pg.Day.Value();
+        Seen += GetLastErrorText() + Log.Take();
+        Assert.AreEqual('The TestPage is not open.', Seen, 'what the page shows and logs');
+    end;
+
+    [Test]
+    procedure Error_ViewMovedChangedCloseThenOpen()
+    var
+        Pg: TestPage "TP View Shp Errors";
+        Seen: Text;
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Pg.View().Invoke();
+        Pg.Next();
+        Change(2);
+        Commit();
+        asserterror Pg.Close();
+        Restore(2);
+        Log.Take();
+        Pg.OpenEdit();
+        Seen := Pg.Day.Value() + Log.Take();
+        Pg.Close();
+        Assert.AreEqual('1R1;R2;R3;R4;R5;R6;R1;Q;C;', Seen + Log.Take(), 'what the page shows and logs');
+    end;
+
     [ModalPageHandler]
     procedure CloseHandler(var Pg: TestPage "TP View Shp Plain")
     begin
@@ -823,6 +981,15 @@ codeunit 87983 "TP View Shape Tests"
     begin
         Row.Get(Day);
         Row.Note := 'x';
+        Row.Modify();
+    end;
+
+    local procedure Restore(Day: Integer)
+    var
+        Row: Record "TP View Shp Day";
+    begin
+        Row.Get(Day);
+        Row.Note := '';
         Row.Modify();
     end;
 }

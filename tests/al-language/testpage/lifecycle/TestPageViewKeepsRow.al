@@ -1563,4 +1563,124 @@ codeunit 87953 "TP View Keeps Row"
         Pg.OpenView();
         Assert.AreEqual('open:1[R1;R2;R3;R4;R5;R6;R7;R8;~74~6;R17;R18;R19;R20;R1;] P20:false:1[] P1:false:1[] C:[]', WalkNoFind(Pg, 'P20 P1 C'), 'walk');
     end;
+
+    [Test]
+    procedure Remembers_OpenEdit_Day30_N20P40VP1C()
+    var
+        Pg: TestPage "TP View Row Remembers";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] N20:true:50[R48;R49;N1:1;R50;N1:1;R5~112~:1;R59;N1:1;R60;N1:0;] P40:true:10[] V:10[R10;F=10;R10;] P1:false:10[N-1:-1;R9;N-1:-1;R8;N-1:~96~1;R2;N-1:-1;R1;N-1:0;] C:[R10;]', WalkRemembers(Pg, 'N20 P40 V P1 C'), 'walk');
+    end;
+
+    [Test]
+    procedure Remembers_OpenEdit_Day30_N20P40VFC()
+    var
+        Pg: TestPage "TP View Row Remembers";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] N20:true:50[R48;R49;N1:1;R50;N1:1;R5~112~:1;R59;N1:1;R60;N1:0;] P40:true:10[] V:10[R10;F=10;R10;] F:true:1[N-1:-1;R9;N-1:-1;R8;N-1:~96~1;R2;N-1:-1;R1;N-1:0;] C:[]', WalkRemembers(Pg, 'N20 P40 V F C'), 'walk');
+    end;
+
+    [Test]
+    procedure Remembers_OpenEdit_Day30_P20VFC()
+    var
+        Pg: TestPage "TP View Row Remembers";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] P20:true:10[] V:10[F=10;R10;] F:true:1[N-1:-1;R9;N-1:-1;R8;N-1:~96~1;R2;N-1:-1;R1;N-1:0;] C:[]', WalkRemembers(Pg, 'P20 V F C'), 'walk');
+    end;
+
+    [Test]
+    procedure Remembers_OpenEdit_Day30_VEFC()
+    var
+        Pg: TestPage "TP View Row Remembers";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] V:30[R30;F=30;R30;] E:30[F=30;R30;] F:true:1[R10;N-1:-1;R9;N-1:-1;R8;~100~1;R2;N-1:-1;R1;N-1:0;] C:[]', WalkRemembers(Pg, 'V E F C'), 'walk');
+    end;
+
+    [Test]
+    procedure Remembers_OpenEdit_Day30_VEP20P1C()
+    var
+        Pg: TestPage "TP View Row Remembers";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] V:30[R30;F=30;R30;] E:30[F=30;R30;] P20:true:10[] P1:false:10[R10;N-1:-1;R9;N-1:-1;R8;~100~1;R2;N-1:-1;R1;N-1:0;] C:[R10;]', WalkRemembers(Pg, 'V E P20 P1 C'), 'walk');
+    end;
+
+    [Test]
+    procedure Remembers_OpenEdit_Day30_VEP20FC()
+    var
+        Pg: TestPage "TP View Row Remembers";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] V:30[R30;F=30;R30;] E:30[F=30;R30;] P20:true:10[] F:true:1[R10;N-1:-1;R9;N-1:-1;R8;~100~1;R2;N-1:-1;R1;N-1:0;] C:[]', WalkRemembers(Pg, 'V E P20 F C'), 'walk');
+    end;
+
+    [Test]
+    procedure Follows_OpenEdit_Day30_N20P40VP1C()
+    var
+        Pg: TestPage "TP View Row Follows";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] N20:true:50[R48;R49;N1:1;R50;N1:1;R5~112~:1;R59;N1:1;R60;N1:0;] P40:true:10[] V:10[R10;F=10;R10;] P1:false:10[N-1:-1;R9;N-1:-1;R8;N-1:~96~1;R2;N-1:-1;R1;N-1:0;] C:[R10;]', WalkFollows(Pg, 'N20 P40 V P1 C'), 'walk');
+    end;
+
+    [Test]
+    procedure Follows_OpenEdit_Day30_N20P40VFC()
+    var
+        Pg: TestPage "TP View Row Follows";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] N20:true:50[R48;R49;N1:1;R50;N1:1;R5~112~:1;R59;N1:1;R60;N1:0;] P40:true:10[] V:10[R10;F=10;R10;] F:true:1[N-1:-1;R9;N-1:-1;R8;N-1:~96~1;R2;N-1:-1;R1;N-1:0;] C:[]', WalkFollows(Pg, 'N20 P40 V F C'), 'walk');
+    end;
+
+    [Test]
+    procedure Follows_OpenEdit_Day30_P20VFC()
+    var
+        Pg: TestPage "TP View Row Follows";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] P20:true:10[] V:10[F=10;R10;] F:true:1[N-1:-1;R9;N-1:-1;R8;N-1:~96~1;R2;N-1:-1;R1;N-1:0;] C:[]', WalkFollows(Pg, 'P20 V F C'), 'walk');
+    end;
+
+    [Test]
+    procedure Follows_OpenEdit_Day30_VEFC()
+    var
+        Pg: TestPage "TP View Row Follows";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] V:30[R30;F=30;R30;] E:30[F=30;R30;] F:true:1[R10;N-1:-1;R9;N-1:-1;R8;~100~1;R2;N-1:-1;R1;N-1:0;] C:[]', WalkFollows(Pg, 'V E F C'), 'walk');
+    end;
+
+    [Test]
+    procedure Follows_OpenEdit_Day30_VEP20P1C()
+    var
+        Pg: TestPage "TP View Row Follows";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] V:30[R30;F=30;R30;] E:30[F=30;R30;] P20:true:10[] P1:false:10[R10;N-1:-1;R9;N-1:-1;R8;~100~1;R2;N-1:-1;R1;N-1:0;] C:[R10;]', WalkFollows(Pg, 'V E P20 P1 C'), 'walk');
+    end;
+
+    [Test]
+    procedure Follows_OpenEdit_Day30_VEP20FC()
+    var
+        Pg: TestPage "TP View Row Follows";
+    begin
+        Initialize(30);
+        Pg.OpenEdit();
+        Assert.AreEqual('open:30[F=><30;R30;N1:1;R31;N1:1~406~-1:-1;R11;N-1:-1;R10;] V:30[R30;F=30;R30;] E:30[F=30;R30;] P20:true:10[] F:true:1[R10;N-1:-1;R9;N-1:-1;R8;~100~1;R2;N-1:-1;R1;N-1:0;] C:[]', WalkFollows(Pg, 'V E P20 F C'), 'walk');
+    end;
 }
