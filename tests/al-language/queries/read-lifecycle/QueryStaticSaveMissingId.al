@@ -2649,6 +2649,69 @@ codeunit 51013 "QRY MissingId Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Query_StaticXml_MissingId_ResultUsed_TextWithoutCustomerContent()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Ok: Boolean;
+    begin
+        Initialize();
+
+        TempBlob.CreateOutStream(OutS);
+        Ok := Query.SaveAsXml(99999999, OutS);
+        Observer.Observe('no object', GetLastErrorText(true));
+        ClearLastError();
+        Ok := Query.SaveAsXml(2000000000, OutS);
+        Observer.Observe('first system number', GetLastErrorText(true));
+        ClearLastError();
+        Observer.Expect('no object', '\      The metadata object Query 99999999 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Query 99999999 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        Observer.Expect('first system number', '\      The system metadata object Query 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_MissingId_ResultUsed_TextWithoutCustomerContent()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Ok: Boolean;
+    begin
+        Initialize();
+
+        TempBlob.CreateOutStream(OutS);
+        Ok := Query.SaveAsJson(99999999, OutS);
+        Observer.Observe('no object', GetLastErrorText(true));
+        ClearLastError();
+        Ok := Query.SaveAsJson(2000000000, OutS);
+        Observer.Observe('first system number', GetLastErrorText(true));
+        ClearLastError();
+        Observer.Expect('no object', '\      The metadata object Query 99999999 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Query 99999999 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        Observer.Expect('first system number', '\      The system metadata object Query 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticCsv_MissingId_ResultUsed_TextWithoutCustomerContent()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Ok: Boolean;
+    begin
+        Initialize();
+
+        TempBlob.CreateOutStream(OutS);
+        Ok := Query.SaveAsCsv(99999999, OutS);
+        Observer.Observe('no object', GetLastErrorText(true));
+        ClearLastError();
+        Ok := Query.SaveAsCsv(2000000000, OutS);
+        Observer.Observe('first system number', GetLastErrorText(true));
+        ClearLastError();
+        Observer.Expect('no object', '\      The metadata object Query 99999999 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Query 99999999 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        Observer.Expect('first system number', '\      The system metadata object Query 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        Observer.Verify();
+    end;
+
     [MessageHandler]
     procedure SaveInMessage(Txt: Text[1024])
     var
