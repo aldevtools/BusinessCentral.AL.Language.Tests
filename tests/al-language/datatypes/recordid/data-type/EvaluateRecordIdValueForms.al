@@ -9,13 +9,14 @@
 //   OptionCaptionML, OptionCaption and a blank member, Integer-Integer and Integer-Integer-Code keys. Codeunit "ERK Value Forms AssertError":
 //   every rejected row once more under asserterror (code, text, Format(R) after). Runner PR 10155, review round 1 (H1, H6, H7).
 //   The `Blanks` tests: blanks around a value, outside and inside quotes, and blanks alone, for each of the twelve kinds as the only key value,
-//   before and after a Code value. The tests named after a key layout: ten more layouts of two to four fields (Enum-Code-Integer, three
+//   before and after a Code value; the `More` and `Tabs` tests: ten blanks, blanks alone as the whole key text, rejected values with blanks
+//   around them, and tabs. The tests named after a key layout: ten more layouts of two to four fields (Enum-Code-Integer, three
 //   Integer fields, Guid-Integer and others), each with full, short, empty, rejected and blank values (Runner PR 12015, review round 1).
 // Results: a rejected key text leaves R unchanged (a fresh R stays empty, an R that held 'ERK Code: P' keeps it) in every form; an empty value
 //   of Integer, BigInteger, Decimal, Boolean, Guid, Option and Enum is rejected, of Date, Time and DateTime accepted as the empty value; format
 //   number 9 rejects the forms that are not XML (Boolean No, Time 10:00, Decimal "1,000", ...).
 //   Blanks around a value that is not quoted are dropped in every kind and place; blanks alone read as `""` in their place, also in the last
-//   one. The same text reads by the same rules in every key layout.
+//   one, and as no key values when they are the whole key text of a one-field key. A tab counts like a blank. The same text reads by the same rules in every key layout.
 // BC versions: 27, 28, 29
 
 table 92056 "ERK Option CaptionML"
@@ -4148,6 +4149,1050 @@ codeunit 92061 "ERK Value Forms"
         O.Expect('name 5, ,ab', 'used=No|||0||Evaluate:The value "" can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "" can''t be evaluated into type Integer. xml=No||||Evaluate:The value "" can''t be evaluated into type Integer.');
         O.Expect('name 5,5, ', 'used=Yes|ERK Integer Integer Text: 5,5,""|ERK Integer Integer Text: 5,5,""|92070|[5][5][]|: prior=Yes|ERK Integer Integer Text: 5,5,"" stmt=ok|ERK Integer Integer Text: 5,5,"" xml=Yes|ERK Integer Integer Text: 5,5,""|ERK Integer Integer Text: 5,5,""|[5][5][]|:');
         O.Expect('name  "5", "5", "ab"', 'used=Yes|ERK Integer Integer Text: 5,5,ab|ERK Integer Integer Text: 5,5,ab|92070|[5][5][ab]|: prior=Yes|ERK Integer Integer Text: 5,5,ab stmt=ok|ERK Integer Integer Text: 5,5,ab xml=Yes|ERK Integer Integer Text: 5,5,ab|ERK Integer Integer Text: 5,5,ab|[5][5][ab]|:');
+        O.Verify();
+    end;
+
+    local procedure Tab(): Text
+    var
+        C: Char;
+    begin
+        C := 9;
+        exit(Format(C));
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_Code_More()
+    // CLAIM: what Evaluate gives for ten blanks around a Code value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           A          ', '92010:           A          ');
+        Row(O, 'num  ', '92010:  ');
+        Row(O, 'num           ', '92010:           ');
+        Row(O, 'num   ABCDEFGHIJKLMNOPQRSTU  ', '92010:   ABCDEFGHIJKLMNOPQRSTU  ');
+        Row(O, 'num  "ABCDEFGHIJKLMNOPQRSTU" ', '92010:  "ABCDEFGHIJKLMNOPQRSTU" ');
+        Row(O, 'num " ABCDEFGHIJKLMNOPQRSTU "', '92010: " ABCDEFGHIJKLMNOPQRSTU "');
+        Row(O, 'name           A          ', 'ERK Code:           A          ');
+        Row(O, 'name  ', 'ERK Code:  ');
+        Row(O, 'name           ', 'ERK Code:           ');
+        Row(O, 'name   ABCDEFGHIJKLMNOPQRSTU  ', 'ERK Code:   ABCDEFGHIJKLMNOPQRSTU  ');
+        Row(O, 'name  "ABCDEFGHIJKLMNOPQRSTU" ', 'ERK Code:  "ABCDEFGHIJKLMNOPQRSTU" ');
+        Row(O, 'name " ABCDEFGHIJKLMNOPQRSTU "', 'ERK Code: " ABCDEFGHIJKLMNOPQRSTU "');
+        O.Expect('num           A          ', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('num  ', 'used=Yes|ERK Code|ERK Code|92010|[]|: prior=Yes|ERK Code stmt=ok|ERK Code xml=Yes|ERK Code|ERK Code|[]|:');
+        O.Expect('num           ', 'used=Yes|ERK Code|ERK Code|92010|[]|: prior=Yes|ERK Code stmt=ok|ERK Code xml=Yes|ERK Code|ERK Code|[]|:');
+        O.Expect('num   ABCDEFGHIJKLMNOPQRSTU  ', 'used=No|||0||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU prior=No|ERK Code: P stmt=err|ERK Code: P|StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU xml=No||||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('num  "ABCDEFGHIJKLMNOPQRSTU" ', 'used=No|||0||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU prior=No|ERK Code: P stmt=err|ERK Code: P|StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU xml=No||||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('num " ABCDEFGHIJKLMNOPQRSTU "', 'used=No|||0||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU prior=No|ERK Code: P stmt=err|ERK Code: P|StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU xml=No||||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name           A          ', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('name  ', 'used=Yes|ERK Code|ERK Code|92010|[]|: prior=Yes|ERK Code stmt=ok|ERK Code xml=Yes|ERK Code|ERK Code|[]|:');
+        O.Expect('name           ', 'used=Yes|ERK Code|ERK Code|92010|[]|: prior=Yes|ERK Code stmt=ok|ERK Code xml=Yes|ERK Code|ERK Code|[]|:');
+        O.Expect('name   ABCDEFGHIJKLMNOPQRSTU  ', 'used=No|||0||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU prior=No|ERK Code: P stmt=err|ERK Code: P|StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU xml=No||||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name  "ABCDEFGHIJKLMNOPQRSTU" ', 'used=No|||0||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU prior=No|ERK Code: P stmt=err|ERK Code: P|StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU xml=No||||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Expect('name " ABCDEFGHIJKLMNOPQRSTU "', 'used=No|||0||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU prior=No|ERK Code: P stmt=err|ERK Code: P|StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU xml=No||||StringLengthExceeded:The length of the string is 21, but it must be less than or equal to 20 characters. Value: ABCDEFGHIJKLMNOPQRSTU');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_Code()
+    // CLAIM: what Evaluate gives for a tab beside a Code value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}A', '92010: ' + Tab() + 'A');
+        Row(O, 'num A{TAB}', '92010: A' + Tab());
+        Row(O, 'num {TAB}"A"', '92010: ' + Tab() + '"A"');
+        Row(O, 'num "A"{TAB}', '92010: "A"' + Tab());
+        Row(O, 'num "{TAB}A{TAB}"', '92010: "' + Tab() + 'A' + Tab() + '"');
+        Row(O, 'num {TAB}', '92010: ' + Tab());
+        Row(O, 'name {TAB}A', 'ERK Code: ' + Tab() + 'A');
+        Row(O, 'name A{TAB}', 'ERK Code: A' + Tab());
+        Row(O, 'name {TAB}"A"', 'ERK Code: ' + Tab() + '"A"');
+        Row(O, 'name "A"{TAB}', 'ERK Code: "A"' + Tab());
+        Row(O, 'name "{TAB}A{TAB}"', 'ERK Code: "' + Tab() + 'A' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK Code: ' + Tab());
+        O.Expect('num {TAB}A', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('num A{TAB}', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('num {TAB}"A"', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('num "A"{TAB}', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('num "{TAB}A{TAB}"', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK Code|ERK Code|92010|[]|: prior=Yes|ERK Code stmt=ok|ERK Code xml=Yes|ERK Code|ERK Code|[]|:');
+        O.Expect('name {TAB}A', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('name A{TAB}', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('name {TAB}"A"', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('name "A"{TAB}', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('name "{TAB}A{TAB}"', 'used=Yes|ERK Code: A|ERK Code: A|92010|[A]|: prior=Yes|ERK Code: A stmt=ok|ERK Code: A xml=Yes|ERK Code: A|ERK Code: A|[A]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK Code|ERK Code|92010|[]|: prior=Yes|ERK Code stmt=ok|ERK Code xml=Yes|ERK Code|ERK Code|[]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_Text_More()
+    // CLAIM: what Evaluate gives for ten blanks around a Text value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           ab          ', '92011:           ab          ');
+        Row(O, 'num  ', '92011:  ');
+        Row(O, 'num           ', '92011:           ');
+        Row(O, 'num   ABCDEFGHIJKLMNOPQRSTU  ', '92011:   ABCDEFGHIJKLMNOPQRSTU  ');
+        Row(O, 'num  "ABCDEFGHIJKLMNOPQRSTU" ', '92011:  "ABCDEFGHIJKLMNOPQRSTU" ');
+        Row(O, 'num " ABCDEFGHIJKLMNOPQRSTU "', '92011: " ABCDEFGHIJKLMNOPQRSTU "');
+        Row(O, 'num two A, ABCDEFGHIJKLMNOPQRSTU ', '92033: A, ABCDEFGHIJKLMNOPQRSTU ');
+        Row(O, 'num two A,          ab          ', '92033: A,          ab          ');
+        Row(O, 'num two A,          ', '92033: A,          ');
+        Row(O, 'name           ab          ', 'ERK Text:           ab          ');
+        Row(O, 'name  ', 'ERK Text:  ');
+        Row(O, 'name           ', 'ERK Text:           ');
+        Row(O, 'name   ABCDEFGHIJKLMNOPQRSTU  ', 'ERK Text:   ABCDEFGHIJKLMNOPQRSTU  ');
+        Row(O, 'name  "ABCDEFGHIJKLMNOPQRSTU" ', 'ERK Text:  "ABCDEFGHIJKLMNOPQRSTU" ');
+        Row(O, 'name " ABCDEFGHIJKLMNOPQRSTU "', 'ERK Text: " ABCDEFGHIJKLMNOPQRSTU "');
+        Row(O, 'name two A, ABCDEFGHIJKLMNOPQRSTU ', 'ERK Code Text: A, ABCDEFGHIJKLMNOPQRSTU ');
+        Row(O, 'name two A,          ab          ', 'ERK Code Text: A,          ab          ');
+        Row(O, 'name two A,          ', 'ERK Code Text: A,          ');
+        O.Expect('num           ab          ', 'used=Yes|ERK Text: ab|ERK Text: ab|92011|[ab]|: prior=Yes|ERK Text: ab stmt=ok|ERK Text: ab xml=Yes|ERK Text: ab|ERK Text: ab|[ab]|:');
+        O.Expect('num  ', 'used=Yes|ERK Text|ERK Text|92011|[]|: prior=Yes|ERK Text stmt=ok|ERK Text xml=Yes|ERK Text|ERK Text|[]|:');
+        O.Expect('num           ', 'used=Yes|ERK Text|ERK Text|92011|[]|: prior=Yes|ERK Text stmt=ok|ERK Text xml=Yes|ERK Text|ERK Text|[]|:');
+        O.Expect('num   ABCDEFGHIJKLMNOPQRSTU  ', 'used=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU|ERK Text: ABCDEFGHIJKLMNOPQRSTU|92011|[ABCDEFGHIJKLMNOPQRSTU]|: prior=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU stmt=ok|ERK Text: ABCDEFGHIJKLMNOPQRSTU xml=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU|ERK Text: ABCDEFGHIJKLMNOPQRSTU|[ABCDEFGHIJKLMNOPQRSTU]|:');
+        O.Expect('num  "ABCDEFGHIJKLMNOPQRSTU" ', 'used=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU|ERK Text: ABCDEFGHIJKLMNOPQRSTU|92011|[ABCDEFGHIJKLMNOPQRSTU]|: prior=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU stmt=ok|ERK Text: ABCDEFGHIJKLMNOPQRSTU xml=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU|ERK Text: ABCDEFGHIJKLMNOPQRSTU|[ABCDEFGHIJKLMNOPQRSTU]|:');
+        O.Expect('num " ABCDEFGHIJKLMNOPQRSTU "', 'used=Yes|ERK Text: " ABCDEFGHIJKLMNOPQRSTU "|ERK Text: " ABCDEFGHIJKLMNOPQRSTU "|92011|[ ABCDEFGHIJKLMNOPQRSTU ]|: prior=Yes|ERK Text: " ABCDEFGHIJKLMNOPQRSTU " stmt=ok|ERK Text: " ABCDEFGHIJKLMNOPQRSTU " xml=Yes|ERK Text: " ABCDEFGHIJKLMNOPQRSTU "|ERK Text: " ABCDEFGHIJKLMNOPQRSTU "|[ ABCDEFGHIJKLMNOPQRSTU ]|:');
+        O.Expect('num two A, ABCDEFGHIJKLMNOPQRSTU ', 'used=Yes|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU|92033|[A][ABCDEFGHIJKLMNOPQRSTU]|: prior=Yes|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU stmt=ok|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU xml=Yes|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU|[A][ABCDEFGHIJKLMNOPQRSTU]|:');
+        O.Expect('num two A,          ab          ', 'used=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|92033|[A][ab]|: prior=Yes|ERK Code Text: A,ab stmt=ok|ERK Code Text: A,ab xml=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|[A][ab]|:');
+        O.Expect('num two A,          ', 'used=Yes|ERK Code Text: A,""|ERK Code Text: A,""|92033|[A][]|: prior=Yes|ERK Code Text: A,"" stmt=ok|ERK Code Text: A,"" xml=Yes|ERK Code Text: A,""|ERK Code Text: A,""|[A][]|:');
+        O.Expect('name           ab          ', 'used=Yes|ERK Text: ab|ERK Text: ab|92011|[ab]|: prior=Yes|ERK Text: ab stmt=ok|ERK Text: ab xml=Yes|ERK Text: ab|ERK Text: ab|[ab]|:');
+        O.Expect('name  ', 'used=Yes|ERK Text|ERK Text|92011|[]|: prior=Yes|ERK Text stmt=ok|ERK Text xml=Yes|ERK Text|ERK Text|[]|:');
+        O.Expect('name           ', 'used=Yes|ERK Text|ERK Text|92011|[]|: prior=Yes|ERK Text stmt=ok|ERK Text xml=Yes|ERK Text|ERK Text|[]|:');
+        O.Expect('name   ABCDEFGHIJKLMNOPQRSTU  ', 'used=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU|ERK Text: ABCDEFGHIJKLMNOPQRSTU|92011|[ABCDEFGHIJKLMNOPQRSTU]|: prior=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU stmt=ok|ERK Text: ABCDEFGHIJKLMNOPQRSTU xml=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU|ERK Text: ABCDEFGHIJKLMNOPQRSTU|[ABCDEFGHIJKLMNOPQRSTU]|:');
+        O.Expect('name  "ABCDEFGHIJKLMNOPQRSTU" ', 'used=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU|ERK Text: ABCDEFGHIJKLMNOPQRSTU|92011|[ABCDEFGHIJKLMNOPQRSTU]|: prior=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU stmt=ok|ERK Text: ABCDEFGHIJKLMNOPQRSTU xml=Yes|ERK Text: ABCDEFGHIJKLMNOPQRSTU|ERK Text: ABCDEFGHIJKLMNOPQRSTU|[ABCDEFGHIJKLMNOPQRSTU]|:');
+        O.Expect('name " ABCDEFGHIJKLMNOPQRSTU "', 'used=Yes|ERK Text: " ABCDEFGHIJKLMNOPQRSTU "|ERK Text: " ABCDEFGHIJKLMNOPQRSTU "|92011|[ ABCDEFGHIJKLMNOPQRSTU ]|: prior=Yes|ERK Text: " ABCDEFGHIJKLMNOPQRSTU " stmt=ok|ERK Text: " ABCDEFGHIJKLMNOPQRSTU " xml=Yes|ERK Text: " ABCDEFGHIJKLMNOPQRSTU "|ERK Text: " ABCDEFGHIJKLMNOPQRSTU "|[ ABCDEFGHIJKLMNOPQRSTU ]|:');
+        O.Expect('name two A, ABCDEFGHIJKLMNOPQRSTU ', 'used=Yes|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU|92033|[A][ABCDEFGHIJKLMNOPQRSTU]|: prior=Yes|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU stmt=ok|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU xml=Yes|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU|ERK Code Text: A,ABCDEFGHIJKLMNOPQRSTU|[A][ABCDEFGHIJKLMNOPQRSTU]|:');
+        O.Expect('name two A,          ab          ', 'used=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|92033|[A][ab]|: prior=Yes|ERK Code Text: A,ab stmt=ok|ERK Code Text: A,ab xml=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|[A][ab]|:');
+        O.Expect('name two A,          ', 'used=Yes|ERK Code Text: A,""|ERK Code Text: A,""|92033|[A][]|: prior=Yes|ERK Code Text: A,"" stmt=ok|ERK Code Text: A,"" xml=Yes|ERK Code Text: A,""|ERK Code Text: A,""|[A][]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_Text()
+    // CLAIM: what Evaluate gives for a tab beside a Text value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}ab', '92011: ' + Tab() + 'ab');
+        Row(O, 'num ab{TAB}', '92011: ab' + Tab());
+        Row(O, 'num {TAB}"ab"', '92011: ' + Tab() + '"ab"');
+        Row(O, 'num "ab"{TAB}', '92011: "ab"' + Tab());
+        Row(O, 'num "{TAB}ab{TAB}"', '92011: "' + Tab() + 'ab' + Tab() + '"');
+        Row(O, 'num {TAB}', '92011: ' + Tab());
+        Row(O, 'num two A,{TAB}ab', '92033: A,' + Tab() + 'ab');
+        Row(O, 'num two A{TAB},ab', '92033: A' + Tab() + ',ab');
+        Row(O, 'name {TAB}ab', 'ERK Text: ' + Tab() + 'ab');
+        Row(O, 'name ab{TAB}', 'ERK Text: ab' + Tab());
+        Row(O, 'name {TAB}"ab"', 'ERK Text: ' + Tab() + '"ab"');
+        Row(O, 'name "ab"{TAB}', 'ERK Text: "ab"' + Tab());
+        Row(O, 'name "{TAB}ab{TAB}"', 'ERK Text: "' + Tab() + 'ab' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK Text: ' + Tab());
+        Row(O, 'name two A,{TAB}ab', 'ERK Code Text: A,' + Tab() + 'ab');
+        Row(O, 'name two A{TAB},ab', 'ERK Code Text: A' + Tab() + ',ab');
+        O.Expect('num {TAB}ab', 'used=Yes|ERK Text: ab|ERK Text: ab|92011|[ab]|: prior=Yes|ERK Text: ab stmt=ok|ERK Text: ab xml=Yes|ERK Text: ab|ERK Text: ab|[ab]|:');
+        O.Expect('num ab{TAB}', 'used=Yes|ERK Text: ab|ERK Text: ab|92011|[ab]|: prior=Yes|ERK Text: ab stmt=ok|ERK Text: ab xml=Yes|ERK Text: ab|ERK Text: ab|[ab]|:');
+        O.Expect('num {TAB}"ab"', 'used=Yes|ERK Text: ab|ERK Text: ab|92011|[ab]|: prior=Yes|ERK Text: ab stmt=ok|ERK Text: ab xml=Yes|ERK Text: ab|ERK Text: ab|[ab]|:');
+        O.Expect('num "ab"{TAB}', 'used=Yes|ERK Text: ab|ERK Text: ab|92011|[ab]|: prior=Yes|ERK Text: ab stmt=ok|ERK Text: ab xml=Yes|ERK Text: ab|ERK Text: ab|[ab]|:');
+        O.Expect('num "{TAB}ab{TAB}"', 'used=Yes|ERK Text: \tab\t|ERK Text: \tab\t|92011|[\tab\t]|: prior=Yes|ERK Text: \tab\t stmt=ok|ERK Text: \tab\t xml=Yes|ERK Text: \tab\t|ERK Text: \tab\t|[\tab\t]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK Text|ERK Text|92011|[]|: prior=Yes|ERK Text stmt=ok|ERK Text xml=Yes|ERK Text|ERK Text|[]|:');
+        O.Expect('num two A,{TAB}ab', 'used=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|92033|[A][ab]|: prior=Yes|ERK Code Text: A,ab stmt=ok|ERK Code Text: A,ab xml=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|[A][ab]|:');
+        O.Expect('num two A{TAB},ab', 'used=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|92033|[A][ab]|: prior=Yes|ERK Code Text: A,ab stmt=ok|ERK Code Text: A,ab xml=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|[A][ab]|:');
+        O.Expect('name {TAB}ab', 'used=Yes|ERK Text: ab|ERK Text: ab|92011|[ab]|: prior=Yes|ERK Text: ab stmt=ok|ERK Text: ab xml=Yes|ERK Text: ab|ERK Text: ab|[ab]|:');
+        O.Expect('name ab{TAB}', 'used=Yes|ERK Text: ab|ERK Text: ab|92011|[ab]|: prior=Yes|ERK Text: ab stmt=ok|ERK Text: ab xml=Yes|ERK Text: ab|ERK Text: ab|[ab]|:');
+        O.Expect('name {TAB}"ab"', 'used=Yes|ERK Text: ab|ERK Text: ab|92011|[ab]|: prior=Yes|ERK Text: ab stmt=ok|ERK Text: ab xml=Yes|ERK Text: ab|ERK Text: ab|[ab]|:');
+        O.Expect('name "ab"{TAB}', 'used=Yes|ERK Text: ab|ERK Text: ab|92011|[ab]|: prior=Yes|ERK Text: ab stmt=ok|ERK Text: ab xml=Yes|ERK Text: ab|ERK Text: ab|[ab]|:');
+        O.Expect('name "{TAB}ab{TAB}"', 'used=Yes|ERK Text: \tab\t|ERK Text: \tab\t|92011|[\tab\t]|: prior=Yes|ERK Text: \tab\t stmt=ok|ERK Text: \tab\t xml=Yes|ERK Text: \tab\t|ERK Text: \tab\t|[\tab\t]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK Text|ERK Text|92011|[]|: prior=Yes|ERK Text stmt=ok|ERK Text xml=Yes|ERK Text|ERK Text|[]|:');
+        O.Expect('name two A,{TAB}ab', 'used=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|92033|[A][ab]|: prior=Yes|ERK Code Text: A,ab stmt=ok|ERK Code Text: A,ab xml=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|[A][ab]|:');
+        O.Expect('name two A{TAB},ab', 'used=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|92033|[A][ab]|: prior=Yes|ERK Code Text: A,ab stmt=ok|ERK Code Text: A,ab xml=Yes|ERK Code Text: A,ab|ERK Code Text: A,ab|[A][ab]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_Integer_More()
+    // CLAIM: what Evaluate gives for ten blanks around a Integer value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           5          ', '92012:           5          ');
+        Row(O, 'num  ', '92012:  ');
+        Row(O, 'num           ', '92012:           ');
+        Row(O, 'num   abc  ', '92012:   abc  ');
+        Row(O, 'num  "abc" ', '92012:  "abc" ');
+        Row(O, 'num " abc "', '92012: " abc "');
+        Row(O, 'num two A, abc ', '92034: A, abc ');
+        Row(O, 'num two A,          5          ', '92034: A,          5          ');
+        Row(O, 'num two A,          ', '92034: A,          ');
+        Row(O, 'name           5          ', 'ERK Integer:           5          ');
+        Row(O, 'name  ', 'ERK Integer:  ');
+        Row(O, 'name           ', 'ERK Integer:           ');
+        Row(O, 'name   abc  ', 'ERK Integer:   abc  ');
+        Row(O, 'name  "abc" ', 'ERK Integer:  "abc" ');
+        Row(O, 'name " abc "', 'ERK Integer: " abc "');
+        Row(O, 'name two A, abc ', 'ERK Code Integer: A, abc ');
+        Row(O, 'name two A,          5          ', 'ERK Code Integer: A,          5          ');
+        Row(O, 'name two A,          ', 'ERK Code Integer: A,          ');
+        O.Expect('num           5          ', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('num  ', 'used=Yes|ERK Integer|ERK Integer|92012|[0]|: prior=Yes|ERK Integer stmt=ok|ERK Integer xml=Yes|ERK Integer|ERK Integer|[0]|:');
+        O.Expect('num           ', 'used=Yes|ERK Integer|ERK Integer|92012|[0]|: prior=Yes|ERK Integer stmt=ok|ERK Integer xml=Yes|ERK Integer|ERK Integer|[0]|:');
+        O.Expect('num   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Integer. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('num  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Integer. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('num " abc "', 'used=No|||0||Evaluate:The value " abc " can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value " abc " can''t be evaluated into type Integer. xml=No||||Evaluate:The value " abc " can''t be evaluated into type Integer.');
+        O.Expect('num two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Integer. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('num two A,          5          ', 'used=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|92034|[A][5]|: prior=Yes|ERK Code Integer: A,5 stmt=ok|ERK Code Integer: A,5 xml=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|[A][5]|:');
+        O.Expect('num two A,          ', 'used=No|||0||Evaluate:The value "" can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "" can''t be evaluated into type Integer. xml=No||||Evaluate:The value "" can''t be evaluated into type Integer.');
+        O.Expect('name           5          ', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('name  ', 'used=Yes|ERK Integer|ERK Integer|92012|[0]|: prior=Yes|ERK Integer stmt=ok|ERK Integer xml=Yes|ERK Integer|ERK Integer|[0]|:');
+        O.Expect('name           ', 'used=Yes|ERK Integer|ERK Integer|92012|[0]|: prior=Yes|ERK Integer stmt=ok|ERK Integer xml=Yes|ERK Integer|ERK Integer|[0]|:');
+        O.Expect('name   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Integer. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Integer. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name " abc "', 'used=No|||0||Evaluate:The value " abc " can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value " abc " can''t be evaluated into type Integer. xml=No||||Evaluate:The value " abc " can''t be evaluated into type Integer.');
+        O.Expect('name two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Integer. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Integer.');
+        O.Expect('name two A,          5          ', 'used=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|92034|[A][5]|: prior=Yes|ERK Code Integer: A,5 stmt=ok|ERK Code Integer: A,5 xml=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|[A][5]|:');
+        O.Expect('name two A,          ', 'used=No|||0||Evaluate:The value "" can''t be evaluated into type Integer. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "" can''t be evaluated into type Integer. xml=No||||Evaluate:The value "" can''t be evaluated into type Integer.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_Integer()
+    // CLAIM: what Evaluate gives for a tab beside a Integer value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}5', '92012: ' + Tab() + '5');
+        Row(O, 'num 5{TAB}', '92012: 5' + Tab());
+        Row(O, 'num {TAB}"5"', '92012: ' + Tab() + '"5"');
+        Row(O, 'num "5"{TAB}', '92012: "5"' + Tab());
+        Row(O, 'num "{TAB}5{TAB}"', '92012: "' + Tab() + '5' + Tab() + '"');
+        Row(O, 'num {TAB}', '92012: ' + Tab());
+        Row(O, 'num two A,{TAB}5', '92034: A,' + Tab() + '5');
+        Row(O, 'num two A{TAB},5', '92034: A' + Tab() + ',5');
+        Row(O, 'name {TAB}5', 'ERK Integer: ' + Tab() + '5');
+        Row(O, 'name 5{TAB}', 'ERK Integer: 5' + Tab());
+        Row(O, 'name {TAB}"5"', 'ERK Integer: ' + Tab() + '"5"');
+        Row(O, 'name "5"{TAB}', 'ERK Integer: "5"' + Tab());
+        Row(O, 'name "{TAB}5{TAB}"', 'ERK Integer: "' + Tab() + '5' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK Integer: ' + Tab());
+        Row(O, 'name two A,{TAB}5', 'ERK Code Integer: A,' + Tab() + '5');
+        Row(O, 'name two A{TAB},5', 'ERK Code Integer: A' + Tab() + ',5');
+        O.Expect('num {TAB}5', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('num 5{TAB}', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('num {TAB}"5"', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('num "5"{TAB}', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('num "{TAB}5{TAB}"', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK Integer|ERK Integer|92012|[0]|: prior=Yes|ERK Integer stmt=ok|ERK Integer xml=Yes|ERK Integer|ERK Integer|[0]|:');
+        O.Expect('num two A,{TAB}5', 'used=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|92034|[A][5]|: prior=Yes|ERK Code Integer: A,5 stmt=ok|ERK Code Integer: A,5 xml=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|[A][5]|:');
+        O.Expect('num two A{TAB},5', 'used=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|92034|[A][5]|: prior=Yes|ERK Code Integer: A,5 stmt=ok|ERK Code Integer: A,5 xml=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|[A][5]|:');
+        O.Expect('name {TAB}5', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('name 5{TAB}', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('name {TAB}"5"', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('name "5"{TAB}', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('name "{TAB}5{TAB}"', 'used=Yes|ERK Integer: 5|ERK Integer: 5|92012|[5]|: prior=Yes|ERK Integer: 5 stmt=ok|ERK Integer: 5 xml=Yes|ERK Integer: 5|ERK Integer: 5|[5]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK Integer|ERK Integer|92012|[0]|: prior=Yes|ERK Integer stmt=ok|ERK Integer xml=Yes|ERK Integer|ERK Integer|[0]|:');
+        O.Expect('name two A,{TAB}5', 'used=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|92034|[A][5]|: prior=Yes|ERK Code Integer: A,5 stmt=ok|ERK Code Integer: A,5 xml=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|[A][5]|:');
+        O.Expect('name two A{TAB},5', 'used=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|92034|[A][5]|: prior=Yes|ERK Code Integer: A,5 stmt=ok|ERK Code Integer: A,5 xml=Yes|ERK Code Integer: A,5|ERK Code Integer: A,5|[A][5]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_BigInteger_More()
+    // CLAIM: what Evaluate gives for ten blanks around a BigInteger value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           5          ', '92013:           5          ');
+        Row(O, 'num  ', '92013:  ');
+        Row(O, 'num           ', '92013:           ');
+        Row(O, 'num   abc  ', '92013:   abc  ');
+        Row(O, 'num  "abc" ', '92013:  "abc" ');
+        Row(O, 'num " abc "', '92013: " abc "');
+        Row(O, 'num two A, abc ', '92035: A, abc ');
+        Row(O, 'num two A,          5          ', '92035: A,          5          ');
+        Row(O, 'num two A,          ', '92035: A,          ');
+        Row(O, 'name           5          ', 'ERK BigInteger:           5          ');
+        Row(O, 'name  ', 'ERK BigInteger:  ');
+        Row(O, 'name           ', 'ERK BigInteger:           ');
+        Row(O, 'name   abc  ', 'ERK BigInteger:   abc  ');
+        Row(O, 'name  "abc" ', 'ERK BigInteger:  "abc" ');
+        Row(O, 'name " abc "', 'ERK BigInteger: " abc "');
+        Row(O, 'name two A, abc ', 'ERK Code BigInteger: A, abc ');
+        Row(O, 'name two A,          5          ', 'ERK Code BigInteger: A,          5          ');
+        Row(O, 'name two A,          ', 'ERK Code BigInteger: A,          ');
+        O.Expect('num           5          ', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('num  ', 'used=Yes|ERK BigInteger|ERK BigInteger|92013|[0]|: prior=Yes|ERK BigInteger stmt=ok|ERK BigInteger xml=Yes|ERK BigInteger|ERK BigInteger|[0]|:');
+        O.Expect('num           ', 'used=Yes|ERK BigInteger|ERK BigInteger|92013|[0]|: prior=Yes|ERK BigInteger stmt=ok|ERK BigInteger xml=Yes|ERK BigInteger|ERK BigInteger|[0]|:');
+        O.Expect('num   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type BigInteger. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type BigInteger. xml=No||||Evaluate:The value "abc" can''t be evaluated into type BigInteger.');
+        O.Expect('num  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type BigInteger. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type BigInteger. xml=No||||Evaluate:The value "abc" can''t be evaluated into type BigInteger.');
+        O.Expect('num " abc "', 'used=No|||0||Evaluate:The value " abc " can''t be evaluated into type BigInteger. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value " abc " can''t be evaluated into type BigInteger. xml=No||||Evaluate:The value " abc " can''t be evaluated into type BigInteger.');
+        O.Expect('num two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type BigInteger. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type BigInteger. xml=No||||Evaluate:The value "abc" can''t be evaluated into type BigInteger.');
+        O.Expect('num two A,          5          ', 'used=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|92035|[A][5]|: prior=Yes|ERK Code BigInteger: A,5 stmt=ok|ERK Code BigInteger: A,5 xml=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|[A][5]|:');
+        O.Expect('num two A,          ', 'used=No|||0||Evaluate:The value "" can''t be evaluated into type BigInteger. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "" can''t be evaluated into type BigInteger. xml=No||||Evaluate:The value "" can''t be evaluated into type BigInteger.');
+        O.Expect('name           5          ', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('name  ', 'used=Yes|ERK BigInteger|ERK BigInteger|92013|[0]|: prior=Yes|ERK BigInteger stmt=ok|ERK BigInteger xml=Yes|ERK BigInteger|ERK BigInteger|[0]|:');
+        O.Expect('name           ', 'used=Yes|ERK BigInteger|ERK BigInteger|92013|[0]|: prior=Yes|ERK BigInteger stmt=ok|ERK BigInteger xml=Yes|ERK BigInteger|ERK BigInteger|[0]|:');
+        O.Expect('name   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type BigInteger. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type BigInteger. xml=No||||Evaluate:The value "abc" can''t be evaluated into type BigInteger.');
+        O.Expect('name  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type BigInteger. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type BigInteger. xml=No||||Evaluate:The value "abc" can''t be evaluated into type BigInteger.');
+        O.Expect('name " abc "', 'used=No|||0||Evaluate:The value " abc " can''t be evaluated into type BigInteger. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value " abc " can''t be evaluated into type BigInteger. xml=No||||Evaluate:The value " abc " can''t be evaluated into type BigInteger.');
+        O.Expect('name two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type BigInteger. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type BigInteger. xml=No||||Evaluate:The value "abc" can''t be evaluated into type BigInteger.');
+        O.Expect('name two A,          5          ', 'used=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|92035|[A][5]|: prior=Yes|ERK Code BigInteger: A,5 stmt=ok|ERK Code BigInteger: A,5 xml=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|[A][5]|:');
+        O.Expect('name two A,          ', 'used=No|||0||Evaluate:The value "" can''t be evaluated into type BigInteger. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "" can''t be evaluated into type BigInteger. xml=No||||Evaluate:The value "" can''t be evaluated into type BigInteger.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_BigInteger()
+    // CLAIM: what Evaluate gives for a tab beside a BigInteger value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}5', '92013: ' + Tab() + '5');
+        Row(O, 'num 5{TAB}', '92013: 5' + Tab());
+        Row(O, 'num {TAB}"5"', '92013: ' + Tab() + '"5"');
+        Row(O, 'num "5"{TAB}', '92013: "5"' + Tab());
+        Row(O, 'num "{TAB}5{TAB}"', '92013: "' + Tab() + '5' + Tab() + '"');
+        Row(O, 'num {TAB}', '92013: ' + Tab());
+        Row(O, 'num two A,{TAB}5', '92035: A,' + Tab() + '5');
+        Row(O, 'num two A{TAB},5', '92035: A' + Tab() + ',5');
+        Row(O, 'name {TAB}5', 'ERK BigInteger: ' + Tab() + '5');
+        Row(O, 'name 5{TAB}', 'ERK BigInteger: 5' + Tab());
+        Row(O, 'name {TAB}"5"', 'ERK BigInteger: ' + Tab() + '"5"');
+        Row(O, 'name "5"{TAB}', 'ERK BigInteger: "5"' + Tab());
+        Row(O, 'name "{TAB}5{TAB}"', 'ERK BigInteger: "' + Tab() + '5' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK BigInteger: ' + Tab());
+        Row(O, 'name two A,{TAB}5', 'ERK Code BigInteger: A,' + Tab() + '5');
+        Row(O, 'name two A{TAB},5', 'ERK Code BigInteger: A' + Tab() + ',5');
+        O.Expect('num {TAB}5', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('num 5{TAB}', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('num {TAB}"5"', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('num "5"{TAB}', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('num "{TAB}5{TAB}"', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK BigInteger|ERK BigInteger|92013|[0]|: prior=Yes|ERK BigInteger stmt=ok|ERK BigInteger xml=Yes|ERK BigInteger|ERK BigInteger|[0]|:');
+        O.Expect('num two A,{TAB}5', 'used=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|92035|[A][5]|: prior=Yes|ERK Code BigInteger: A,5 stmt=ok|ERK Code BigInteger: A,5 xml=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|[A][5]|:');
+        O.Expect('num two A{TAB},5', 'used=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|92035|[A][5]|: prior=Yes|ERK Code BigInteger: A,5 stmt=ok|ERK Code BigInteger: A,5 xml=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|[A][5]|:');
+        O.Expect('name {TAB}5', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('name 5{TAB}', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('name {TAB}"5"', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('name "5"{TAB}', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('name "{TAB}5{TAB}"', 'used=Yes|ERK BigInteger: 5|ERK BigInteger: 5|92013|[5]|: prior=Yes|ERK BigInteger: 5 stmt=ok|ERK BigInteger: 5 xml=Yes|ERK BigInteger: 5|ERK BigInteger: 5|[5]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK BigInteger|ERK BigInteger|92013|[0]|: prior=Yes|ERK BigInteger stmt=ok|ERK BigInteger xml=Yes|ERK BigInteger|ERK BigInteger|[0]|:');
+        O.Expect('name two A,{TAB}5', 'used=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|92035|[A][5]|: prior=Yes|ERK Code BigInteger: A,5 stmt=ok|ERK Code BigInteger: A,5 xml=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|[A][5]|:');
+        O.Expect('name two A{TAB},5', 'used=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|92035|[A][5]|: prior=Yes|ERK Code BigInteger: A,5 stmt=ok|ERK Code BigInteger: A,5 xml=Yes|ERK Code BigInteger: A,5|ERK Code BigInteger: A,5|[A][5]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_Decimal_More()
+    // CLAIM: what Evaluate gives for ten blanks around a Decimal value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           1.5          ', '92014:           1.5          ');
+        Row(O, 'num  ', '92014:  ');
+        Row(O, 'num           ', '92014:           ');
+        Row(O, 'num   abc  ', '92014:   abc  ');
+        Row(O, 'num  "abc" ', '92014:  "abc" ');
+        Row(O, 'num " abc "', '92014: " abc "');
+        Row(O, 'num two A, abc ', '92036: A, abc ');
+        Row(O, 'num two A,          1.5          ', '92036: A,          1.5          ');
+        Row(O, 'num two A,          ', '92036: A,          ');
+        Row(O, 'name           1.5          ', 'ERK Decimal:           1.5          ');
+        Row(O, 'name  ', 'ERK Decimal:  ');
+        Row(O, 'name           ', 'ERK Decimal:           ');
+        Row(O, 'name   abc  ', 'ERK Decimal:   abc  ');
+        Row(O, 'name  "abc" ', 'ERK Decimal:  "abc" ');
+        Row(O, 'name " abc "', 'ERK Decimal: " abc "');
+        Row(O, 'name two A, abc ', 'ERK Code Decimal: A, abc ');
+        Row(O, 'name two A,          1.5          ', 'ERK Code Decimal: A,          1.5          ');
+        Row(O, 'name two A,          ', 'ERK Code Decimal: A,          ');
+        O.Expect('num           1.5          ', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('num  ', 'used=Yes|ERK Decimal|ERK Decimal|92014|[0]|: prior=Yes|ERK Decimal stmt=ok|ERK Decimal xml=Yes|ERK Decimal|ERK Decimal|[0]|:');
+        O.Expect('num           ', 'used=Yes|ERK Decimal|ERK Decimal|92014|[0]|: prior=Yes|ERK Decimal stmt=ok|ERK Decimal xml=Yes|ERK Decimal|ERK Decimal|[0]|:');
+        O.Expect('num   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Decimal. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Decimal. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Decimal.');
+        O.Expect('num  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Decimal. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Decimal. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Decimal.');
+        O.Expect('num " abc "', 'used=No|||0||Evaluate:The value " abc " can''t be evaluated into type Decimal. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value " abc " can''t be evaluated into type Decimal. xml=No||||Evaluate:The value " abc " can''t be evaluated into type Decimal.');
+        O.Expect('num two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Decimal. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Decimal. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Decimal.');
+        O.Expect('num two A,          1.5          ', 'used=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|92036|[A][1.5]|: prior=Yes|ERK Code Decimal: A,1.5 stmt=ok|ERK Code Decimal: A,1.5 xml=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|[A][1.5]|:');
+        O.Expect('num two A,          ', 'used=No|||0||Evaluate:The value "" can''t be evaluated into type Decimal. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "" can''t be evaluated into type Decimal. xml=No||||Evaluate:The value "" can''t be evaluated into type Decimal.');
+        O.Expect('name           1.5          ', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('name  ', 'used=Yes|ERK Decimal|ERK Decimal|92014|[0]|: prior=Yes|ERK Decimal stmt=ok|ERK Decimal xml=Yes|ERK Decimal|ERK Decimal|[0]|:');
+        O.Expect('name           ', 'used=Yes|ERK Decimal|ERK Decimal|92014|[0]|: prior=Yes|ERK Decimal stmt=ok|ERK Decimal xml=Yes|ERK Decimal|ERK Decimal|[0]|:');
+        O.Expect('name   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Decimal. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Decimal. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Decimal.');
+        O.Expect('name  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Decimal. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Decimal. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Decimal.');
+        O.Expect('name " abc "', 'used=No|||0||Evaluate:The value " abc " can''t be evaluated into type Decimal. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value " abc " can''t be evaluated into type Decimal. xml=No||||Evaluate:The value " abc " can''t be evaluated into type Decimal.');
+        O.Expect('name two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Decimal. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Decimal. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Decimal.');
+        O.Expect('name two A,          1.5          ', 'used=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|92036|[A][1.5]|: prior=Yes|ERK Code Decimal: A,1.5 stmt=ok|ERK Code Decimal: A,1.5 xml=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|[A][1.5]|:');
+        O.Expect('name two A,          ', 'used=No|||0||Evaluate:The value "" can''t be evaluated into type Decimal. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "" can''t be evaluated into type Decimal. xml=No||||Evaluate:The value "" can''t be evaluated into type Decimal.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_Decimal()
+    // CLAIM: what Evaluate gives for a tab beside a Decimal value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}1.5', '92014: ' + Tab() + '1.5');
+        Row(O, 'num 1.5{TAB}', '92014: 1.5' + Tab());
+        Row(O, 'num {TAB}"1.5"', '92014: ' + Tab() + '"1.5"');
+        Row(O, 'num "1.5"{TAB}', '92014: "1.5"' + Tab());
+        Row(O, 'num "{TAB}1.5{TAB}"', '92014: "' + Tab() + '1.5' + Tab() + '"');
+        Row(O, 'num {TAB}', '92014: ' + Tab());
+        Row(O, 'num two A,{TAB}1.5', '92036: A,' + Tab() + '1.5');
+        Row(O, 'num two A{TAB},1.5', '92036: A' + Tab() + ',1.5');
+        Row(O, 'name {TAB}1.5', 'ERK Decimal: ' + Tab() + '1.5');
+        Row(O, 'name 1.5{TAB}', 'ERK Decimal: 1.5' + Tab());
+        Row(O, 'name {TAB}"1.5"', 'ERK Decimal: ' + Tab() + '"1.5"');
+        Row(O, 'name "1.5"{TAB}', 'ERK Decimal: "1.5"' + Tab());
+        Row(O, 'name "{TAB}1.5{TAB}"', 'ERK Decimal: "' + Tab() + '1.5' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK Decimal: ' + Tab());
+        Row(O, 'name two A,{TAB}1.5', 'ERK Code Decimal: A,' + Tab() + '1.5');
+        Row(O, 'name two A{TAB},1.5', 'ERK Code Decimal: A' + Tab() + ',1.5');
+        O.Expect('num {TAB}1.5', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('num 1.5{TAB}', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('num {TAB}"1.5"', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('num "1.5"{TAB}', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('num "{TAB}1.5{TAB}"', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK Decimal|ERK Decimal|92014|[0]|: prior=Yes|ERK Decimal stmt=ok|ERK Decimal xml=Yes|ERK Decimal|ERK Decimal|[0]|:');
+        O.Expect('num two A,{TAB}1.5', 'used=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|92036|[A][1.5]|: prior=Yes|ERK Code Decimal: A,1.5 stmt=ok|ERK Code Decimal: A,1.5 xml=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|[A][1.5]|:');
+        O.Expect('num two A{TAB},1.5', 'used=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|92036|[A][1.5]|: prior=Yes|ERK Code Decimal: A,1.5 stmt=ok|ERK Code Decimal: A,1.5 xml=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|[A][1.5]|:');
+        O.Expect('name {TAB}1.5', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('name 1.5{TAB}', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('name {TAB}"1.5"', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('name "1.5"{TAB}', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('name "{TAB}1.5{TAB}"', 'used=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|92014|[1.5]|: prior=Yes|ERK Decimal: 1.5 stmt=ok|ERK Decimal: 1.5 xml=Yes|ERK Decimal: 1.5|ERK Decimal: 1.5|[1.5]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK Decimal|ERK Decimal|92014|[0]|: prior=Yes|ERK Decimal stmt=ok|ERK Decimal xml=Yes|ERK Decimal|ERK Decimal|[0]|:');
+        O.Expect('name two A,{TAB}1.5', 'used=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|92036|[A][1.5]|: prior=Yes|ERK Code Decimal: A,1.5 stmt=ok|ERK Code Decimal: A,1.5 xml=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|[A][1.5]|:');
+        O.Expect('name two A{TAB},1.5', 'used=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|92036|[A][1.5]|: prior=Yes|ERK Code Decimal: A,1.5 stmt=ok|ERK Code Decimal: A,1.5 xml=Yes|ERK Code Decimal: A,1.5|ERK Code Decimal: A,1.5|[A][1.5]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_Option_More()
+    // CLAIM: what Evaluate gives for ten blanks around a Option value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           Beta          ', '92015:           Beta          ');
+        Row(O, 'num  ', '92015:  ');
+        Row(O, 'num           ', '92015:           ');
+        Row(O, 'num   abc  ', '92015:   abc  ');
+        Row(O, 'num  "abc" ', '92015:  "abc" ');
+        Row(O, 'num " abc "', '92015: " abc "');
+        Row(O, 'num two A, abc ', '92037: A, abc ');
+        Row(O, 'num two A,          Beta          ', '92037: A,          Beta          ');
+        Row(O, 'num two A,          ', '92037: A,          ');
+        Row(O, 'name           Beta          ', 'ERK Option:           Beta          ');
+        Row(O, 'name  ', 'ERK Option:  ');
+        Row(O, 'name           ', 'ERK Option:           ');
+        Row(O, 'name   abc  ', 'ERK Option:   abc  ');
+        Row(O, 'name  "abc" ', 'ERK Option:  "abc" ');
+        Row(O, 'name " abc "', 'ERK Option: " abc "');
+        Row(O, 'name two A, abc ', 'ERK Code Option: A, abc ');
+        Row(O, 'name two A,          Beta          ', 'ERK Code Option: A,          Beta          ');
+        Row(O, 'name two A,          ', 'ERK Code Option: A,          ');
+        O.Expect('num           Beta          ', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('num  ', 'used=Yes|ERK Option|ERK Option|92015|[0]|: prior=Yes|ERK Option stmt=ok|ERK Option xml=Yes|ERK Option|ERK Option|[0]|:');
+        O.Expect('num           ', 'used=Yes|ERK Option|ERK Option|92015|[0]|: prior=Yes|ERK Option stmt=ok|ERK Option xml=Yes|ERK Option|ERK Option|[0]|:');
+        O.Expect('num   abc  ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('num  "abc" ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('num " abc "', 'used=No|||0||InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('num two A, abc ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('num two A,          Beta          ', 'used=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|92037|[A][1]|: prior=Yes|ERK Code Option: A,Beta stmt=ok|ERK Code Option: A,Beta xml=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|[A][1]|:');
+        O.Expect('num two A,          ', 'used=No|||0||InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('name           Beta          ', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('name  ', 'used=Yes|ERK Option|ERK Option|92015|[0]|: prior=Yes|ERK Option stmt=ok|ERK Option xml=Yes|ERK Option|ERK Option|[0]|:');
+        O.Expect('name           ', 'used=Yes|ERK Option|ERK Option|92015|[0]|: prior=Yes|ERK Option stmt=ok|ERK Option xml=Yes|ERK Option|ERK Option|[0]|:');
+        O.Expect('name   abc  ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('name  "abc" ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('name " abc "', 'used=No|||0||InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('name two A, abc ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('name two A,          Beta          ', 'used=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|92037|[A][1]|: prior=Yes|ERK Code Option: A,Beta stmt=ok|ERK Code Option: A,Beta xml=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|[A][1]|:');
+        O.Expect('name two A,          ', 'used=No|||0||InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_Option()
+    // CLAIM: what Evaluate gives for a tab beside a Option value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}Beta', '92015: ' + Tab() + 'Beta');
+        Row(O, 'num Beta{TAB}', '92015: Beta' + Tab());
+        Row(O, 'num {TAB}"Beta"', '92015: ' + Tab() + '"Beta"');
+        Row(O, 'num "Beta"{TAB}', '92015: "Beta"' + Tab());
+        Row(O, 'num "{TAB}Beta{TAB}"', '92015: "' + Tab() + 'Beta' + Tab() + '"');
+        Row(O, 'num {TAB}', '92015: ' + Tab());
+        Row(O, 'num two A,{TAB}Beta', '92037: A,' + Tab() + 'Beta');
+        Row(O, 'num two A{TAB},Beta', '92037: A' + Tab() + ',Beta');
+        Row(O, 'name {TAB}Beta', 'ERK Option: ' + Tab() + 'Beta');
+        Row(O, 'name Beta{TAB}', 'ERK Option: Beta' + Tab());
+        Row(O, 'name {TAB}"Beta"', 'ERK Option: ' + Tab() + '"Beta"');
+        Row(O, 'name "Beta"{TAB}', 'ERK Option: "Beta"' + Tab());
+        Row(O, 'name "{TAB}Beta{TAB}"', 'ERK Option: "' + Tab() + 'Beta' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK Option: ' + Tab());
+        Row(O, 'name two A,{TAB}Beta', 'ERK Code Option: A,' + Tab() + 'Beta');
+        Row(O, 'name two A{TAB},Beta', 'ERK Code Option: A' + Tab() + ',Beta');
+        O.Expect('num {TAB}Beta', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('num Beta{TAB}', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('num {TAB}"Beta"', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('num "Beta"{TAB}', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('num "{TAB}Beta{TAB}"', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK Option|ERK Option|92015|[0]|: prior=Yes|ERK Option stmt=ok|ERK Option xml=Yes|ERK Option|ERK Option|[0]|:');
+        O.Expect('num two A,{TAB}Beta', 'used=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|92037|[A][1]|: prior=Yes|ERK Code Option: A,Beta stmt=ok|ERK Code Option: A,Beta xml=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|[A][1]|:');
+        O.Expect('num two A{TAB},Beta', 'used=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|92037|[A][1]|: prior=Yes|ERK Code Option: A,Beta stmt=ok|ERK Code Option: A,Beta xml=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|[A][1]|:');
+        O.Expect('name {TAB}Beta', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('name Beta{TAB}', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('name {TAB}"Beta"', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('name "Beta"{TAB}', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('name "{TAB}Beta{TAB}"', 'used=Yes|ERK Option: Beta|ERK Option: 1|92015|[1]|: prior=Yes|ERK Option: Beta stmt=ok|ERK Option: Beta xml=Yes|ERK Option: Beta|ERK Option: 1|[1]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK Option|ERK Option|92015|[0]|: prior=Yes|ERK Option stmt=ok|ERK Option xml=Yes|ERK Option|ERK Option|[0]|:');
+        O.Expect('name two A,{TAB}Beta', 'used=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|92037|[A][1]|: prior=Yes|ERK Code Option: A,Beta stmt=ok|ERK Code Option: A,Beta xml=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|[A][1]|:');
+        O.Expect('name two A{TAB},Beta', 'used=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|92037|[A][1]|: prior=Yes|ERK Code Option: A,Beta stmt=ok|ERK Code Option: A,Beta xml=Yes|ERK Code Option: A,Beta|ERK Code Option: A,1|[A][1]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_Enum_More()
+    // CLAIM: what Evaluate gives for ten blanks around a Enum value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           Beta          ', '92016:           Beta          ');
+        Row(O, 'num  ', '92016:  ');
+        Row(O, 'num           ', '92016:           ');
+        Row(O, 'num   abc  ', '92016:   abc  ');
+        Row(O, 'num  "abc" ', '92016:  "abc" ');
+        Row(O, 'num " abc "', '92016: " abc "');
+        Row(O, 'num two A, abc ', '92038: A, abc ');
+        Row(O, 'num two A,          Beta          ', '92038: A,          Beta          ');
+        Row(O, 'num two A,          ', '92038: A,          ');
+        Row(O, 'name           Beta          ', 'ERK Enum:           Beta          ');
+        Row(O, 'name  ', 'ERK Enum:  ');
+        Row(O, 'name           ', 'ERK Enum:           ');
+        Row(O, 'name   abc  ', 'ERK Enum:   abc  ');
+        Row(O, 'name  "abc" ', 'ERK Enum:  "abc" ');
+        Row(O, 'name " abc "', 'ERK Enum: " abc "');
+        Row(O, 'name two A, abc ', 'ERK Code Enum: A, abc ');
+        Row(O, 'name two A,          Beta          ', 'ERK Code Enum: A,          Beta          ');
+        Row(O, 'name two A,          ', 'ERK Code Enum: A,          ');
+        O.Expect('num           Beta          ', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('num  ', 'used=Yes|ERK Enum|ERK Enum|92016|[0]|: prior=Yes|ERK Enum stmt=ok|ERK Enum xml=Yes|ERK Enum|ERK Enum|[0]|:');
+        O.Expect('num           ', 'used=Yes|ERK Enum|ERK Enum|92016|[0]|: prior=Yes|ERK Enum stmt=ok|ERK Enum xml=Yes|ERK Enum|ERK Enum|[0]|:');
+        O.Expect('num   abc  ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('num  "abc" ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('num " abc "', 'used=No|||0||InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('num two A, abc ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('num two A,          Beta          ', 'used=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|92038|[A][1]|: prior=Yes|ERK Code Enum: A,Beta stmt=ok|ERK Code Enum: A,Beta xml=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|[A][1]|:');
+        O.Expect('num two A,          ', 'used=No|||0||InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('name           Beta          ', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('name  ', 'used=Yes|ERK Enum|ERK Enum|92016|[0]|: prior=Yes|ERK Enum stmt=ok|ERK Enum xml=Yes|ERK Enum|ERK Enum|[0]|:');
+        O.Expect('name           ', 'used=Yes|ERK Enum|ERK Enum|92016|[0]|: prior=Yes|ERK Enum stmt=ok|ERK Enum xml=Yes|ERK Enum|ERK Enum|[0]|:');
+        O.Expect('name   abc  ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('name  "abc" ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('name " abc "', 'used=No|||0||InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:'' abc '' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('name two A, abc ', 'used=No|||0||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:''abc'' is not an option. The existing options are: Alpha,Beta');
+        O.Expect('name two A,          Beta          ', 'used=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|92038|[A][1]|: prior=Yes|ERK Code Enum: A,Beta stmt=ok|ERK Code Enum: A,Beta xml=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|[A][1]|:');
+        O.Expect('name two A,          ', 'used=No|||0||InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta xml=No||||InvalidOptionString:'''' is not an option. The existing options are: Alpha,Beta');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_Enum()
+    // CLAIM: what Evaluate gives for a tab beside a Enum value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}Beta', '92016: ' + Tab() + 'Beta');
+        Row(O, 'num Beta{TAB}', '92016: Beta' + Tab());
+        Row(O, 'num {TAB}"Beta"', '92016: ' + Tab() + '"Beta"');
+        Row(O, 'num "Beta"{TAB}', '92016: "Beta"' + Tab());
+        Row(O, 'num "{TAB}Beta{TAB}"', '92016: "' + Tab() + 'Beta' + Tab() + '"');
+        Row(O, 'num {TAB}', '92016: ' + Tab());
+        Row(O, 'num two A,{TAB}Beta', '92038: A,' + Tab() + 'Beta');
+        Row(O, 'num two A{TAB},Beta', '92038: A' + Tab() + ',Beta');
+        Row(O, 'name {TAB}Beta', 'ERK Enum: ' + Tab() + 'Beta');
+        Row(O, 'name Beta{TAB}', 'ERK Enum: Beta' + Tab());
+        Row(O, 'name {TAB}"Beta"', 'ERK Enum: ' + Tab() + '"Beta"');
+        Row(O, 'name "Beta"{TAB}', 'ERK Enum: "Beta"' + Tab());
+        Row(O, 'name "{TAB}Beta{TAB}"', 'ERK Enum: "' + Tab() + 'Beta' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK Enum: ' + Tab());
+        Row(O, 'name two A,{TAB}Beta', 'ERK Code Enum: A,' + Tab() + 'Beta');
+        Row(O, 'name two A{TAB},Beta', 'ERK Code Enum: A' + Tab() + ',Beta');
+        O.Expect('num {TAB}Beta', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('num Beta{TAB}', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('num {TAB}"Beta"', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('num "Beta"{TAB}', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('num "{TAB}Beta{TAB}"', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK Enum|ERK Enum|92016|[0]|: prior=Yes|ERK Enum stmt=ok|ERK Enum xml=Yes|ERK Enum|ERK Enum|[0]|:');
+        O.Expect('num two A,{TAB}Beta', 'used=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|92038|[A][1]|: prior=Yes|ERK Code Enum: A,Beta stmt=ok|ERK Code Enum: A,Beta xml=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|[A][1]|:');
+        O.Expect('num two A{TAB},Beta', 'used=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|92038|[A][1]|: prior=Yes|ERK Code Enum: A,Beta stmt=ok|ERK Code Enum: A,Beta xml=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|[A][1]|:');
+        O.Expect('name {TAB}Beta', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('name Beta{TAB}', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('name {TAB}"Beta"', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('name "Beta"{TAB}', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('name "{TAB}Beta{TAB}"', 'used=Yes|ERK Enum: Beta|ERK Enum: 1|92016|[1]|: prior=Yes|ERK Enum: Beta stmt=ok|ERK Enum: Beta xml=Yes|ERK Enum: Beta|ERK Enum: 1|[1]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK Enum|ERK Enum|92016|[0]|: prior=Yes|ERK Enum stmt=ok|ERK Enum xml=Yes|ERK Enum|ERK Enum|[0]|:');
+        O.Expect('name two A,{TAB}Beta', 'used=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|92038|[A][1]|: prior=Yes|ERK Code Enum: A,Beta stmt=ok|ERK Code Enum: A,Beta xml=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|[A][1]|:');
+        O.Expect('name two A{TAB},Beta', 'used=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|92038|[A][1]|: prior=Yes|ERK Code Enum: A,Beta stmt=ok|ERK Code Enum: A,Beta xml=Yes|ERK Code Enum: A,Beta|ERK Code Enum: A,1|[A][1]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_Boolean_More()
+    // CLAIM: what Evaluate gives for ten blanks around a Boolean value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           true          ', '92017:           true          ');
+        Row(O, 'num  ', '92017:  ');
+        Row(O, 'num           ', '92017:           ');
+        Row(O, 'num   abc  ', '92017:   abc  ');
+        Row(O, 'num  "abc" ', '92017:  "abc" ');
+        Row(O, 'num " abc "', '92017: " abc "');
+        Row(O, 'num two A, abc ', '92039: A, abc ');
+        Row(O, 'num two A,          true          ', '92039: A,          true          ');
+        Row(O, 'num two A,          ', '92039: A,          ');
+        Row(O, 'name           true          ', 'ERK Boolean:           true          ');
+        Row(O, 'name  ', 'ERK Boolean:  ');
+        Row(O, 'name           ', 'ERK Boolean:           ');
+        Row(O, 'name   abc  ', 'ERK Boolean:   abc  ');
+        Row(O, 'name  "abc" ', 'ERK Boolean:  "abc" ');
+        Row(O, 'name " abc "', 'ERK Boolean: " abc "');
+        Row(O, 'name two A, abc ', 'ERK Code Boolean: A, abc ');
+        Row(O, 'name two A,          true          ', 'ERK Code Boolean: A,          true          ');
+        Row(O, 'name two A,          ', 'ERK Code Boolean: A,          ');
+        O.Expect('num           true          ', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('num  ', 'used=Yes|ERK Boolean|ERK Boolean|92017|[false]|: prior=Yes|ERK Boolean stmt=ok|ERK Boolean xml=Yes|ERK Boolean|ERK Boolean|[false]|:');
+        O.Expect('num           ', 'used=Yes|ERK Boolean|ERK Boolean|92017|[false]|: prior=Yes|ERK Boolean stmt=ok|ERK Boolean xml=Yes|ERK Boolean|ERK Boolean|[false]|:');
+        O.Expect('num   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Boolean. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Boolean. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Boolean.');
+        O.Expect('num  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Boolean. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Boolean. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Boolean.');
+        O.Expect('num " abc "', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Boolean. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Boolean. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Boolean.');
+        O.Expect('num two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Boolean. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Boolean. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Boolean.');
+        O.Expect('num two A,          true          ', 'used=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|92039|[A][true]|: prior=Yes|ERK Code Boolean: A,Yes stmt=ok|ERK Code Boolean: A,Yes xml=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|[A][true]|:');
+        O.Expect('num two A,          ', 'used=No|||0||Evaluate:The value "" can''t be evaluated into type Boolean. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "" can''t be evaluated into type Boolean. xml=No||||Evaluate:The value "" can''t be evaluated into type Boolean.');
+        O.Expect('name           true          ', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('name  ', 'used=Yes|ERK Boolean|ERK Boolean|92017|[false]|: prior=Yes|ERK Boolean stmt=ok|ERK Boolean xml=Yes|ERK Boolean|ERK Boolean|[false]|:');
+        O.Expect('name           ', 'used=Yes|ERK Boolean|ERK Boolean|92017|[false]|: prior=Yes|ERK Boolean stmt=ok|ERK Boolean xml=Yes|ERK Boolean|ERK Boolean|[false]|:');
+        O.Expect('name   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Boolean. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Boolean. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Boolean.');
+        O.Expect('name  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Boolean. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Boolean. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Boolean.');
+        O.Expect('name " abc "', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Boolean. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Boolean. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Boolean.');
+        O.Expect('name two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Boolean. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Boolean. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Boolean.');
+        O.Expect('name two A,          true          ', 'used=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|92039|[A][true]|: prior=Yes|ERK Code Boolean: A,Yes stmt=ok|ERK Code Boolean: A,Yes xml=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|[A][true]|:');
+        O.Expect('name two A,          ', 'used=No|||0||Evaluate:The value "" can''t be evaluated into type Boolean. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "" can''t be evaluated into type Boolean. xml=No||||Evaluate:The value "" can''t be evaluated into type Boolean.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_Boolean()
+    // CLAIM: what Evaluate gives for a tab beside a Boolean value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}true', '92017: ' + Tab() + 'true');
+        Row(O, 'num true{TAB}', '92017: true' + Tab());
+        Row(O, 'num {TAB}"true"', '92017: ' + Tab() + '"true"');
+        Row(O, 'num "true"{TAB}', '92017: "true"' + Tab());
+        Row(O, 'num "{TAB}true{TAB}"', '92017: "' + Tab() + 'true' + Tab() + '"');
+        Row(O, 'num {TAB}', '92017: ' + Tab());
+        Row(O, 'num two A,{TAB}true', '92039: A,' + Tab() + 'true');
+        Row(O, 'num two A{TAB},true', '92039: A' + Tab() + ',true');
+        Row(O, 'name {TAB}true', 'ERK Boolean: ' + Tab() + 'true');
+        Row(O, 'name true{TAB}', 'ERK Boolean: true' + Tab());
+        Row(O, 'name {TAB}"true"', 'ERK Boolean: ' + Tab() + '"true"');
+        Row(O, 'name "true"{TAB}', 'ERK Boolean: "true"' + Tab());
+        Row(O, 'name "{TAB}true{TAB}"', 'ERK Boolean: "' + Tab() + 'true' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK Boolean: ' + Tab());
+        Row(O, 'name two A,{TAB}true', 'ERK Code Boolean: A,' + Tab() + 'true');
+        Row(O, 'name two A{TAB},true', 'ERK Code Boolean: A' + Tab() + ',true');
+        O.Expect('num {TAB}true', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('num true{TAB}', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('num {TAB}"true"', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('num "true"{TAB}', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('num "{TAB}true{TAB}"', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK Boolean|ERK Boolean|92017|[false]|: prior=Yes|ERK Boolean stmt=ok|ERK Boolean xml=Yes|ERK Boolean|ERK Boolean|[false]|:');
+        O.Expect('num two A,{TAB}true', 'used=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|92039|[A][true]|: prior=Yes|ERK Code Boolean: A,Yes stmt=ok|ERK Code Boolean: A,Yes xml=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|[A][true]|:');
+        O.Expect('num two A{TAB},true', 'used=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|92039|[A][true]|: prior=Yes|ERK Code Boolean: A,Yes stmt=ok|ERK Code Boolean: A,Yes xml=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|[A][true]|:');
+        O.Expect('name {TAB}true', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('name true{TAB}', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('name {TAB}"true"', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('name "true"{TAB}', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('name "{TAB}true{TAB}"', 'used=Yes|ERK Boolean: Yes|ERK Boolean: true|92017|[true]|: prior=Yes|ERK Boolean: Yes stmt=ok|ERK Boolean: Yes xml=Yes|ERK Boolean: Yes|ERK Boolean: true|[true]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK Boolean|ERK Boolean|92017|[false]|: prior=Yes|ERK Boolean stmt=ok|ERK Boolean xml=Yes|ERK Boolean|ERK Boolean|[false]|:');
+        O.Expect('name two A,{TAB}true', 'used=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|92039|[A][true]|: prior=Yes|ERK Code Boolean: A,Yes stmt=ok|ERK Code Boolean: A,Yes xml=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|[A][true]|:');
+        O.Expect('name two A{TAB},true', 'used=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|92039|[A][true]|: prior=Yes|ERK Code Boolean: A,Yes stmt=ok|ERK Code Boolean: A,Yes xml=Yes|ERK Code Boolean: A,Yes|ERK Code Boolean: A,true|[A][true]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_Date_More()
+    // CLAIM: what Evaluate gives for ten blanks around a Date value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           2024-01-02          ', '92018:           2024-01-02          ');
+        Row(O, 'num  ', '92018:  ');
+        Row(O, 'num           ', '92018:           ');
+        Row(O, 'num   abc  ', '92018:   abc  ');
+        Row(O, 'num  "abc" ', '92018:  "abc" ');
+        Row(O, 'num " abc "', '92018: " abc "');
+        Row(O, 'num two A, abc ', '92040: A, abc ');
+        Row(O, 'num two A,          2024-01-02          ', '92040: A,          2024-01-02          ');
+        Row(O, 'num two A,          ', '92040: A,          ');
+        Row(O, 'name           2024-01-02          ', 'ERK Date:           2024-01-02          ');
+        Row(O, 'name  ', 'ERK Date:  ');
+        Row(O, 'name           ', 'ERK Date:           ');
+        Row(O, 'name   abc  ', 'ERK Date:   abc  ');
+        Row(O, 'name  "abc" ', 'ERK Date:  "abc" ');
+        Row(O, 'name " abc "', 'ERK Date: " abc "');
+        Row(O, 'name two A, abc ', 'ERK Code Date: A, abc ');
+        Row(O, 'name two A,          2024-01-02          ', 'ERK Code Date: A,          2024-01-02          ');
+        Row(O, 'name two A,          ', 'ERK Code Date: A,          ');
+        O.Expect('num           2024-01-02          ', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('num  ', 'used=Yes|ERK Date|ERK Date|92018|[]|: prior=Yes|ERK Date stmt=ok|ERK Date xml=Yes|ERK Date|ERK Date|[]|:');
+        O.Expect('num           ', 'used=Yes|ERK Date|ERK Date|92018|[]|: prior=Yes|ERK Date stmt=ok|ERK Date xml=Yes|ERK Date|ERK Date|[]|:');
+        O.Expect('num   abc  ', 'used=No|||0||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. xml=No||||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        O.Expect('num  "abc" ', 'used=No|||0||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. xml=No||||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        O.Expect('num " abc "', 'used=No|||0||Evaluate:The format of the Date '' abc '' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The format of the Date '' abc '' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. xml=No||||Evaluate:The format of the Date '' abc '' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        O.Expect('num two A, abc ', 'used=No|||0||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. xml=No||||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        O.Expect('num two A,          2024-01-02          ', 'used=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|92040|[A][2024-01-02]|: prior=Yes|ERK Code Date: A,01/02/24 stmt=ok|ERK Code Date: A,01/02/24 xml=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|[A][2024-01-02]|:');
+        O.Expect('num two A,          ', 'used=Yes|ERK Code Date: A,""|ERK Code Date: A,""|92040|[A][]|: prior=Yes|ERK Code Date: A,"" stmt=ok|ERK Code Date: A,"" xml=Yes|ERK Code Date: A,""|ERK Code Date: A,""|[A][]|:');
+        O.Expect('name           2024-01-02          ', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('name  ', 'used=Yes|ERK Date|ERK Date|92018|[]|: prior=Yes|ERK Date stmt=ok|ERK Date xml=Yes|ERK Date|ERK Date|[]|:');
+        O.Expect('name           ', 'used=Yes|ERK Date|ERK Date|92018|[]|: prior=Yes|ERK Date stmt=ok|ERK Date xml=Yes|ERK Date|ERK Date|[]|:');
+        O.Expect('name   abc  ', 'used=No|||0||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. xml=No||||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        O.Expect('name  "abc" ', 'used=No|||0||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. xml=No||||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        O.Expect('name " abc "', 'used=No|||0||Evaluate:The format of the Date '' abc '' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The format of the Date '' abc '' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. xml=No||||Evaluate:The format of the Date '' abc '' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        O.Expect('name two A, abc ', 'used=No|||0||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. xml=No||||Evaluate:The format of the Date ''abc'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        O.Expect('name two A,          2024-01-02          ', 'used=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|92040|[A][2024-01-02]|: prior=Yes|ERK Code Date: A,01/02/24 stmt=ok|ERK Code Date: A,01/02/24 xml=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|[A][2024-01-02]|:');
+        O.Expect('name two A,          ', 'used=Yes|ERK Code Date: A,""|ERK Code Date: A,""|92040|[A][]|: prior=Yes|ERK Code Date: A,"" stmt=ok|ERK Code Date: A,"" xml=Yes|ERK Code Date: A,""|ERK Code Date: A,""|[A][]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_Date()
+    // CLAIM: what Evaluate gives for a tab beside a Date value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}2024-01-02', '92018: ' + Tab() + '2024-01-02');
+        Row(O, 'num 2024-01-02{TAB}', '92018: 2024-01-02' + Tab());
+        Row(O, 'num {TAB}"2024-01-02"', '92018: ' + Tab() + '"2024-01-02"');
+        Row(O, 'num "2024-01-02"{TAB}', '92018: "2024-01-02"' + Tab());
+        Row(O, 'num "{TAB}2024-01-02{TAB}"', '92018: "' + Tab() + '2024-01-02' + Tab() + '"');
+        Row(O, 'num {TAB}', '92018: ' + Tab());
+        Row(O, 'num two A,{TAB}2024-01-02', '92040: A,' + Tab() + '2024-01-02');
+        Row(O, 'num two A{TAB},2024-01-02', '92040: A' + Tab() + ',2024-01-02');
+        Row(O, 'name {TAB}2024-01-02', 'ERK Date: ' + Tab() + '2024-01-02');
+        Row(O, 'name 2024-01-02{TAB}', 'ERK Date: 2024-01-02' + Tab());
+        Row(O, 'name {TAB}"2024-01-02"', 'ERK Date: ' + Tab() + '"2024-01-02"');
+        Row(O, 'name "2024-01-02"{TAB}', 'ERK Date: "2024-01-02"' + Tab());
+        Row(O, 'name "{TAB}2024-01-02{TAB}"', 'ERK Date: "' + Tab() + '2024-01-02' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK Date: ' + Tab());
+        Row(O, 'name two A,{TAB}2024-01-02', 'ERK Code Date: A,' + Tab() + '2024-01-02');
+        Row(O, 'name two A{TAB},2024-01-02', 'ERK Code Date: A' + Tab() + ',2024-01-02');
+        O.Expect('num {TAB}2024-01-02', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('num 2024-01-02{TAB}', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('num {TAB}"2024-01-02"', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('num "2024-01-02"{TAB}', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('num "{TAB}2024-01-02{TAB}"', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK Date|ERK Date|92018|[]|: prior=Yes|ERK Date stmt=ok|ERK Date xml=Yes|ERK Date|ERK Date|[]|:');
+        O.Expect('num two A,{TAB}2024-01-02', 'used=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|92040|[A][2024-01-02]|: prior=Yes|ERK Code Date: A,01/02/24 stmt=ok|ERK Code Date: A,01/02/24 xml=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|[A][2024-01-02]|:');
+        O.Expect('num two A{TAB},2024-01-02', 'used=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|92040|[A][2024-01-02]|: prior=Yes|ERK Code Date: A,01/02/24 stmt=ok|ERK Code Date: A,01/02/24 xml=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|[A][2024-01-02]|:');
+        O.Expect('name {TAB}2024-01-02', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('name 2024-01-02{TAB}', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('name {TAB}"2024-01-02"', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('name "2024-01-02"{TAB}', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('name "{TAB}2024-01-02{TAB}"', 'used=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|92018|[2024-01-02]|: prior=Yes|ERK Date: 01/02/24 stmt=ok|ERK Date: 01/02/24 xml=Yes|ERK Date: 01/02/24|ERK Date: 2024-01-02|[2024-01-02]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK Date|ERK Date|92018|[]|: prior=Yes|ERK Date stmt=ok|ERK Date xml=Yes|ERK Date|ERK Date|[]|:');
+        O.Expect('name two A,{TAB}2024-01-02', 'used=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|92040|[A][2024-01-02]|: prior=Yes|ERK Code Date: A,01/02/24 stmt=ok|ERK Code Date: A,01/02/24 xml=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|[A][2024-01-02]|:');
+        O.Expect('name two A{TAB},2024-01-02', 'used=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|92040|[A][2024-01-02]|: prior=Yes|ERK Code Date: A,01/02/24 stmt=ok|ERK Code Date: A,01/02/24 xml=Yes|ERK Code Date: A,01/02/24|ERK Code Date: A,2024-01-02|[A][2024-01-02]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_Time_More()
+    // CLAIM: what Evaluate gives for ten blanks around a Time value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           10:00:00          ', '92019:           10:00:00          ');
+        Row(O, 'num  ', '92019:  ');
+        Row(O, 'num           ', '92019:           ');
+        Row(O, 'num   abc  ', '92019:   abc  ');
+        Row(O, 'num  "abc" ', '92019:  "abc" ');
+        Row(O, 'num " abc "', '92019: " abc "');
+        Row(O, 'num two A, abc ', '92041: A, abc ');
+        Row(O, 'num two A,          10:00:00          ', '92041: A,          10:00:00          ');
+        Row(O, 'num two A,          ', '92041: A,          ');
+        Row(O, 'name           10:00:00          ', 'ERK Time:           10:00:00          ');
+        Row(O, 'name  ', 'ERK Time:  ');
+        Row(O, 'name           ', 'ERK Time:           ');
+        Row(O, 'name   abc  ', 'ERK Time:   abc  ');
+        Row(O, 'name  "abc" ', 'ERK Time:  "abc" ');
+        Row(O, 'name " abc "', 'ERK Time: " abc "');
+        Row(O, 'name two A, abc ', 'ERK Code Time: A, abc ');
+        Row(O, 'name two A,          10:00:00          ', 'ERK Code Time: A,          10:00:00          ');
+        Row(O, 'name two A,          ', 'ERK Code Time: A,          ');
+        O.Expect('num           10:00:00          ', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('num  ', 'used=Yes|ERK Time|ERK Time|92019|[]|: prior=Yes|ERK Time stmt=ok|ERK Time xml=Yes|ERK Time|ERK Time|[]|:');
+        O.Expect('num           ', 'used=Yes|ERK Time|ERK Time|92019|[]|: prior=Yes|ERK Time stmt=ok|ERK Time xml=Yes|ERK Time|ERK Time|[]|:');
+        O.Expect('num   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Time. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Time. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Time.');
+        O.Expect('num  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Time. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Time. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Time.');
+        O.Expect('num " abc "', 'used=No|||0||Evaluate:The value " abc " can''t be evaluated into type Time. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value " abc " can''t be evaluated into type Time. xml=No||||Evaluate:The value " abc " can''t be evaluated into type Time.');
+        O.Expect('num two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Time. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Time. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Time.');
+        O.Expect('num two A,          10:00:00          ', 'used=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|92041|[A][10:00:00]|: prior=Yes|ERK Code Time: A,10:00:00 AM stmt=ok|ERK Code Time: A,10:00:00 AM xml=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|[A][10:00:00]|:');
+        O.Expect('num two A,          ', 'used=Yes|ERK Code Time: A,""|ERK Code Time: A,""|92041|[A][]|: prior=Yes|ERK Code Time: A,"" stmt=ok|ERK Code Time: A,"" xml=Yes|ERK Code Time: A,""|ERK Code Time: A,""|[A][]|:');
+        O.Expect('name           10:00:00          ', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('name  ', 'used=Yes|ERK Time|ERK Time|92019|[]|: prior=Yes|ERK Time stmt=ok|ERK Time xml=Yes|ERK Time|ERK Time|[]|:');
+        O.Expect('name           ', 'used=Yes|ERK Time|ERK Time|92019|[]|: prior=Yes|ERK Time stmt=ok|ERK Time xml=Yes|ERK Time|ERK Time|[]|:');
+        O.Expect('name   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Time. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Time. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Time.');
+        O.Expect('name  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Time. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Time. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Time.');
+        O.Expect('name " abc "', 'used=No|||0||Evaluate:The value " abc " can''t be evaluated into type Time. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value " abc " can''t be evaluated into type Time. xml=No||||Evaluate:The value " abc " can''t be evaluated into type Time.');
+        O.Expect('name two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type Time. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type Time. xml=No||||Evaluate:The value "abc" can''t be evaluated into type Time.');
+        O.Expect('name two A,          10:00:00          ', 'used=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|92041|[A][10:00:00]|: prior=Yes|ERK Code Time: A,10:00:00 AM stmt=ok|ERK Code Time: A,10:00:00 AM xml=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|[A][10:00:00]|:');
+        O.Expect('name two A,          ', 'used=Yes|ERK Code Time: A,""|ERK Code Time: A,""|92041|[A][]|: prior=Yes|ERK Code Time: A,"" stmt=ok|ERK Code Time: A,"" xml=Yes|ERK Code Time: A,""|ERK Code Time: A,""|[A][]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_Time()
+    // CLAIM: what Evaluate gives for a tab beside a Time value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}10:00:00', '92019: ' + Tab() + '10:00:00');
+        Row(O, 'num 10:00:00{TAB}', '92019: 10:00:00' + Tab());
+        Row(O, 'num {TAB}"10:00:00"', '92019: ' + Tab() + '"10:00:00"');
+        Row(O, 'num "10:00:00"{TAB}', '92019: "10:00:00"' + Tab());
+        Row(O, 'num "{TAB}10:00:00{TAB}"', '92019: "' + Tab() + '10:00:00' + Tab() + '"');
+        Row(O, 'num {TAB}', '92019: ' + Tab());
+        Row(O, 'num two A,{TAB}10:00:00', '92041: A,' + Tab() + '10:00:00');
+        Row(O, 'num two A{TAB},10:00:00', '92041: A' + Tab() + ',10:00:00');
+        Row(O, 'name {TAB}10:00:00', 'ERK Time: ' + Tab() + '10:00:00');
+        Row(O, 'name 10:00:00{TAB}', 'ERK Time: 10:00:00' + Tab());
+        Row(O, 'name {TAB}"10:00:00"', 'ERK Time: ' + Tab() + '"10:00:00"');
+        Row(O, 'name "10:00:00"{TAB}', 'ERK Time: "10:00:00"' + Tab());
+        Row(O, 'name "{TAB}10:00:00{TAB}"', 'ERK Time: "' + Tab() + '10:00:00' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK Time: ' + Tab());
+        Row(O, 'name two A,{TAB}10:00:00', 'ERK Code Time: A,' + Tab() + '10:00:00');
+        Row(O, 'name two A{TAB},10:00:00', 'ERK Code Time: A' + Tab() + ',10:00:00');
+        O.Expect('num {TAB}10:00:00', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('num 10:00:00{TAB}', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('num {TAB}"10:00:00"', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('num "10:00:00"{TAB}', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('num "{TAB}10:00:00{TAB}"', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK Time|ERK Time|92019|[]|: prior=Yes|ERK Time stmt=ok|ERK Time xml=Yes|ERK Time|ERK Time|[]|:');
+        O.Expect('num two A,{TAB}10:00:00', 'used=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|92041|[A][10:00:00]|: prior=Yes|ERK Code Time: A,10:00:00 AM stmt=ok|ERK Code Time: A,10:00:00 AM xml=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|[A][10:00:00]|:');
+        O.Expect('num two A{TAB},10:00:00', 'used=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|92041|[A][10:00:00]|: prior=Yes|ERK Code Time: A,10:00:00 AM stmt=ok|ERK Code Time: A,10:00:00 AM xml=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|[A][10:00:00]|:');
+        O.Expect('name {TAB}10:00:00', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('name 10:00:00{TAB}', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('name {TAB}"10:00:00"', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('name "10:00:00"{TAB}', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('name "{TAB}10:00:00{TAB}"', 'used=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|92019|[10:00:00]|: prior=Yes|ERK Time: 10:00:00 AM stmt=ok|ERK Time: 10:00:00 AM xml=Yes|ERK Time: 10:00:00 AM|ERK Time: 10:00:00|[10:00:00]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK Time|ERK Time|92019|[]|: prior=Yes|ERK Time stmt=ok|ERK Time xml=Yes|ERK Time|ERK Time|[]|:');
+        O.Expect('name two A,{TAB}10:00:00', 'used=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|92041|[A][10:00:00]|: prior=Yes|ERK Code Time: A,10:00:00 AM stmt=ok|ERK Code Time: A,10:00:00 AM xml=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|[A][10:00:00]|:');
+        O.Expect('name two A{TAB},10:00:00', 'used=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|92041|[A][10:00:00]|: prior=Yes|ERK Code Time: A,10:00:00 AM stmt=ok|ERK Code Time: A,10:00:00 AM xml=Yes|ERK Code Time: A,10:00:00 AM|ERK Code Time: A,10:00:00|[A][10:00:00]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_DateTime_More()
+    // CLAIM: what Evaluate gives for ten blanks around a DateTime value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           2024-01-02T10:00:00Z          ', '92020:           2024-01-02T10:00:00Z          ');
+        Row(O, 'num  ', '92020:  ');
+        Row(O, 'num           ', '92020:           ');
+        Row(O, 'num   abc  ', '92020:   abc  ');
+        Row(O, 'num  "abc" ', '92020:  "abc" ');
+        Row(O, 'num " abc "', '92020: " abc "');
+        Row(O, 'num two A, abc ', '92042: A, abc ');
+        Row(O, 'num two A,          2024-01-02T10:00:00Z          ', '92042: A,          2024-01-02T10:00:00Z          ');
+        Row(O, 'num two A,          ', '92042: A,          ');
+        Row(O, 'name           2024-01-02T10:00:00Z          ', 'ERK DateTime:           2024-01-02T10:00:00Z          ');
+        Row(O, 'name  ', 'ERK DateTime:  ');
+        Row(O, 'name           ', 'ERK DateTime:           ');
+        Row(O, 'name   abc  ', 'ERK DateTime:   abc  ');
+        Row(O, 'name  "abc" ', 'ERK DateTime:  "abc" ');
+        Row(O, 'name " abc "', 'ERK DateTime: " abc "');
+        Row(O, 'name two A, abc ', 'ERK Code DateTime: A, abc ');
+        Row(O, 'name two A,          2024-01-02T10:00:00Z          ', 'ERK Code DateTime: A,          2024-01-02T10:00:00Z          ');
+        Row(O, 'name two A,          ', 'ERK Code DateTime: A,          ');
+        O.Expect('num           2024-01-02T10:00:00Z          ', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('num  ', 'used=Yes|ERK DateTime|ERK DateTime|92020|[]|: prior=Yes|ERK DateTime stmt=ok|ERK DateTime xml=Yes|ERK DateTime|ERK DateTime|[]|:');
+        O.Expect('num           ', 'used=Yes|ERK DateTime|ERK DateTime|92020|[]|: prior=Yes|ERK DateTime stmt=ok|ERK DateTime xml=Yes|ERK DateTime|ERK DateTime|[]|:');
+        O.Expect('num   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type DateTime. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type DateTime. xml=No||||Evaluate:The value "abc" can''t be evaluated into type DateTime.');
+        O.Expect('num  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type DateTime. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type DateTime. xml=No||||Evaluate:The value "abc" can''t be evaluated into type DateTime.');
+        O.Expect('num " abc "', 'used=No|||0||Evaluate:The value " abc " can''t be evaluated into type DateTime. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value " abc " can''t be evaluated into type DateTime. xml=No||||Evaluate:The value " abc " can''t be evaluated into type DateTime.');
+        O.Expect('num two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type DateTime. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type DateTime. xml=No||||Evaluate:The value "abc" can''t be evaluated into type DateTime.');
+        O.Expect('num two A,          2024-01-02T10:00:00Z          ', 'used=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|92042|[A][2024-01-02T10:00:00Z]|: prior=Yes|ERK Code DateTime: A,01/02/24 10:00 AM stmt=ok|ERK Code DateTime: A,01/02/24 10:00 AM xml=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|[A][2024-01-02T10:00:00Z]|:');
+        O.Expect('num two A,          ', 'used=Yes|ERK Code DateTime: A,""|ERK Code DateTime: A,""|92042|[A][]|: prior=Yes|ERK Code DateTime: A,"" stmt=ok|ERK Code DateTime: A,"" xml=Yes|ERK Code DateTime: A,""|ERK Code DateTime: A,""|[A][]|:');
+        O.Expect('name           2024-01-02T10:00:00Z          ', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('name  ', 'used=Yes|ERK DateTime|ERK DateTime|92020|[]|: prior=Yes|ERK DateTime stmt=ok|ERK DateTime xml=Yes|ERK DateTime|ERK DateTime|[]|:');
+        O.Expect('name           ', 'used=Yes|ERK DateTime|ERK DateTime|92020|[]|: prior=Yes|ERK DateTime stmt=ok|ERK DateTime xml=Yes|ERK DateTime|ERK DateTime|[]|:');
+        O.Expect('name   abc  ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type DateTime. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type DateTime. xml=No||||Evaluate:The value "abc" can''t be evaluated into type DateTime.');
+        O.Expect('name  "abc" ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type DateTime. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type DateTime. xml=No||||Evaluate:The value "abc" can''t be evaluated into type DateTime.');
+        O.Expect('name " abc "', 'used=No|||0||Evaluate:The value " abc " can''t be evaluated into type DateTime. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value " abc " can''t be evaluated into type DateTime. xml=No||||Evaluate:The value " abc " can''t be evaluated into type DateTime.');
+        O.Expect('name two A, abc ', 'used=No|||0||Evaluate:The value "abc" can''t be evaluated into type DateTime. prior=No|ERK Code: P stmt=err|ERK Code: P|Evaluate:The value "abc" can''t be evaluated into type DateTime. xml=No||||Evaluate:The value "abc" can''t be evaluated into type DateTime.');
+        O.Expect('name two A,          2024-01-02T10:00:00Z          ', 'used=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|92042|[A][2024-01-02T10:00:00Z]|: prior=Yes|ERK Code DateTime: A,01/02/24 10:00 AM stmt=ok|ERK Code DateTime: A,01/02/24 10:00 AM xml=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|[A][2024-01-02T10:00:00Z]|:');
+        O.Expect('name two A,          ', 'used=Yes|ERK Code DateTime: A,""|ERK Code DateTime: A,""|92042|[A][]|: prior=Yes|ERK Code DateTime: A,"" stmt=ok|ERK Code DateTime: A,"" xml=Yes|ERK Code DateTime: A,""|ERK Code DateTime: A,""|[A][]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_DateTime()
+    // CLAIM: what Evaluate gives for a tab beside a DateTime value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}2024-01-02T10:00:00Z', '92020: ' + Tab() + '2024-01-02T10:00:00Z');
+        Row(O, 'num 2024-01-02T10:00:00Z{TAB}', '92020: 2024-01-02T10:00:00Z' + Tab());
+        Row(O, 'num {TAB}"2024-01-02T10:00:00Z"', '92020: ' + Tab() + '"2024-01-02T10:00:00Z"');
+        Row(O, 'num "2024-01-02T10:00:00Z"{TAB}', '92020: "2024-01-02T10:00:00Z"' + Tab());
+        Row(O, 'num "{TAB}2024-01-02T10:00:00Z{TAB}"', '92020: "' + Tab() + '2024-01-02T10:00:00Z' + Tab() + '"');
+        Row(O, 'num {TAB}', '92020: ' + Tab());
+        Row(O, 'num two A,{TAB}2024-01-02T10:00:00Z', '92042: A,' + Tab() + '2024-01-02T10:00:00Z');
+        Row(O, 'num two A{TAB},2024-01-02T10:00:00Z', '92042: A' + Tab() + ',2024-01-02T10:00:00Z');
+        Row(O, 'name {TAB}2024-01-02T10:00:00Z', 'ERK DateTime: ' + Tab() + '2024-01-02T10:00:00Z');
+        Row(O, 'name 2024-01-02T10:00:00Z{TAB}', 'ERK DateTime: 2024-01-02T10:00:00Z' + Tab());
+        Row(O, 'name {TAB}"2024-01-02T10:00:00Z"', 'ERK DateTime: ' + Tab() + '"2024-01-02T10:00:00Z"');
+        Row(O, 'name "2024-01-02T10:00:00Z"{TAB}', 'ERK DateTime: "2024-01-02T10:00:00Z"' + Tab());
+        Row(O, 'name "{TAB}2024-01-02T10:00:00Z{TAB}"', 'ERK DateTime: "' + Tab() + '2024-01-02T10:00:00Z' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK DateTime: ' + Tab());
+        Row(O, 'name two A,{TAB}2024-01-02T10:00:00Z', 'ERK Code DateTime: A,' + Tab() + '2024-01-02T10:00:00Z');
+        Row(O, 'name two A{TAB},2024-01-02T10:00:00Z', 'ERK Code DateTime: A' + Tab() + ',2024-01-02T10:00:00Z');
+        O.Expect('num {TAB}2024-01-02T10:00:00Z', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('num 2024-01-02T10:00:00Z{TAB}', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('num {TAB}"2024-01-02T10:00:00Z"', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('num "2024-01-02T10:00:00Z"{TAB}', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('num "{TAB}2024-01-02T10:00:00Z{TAB}"', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK DateTime|ERK DateTime|92020|[]|: prior=Yes|ERK DateTime stmt=ok|ERK DateTime xml=Yes|ERK DateTime|ERK DateTime|[]|:');
+        O.Expect('num two A,{TAB}2024-01-02T10:00:00Z', 'used=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|92042|[A][2024-01-02T10:00:00Z]|: prior=Yes|ERK Code DateTime: A,01/02/24 10:00 AM stmt=ok|ERK Code DateTime: A,01/02/24 10:00 AM xml=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|[A][2024-01-02T10:00:00Z]|:');
+        O.Expect('num two A{TAB},2024-01-02T10:00:00Z', 'used=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|92042|[A][2024-01-02T10:00:00Z]|: prior=Yes|ERK Code DateTime: A,01/02/24 10:00 AM stmt=ok|ERK Code DateTime: A,01/02/24 10:00 AM xml=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|[A][2024-01-02T10:00:00Z]|:');
+        O.Expect('name {TAB}2024-01-02T10:00:00Z', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('name 2024-01-02T10:00:00Z{TAB}', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('name {TAB}"2024-01-02T10:00:00Z"', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('name "2024-01-02T10:00:00Z"{TAB}', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('name "{TAB}2024-01-02T10:00:00Z{TAB}"', 'used=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|92020|[2024-01-02T10:00:00Z]|: prior=Yes|ERK DateTime: 01/02/24 10:00 AM stmt=ok|ERK DateTime: 01/02/24 10:00 AM xml=Yes|ERK DateTime: 01/02/24 10:00 AM|ERK DateTime: 2024-01-02T10:00:00Z|[2024-01-02T10:00:00Z]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK DateTime|ERK DateTime|92020|[]|: prior=Yes|ERK DateTime stmt=ok|ERK DateTime xml=Yes|ERK DateTime|ERK DateTime|[]|:');
+        O.Expect('name two A,{TAB}2024-01-02T10:00:00Z', 'used=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|92042|[A][2024-01-02T10:00:00Z]|: prior=Yes|ERK Code DateTime: A,01/02/24 10:00 AM stmt=ok|ERK Code DateTime: A,01/02/24 10:00 AM xml=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|[A][2024-01-02T10:00:00Z]|:');
+        O.Expect('name two A{TAB},2024-01-02T10:00:00Z', 'used=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|92042|[A][2024-01-02T10:00:00Z]|: prior=Yes|ERK Code DateTime: A,01/02/24 10:00 AM stmt=ok|ERK Code DateTime: A,01/02/24 10:00 AM xml=Yes|ERK Code DateTime: A,01/02/24 10:00 AM|ERK Code DateTime: A,2024-01-02T10:00:00Z|[A][2024-01-02T10:00:00Z]|:');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Blanks_Guid_More()
+    // CLAIM: what Evaluate gives for ten blanks around a Guid value, for a key text of blanks alone, and for a rejected value with blanks around it, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num           {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ', '92021:           {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ');
+        Row(O, 'num  ', '92021:  ');
+        Row(O, 'num           ', '92021:           ');
+        Row(O, 'num   abc  ', '92021:   abc  ');
+        Row(O, 'num  "abc" ', '92021:  "abc" ');
+        Row(O, 'num " abc "', '92021: " abc "');
+        Row(O, 'num two A, abc ', '92043: A, abc ');
+        Row(O, 'num two A,          {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ', '92043: A,          {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ');
+        Row(O, 'num two A,          ', '92043: A,          ');
+        Row(O, 'name           {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ', 'ERK Guid:           {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ');
+        Row(O, 'name  ', 'ERK Guid:  ');
+        Row(O, 'name           ', 'ERK Guid:           ');
+        Row(O, 'name   abc  ', 'ERK Guid:   abc  ');
+        Row(O, 'name  "abc" ', 'ERK Guid:  "abc" ');
+        Row(O, 'name " abc "', 'ERK Guid: " abc "');
+        Row(O, 'name two A, abc ', 'ERK Code Guid: A, abc ');
+        Row(O, 'name two A,          {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ', 'ERK Code Guid: A,          {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ');
+        Row(O, 'name two A,          ', 'ERK Code Guid: A,          ');
+        O.Expect('num           {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('num  ', 'used=Yes|ERK Guid|ERK Guid|92021|[{00000000-0000-0000-0000-000000000000}]|: prior=Yes|ERK Guid stmt=ok|ERK Guid xml=Yes|ERK Guid|ERK Guid|[{00000000-0000-0000-0000-000000000000}]|:');
+        O.Expect('num           ', 'used=Yes|ERK Guid|ERK Guid|92021|[{00000000-0000-0000-0000-000000000000}]|: prior=Yes|ERK Guid stmt=ok|ERK Guid xml=Yes|ERK Guid|ERK Guid|[{00000000-0000-0000-0000-000000000000}]|:');
+        O.Expect('num   abc  ', 'used=No|||0||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. xml=No||||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        O.Expect('num  "abc" ', 'used=No|||0||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. xml=No||||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        O.Expect('num " abc "', 'used=No|||0||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. xml=No||||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        O.Expect('num two A, abc ', 'used=No|||0||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. xml=No||||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        O.Expect('num two A,          {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ', 'used=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92043|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('num two A,          ', 'used=No|||0||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. xml=No||||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        O.Expect('name           {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('name  ', 'used=Yes|ERK Guid|ERK Guid|92021|[{00000000-0000-0000-0000-000000000000}]|: prior=Yes|ERK Guid stmt=ok|ERK Guid xml=Yes|ERK Guid|ERK Guid|[{00000000-0000-0000-0000-000000000000}]|:');
+        O.Expect('name           ', 'used=Yes|ERK Guid|ERK Guid|92021|[{00000000-0000-0000-0000-000000000000}]|: prior=Yes|ERK Guid stmt=ok|ERK Guid xml=Yes|ERK Guid|ERK Guid|[{00000000-0000-0000-0000-000000000000}]|:');
+        O.Expect('name   abc  ', 'used=No|||0||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. xml=No||||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        O.Expect('name  "abc" ', 'used=No|||0||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. xml=No||||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        O.Expect('name " abc "', 'used=No|||0||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. xml=No||||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        O.Expect('name two A, abc ', 'used=No|||0||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. xml=No||||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        O.Expect('name two A,          {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}          ', 'used=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92043|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('name two A,          ', 'used=No|||0||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. prior=No|ERK Code: P stmt=err|ERK Code: P|InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. xml=No||||InvalidGuidFormat:Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Tabs_Guid()
+    // CLAIM: what Evaluate gives for a tab beside a Guid value, outside and inside quotes, and for a tab alone, by table number and by table name.
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row(O, 'num {TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', '92021: ' + Tab() + '{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}');
+        Row(O, 'num {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}{TAB}', '92021: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}' + Tab());
+        Row(O, 'num {TAB}"{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"', '92021: ' + Tab() + '"{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"');
+        Row(O, 'num "{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"{TAB}', '92021: "{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"' + Tab());
+        Row(O, 'num "{TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}{TAB}"', '92021: "' + Tab() + '{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}' + Tab() + '"');
+        Row(O, 'num {TAB}', '92021: ' + Tab());
+        Row(O, 'num two A,{TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', '92043: A,' + Tab() + '{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}');
+        Row(O, 'num two A{TAB},{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', '92043: A' + Tab() + ',{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}');
+        Row(O, 'name {TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', 'ERK Guid: ' + Tab() + '{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}');
+        Row(O, 'name {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}{TAB}', 'ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}' + Tab());
+        Row(O, 'name {TAB}"{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"', 'ERK Guid: ' + Tab() + '"{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"');
+        Row(O, 'name "{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"{TAB}', 'ERK Guid: "{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"' + Tab());
+        Row(O, 'name "{TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}{TAB}"', 'ERK Guid: "' + Tab() + '{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}' + Tab() + '"');
+        Row(O, 'name {TAB}', 'ERK Guid: ' + Tab());
+        Row(O, 'name two A,{TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', 'ERK Code Guid: A,' + Tab() + '{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}');
+        Row(O, 'name two A{TAB},{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', 'ERK Code Guid: A' + Tab() + ',{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}');
+        O.Expect('num {TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('num {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}{TAB}', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('num {TAB}"{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('num "{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"{TAB}', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('num "{TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}{TAB}"', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('num {TAB}', 'used=Yes|ERK Guid|ERK Guid|92021|[{00000000-0000-0000-0000-000000000000}]|: prior=Yes|ERK Guid stmt=ok|ERK Guid xml=Yes|ERK Guid|ERK Guid|[{00000000-0000-0000-0000-000000000000}]|:');
+        O.Expect('num two A,{TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', 'used=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92043|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('num two A{TAB},{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', 'used=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92043|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('name {TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('name {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}{TAB}', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('name {TAB}"{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('name "{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}"{TAB}', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('name "{TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}{TAB}"', 'used=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92021|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Guid: {6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('name {TAB}', 'used=Yes|ERK Guid|ERK Guid|92021|[{00000000-0000-0000-0000-000000000000}]|: prior=Yes|ERK Guid stmt=ok|ERK Guid xml=Yes|ERK Guid|ERK Guid|[{00000000-0000-0000-0000-000000000000}]|:');
+        O.Expect('name two A,{TAB}{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', 'used=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92043|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
+        O.Expect('name two A{TAB},{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}', 'used=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|92043|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|: prior=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} stmt=ok|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001} xml=Yes|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|ERK Code Guid: A,{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}|[A][{6B1F3C2E-8D4A-4F6B-9A1E-000000000001}]|:');
         O.Verify();
     end;
 }
