@@ -1,8 +1,11 @@
 // When a part reads its rows again after the code behind a host control changed several rows of the part's table.
 // Each test logs the part's OnAfterGetRecord (r) and OnAfterGetCurrRecord (c) during one SetValue on the host.
 // Measured: row writes are followed one by one up to five; six or more, or a ModifyAll or DeleteAll, give one full read.
-// Not measured: other company, Truncate, CurrPage.Update with several writes, filtered or descending part view, more than
-// 40 rows, Worksheet and ListPlus hosts, SaveRecord, a validate that ends with an error.
+// A part with a descending or filtered SourceTableView follows the same rule. An action and CurrPage.Update(false) give
+// one full read. A validate that ends with an error reads nothing.
+// Not measured: other company, Truncate, SubPageView, more than 40 rows, Worksheet and ListPlus hosts, SaveRecord,
+// what is read after a validate that ended with an error.
+// local object: the parts' triggers log each read, and the tests commit.
 
 table 65710 "LT PRW Head"
 {
@@ -43,7 +46,7 @@ table 65712 "LT PRW Other"
     keys { key(PK; No) { Clustered = true; } }
 }
 
-codeunit 65710 "LT PRW Log"
+codeunit 65993 "LT PRW Log"
 {
     SingleInstance = true;
 
@@ -62,7 +65,7 @@ codeunit 65710 "LT PRW Log"
     end;
 }
 
-codeunit 65711 "LT PRW Fail One"
+codeunit 65994 "LT PRW Fail One"
 {
     trigger OnRun()
     var
@@ -111,6 +114,8 @@ codeunit 65712 "LT PRW Ops"
                 end;
             'M1B':
                 Change(HeadNo, 'B02', 'NEW');
+            'HIDE3':
+                Change(HeadNo, 'B03', 'HIDE');
             'M12':
                 begin
                     Change(HeadNo, 'B01', 'NEW');
@@ -279,7 +284,121 @@ codeunit 65713 "LT PRW Sub"
     end;
 }
 
-page 65710 "LT PRW Lines"
+page 65981 "LT PRW Desc Lines"
+{
+    PageType = ListPart;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT PRW Line";
+    SourceTableView = sorting("Head No.", Book) order(descending);
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Book; Rec.Book) { }
+                field(G; Rec.G) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT PRW Log";
+    begin
+        Log.Add('r' + Rec.Book);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "LT PRW Log";
+    begin
+        Log.Add('c' + Rec.Book);
+    end;
+}
+
+page 65983 "LT PRW Desc Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT PRW Head";
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { }
+                field(Cmd; Rec.Cmd) { }
+            }
+            part(Lines; "LT PRW Desc Lines")
+            {
+                SubPageLink = "Head No." = field("No.");
+            }
+        }
+    }
+}
+
+page 65985 "LT PRW Filt Lines"
+{
+    PageType = ListPart;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT PRW Line";
+    SourceTableView = where(G = filter(<> 'HIDE'));
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Book; Rec.Book) { }
+                field(G; Rec.G) { }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT PRW Log";
+    begin
+        Log.Add('r' + Rec.Book);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "LT PRW Log";
+    begin
+        Log.Add('c' + Rec.Book);
+    end;
+}
+
+page 65986 "LT PRW Filt Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT PRW Head";
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { }
+                field(Cmd; Rec.Cmd) { }
+            }
+            part(Lines; "LT PRW Filt Lines")
+            {
+                SubPageLink = "Head No." = field("No.");
+            }
+        }
+    }
+}
+
+page 65987 "LT PRW Lines"
 {
     PageType = ListPart;
     ApplicationArea = All;
@@ -312,7 +431,7 @@ page 65710 "LT PRW Lines"
     end;
 }
 
-page 65711 "LT PRW Card Lines"
+page 65988 "LT PRW Card Lines"
 {
     PageType = CardPart;
     ApplicationArea = All;
@@ -342,7 +461,7 @@ page 65711 "LT PRW Card Lines"
     end;
 }
 
-page 65712 "LT PRW Card"
+page 65989 "LT PRW Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -366,6 +485,26 @@ page 65712 "LT PRW Card"
                         Ops.Run(Rec."No.", PgCmdValue);
                     end;
                 }
+                field(UpdCmd; PgCmdValue)
+                {
+                    trigger OnValidate()
+                    var
+                        Ops: Codeunit "LT PRW Ops";
+                    begin
+                        Ops.Run(Rec."No.", PgCmdValue);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(FailCmd; PgCmdValue)
+                {
+                    trigger OnValidate()
+                    var
+                        Ops: Codeunit "LT PRW Ops";
+                    begin
+                        Ops.Run(Rec."No.", PgCmdValue);
+                        Error('refused');
+                    end;
+                }
             }
             part(Lines; "LT PRW Lines")
             {
@@ -377,6 +516,12 @@ page 65712 "LT PRW Card"
     {
         area(Processing)
         {
+            action(ActNone)
+            {
+                trigger OnAction()
+                begin
+                end;
+            }
             action(ActLoop)
             {
                 trigger OnAction()
@@ -393,7 +538,7 @@ page 65712 "LT PRW Card"
         PgCmdValue: Text;
 }
 
-page 65713 "LT PRW Card CP"
+page 65990 "LT PRW Card CP"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -425,6 +570,7 @@ codeunit 65714 "LT PRW Tests"
         Log: Codeunit "LT PRW Log";
         Full3Tok: Label 'rB01;rB02;rB03;rB01;rB01;cB01;', Locked = true;
         Full20Tok: Label 'rB01;rB02;rB03;rB04;rB05;rB06;rB07;rB08;rB09;rB10;rB11;rB12;rB13;rB14;rB15;rB16;rB17;rB18;rB19;rB20;rB01;rB01;cB01;', Locked = true;
+        Full8Tok: Label 'rB01;rB02;rB03;rB04;rB05;rB06;rB07;rB08;rB01;rB01;cB01;', Locked = true;
         LoopTok: Label 'rB01;cB01;rB02;rB02;cB02;rB03;rB03;cB03;', Locked = true;
         OneTwoTok: Label 'rB01;cB01;rB02;rB02;cB02;', Locked = true;
 
@@ -677,6 +823,96 @@ codeunit 65714 "LT PRW Tests"
     procedure CardPartWriteOfAnotherRow()
     begin
         CheckCardPart(3, 'M1B', '', 'B01=OLD');
+    end;
+
+    [Test]
+    procedure ActionWithoutWritesReadsInFull()
+    var
+        Card: TestPage "LT PRW Card";
+    begin
+        Open(Card, 8);
+        Card.ActNone.Invoke();
+        Verify(Card, Full8Tok, 'B01=OLD');
+    end;
+
+    [Test]
+    procedure UpdateAfterTwoWritesReadsInFull()
+    var
+        Card: TestPage "LT PRW Card";
+    begin
+        Open(Card, 8);
+        Card.UpdCmd.SetValue('M12');
+        Verify(Card, Full8Tok, 'B01=NEW');
+    end;
+
+    [Test]
+    procedure FailedValidateReadsNothing()
+    var
+        Card: TestPage "LT PRW Card";
+    begin
+        Open(Card, 8);
+        asserterror Card.FailCmd.SetValue('M12');
+        Verify(Card, '', 'B01=OLD');
+    end;
+
+    [Test]
+    procedure DescendingViewTwoRowsInWriteOrder()
+    begin
+        CheckDesc('M12', 'rB01;rB01;cB01;rB02;rB02;cB02;', 'B08=OLD');
+    end;
+
+    [Test]
+    procedure DescendingViewSixWrites()
+    begin
+        CheckDesc('W6', 'rB08;rB07;rB06;rB05;rB04;rB03;rB02;rB01;rB08;rB08;cB08;', 'B08=OLD');
+    end;
+
+    [Test]
+    procedure FilteredViewFiveWritesWithAHiddenRow()
+    begin
+        CheckFilt('W5', 'rB01;cB01;rB02;rB02;cB02;rB03;rB03;cB03;rB04;rB04;cB04;rB05;rB05;cB05;', 'B01=NEW');
+    end;
+
+    [Test]
+    procedure FilteredViewSixWrites()
+    begin
+        CheckFilt('W6', Full8Tok, 'B01=NEW');
+    end;
+
+    [Test]
+    procedure WriteThatLeavesTheViewFilter()
+    begin
+        CheckFilt('HIDE3', 'rB03;', 'B01=OLD');
+    end;
+
+    local procedure CheckDesc(Cmd: Text; Reads: Text; Row: Text)
+    var
+        Card: TestPage "LT PRW Desc Card";
+    begin
+        Setup(8);
+        Card.OpenEdit();
+        Card.Lines.First();
+        Log.Take();
+        Card.Cmd.SetValue(Cmd);
+        Assert.AreEqual(Reads, Log.Take(), 'reads');
+        Assert.AreEqual(Row, Card.Lines.Book.Value() + '=' + Card.Lines.G.Value(), 'row');
+    end;
+
+    // Row B02 starts outside the view filter of the part.
+    local procedure CheckFilt(Cmd: Text; Reads: Text; Row: Text)
+    var
+        Ops: Codeunit "LT PRW Ops";
+        Card: TestPage "LT PRW Filt Card";
+    begin
+        Setup(8);
+        Ops.Change('H1', 'B02', 'HIDE');
+        Commit();
+        Card.OpenEdit();
+        Card.Lines.First();
+        Log.Take();
+        Card.Cmd.SetValue(Cmd);
+        Assert.AreEqual(Reads, Log.Take(), 'reads');
+        Assert.AreEqual(Row, Card.Lines.Book.Value() + '=' + Card.Lines.G.Value(), 'row');
     end;
 
     local procedure Check(Rows: Integer; Cmd: Text; Reads: Text; Row: Text)
