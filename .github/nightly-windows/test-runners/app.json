@@ -1,0 +1,32 @@
+{
+  "id": "0c7f2a53-6d1e-4b8a-9f35-2e84d7b1c690",
+  "name": "AL Language Nightly Test Runners",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Runs a test codeunit with the isolation of its RequiredTestIsolation property. Not a test app.",
+  "description": "Published by nightly-windows.yml. On the Linux legs the platform runs these test codeunits itself. Never compiled by ci.yml.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "23de40a6-dfe8-4f80-80db-d70f83ce8caf",
+      "name": "Test Runner",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 97957,
+      "to": 97958
+    }
+  ],
+  "features": [],
+  "runtime": "16.0",
+  "target": "Cloud"
+}
