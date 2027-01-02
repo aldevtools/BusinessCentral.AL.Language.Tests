@@ -26,7 +26,7 @@
 // The tests that call Close while a MessageHandler takes the error of OnQueryClosePage are last: BC leaves their page open, and it
 //   closes in the next Page.Run of the codeunit.
 // Skipped: an HttpClientHandler; a close trigger that writes; Page.RunModal. On the card ten kinds of beside come with every close and the
-//   others with six closes; on the other pages four kinds.
+//   others with six closes; on the other pages five kinds. "CEM Run Beside Own Row Tests" has the page's own row written before the run.
 // BC versions: 28.5 (local W1 container).
 
 codeunit 88308 "CEM Run Beside Tests"
@@ -271,15 +271,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 0, 52, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Returns_NoError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('none', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -580,15 +571,6 @@ codeunit 88308 "CEM Run Beside Tests"
     end;
 
     [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Returns_QueryError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('query', 0, 45, 'ran Q-card OK; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
     [HandlerFunctions('CardRun,SettingsTaken')]
     procedure CardRun_Returns_QueryError_Settings()
     begin
@@ -680,15 +662,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_Returns_CloseError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('close', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_Returns_CloseConfirm_Nothing()
     begin
         Initialize();
@@ -766,15 +739,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('confirm', 0, 52, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Returns_CloseConfirm_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('confirm', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -860,15 +824,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_Ok_NoError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('none', 1, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_Ok_QueryError_Nothing()
     begin
         Initialize();
@@ -946,15 +901,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('query', 1, 52, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Ok_QueryError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('query', 1, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -1255,15 +1201,6 @@ codeunit 88308 "CEM Run Beside Tests"
     end;
 
     [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Ok_CloseError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('close', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
     [HandlerFunctions('CardRun,SettingsTaken')]
     procedure CardRun_Ok_CloseError_Settings()
     begin
@@ -1355,15 +1292,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_Ok_CloseConfirm_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('confirm', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_Cancel_NoError_Nothing()
     begin
         Initialize();
@@ -1441,15 +1369,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 2, 52, ' | TestActionNotFound | The built-in action = Cancel is not found on the page. | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Cancel_NoError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('none', 2, 45, ' | TestActionNotFound | The built-in action = Cancel is not found on the page. | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -1535,15 +1454,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_Cancel_QueryError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('query', 2, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_Cancel_CloseError_Nothing()
     begin
         Initialize();
@@ -1621,15 +1531,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('close', 2, 52, ' | TestActionNotFound | The built-in action = Cancel is not found on the page. | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Cancel_CloseError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('close', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -1715,15 +1616,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_Cancel_CloseConfirm_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('confirm', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_Close_NoError_Nothing()
     begin
         Initialize();
@@ -1805,15 +1697,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_Close_NoError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('none', 3, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_Close_QueryError_Nothing()
     begin
         Initialize();
@@ -1882,15 +1765,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('query', 3, 52, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Close_QueryError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('query', 3, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -1976,15 +1850,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_Close_CloseError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('close', 3, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_Close_CloseConfirm_Nothing()
     begin
         Initialize();
@@ -2062,15 +1927,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('confirm', 3, 52, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Close_CloseConfirm_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('confirm', 3, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -2368,15 +2224,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 7, 44, ' | Dialog | CEM handler error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Error_NoError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('none', 7, 45, ' | Dialog | CEM handler error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -2686,15 +2533,6 @@ codeunit 88308 "CEM Run Beside Tests"
     end;
 
     [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_Error_QueryError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('query', 7, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
     [HandlerFunctions('CardRun,SettingsTaken')]
     procedure CardRun_Error_QueryError_Settings()
     begin
@@ -2786,15 +2624,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_Error_CloseError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('close', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_Error_CloseConfirm_Nothing()
     begin
         Initialize();
@@ -2876,15 +2705,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_Error_CloseConfirm_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('confirm', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_EditReturns_NoError_Nothing()
     begin
         Initialize();
@@ -2962,15 +2782,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 4, 52, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_EditReturns_NoError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('none', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -3316,15 +3127,6 @@ codeunit 88308 "CEM Run Beside Tests"
     end;
 
     [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_EditReturns_QueryError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('query', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
     [HandlerFunctions('CardRun,SettingsTaken')]
     procedure CardRun_EditReturns_QueryError_Settings()
     begin
@@ -3461,15 +3263,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_EditReturns_CloseError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('close', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_EditReturns_CloseError_InsertAfterTyping()
     begin
         Initialize();
@@ -3592,15 +3385,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('confirm', 4, 52, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_EditReturns_CloseConfirm_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('confirm', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -3731,15 +3515,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_EditReturns_ModifyRecordError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('modrec', 4, 45, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_EditReturns_ModifyRecordError_InsertAfterTyping()
     begin
         Initialize();
@@ -3862,15 +3637,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 5, 52, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_EditOk_NoError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('none', 5, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -4216,15 +3982,6 @@ codeunit 88308 "CEM Run Beside Tests"
     end;
 
     [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_EditOk_QueryError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('query', 5, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
     [HandlerFunctions('CardRun,SettingsTaken')]
     procedure CardRun_EditOk_QueryError_Settings()
     begin
@@ -4361,15 +4118,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_EditOk_CloseError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('close', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_EditOk_CloseError_InsertAfterTyping()
     begin
         Initialize();
@@ -4492,15 +4240,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('confirm', 5, 52, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_EditOk_CloseConfirm_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('confirm', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -4631,15 +4370,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_EditOk_ModifyRecordError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('modrec', 5, 45, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_EditOk_ModifyRecordError_InsertAfterTyping()
     begin
         Initialize();
@@ -4766,15 +4496,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_RefusedReturns_NoError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('none', 8, 45, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_RefusedReturns_NoError_InsertAfterTyping()
     begin
         Initialize();
@@ -4897,15 +4618,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 9, 52, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_RefusedOk_NoError_ModifyOwnBefore()
-    begin
-        Initialize();
-
-        RunCard('none', 9, 45, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -5101,6 +4813,13 @@ codeunit 88314 "CEM Run Beside Others Tests"
         end;
     end;
 
+    local procedure TypeName(var P: TestPage "CEM List"; NewName: Text)
+    begin
+        P.Name.SetValue(NewName);
+        if What >= 60 then
+            Beside.Act(What);
+    end;
+
     [PageHandler]
     procedure ListRun(var P: TestPage "CEM List")
     begin
@@ -5113,9 +4832,30 @@ codeunit 88314 "CEM Run Beside Others Tests"
                 P.Cancel().Invoke();
             3:
                 P.Close();
+            4:
+                TypeName(P, 'EDIT');
+            5:
+                begin
+                    TypeName(P, 'EDIT');
+                    P.OK().Invoke();
+                end;
             7:
                 Error('CEM handler error');
+            8:
+                TypeName(P, 'FAILMOD');
+            9:
+                begin
+                    TypeName(P, 'FAILMOD');
+                    P.OK().Invoke();
+                end;
         end;
+    end;
+
+    local procedure TypeName(var P: TestPage "CEM Wizard"; NewName: Text)
+    begin
+        P.Name.SetValue(NewName);
+        if What >= 60 then
+            Beside.Act(What);
     end;
 
     [PageHandler]
@@ -5130,8 +4870,22 @@ codeunit 88314 "CEM Run Beside Others Tests"
                 P.Cancel().Invoke();
             3:
                 P.Close();
+            4:
+                TypeName(P, 'EDIT');
+            5:
+                begin
+                    TypeName(P, 'EDIT');
+                    P.OK().Invoke();
+                end;
             7:
                 Error('CEM handler error');
+            8:
+                TypeName(P, 'FAILMOD');
+            9:
+                begin
+                    TypeName(P, 'FAILMOD');
+                    P.OK().Invoke();
+                end;
         end;
     end;
 
@@ -7005,12 +6759,2533 @@ codeunit 88314 "CEM Run Beside Others Tests"
     end;
 
     [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('none', 4, 0, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('none', 4, 1, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('none', 4, 5, 'ran M-card EDIT; T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_EditReturns_NoError_Message()
+    begin
+        Initialize();
+
+        RunCardVar('none', 4, 21, 'ran H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_QueryError_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('query', 4, 0, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_QueryError_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('query', 4, 1, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_QueryError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('query', 4, 5, 'ran M-card EDIT; T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_EditReturns_QueryError_Message()
+    begin
+        Initialize();
+
+        RunCardVar('query', 4, 21, 'ran H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; H-message CEM query close error; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; H-message CEM query close error; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_CloseError_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('close', 4, 0, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_CloseError_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('close', 4, 1, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_CloseError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('close', 4, 5, 'ran M-card EDIT; T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_EditReturns_CloseError_Message()
+    begin
+        Initialize();
+
+        RunCardVar('close', 4, 21, 'ran H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_CloseConfirm_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 4, 0, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_CloseConfirm_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 4, 1, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_CloseConfirm_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 4, 5, 'ran M-card EDIT; T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_EditReturns_CloseConfirm_Message()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 4, 21, 'ran H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_ModifyRecordError_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('modrec', 4, 0, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_ModifyRecordError_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('modrec', 4, 1, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_ModifyRecordError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('modrec', 4, 5, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_EditReturns_ModifyRecordError_Message()
+    begin
+        Initialize();
+
+        RunCardVar('modrec', 4, 21, 'ran H-message CW message; M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('none', 5, 0, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('none', 5, 1, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('none', 5, 5, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_EditOk_NoError_Message()
+    begin
+        Initialize();
+
+        RunCardVar('none', 5, 21, 'ran H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_QueryError_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('query', 5, 0, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_QueryError_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('query', 5, 1, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_QueryError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('query', 5, 5, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_EditOk_QueryError_Message()
+    begin
+        Initialize();
+
+        RunCardVar('query', 5, 21, 'ran H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; H-message CEM query close error; Q-card OK; H-message CEM query close error; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; H-message CEM query close error; Q-card OK; H-message CEM query close error; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_CloseError_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('close', 5, 0, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_CloseError_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('close', 5, 1, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_CloseError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('close', 5, 5, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_EditOk_CloseError_Message()
+    begin
+        Initialize();
+
+        RunCardVar('close', 5, 21, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_CloseConfirm_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 5, 0, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_CloseConfirm_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 5, 1, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_CloseConfirm_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 5, 5, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_EditOk_CloseConfirm_Message()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 5, 21, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | H-message CW message; M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_ModifyRecordError_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('modrec', 5, 0, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_ModifyRecordError_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('modrec', 5, 1, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_ModifyRecordError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('modrec', 5, 5, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_EditOk_ModifyRecordError_Message()
+    begin
+        Initialize();
+
+        RunCardVar('modrec', 5, 21, 'ran H-message CW message; M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_RefusedReturns_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('none', 8, 0, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_RefusedReturns_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('none', 8, 1, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_RefusedReturns_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('none', 8, 5, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_RefusedReturns_NoError_Message()
+    begin
+        Initialize();
+
+        RunCardVar('none', 8, 21, 'ran H-message CW message; M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_RefusedOk_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunCardVar('none', 9, 0, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_RefusedOk_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunCardVar('none', 9, 1, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_RefusedOk_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCardVar('none', 9, 5, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun,MessageTaken')]
+    procedure CardVarRun_RefusedOk_NoError_Message()
+    begin
+        Initialize();
+
+        RunCardVar('none', 9, 21, 'ran H-message CW message; M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunList('none', 4, 0, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunList('none', 4, 1, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('none', 4, 5, 'ran M-list EDIT; T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_EditReturns_NoError_Message()
+    begin
+        Initialize();
+
+        RunList('none', 4, 21, 'ran H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_QueryError_Nothing()
+    begin
+        Initialize();
+
+        RunList('query', 4, 0, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_QueryError_InsertOther()
+    begin
+        Initialize();
+
+        RunList('query', 4, 1, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_QueryError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('query', 4, 5, 'ran M-list EDIT; T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_EditReturns_QueryError_Message()
+    begin
+        Initialize();
+
+        RunList('query', 4, 21, 'ran H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; H-message CEM query close error; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; H-message CEM query close error; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_CloseError_Nothing()
+    begin
+        Initialize();
+
+        RunList('close', 4, 0, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_CloseError_InsertOther()
+    begin
+        Initialize();
+
+        RunList('close', 4, 1, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_CloseError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('close', 4, 5, 'ran M-list EDIT; T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_EditReturns_CloseError_Message()
+    begin
+        Initialize();
+
+        RunList('close', 4, 21, 'ran H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_CloseConfirm_Nothing()
+    begin
+        Initialize();
+
+        RunList('confirm', 4, 0, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_CloseConfirm_InsertOther()
+    begin
+        Initialize();
+
+        RunList('confirm', 4, 1, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_CloseConfirm_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('confirm', 4, 5, 'ran M-list EDIT; T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_EditReturns_CloseConfirm_Message()
+    begin
+        Initialize();
+
+        RunList('confirm', 4, 21, 'ran H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_ModifyRecordError_Nothing()
+    begin
+        Initialize();
+
+        RunList('modrec', 4, 0, 'ran M-list EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_ModifyRecordError_InsertOther()
+    begin
+        Initialize();
+
+        RunList('modrec', 4, 1, 'ran M-list EDIT; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-list EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_ModifyRecordError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('modrec', 4, 5, 'ran M-list EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_EditReturns_ModifyRecordError_Message()
+    begin
+        Initialize();
+
+        RunList('modrec', 4, 21, 'ran H-message CW message; M-list EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-list EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunList('none', 5, 0, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunList('none', 5, 1, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('none', 5, 5, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_EditOk_NoError_Message()
+    begin
+        Initialize();
+
+        RunList('none', 5, 21, 'ran H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_QueryError_Nothing()
+    begin
+        Initialize();
+
+        RunList('query', 5, 0, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-list EDIT; T-mod R1 EDIT; Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_QueryError_InsertOther()
+    begin
+        Initialize();
+
+        RunList('query', 5, 1, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-list EDIT; T-mod R1 EDIT; Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_QueryError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('query', 5, 5, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-list EDIT; T-mod R1 EDIT; Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_EditOk_QueryError_Message()
+    begin
+        Initialize();
+
+        RunList('query', 5, 21, 'ran H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; H-message CEM query close error; Q-list OK; H-message CEM query close error; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; H-message CEM query close error; Q-list OK; H-message CEM query close error; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_CloseError_Nothing()
+    begin
+        Initialize();
+
+        RunList('close', 5, 0, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_CloseError_InsertOther()
+    begin
+        Initialize();
+
+        RunList('close', 5, 1, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_CloseError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('close', 5, 5, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_EditOk_CloseError_Message()
+    begin
+        Initialize();
+
+        RunList('close', 5, 21, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_CloseConfirm_Nothing()
+    begin
+        Initialize();
+
+        RunList('confirm', 5, 0, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_CloseConfirm_InsertOther()
+    begin
+        Initialize();
+
+        RunList('confirm', 5, 1, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_CloseConfirm_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('confirm', 5, 5, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_EditOk_CloseConfirm_Message()
+    begin
+        Initialize();
+
+        RunList('confirm', 5, 21, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | H-message CW message; M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_ModifyRecordError_Nothing()
+    begin
+        Initialize();
+
+        RunList('modrec', 5, 0, 'ran M-list EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_ModifyRecordError_InsertOther()
+    begin
+        Initialize();
+
+        RunList('modrec', 5, 1, 'ran M-list EDIT; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-list EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_ModifyRecordError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('modrec', 5, 5, 'ran M-list EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_EditOk_ModifyRecordError_Message()
+    begin
+        Initialize();
+
+        RunList('modrec', 5, 21, 'ran H-message CW message; M-list EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-list EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_RefusedReturns_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunList('none', 8, 0, 'ran M-list FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_RefusedReturns_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunList('none', 8, 1, 'ran M-list FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-list FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_RefusedReturns_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('none', 8, 5, 'ran M-list FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_RefusedReturns_NoError_Message()
+    begin
+        Initialize();
+
+        RunList('none', 8, 21, 'ran H-message CW message; M-list FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-list FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_RefusedOk_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunList('none', 9, 0, 'ran M-list FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_RefusedOk_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunList('none', 9, 1, 'ran M-list FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-list FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_RefusedOk_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunList('none', 9, 5, 'ran M-list FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun,MessageTaken')]
+    procedure ListRun_RefusedOk_NoError_Message()
+    begin
+        Initialize();
+
+        RunList('none', 9, 21, 'ran H-message CW message; M-list FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; M-list FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunWizard('none', 4, 0, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunWizard('none', 4, 1, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunWizard('none', 4, 5, 'ran T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun,MessageTaken')]
+    procedure WizardRun_EditReturns_NoError_Message()
+    begin
+        Initialize();
+
+        RunWizard('none', 4, 21, 'ran H-message CW message; T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_QueryError_Nothing()
+    begin
+        Initialize();
+
+        RunWizard('query', 4, 0, 'ran T-mod R1 EDIT; Q-wizard OK; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_QueryError_InsertOther()
+    begin
+        Initialize();
+
+        RunWizard('query', 4, 1, 'ran T-mod R1 EDIT; Q-wizard OK; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_QueryError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunWizard('query', 4, 5, 'ran T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun,MessageTaken')]
+    procedure WizardRun_EditReturns_QueryError_Message()
+    begin
+        Initialize();
+
+        RunWizard('query', 4, 21, 'ran H-message CW message; T-mod R1 EDIT; Q-wizard OK; H-message CEM query close error; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; T-mod R1 EDIT; Q-wizard OK; H-message CEM query close error; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_CloseError_Nothing()
+    begin
+        Initialize();
+
+        RunWizard('close', 4, 0, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_CloseError_InsertOther()
+    begin
+        Initialize();
+
+        RunWizard('close', 4, 1, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_CloseError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunWizard('close', 4, 5, 'ran T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun,MessageTaken')]
+    procedure WizardRun_EditReturns_CloseError_Message()
+    begin
+        Initialize();
+
+        RunWizard('close', 4, 21, 'ran H-message CW message; T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_CloseConfirm_Nothing()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 4, 0, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_CloseConfirm_InsertOther()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 4, 1, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_CloseConfirm_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 4, 5, 'ran T-mod R1 EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun,MessageTaken')]
+    procedure WizardRun_EditReturns_CloseConfirm_Message()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 4, 21, 'ran H-message CW message; T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunWizard('none', 5, 0, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunWizard('none', 5, 1, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunWizard('none', 5, 5, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun,MessageTaken')]
+    procedure WizardRun_EditOk_NoError_Message()
+    begin
+        Initialize();
+
+        RunWizard('none', 5, 21, 'ran H-message CW message; T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_QueryError_Nothing()
+    begin
+        Initialize();
+
+        RunWizard('query', 5, 0, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | T-mod R1 EDIT; Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_QueryError_InsertOther()
+    begin
+        Initialize();
+
+        RunWizard('query', 5, 1, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | T-mod R1 EDIT; Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_QueryError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunWizard('query', 5, 5, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | T-mod R1 EDIT; Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun,MessageTaken')]
+    procedure WizardRun_EditOk_QueryError_Message()
+    begin
+        Initialize();
+
+        RunWizard('query', 5, 21, 'ran H-message CW message; T-mod R1 EDIT; Q-wizard OK; H-message CEM query close error; Q-wizard OK; H-message CEM query close error; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; T-mod R1 EDIT; Q-wizard OK; H-message CEM query close error; Q-wizard OK; H-message CEM query close error; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_CloseError_Nothing()
+    begin
+        Initialize();
+
+        RunWizard('close', 5, 0, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_CloseError_InsertOther()
+    begin
+        Initialize();
+
+        RunWizard('close', 5, 1, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_CloseError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunWizard('close', 5, 5, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun,MessageTaken')]
+    procedure WizardRun_EditOk_CloseError_Message()
+    begin
+        Initialize();
+
+        RunWizard('close', 5, 21, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | H-message CW message; T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_CloseConfirm_Nothing()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 5, 0, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_CloseConfirm_InsertOther()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 5, 1, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_CloseConfirm_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 5, 5, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun,MessageTaken')]
+    procedure WizardRun_EditOk_CloseConfirm_Message()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 5, 21, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | H-message CW message; T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_RefusedReturns_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunWizard('none', 8, 0, 'ran T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_RefusedReturns_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunWizard('none', 8, 1, 'ran T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_RefusedReturns_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunWizard('none', 8, 5, 'ran T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun,MessageTaken')]
+    procedure WizardRun_RefusedReturns_NoError_Message()
+    begin
+        Initialize();
+
+        RunWizard('none', 8, 21, 'ran H-message CW message; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_RefusedOk_NoError_Nothing()
+    begin
+        Initialize();
+
+        RunWizard('none', 9, 0, 'ran T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_RefusedOk_NoError_InsertOther()
+    begin
+        Initialize();
+
+        RunWizard('none', 9, 1, 'ran T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_RefusedOk_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunWizard('none', 9, 5, 'ran T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun,MessageTaken')]
+    procedure WizardRun_RefusedOk_NoError_Message()
+    begin
+        Initialize();
+
+        RunWizard('none', 9, 21, 'ran H-message CW message; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
     [HandlerFunctions('WizardRun,MessageTaken')]
     procedure WizardRun_Close_QueryError_Message()
     begin
         Initialize();
 
         RunWizard('query', 3, 21, 'ran H-message CW message; Q-wizard OK; H-message CEM query close error; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | H-message CW message; Q-wizard OK; H-message CEM query close error; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+}
+
+codeunit 88315 "CEM Run Beside Own Row Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Assert: Codeunit Assert;
+        Cfg: Codeunit "CEM Cfg";
+        Help: Codeunit "CEM Help";
+        Beside: Codeunit "CEM Beside";
+        Runs: Codeunit "CEM Beside Runs";
+        What: Integer;
+
+    local procedure Initialize()
+    begin
+        What := 0;
+        Help.Setup('none', '', 0);
+    end;
+
+    local procedure Start(Source: Text; Scope: Text; Mode: Integer; NewWhat: Integer)
+    begin
+        What := NewWhat;
+        Help.Setup(Source, Scope, Mode);
+        if What in [40 .. 49] then
+            Beside.Act(What);
+    end;
+
+    // How the run ended: what it returned with (the triggers and the rows then, when it came back) | the error code | the error text |
+    // the triggers and handlers | the rows after the error took back what was not committed.
+    local procedure Check(Seen: Text; Expected: Text)
+    begin
+        Seen += ' | ' + GetLastErrorCode() + ' | ' + GetLastErrorText() + ' | ' + Cfg.Take() + '| ' + Help.Names();
+        Cfg.Quiet();
+        Assert.AreEqual(Expected, Seen, 'how the run ended, the triggers and the rows');
+    end;
+
+    local procedure RunCard(Source: Text; Mode: Integer; NewWhat: Integer; Expected: Text)
+    var
+        Row: Record "CEM Row";
+        Seen: Text;
+    begin
+        Start(Source, 'card', Mode, NewWhat);
+        Row.Get('R1');
+        Row.SetRange("Code", 'R1');
+        asserterror begin
+            if What in [50 .. 59] then
+                Runs.RunCard(Row)
+            else begin
+                Page.Run(Page::"CEM Card", Row);
+            end;
+            Seen := 'ran ' + Cfg.Peek() + Help.Names();
+            Error('returned');
+        end;
+        Check(Seen, Expected);
+    end;
+
+    local procedure RunCardVar(Source: Text; Mode: Integer; NewWhat: Integer; Expected: Text)
+    var
+        Row: Record "CEM Row";
+        PageVar: Page "CEM Card";
+        Seen: Text;
+    begin
+        Start(Source, 'card', Mode, NewWhat);
+        Row.Get('R1');
+        Row.SetRange("Code", 'R1');
+        asserterror begin
+            if What in [50 .. 59] then
+                Runs.RunCardVar(Row)
+            else begin
+                PageVar.SetRecord(Row);
+                PageVar.Run();
+            end;
+            Seen := 'ran ' + Cfg.Peek() + Help.Names();
+            Error('returned');
+        end;
+        Check(Seen, Expected);
+    end;
+
+    local procedure RunList(Source: Text; Mode: Integer; NewWhat: Integer; Expected: Text)
+    var
+        Row: Record "CEM Row";
+        Seen: Text;
+    begin
+        Start(Source, 'list', Mode, NewWhat);
+        Row.Get('R1');
+        Row.SetRange("Code", 'R1');
+        asserterror begin
+            if What in [50 .. 59] then
+                Runs.RunList(Row)
+            else begin
+                Page.Run(Page::"CEM List", Row);
+            end;
+            Seen := 'ran ' + Cfg.Peek() + Help.Names();
+            Error('returned');
+        end;
+        Check(Seen, Expected);
+    end;
+
+    local procedure RunWizard(Source: Text; Mode: Integer; NewWhat: Integer; Expected: Text)
+    var
+        Row: Record "CEM Row";
+        PageVar: Page "CEM Wizard";
+        Seen: Text;
+    begin
+        Start(Source, 'wizard', Mode, NewWhat);
+        Row.Get('R1');
+        Row.SetRange("Code", 'R1');
+        asserterror begin
+            if What in [50 .. 59] then
+                Runs.RunWizard(Row)
+            else begin
+                PageVar.SetRecord(Row);
+                PageVar.Run();
+            end;
+            Seen := 'ran ' + Cfg.Peek() + Help.Names();
+            Error('returned');
+        end;
+        Check(Seen, Expected);
+    end;
+
+    local procedure TypeName(var P: TestPage "CEM Card"; NewName: Text)
+    begin
+        P.Name.SetValue(NewName);
+        if What >= 60 then
+            Beside.Act(What);
+    end;
+
+    [PageHandler]
+    procedure CardRun(var P: TestPage "CEM Card")
+    begin
+        if (What < 40) or (What in [50 .. 59]) then
+            Beside.Act(What);
+        case Cfg.Mode() of
+            1:
+                P.OK().Invoke();
+            2:
+                P.Cancel().Invoke();
+            3:
+                P.Close();
+            4:
+                TypeName(P, 'EDIT');
+            5:
+                begin
+                    TypeName(P, 'EDIT');
+                    P.OK().Invoke();
+                end;
+            7:
+                Error('CEM handler error');
+            8:
+                TypeName(P, 'FAILMOD');
+            9:
+                begin
+                    TypeName(P, 'FAILMOD');
+                    P.OK().Invoke();
+                end;
+        end;
+    end;
+
+    local procedure TypeName(var P: TestPage "CEM List"; NewName: Text)
+    begin
+        P.Name.SetValue(NewName);
+        if What >= 60 then
+            Beside.Act(What);
+    end;
+
+    [PageHandler]
+    procedure ListRun(var P: TestPage "CEM List")
+    begin
+        if (What < 40) or (What in [50 .. 59]) then
+            Beside.Act(What);
+        case Cfg.Mode() of
+            1:
+                P.OK().Invoke();
+            2:
+                P.Cancel().Invoke();
+            3:
+                P.Close();
+            4:
+                TypeName(P, 'EDIT');
+            5:
+                begin
+                    TypeName(P, 'EDIT');
+                    P.OK().Invoke();
+                end;
+            7:
+                Error('CEM handler error');
+            8:
+                TypeName(P, 'FAILMOD');
+            9:
+                begin
+                    TypeName(P, 'FAILMOD');
+                    P.OK().Invoke();
+                end;
+        end;
+    end;
+
+    local procedure TypeName(var P: TestPage "CEM Wizard"; NewName: Text)
+    begin
+        P.Name.SetValue(NewName);
+        if What >= 60 then
+            Beside.Act(What);
+    end;
+
+    [PageHandler]
+    procedure WizardRun(var P: TestPage "CEM Wizard")
+    begin
+        if (What < 40) or (What in [50 .. 59]) then
+            Beside.Act(What);
+        case Cfg.Mode() of
+            1:
+                P.OK().Invoke();
+            2:
+                P.Cancel().Invoke();
+            3:
+                P.Close();
+            4:
+                TypeName(P, 'EDIT');
+            5:
+                begin
+                    TypeName(P, 'EDIT');
+                    P.OK().Invoke();
+                end;
+            7:
+                Error('CEM handler error');
+            8:
+                TypeName(P, 'FAILMOD');
+            9:
+                begin
+                    TypeName(P, 'FAILMOD');
+                    P.OK().Invoke();
+                end;
+        end;
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Returns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Returns_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 0, 45, 'ran Q-card OK; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Returns_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Returns_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Ok_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 1, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Ok_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 1, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Ok_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Ok_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Cancel_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 2, 45, ' | TestActionNotFound | The built-in action = Cancel is not found on the page. | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Cancel_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 2, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Cancel_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Cancel_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Close_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 3, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Close_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 3, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Close_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 3, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Close_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 3, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Error_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 7, 45, ' | Dialog | CEM handler error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Error_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 7, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Error_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Error_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_ModifyRecordError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('modrec', 4, 45, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 5, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 5, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_ModifyRecordError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('modrec', 5, 45, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_RefusedReturns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 8, 45, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_RefusedOk_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 9, 45, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Returns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('none', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Returns_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('query', 0, 45, 'ran Q-card OK; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Returns_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('close', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Returns_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Ok_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('none', 1, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Ok_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('query', 1, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Ok_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('close', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Ok_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Cancel_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('none', 2, 45, ' | TestActionNotFound | The built-in action = Cancel is not found on the page. | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Cancel_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('query', 2, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Cancel_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('close', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Cancel_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Error_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('none', 7, 45, ' | Dialog | CEM handler error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Error_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('query', 7, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Error_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('close', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_Error_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Returns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('none', 0, 45, 'ran Q-list OK; C-list; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Returns_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('query', 0, 45, 'ran Q-list OK; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Returns_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('close', 0, 45, 'ran Q-list OK; C-list; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Returns_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('confirm', 0, 45, 'ran Q-list OK; C-list; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Ok_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('none', 1, 45, 'ran Q-list OK; C-list; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Ok_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('query', 1, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Ok_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('close', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Ok_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('confirm', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Cancel_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('none', 2, 45, ' | TestActionNotFound | The built-in action = Cancel is not found on the page. | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Cancel_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('query', 2, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Cancel_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('close', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Cancel_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('confirm', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Error_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('none', 7, 45, ' | Dialog | CEM handler error | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Error_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('query', 7, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Error_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('close', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_Error_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('confirm', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Returns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('none', 0, 45, 'ran Q-wizard OK; C-wizard; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Returns_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('query', 0, 45, 'ran Q-wizard OK; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Returns_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('close', 0, 45, 'ran Q-wizard OK; C-wizard; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Returns_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 0, 45, 'ran Q-wizard OK; C-wizard; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Ok_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('none', 1, 45, 'ran Q-wizard OK; C-wizard; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Ok_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('query', 1, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Ok_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('close', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Ok_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Cancel_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('none', 2, 45, ' | TestActionNotFound | The built-in action = Cancel is not found on the page. | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Cancel_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('query', 2, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Cancel_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('close', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Cancel_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Close_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('none', 3, 45, 'ran Q-wizard OK; C-wizard; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Close_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('query', 3, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Close_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('close', 3, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Close_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 3, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Error_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('none', 7, 45, ' | Dialog | CEM handler error | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Error_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('query', 7, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Error_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('close', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_Error_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('none', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('query', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('close', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditReturns_ModifyRecordError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('modrec', 4, 45, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('none', 5, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('query', 5, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('close', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('confirm', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_EditOk_ModifyRecordError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('modrec', 5, 45, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_RefusedReturns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('none', 8, 45, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardVarRun_RefusedOk_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCardVar('none', 9, 45, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('none', 4, 45, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('query', 4, 45, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('close', 4, 45, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('confirm', 4, 45, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditReturns_ModifyRecordError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('modrec', 4, 45, 'ran M-list EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('none', 5, 45, 'ran M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('query', 5, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-list EDIT; T-mod R1 EDIT; Q-list OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('close', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('confirm', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-list EDIT; T-mod R1 EDIT; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_EditOk_ModifyRecordError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('modrec', 5, 45, 'ran M-list EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_RefusedReturns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('none', 8, 45, 'ran M-list FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('ListRun')]
+    procedure ListRun_RefusedOk_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunList('none', 9, 45, 'ran M-list FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-list FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('none', 4, 45, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('query', 4, 45, 'ran T-mod R1 EDIT; Q-wizard OK; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('close', 4, 45, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditReturns_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 4, 45, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('none', 5, 45, 'ran T-mod R1 EDIT; Q-wizard OK; C-wizard; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('query', 5, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | T-mod R1 EDIT; Q-wizard OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('close', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_EditOk_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('confirm', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | T-mod R1 EDIT; Q-wizard OK; C-wizard; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_RefusedReturns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('none', 8, 45, 'ran T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('WizardRun')]
+    procedure WizardRun_RefusedOk_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunWizard('none', 9, 45, 'ran T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 }
 
