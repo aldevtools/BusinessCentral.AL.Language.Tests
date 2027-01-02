@@ -8,7 +8,8 @@
 //   - the test types into the host and calls a part (TypedHost_): every call of a part and of its field, for the part with the refused value and
 //     the part beside it, as the first call on a part or a later one, with the stored host row right after it;
 //   - the save of that row runs OnModifyRecord, OnModify or a subscriber, is denied or fails (TypedHost_Coded_, TypedHost_Subscriber_);
-//   - an action of the host or the OnValidate of a page field runs, with and without typing before it (HostCode_);
+//   - an action of the host or the OnValidate of a page field runs, with and without typing before it (HostCode_Failed_), and the same
+//     pages with an accepted link value as the control (HostCode_Accepted_);
 //   - the link reads a Text field whose value changes as it becomes the Code of the part, n1 to N1 (TextLink_);
 //   - the same on a List, ListPlus, Worksheet and StandardDialog: Last and SetValue on the part, also after GoToKey onto the row the host stands on.
 // Skipped: Next and Previous of a host whose link reads such a Text field (BC 28.5 ends the test with a CLR exception).
@@ -4910,7 +4911,7 @@ codeunit 56282 "PGF Typed Host Tests"
         P.Close();
         ObserveResult('close', '');
         Observer.Observe('stored', CodedRows());
-        Observer.Expect('log-run', '?');
+        Observer.Expect('log-run', 'ACT(n1) V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
         Observer.Expect('stored at run', 'n1:K1');
         Observer.Expect('log-close', '');
         Observer.Expect('stored', 'n1:K1');
@@ -4935,8 +4936,8 @@ codeunit 56282 "PGF Typed Host Tests"
         P.Close();
         ObserveResult('close', '');
         Observer.Observe('stored', CodedRows());
-        Observer.Expect('error', '?');
-        Observer.Expect('log-run', '?');
+        Observer.Expect('error', 'The action fails.');
+        Observer.Expect('log-run', 'ACT(n1)');
         Observer.Expect('stored at run', 'n1:K1');
         Observer.Expect('log-close', '');
         Observer.Expect('stored', 'n1:K1');
@@ -4959,7 +4960,7 @@ codeunit 56282 "PGF Typed Host Tests"
         P.Close();
         ObserveResult('close', '');
         Observer.Observe('stored', CodedRows());
-        Observer.Expect('log-run', '?');
+        Observer.Expect('log-run', 'FLD(n1) V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
         Observer.Expect('stored at run', 'n1:K1');
         Observer.Expect('log-close', '');
         Observer.Expect('stored', 'n1:K1');
@@ -4982,7 +4983,7 @@ codeunit 56282 "PGF Typed Host Tests"
         P.Close();
         ObserveResult('close', '');
         Observer.Observe('stored', CodedRows());
-        Observer.Expect('log-run', '?');
+        Observer.Expect('log-run', 'ACT(n1) V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
         Observer.Expect('stored at run', 'n1:K1');
         Observer.Expect('log-close', '');
         Observer.Expect('stored', 'n1:K1');
@@ -5007,8 +5008,8 @@ codeunit 56282 "PGF Typed Host Tests"
         P.Close();
         ObserveResult('close', '');
         Observer.Observe('stored', CodedRows());
-        Observer.Expect('error', '?');
-        Observer.Expect('log-run', '?');
+        Observer.Expect('error', 'The action fails.');
+        Observer.Expect('log-run', 'ACT(n1)');
         Observer.Expect('stored at run', 'n1:K1');
         Observer.Expect('log-close', '');
         Observer.Expect('stored', 'n1:K1');
@@ -5031,7 +5032,7 @@ codeunit 56282 "PGF Typed Host Tests"
         P.Close();
         ObserveResult('close', '');
         Observer.Observe('stored', CodedRows());
-        Observer.Expect('log-run', '?');
+        Observer.Expect('log-run', 'FLD(n1) V(H1) NEW(H1 0) AGCR(H1 0) NEW(H1 0) AGCR(H1 0) V(H1) NEW(H1 0) AGCR(H1 0) Q.AGCR(H1 10000)');
         Observer.Expect('stored at run', 'n1:K1');
         Observer.Expect('log-close', '');
         Observer.Expect('stored', 'n1:K1');

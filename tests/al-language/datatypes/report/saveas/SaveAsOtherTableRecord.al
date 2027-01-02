@@ -1182,7 +1182,8 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Extended_OwnTable_Static()
-    // CLAIM: Report.SaveAs with a RecordRef of the data item's table saves a report with a reportextension, and OnPreReport of the extension runs.
+    // CLAIM: Report.SaveAs with a RecordRef of the data item's table saves a report with a reportextension and a Word layout in every format but Excel,
+    //   and OnPreReport of the extension runs after the one of the report.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "RXD Row";
@@ -1193,14 +1194,15 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Commit(); // Codeunit.Run with its result used is not allowed in a write transaction
         Observer.Observe('stmt', Formats(Report::"SXT Extended Rpt", '', 4, false, false));
         Observer.Observe('bool', Formats(Report::"SXT Extended Rpt", '', 4, false, true));
-        Observer.Expect('stmt', '?');
-        Observer.Expect('bool', '?');
+        Observer.Expect('stmt', 'Pdf: returned (bytes) [init;pre;extpre;] Xml: returned (bytes) [init;pre;extpre;] Word: returned (bytes) [init;pre;extpre;] Html: returned (bytes) [init;pre;extpre;] Excel: raised ReportUnsupportedFormat/The Excel output format is not supported by the current report layout format. [init;] ');
+        Observer.Expect('bool', 'Pdf: true / (bytes) [init;pre;extpre;] Xml: true / (bytes) [init;pre;extpre;] Word: true / (bytes) [init;pre;extpre;] Html: true / (bytes) [init;pre;extpre;] Excel: false ReportUnsupportedFormat/The Excel output format is not supported by the current report layout format. [init;] ');
         Observer.Verify();
     end;
 
     [Test]
     procedure SaveAs_Extended_OwnTable_ReportVariable()
-    // CLAIM: SaveAs of a report variable with a RecordRef of the data item's table saves a report with a reportextension, and OnPreReport of the extension runs.
+    // CLAIM: SaveAs of a report variable with a RecordRef of the data item's table saves a report with a reportextension and a Word layout in every format but Excel,
+    //   and OnPreReport of the extension runs after the one of the report.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "RXD Row";
@@ -1211,8 +1213,8 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Commit(); // Codeunit.Run with its result used is not allowed in a write transaction
         Observer.Observe('stmt', Formats(Report::"SXT Extended Rpt", '', 4, true, false));
         Observer.Observe('bool', Formats(Report::"SXT Extended Rpt", '', 4, true, true));
-        Observer.Expect('stmt', '?');
-        Observer.Expect('bool', '?');
+        Observer.Expect('stmt', 'Pdf: returned (bytes) [init;pre;extpre;] Xml: returned (bytes) [init;pre;extpre;] Word: returned (bytes) [init;pre;extpre;] Html: returned (bytes) [init;pre;extpre;] Excel: raised ReportUnsupportedFormat/The Excel output format is not supported by the current report layout format. [init;] ');
+        Observer.Expect('bool', 'Pdf: true / (bytes) [init;pre;extpre;] Xml: true / (bytes) [init;pre;extpre;] Word: true / (bytes) [init;pre;extpre;] Html: true / (bytes) [init;pre;extpre;] Excel: false ReportUnsupportedFormat/The Excel output format is not supported by the current report layout format. [init;] ');
         Observer.Verify();
     end;
 }

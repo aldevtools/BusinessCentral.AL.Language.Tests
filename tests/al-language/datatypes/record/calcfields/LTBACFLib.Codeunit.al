@@ -4587,54 +4587,54 @@ codeunit 97733 "LT BACF Neighbors"
 
     [Test]
     procedure CalcFields_UnsavedBlob_SecondRowBefore_Temporary_BlobOfTheRow()
-    // CLAIM: a temporary row was inserted with a Blob and then another row was inserted: what the row under the record's key holds before CalcFields, and that CalcFields
-    //   leaves the new value in the record.
+    // CLAIM: a temporary row was inserted with a Blob and then another row was inserted: the row under the record's key still holds the old value, a new value in the
+    //   record shows in the row at once, and CalcFields leaves it.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         TemporaryRowCells(Observer, 'second row');
-        Observer.Expect('row before assign', '?');
-        Observer.Expect('row after assign', '?');
+        Observer.Expect('row before assign', 'hv:old');
+        Observer.Expect('row after assign', 'hv:new');
         Observer.Expect('record after assign', 'hv:new');
-        Observer.Expect('row before write', '?');
-        Observer.Expect('row after write', '?');
+        Observer.Expect('row before write', 'hv:old');
+        Observer.Expect('row after write', 'hv:new');
         Observer.Expect('record after write', 'hv:new');
         Observer.Verify();
     end;
 
     [Test]
     procedure CalcFields_UnsavedBlob_RenamedBefore_Temporary_BlobOfTheRow()
-    // CLAIM: a temporary row was inserted with a Blob and then the record was renamed: what the row under the record's key holds before CalcFields, and that CalcFields
-    //   leaves the new value in the record.
+    // CLAIM: a temporary row was inserted with a Blob and then the record was renamed: the row under the record's key has an empty Blob, a new value in the record shows in
+    //   the row at once, and CalcFields leaves it.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         TemporaryRowCells(Observer, 'rename');
-        Observer.Expect('row before assign', '?');
-        Observer.Expect('row after assign', '?');
+        Observer.Expect('row before assign', 'nohv:');
+        Observer.Expect('row after assign', 'hv:new');
         Observer.Expect('record after assign', 'hv:new');
-        Observer.Expect('row before write', '?');
-        Observer.Expect('row after write', '?');
+        Observer.Expect('row before write', 'nohv:');
+        Observer.Expect('row after write', 'hv:new');
         Observer.Expect('record after write', 'hv:new');
         Observer.Verify();
     end;
 
     [Test]
     procedure CalcFields_UnsavedBlob_DeletedAndInsertedBefore_Temporary_BlobOfTheRow()
-    // CLAIM: a temporary row was inserted with a Blob and then the record was deleted and inserted again: what the row under the record's key holds before CalcFields, and that CalcFields
-    //   leaves the new value in the record.
+    // CLAIM: a temporary row was inserted with a Blob and then the record was deleted and inserted again: the row still holds the old value, a new value in the record shows
+    //   in the row at once, and CalcFields leaves it.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         TemporaryRowCells(Observer, 'delete and insert');
-        Observer.Expect('row before assign', '?');
-        Observer.Expect('row after assign', '?');
+        Observer.Expect('row before assign', 'hv:old');
+        Observer.Expect('row after assign', 'hv:new');
         Observer.Expect('record after assign', 'hv:new');
-        Observer.Expect('row before write', '?');
-        Observer.Expect('row after write', '?');
+        Observer.Expect('row before write', 'hv:old');
+        Observer.Expect('row after write', 'hv:new');
         Observer.Expect('record after write', 'hv:new');
         Observer.Verify();
     end;

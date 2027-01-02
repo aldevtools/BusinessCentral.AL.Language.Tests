@@ -13,7 +13,7 @@
 //   Measured on a local BC 28.5 (Linux, W1, en-US session) with a small standalone app. The CI of this pull request measures 27.5, 28.5 and 29.0.
 // Facts: every such call raises 'The value "<text>" can't be evaluated into type <type>.' (Evaluate:Format; BC 27.5: 'The type
 //   Nav<type> is unknown.', NotSupportedType), for the first value of the call, and the field keeps its earlier filter. One exception:
-//   Record.SetFilter in filter group 6 raises nothing and sets no filter, while Record.SetRange and FieldRef raise there too.
+//   Record.SetFilter in filter group 6 raises nothing and sets no filter (not for a valid number either), while Record.SetRange and FieldRef raise there too.
 // BC versions: 27, 28, 29 by CI
 table 77484 "FRF Text Letter Row"
 {
@@ -1870,9 +1870,9 @@ codeunit 77486 "FRF Text Letter Tests"
     end;
 
     [Test]
-    procedure Record_FilterGroup6_SetRange_RaisesAndValidValueFilters()
+    procedure Record_FilterGroup6_OnlySetRangeFilters()
     // CLAIM: in filter group 6 Record.SetRange raises the same error for a text with a letter as in the other groups, with one value
-    //   and with two, and sets no filter; a text that is a number sets the filter with every call.
+    //   and with two, and sets a filter for a text that is a number. Record.SetFilter sets no filter there, for that text neither.
     var
         Calls: Codeunit "FRF Text Letter Calls";
         Row: Record "FRF Text Letter Row";
@@ -1894,6 +1894,6 @@ codeunit 77486 "FRF Text Letter Tests"
             else
                 Results += Form + ' error;';
         end;
-        Assert.AreEqual('?', Results, 'the filters of the text 7 in filter group 6');
+        Assert.AreEqual('range [7];ne [];f1 [];gt [];lt [];ge [];le [];from [];upto [];range2 [7];or [];to [];nand [];', Results, 'the filters of the text 7 in filter group 6');
     end;
 }

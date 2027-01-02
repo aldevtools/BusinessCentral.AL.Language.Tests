@@ -19,6 +19,8 @@
 // - Text is case sensitive in the join (ax|AX is two ranges), Code sorts as text (10 before 9).
 // - A wildcard or `@` anywhere in the list raises an error of its own; filters joined by `&` are intersected first.
 //   When nothing is left of them (`2&4`), the count is 0 and there is no error.
+// - CalcFields of a `-count` FlowField ends the test with an InvalidCastException that no AL code catches (local BC 28.5, with every kind of
+//   condition and with none), so `-count` is read through SetAutoCalcFields and a filter.
 // BC versions: 27.5+
 
 // local object: the CalcFormula of the FlowFields is what the tests measure, and the error text names the table and the field
@@ -2555,7 +2557,8 @@ codeunit 91487 "REC UpperLimit List Tests"
 
     [Test]
     procedure UpperLimit_BooleanLists_Joined()
-    // CLAIM: what a list in a Boolean FlowFilter gives as the upper bound; the count is 4 for No and 9 for Yes.
+    // CLAIM: No and Yes do not touch in a Boolean FlowFilter: a list of both is more than one range, a range from No to Yes has the
+    //   bound Yes. The count is 4 for the bound No and 9 for Yes.
     begin
         Initialize();
         Observer.Observe('No|Yes', UpperBool('No|Yes'));
@@ -2576,30 +2579,31 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('<>No', UpperBool('<>No'));
         Observer.Observe('No|>No', UpperBool('No|>No'));
         Observer.Observe('<Yes|Yes', UpperBool('<Yes|Yes'));
-        Observer.Expect('No|Yes', '?');
-        Observer.Expect('Yes|No', '?');
-        Observer.Expect('No', '?');
-        Observer.Expect('Yes', '?');
-        Observer.Expect('No|No', '?');
-        Observer.Expect('Yes|Yes', '?');
-        Observer.Expect('No..Yes', '?');
-        Observer.Expect('..No', '?');
-        Observer.Expect('..Yes', '?');
-        Observer.Expect('Yes..', '?');
-        Observer.Expect('<Yes', '?');
-        Observer.Expect('<=Yes', '?');
-        Observer.Expect('<No', '?');
-        Observer.Expect('>No', '?');
-        Observer.Expect('<>Yes', '?');
-        Observer.Expect('<>No', '?');
-        Observer.Expect('No|>No', '?');
-        Observer.Expect('<Yes|Yes', '?');
+        Observer.Expect('No|Yes', 'more than one range: No|Yes');
+        Observer.Expect('Yes|No', 'more than one range: No|Yes');
+        Observer.Expect('No', '4');
+        Observer.Expect('Yes', '9');
+        Observer.Expect('No|No', '4');
+        Observer.Expect('Yes|Yes', '9');
+        Observer.Expect('No..Yes', '9');
+        Observer.Expect('..No', '4');
+        Observer.Expect('..Yes', '9');
+        Observer.Expect('Yes..', 'more than one range: Yes..');
+        Observer.Expect('<Yes', 'more than one range: <Yes');
+        Observer.Expect('<=Yes', '9');
+        Observer.Expect('<No', 'more than one range: <No');
+        Observer.Expect('>No', 'more than one range: >No');
+        Observer.Expect('<>Yes', 'more than one range: <>Yes');
+        Observer.Expect('<>No', 'more than one range: <>No');
+        Observer.Expect('No|>No', 'more than one range: >=No');
+        Observer.Expect('<Yes|Yes', '9');
         Observer.Verify();
     end;
 
     [Test]
     procedure UpperLimit_GuidLists_NeighborsStaySeparate()
-    // CLAIM: what a list in a Guid FlowFilter gives as the upper bound; Guids that differ by one in the last digit do not touch.
+    // CLAIM: two Guids that differ by one in the last digit do not touch: a list of them is more than one range. Ranges that share a Guid
+    //   are joined, and the bound is the upper end.
     begin
         Initialize();
         Observer.Observe('2', UpperGuid('2'));
@@ -2617,21 +2621,21 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('<4|4', UpperGuid('<4|4'));
         Observer.Observe('<4|>4', UpperGuid('<4|>4'));
         Observer.Observe('<>3', UpperGuid('<>3'));
-        Observer.Expect('2', '?');
-        Observer.Expect('2|3', '?');
-        Observer.Expect('3|2', '?');
-        Observer.Expect('2|2', '?');
-        Observer.Expect('4|2..3', '?');
-        Observer.Expect('2..3|3..5', '?');
-        Observer.Expect('2..5|3', '?');
-        Observer.Expect('..3', '?');
-        Observer.Expect('..3|2', '?');
-        Observer.Expect('3..', '?');
-        Observer.Expect('<4', '?');
-        Observer.Expect('<=4', '?');
-        Observer.Expect('<4|4', '?');
-        Observer.Expect('<4|>4', '?');
-        Observer.Expect('<>3', '?');
+        Observer.Expect('2', '2');
+        Observer.Expect('2|3', 'more than one range: 2|3');
+        Observer.Expect('3|2', 'more than one range: 2|3');
+        Observer.Expect('2|2', '2');
+        Observer.Expect('4|2..3', 'more than one range: 2..3|4');
+        Observer.Expect('2..3|3..5', '5');
+        Observer.Expect('2..5|3', '5');
+        Observer.Expect('..3', '3');
+        Observer.Expect('..3|2', '3');
+        Observer.Expect('3..', 'more than one range: 3..');
+        Observer.Expect('<4', 'more than one range: <4');
+        Observer.Expect('<=4', '4');
+        Observer.Expect('<4|4', '4');
+        Observer.Expect('<4|>4', 'more than one range: <>4');
+        Observer.Expect('<>3', 'more than one range: <>3');
         Observer.Verify();
     end;
 
@@ -2650,23 +2654,25 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('<=3|4', CalcEnumF());
         Header.SetFilter(EnumF, '<4|4');
         Observer.Observe('<4|4', CalcEnumF());
-        Observer.Expect('<4|>3', '?');
-        Observer.Expect('<4|>=4', '?');
-        Observer.Expect('<=3|<6', '?');
-        Observer.Expect('<=3|4', '?');
-        Observer.Expect('<4|4', '?');
+        Observer.Expect('<4|>3', 'more than one range: <4|>Xray');
+        Observer.Expect('<4|>=4', 'more than one range: ==');
+        Observer.Expect('<=3|<6', 'more than one range: <Victor');
+        Observer.Expect('<=3|4', '3');
+        Observer.Expect('<4|4', '3');
         Observer.Verify();
     end;
 
     [TryFunction]
     local procedure TryNegatedCount()
     begin
-        Header.CalcFields(NCnt_IntF);
+        Header.SetAutoCalcFields(NCnt_IntF);
+        Header.FindFirst();
     end;
 
     [Test]
     procedure UpperLimit_CountWithMinusSign_SameBound()
-    // CLAIM: `-count` uses the same bound as `count`, with the sign changed, and raises the same error for more than one range.
+    // CLAIM: `-count` uses the same bound as `count`, with the sign changed, when FindFirst calculates it (SetAutoCalcFields) and when a filter
+    //   on the FlowField reads it; more than one range raises the error of reads of many rows.
     var
         FilterText: Text;
         Result: Text;
@@ -2674,18 +2680,27 @@ codeunit 91487 "REC UpperLimit List Tests"
         Initialize();
         foreach FilterText in '4,2|3,4..2,2|4,..3,3..'.Split(',') do begin
             Header.SetFilter(IntF, FilterText);
+            ClearLastError();
             if TryNegatedCount() then
                 Result := Format(Header.NCnt_IntF)
             else
                 Result := Failure('IntF');
             Observer.Observe(FilterText, Result);
         end;
-        Observer.Expect('4', '?');
-        Observer.Expect('2|3', '?');
-        Observer.Expect('4..2', '?');
-        Observer.Expect('2|4', '?');
-        Observer.Expect('..3', '?');
-        Observer.Expect('3..', '?');
+        Header.SetAutoCalcFields();
+        Header.SetFilter(IntF, '2|3');
+        Header.SetRange(NCnt_IntF, -3);
+        Observer.Observe('rows with -3', Format(Header.Count()));
+        Header.SetRange(NCnt_IntF, 3);
+        Observer.Observe('rows with 3', Format(Header.Count()));
+        Observer.Expect('4', '-4');
+        Observer.Expect('2|3', '-3');
+        Observer.Expect('4..2', '-2');
+        Observer.Expect('2|4', 'only a single range allowed');
+        Observer.Expect('..3', '-3');
+        Observer.Expect('3..', 'only a single range allowed');
+        Observer.Expect('rows with -3', '2');
+        Observer.Expect('rows with 3', '0');
         Observer.Verify();
     end;
 
@@ -2725,11 +2740,11 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('2..5|3', ReportReads('2..5|3'));
         Observer.Observe('2|4', ReportReads('2|4'));
         Observer.Observe('3..', ReportReads('3..'));
-        Observer.Expect('4', '?');
-        Observer.Expect('4|3', '?');
-        Observer.Expect('2..5|3', '?');
-        Observer.Expect('2|4', '?');
-        Observer.Expect('3..', '?');
+        Observer.Expect('4', '4;4;');
+        Observer.Expect('4|3', '4;4;');
+        Observer.Expect('2..5|3', '5;5;');
+        Observer.Expect('2|4', 'only a single range allowed');
+        Observer.Expect('3..', 'only a single range allowed');
         Observer.Verify();
     end;
 }
