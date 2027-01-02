@@ -15,7 +15,8 @@
 //   - Code of a report outside a started run has it too, whatever its FormatRegion property says, and so has OnInitReport. Only a region
 //     set on the variable counts there, in the procedures of the report. The Language of the variable does not.
 // Possible Linux suspect: U+0020 before PM (.NET's own en-US data have U+202F).
-// Not covered: a report with a layout, a SaveAs in another format than Xml.
+// A report with a layout renders nothing on Linux and OnPostReport does not run there: those cells leave OnPostReport out.
+// Not covered: two layouts, an extension that adds one, a layout that the user selected.
 // BC versions: 27, 28, 29
 
 dotnet
@@ -550,7 +551,7 @@ report 99482 "DOT RcTimes Data"
         {
             DataItemTableView = where(Number = const(1));
 
-            column(No; Number) { }
+            column(Number; Number) { }
 
             trigger OnPreDataItem()
             begin
@@ -620,7 +621,7 @@ report 99483 "DOT RcTimes Plain"
         {
             DataItemTableView = where(Number = const(1));
 
-            column(No; Number) { }
+            column(Number; Number) { }
 
             trigger OnPreDataItem()
             begin
@@ -849,6 +850,319 @@ report 99487 "DOT RcTimes Outer"
         begin
             L.At('OnClosePage');
         end;
+    }
+
+    trigger OnInitReport()
+    begin
+        L.At('OnInitReport');
+    end;
+
+    trigger OnPreReport()
+    begin
+        L.At('OnPreReport');
+    end;
+
+    trigger OnPostReport()
+    begin
+        L.At('OnPostReport');
+    end;
+
+    procedure Show()
+    begin
+        L.At('procedure');
+    end;
+
+    var
+        L: Codeunit "DOT RcTimes Log";
+}
+
+report 99488 "DOT RcTimes Layout"
+{
+    DefaultLayout = RDLC;
+    RDLCLayout = './dotnet/report-culture/DotNetReportTimes.rdl';
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+
+            column(Number; Number) { }
+
+            trigger OnPreDataItem()
+            begin
+                L.At('OnPreDataItem');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                L.At('OnAfterGetRecord');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                L.At('OnPostDataItem');
+            end;
+        }
+    }
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            L.At('page OnInit');
+        end;
+
+        trigger OnOpenPage()
+        begin
+            L.At('OnOpenPage');
+        end;
+
+        trigger OnClosePage()
+        begin
+            L.At('OnClosePage');
+        end;
+    }
+
+    trigger OnInitReport()
+    begin
+        L.At('OnInitReport');
+    end;
+
+    trigger OnPreReport()
+    begin
+        L.At('OnPreReport');
+    end;
+
+    trigger OnPostReport()
+    begin
+        L.At('OnPostReport');
+    end;
+
+    procedure Show()
+    begin
+        L.At('procedure');
+    end;
+
+    var
+        L: Codeunit "DOT RcTimes Log";
+}
+
+report 99489 "DOT RcTimes Word"
+{
+    DefaultRenderingLayout = Layout;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+
+            column(Number; Number) { }
+
+            trigger OnPreDataItem()
+            begin
+                L.At('OnPreDataItem');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                L.At('OnAfterGetRecord');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                L.At('OnPostDataItem');
+            end;
+        }
+    }
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            L.At('page OnInit');
+        end;
+
+        trigger OnOpenPage()
+        begin
+            L.At('OnOpenPage');
+        end;
+
+        trigger OnClosePage()
+        begin
+            L.At('OnClosePage');
+        end;
+    }
+
+    rendering
+    {
+        layout(Layout)
+        {
+            Type = Word;
+            LayoutFile = './dotnet/report-culture/DotNetReportTimes.docx';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        L.At('OnInitReport');
+    end;
+
+    trigger OnPreReport()
+    begin
+        L.At('OnPreReport');
+    end;
+
+    trigger OnPostReport()
+    begin
+        L.At('OnPostReport');
+    end;
+
+    procedure Show()
+    begin
+        L.At('procedure');
+    end;
+
+    var
+        L: Codeunit "DOT RcTimes Log";
+}
+
+report 99492 "DOT RcTimes Excel"
+{
+    DefaultRenderingLayout = Layout;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+
+            column(Number; Number) { }
+
+            trigger OnPreDataItem()
+            begin
+                L.At('OnPreDataItem');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                L.At('OnAfterGetRecord');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                L.At('OnPostDataItem');
+            end;
+        }
+    }
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            L.At('page OnInit');
+        end;
+
+        trigger OnOpenPage()
+        begin
+            L.At('OnOpenPage');
+        end;
+
+        trigger OnClosePage()
+        begin
+            L.At('OnClosePage');
+        end;
+    }
+
+    rendering
+    {
+        layout(Layout)
+        {
+            Type = Excel;
+            LayoutFile = './dotnet/report-culture/DotNetReportTimes.xlsx';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        L.At('OnInitReport');
+    end;
+
+    trigger OnPreReport()
+    begin
+        L.At('OnPreReport');
+    end;
+
+    trigger OnPostReport()
+    begin
+        L.At('OnPostReport');
+    end;
+
+    procedure Show()
+    begin
+        L.At('procedure');
+    end;
+
+    var
+        L: Codeunit "DOT RcTimes Log";
+}
+
+report 99493 "DOT RcTimes Custom"
+{
+    DefaultRenderingLayout = Layout;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+
+            column(Number; Number) { }
+
+            trigger OnPreDataItem()
+            begin
+                L.At('OnPreDataItem');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                L.At('OnAfterGetRecord');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                L.At('OnPostDataItem');
+            end;
+        }
+    }
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            L.At('page OnInit');
+        end;
+
+        trigger OnOpenPage()
+        begin
+            L.At('OnOpenPage');
+        end;
+
+        trigger OnClosePage()
+        begin
+            L.At('OnClosePage');
+        end;
+    }
+
+    rendering
+    {
+        layout(Layout)
+        {
+            Type = Custom;
+            LayoutFile = './dotnet/report-culture/DotNetReportTimes.txt';
+            MimeType = 'text/plain';
+        }
     }
 
     trigger OnInitReport()
@@ -1141,6 +1455,493 @@ codeunit 99456 "DOT RcTimes Tests"
         GlobalLanguage(1033);
         Obs.Expect('1033', 'OnInitReport, page OnInit, OnOpenPage, page handler, OnClosePage, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
         Obs.Expect('1031', 'OnInitReport, page OnInit, OnOpenPage, page handler, OnClosePage, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_SaveAsPdf()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Data", '', ReportFormat::Pdf, Out) then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_SaveAsWord()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Data", '', ReportFormat::Word, Out) then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_SaveAsExcel()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Data", '', ReportFormat::Excel, Out) then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_SaveAsHtml()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Data", '', ReportFormat::Html, Out) then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_SaveAsXml_RecordRef()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+        Row: Record Integer;
+        Ref: RecordRef;
+    begin
+        Row.SetRange(Number, 1);
+        Ref.GetTable(Row);
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Data", '', ReportFormat::Xml, Out, Ref) then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_SaveAsXml_File()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if TrySaveAsXml(Report::"DOT RcTimes Data") then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_SaveAsPdf_RecordRef()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+        Row: Record Integer;
+        Ref: RecordRef;
+    begin
+        Row.SetRange(Number, 1);
+        Ref.GetTable(Row);
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Data", '', ReportFormat::Pdf, Out, Ref) then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_SaveAsPdf_File()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if TrySaveAsPdf(Report::"DOT RcTimes Data") then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_Run()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if TryRun(Report::"DOT RcTimes Data") then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_RunModal()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if TryRunModal(Report::"DOT RcTimes Data") then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_NoLayout_Execute()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if TryExecute(Report::"DOT RcTimes Data") then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_SaveAsXml()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Layout", '', ReportFormat::Xml, Out) then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_SaveAsPdf()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Layout", '', ReportFormat::Pdf, Out) then;
+        Obs.Observe('1033', L.Take().Replace(', OnPostReport', ''));
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_SaveAsWord()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Layout", '', ReportFormat::Word, Out) then;
+        Obs.Observe('1033', L.Take().Replace(', OnPostReport', ''));
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_SaveAsExcel()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Layout", '', ReportFormat::Excel, Out) then;
+        Obs.Observe('1033', L.Take().Replace(', OnPostReport', ''));
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_SaveAsHtml()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Layout", '', ReportFormat::Html, Out) then;
+        Obs.Observe('1033', L.Take().Replace(', OnPostReport', ''));
+        Obs.Expect('1033', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_SaveAsXml_RecordRef()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+        Row: Record Integer;
+        Ref: RecordRef;
+    begin
+        Row.SetRange(Number, 1);
+        Ref.GetTable(Row);
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Layout", '', ReportFormat::Xml, Out, Ref) then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_SaveAsXml_File()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if TrySaveAsXml(Report::"DOT RcTimes Layout") then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_SaveAsPdf_RecordRef()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+        Row: Record Integer;
+        Ref: RecordRef;
+    begin
+        Row.SetRange(Number, 1);
+        Ref.GetTable(Row);
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Layout", '', ReportFormat::Pdf, Out, Ref) then;
+        Obs.Observe('1033', L.Take().Replace(', OnPostReport', ''));
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_SaveAsPdf_File()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if TrySaveAsPdf(Report::"DOT RcTimes Layout") then;
+        Obs.Observe('1033', L.Take().Replace(', OnPostReport', ''));
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_Run()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if TryRun(Report::"DOT RcTimes Layout") then;
+        Obs.Observe('1033', L.Take().Replace(', OnPostReport', ''));
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_RunModal()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if TryRunModal(Report::"DOT RcTimes Layout") then;
+        Obs.Observe('1033', L.Take().Replace(', OnPostReport', ''));
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_Execute()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if TryExecute(Report::"DOT RcTimes Layout") then;
+        Obs.Observe('1033', L.Take().Replace(', OnPostReport', ''));
+        Obs.Expect('1033', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_WordLayout()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+        R: Report "DOT RcTimes Word";
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Word", '', ReportFormat::Xml, Out) then;
+        Obs.Observe('Xml', L.Take());
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Word", '', ReportFormat::Word, Out) then;
+        Obs.Observe('own', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        if TryRun(Report::"DOT RcTimes Word") then;
+        Obs.Observe('Run', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        if TryRunModal(Report::"DOT RcTimes Word") then;
+        Obs.Observe('RunModal', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        if TryExecute(Report::"DOT RcTimes Word") then;
+        Obs.Observe('Execute', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        R.Show();
+        Obs.Observe('procedure', L.Take());
+        Obs.Expect('Xml', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('own', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('Run', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('RunModal', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('Execute', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('procedure', 'OnInitReport, page OnInit, procedure: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_ExcelLayout()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+        R: Report "DOT RcTimes Excel";
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Excel", '', ReportFormat::Xml, Out) then;
+        Obs.Observe('Xml', L.Take());
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Excel", '', ReportFormat::Excel, Out) then;
+        Obs.Observe('own', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        if TryRun(Report::"DOT RcTimes Excel") then;
+        Obs.Observe('Run', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        if TryRunModal(Report::"DOT RcTimes Excel") then;
+        Obs.Observe('RunModal', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        if TryExecute(Report::"DOT RcTimes Excel") then;
+        Obs.Observe('Execute', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        R.Show();
+        Obs.Observe('procedure', L.Take());
+        Obs.Expect('Xml', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('own', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('Run', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('RunModal', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('Execute', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('procedure', 'OnInitReport, page OnInit, procedure: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_CustomLayout()
+    var
+        Obs: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
+        Out: OutStream;
+        R: Report "DOT RcTimes Custom";
+    begin
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Custom", '', ReportFormat::Xml, Out) then;
+        Obs.Observe('Xml', L.Take());
+        L.Start(false);
+        Clear(Blob);
+        Blob.CreateOutStream(Out);
+        if Report.SaveAs(Report::"DOT RcTimes Custom", '', ReportFormat::Pdf, Out) then;
+        Obs.Observe('own', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        if TryRun(Report::"DOT RcTimes Custom") then;
+        Obs.Observe('Run', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        if TryRunModal(Report::"DOT RcTimes Custom") then;
+        Obs.Observe('RunModal', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        if TryExecute(Report::"DOT RcTimes Custom") then;
+        Obs.Observe('Execute', L.Take().Replace(', OnPostReport', ''));
+        L.Start(false);
+        R.Show();
+        Obs.Observe('procedure', L.Take());
+        Obs.Expect('Xml', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem, OnPostReport: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('own', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('Run', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('RunModal', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('Execute', 'OnInitReport, page OnInit, OnPreReport, OnPreDataItem, OnAfterGetRecord, OnPostDataItem: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('procedure', 'OnInitReport, page OnInit, procedure: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure RcTimes_Layout_VariableProcedure()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Report "DOT RcTimes Layout";
+    begin
+        L.Start(false);
+        R.Show();
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit, procedure: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleLayout')]
+    procedure RcTimes_Layout_Handler_RunRequestPage()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        if Report.RunRequestPage(Report::"DOT RcTimes Layout") = '' then;
+        Obs.Observe('1033', L.Take());
+        Obs.Expect('1033', 'OnInitReport, page OnInit, handler: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
         Obs.Verify();
     end;
 
@@ -1470,6 +2271,42 @@ codeunit 99456 "DOT RcTimes Tests"
 
     [ReportHandler]
     procedure HandleJa(var Handled: Report "DOT RcTimes Ja")
+    begin
+        L.At('handler');
+    end;
+
+    [TryFunction]
+    local procedure TryRun(Id: Integer)
+    begin
+        Report.Run(Id, false);
+    end;
+
+    [TryFunction]
+    local procedure TryRunModal(Id: Integer)
+    begin
+        Report.RunModal(Id, false);
+    end;
+
+    [TryFunction]
+    local procedure TryExecute(Id: Integer)
+    begin
+        Report.Execute(Id, '');
+    end;
+
+    [TryFunction]
+    local procedure TrySaveAsXml(Id: Integer)
+    begin
+        if Report.SaveAsXml(Id, TemporaryPath() + 'DotRcTimes.xml') then;
+    end;
+
+    [TryFunction]
+    local procedure TrySaveAsPdf(Id: Integer)
+    begin
+        if Report.SaveAsPdf(Id, TemporaryPath() + 'DotRcTimes.pdf') then;
+    end;
+
+    [ReportHandler]
+    procedure HandleLayout(var Handled: Report "DOT RcTimes Layout")
     begin
         L.At('handler');
     end;
