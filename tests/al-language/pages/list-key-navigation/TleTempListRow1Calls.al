@@ -20,6 +20,7 @@
 //   only adds its handler); after an action that does Rec.Get, the list is read from the row it found, in a pattern that
 //   depends on that row; after an action that raises, the next move reads the list again; after an action's Rec.Get of
 //   row 30, a GoTo reads the unread rows above first.
+// local object: the cells count the page's own trigger calls over tables and actions of their own
 // BC versions: 27, 28, 29
 
 table 69442 "LT TE Call Row"
@@ -2571,10 +2572,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
     end;
 
     local procedure Initialize(Total: Integer)
+    var
+        CallWrite: Record "LT TE Call Write";
     begin
         Observer.Discard();
         Trace.Take();
         State.Reset();
+        CallWrite.DeleteAll();
         Setup.Setup(Total);
     end;
 }
