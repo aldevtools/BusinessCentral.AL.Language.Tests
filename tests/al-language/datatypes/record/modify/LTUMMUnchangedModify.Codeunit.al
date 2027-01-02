@@ -77,22 +77,111 @@ codeunit 93283 "LT UMM Unchanged Modify Tests"
     end;
 
     [Test]
-    procedure Partial_ModifyN_Accepted()
-    var
-        B: Record "LT UMM Row";
+    procedure TransferFresh_Modify_Refused()
     begin
-        Seed();
-        asserterror
-        begin
-            B.SetLoadFields(N);
-            B.Get('K');
-            B.Modify();
-            AddN();
-            B.N += 10;
-            B.Modify();
-            Error(Stored());
-        end;
-        Assert.AreEqual('N=11 M=1', Outcome(), 'SetLoadFields(N), another variable changes N');
+        Assert.AreEqual('DB:RecordChanged', Move('tffresh', 'modify'), 'TransferFields into a variable that holds no row');
+    end;
+
+    [Test]
+    procedure TransferFresh_Delete_Refused()
+    begin
+        Assert.AreEqual('DB:RecordChanged', Move('tffresh', 'delete'), 'TransferFields into a variable that holds no row');
+    end;
+
+    [Test]
+    procedure TransferFresh_Rename_Refused()
+    begin
+        Assert.AreEqual('DB:RecordChanged', Move('tffresh', 'rename'), 'TransferFields into a variable that holds no row');
+    end;
+
+    [Test]
+    procedure TransferCleared_Modify_Refused()
+    begin
+        Assert.AreEqual('DB:RecordChanged', Move('tfcleared', 'modify'), 'TransferFields into a variable cleared after its read');
+    end;
+
+    [Test]
+    procedure TransferRead_Modify_Accepted()
+    begin
+        Assert.AreEqual('N=11 M=1', Move('tfread', 'modify'), 'TransferFields into a variable that read the row');
+    end;
+
+    [Test]
+    procedure TransferRead_Delete_Accepted()
+    begin
+        Assert.AreEqual('gone', Move('tfread', 'delete'), 'TransferFields into a variable that read the row');
+    end;
+
+    [Test]
+    procedure TransferRead_Rename_Accepted()
+    begin
+        Assert.AreEqual('Z N=1 M=1', Move('tfread', 'rename'), 'TransferFields into a variable that read the row');
+    end;
+
+    [Test]
+    procedure TransferReadOther_Modify_Accepted()
+    begin
+        Assert.AreEqual('N=11 M=1', Move('tfreadother', 'modify'), 'TransferFields into a variable that read another row');
+    end;
+
+    [Test]
+    procedure TransferReadNone_Modify_Refused()
+    begin
+        Assert.AreEqual('DB:RecordChanged', Move('tfreadnone', 'modify'), 'TransferFields without an unchanged Modify');
+    end;
+
+    [Test]
+    procedure TransferOwn_Modify_Refused()
+    begin
+        Assert.AreEqual('DB:RecordChanged', Move('tfown', 'modify'), 'the target ran the unchanged Modify, not the source');
+    end;
+
+    [Test]
+    procedure TransferNoKey_Modify_Refused()
+    begin
+        Assert.AreEqual('DB:RecordChanged', Move('tfnokey', 'modify'), 'TransferFields without the key, the source ran the unchanged Modify');
+    end;
+
+    [Test]
+    procedure TransferOwnNoKey_Modify_Accepted()
+    begin
+        Assert.AreEqual('N=11 M=1', Move('tfownnokey', 'modify'), 'TransferFields without the key, the target ran the unchanged Modify');
+    end;
+
+    [Test]
+    procedure Copy_Modify_Accepted()
+    begin
+        Assert.AreEqual('N=11 M=1', Move('copy', 'modify'), 'Record.Copy');
+    end;
+
+    [Test]
+    procedure Copy_Delete_Accepted()
+    begin
+        Assert.AreEqual('gone', Move('copy', 'delete'), 'Record.Copy');
+    end;
+
+    [Test]
+    procedure Copy_Rename_Accepted()
+    begin
+        Assert.AreEqual('Z N=1 M=1', Move('copy', 'rename'), 'Record.Copy');
+    end;
+
+    [Test]
+    procedure CopyMethodBefore_Modify_Refused()
+    begin
+        Assert.AreEqual('DB:RecordChanged', Move('copybefore', 'modify'), 'Record.Copy before the unchanged Modify');
+    end;
+
+    [Test]
+    procedure Init_Modify_Accepted()
+    begin
+        Assert.AreEqual('N=10 M=0', Move('init', 'modify'), 'Init after the unchanged Modify');
+    end;
+
+    [Test]
+    procedure ReadAfterCommit_Modify_Refused()
+    begin
+        Assert.AreEqual('DB:RecordChanged', Move('commitread', 'modify'), 'a Commit and a new Get after the unchanged Modify');
     end;
 
     [Test]
@@ -116,13 +205,13 @@ codeunit 93283 "LT UMM Unchanged Modify Tests"
     [Test]
     procedure CommitFirst_Delete_Accepted()
     begin
-        Assert.AreEqual('gone', Committed(true, 'delete'), 'Commit before and after the other write');
+        Assert.AreEqual('gone', Committed(true, 'delete'), 'Commit before the other write only');
     end;
 
     [Test]
     procedure CommitFirst_Rename_Accepted()
     begin
-        Assert.AreEqual('Z N=1 M=1', Committed(true, 'rename'), 'Commit before and after the other write');
+        Assert.AreEqual('Z N=1 M=1', Committed(true, 'rename'), 'Commit before the other write only');
     end;
 
     [Test]
@@ -155,6 +244,8 @@ codeunit 93283 "LT UMM Unchanged Modify Tests"
         R.PK := 'K';
         R.N := 1;
         R.M := 1;
+        R.Insert();
+        R.PK := 'X';
         R.Insert();
         A.PK := 'K';
         A.N := 1;
@@ -262,7 +353,8 @@ codeunit 93283 "LT UMM Unchanged Modify Tests"
         exit(Outcome());
     end;
 
-    local procedure Committed(CommitFirst: Boolean; Write: Text): Text
+    // The Commit comes before the other write (CommitFirst) or after it, never both.
+    local procedure Committed(CommitFirst: Boolean; HowToWrite: Text): Text
     var
         B: Record "LT UMM Row";
     begin
@@ -274,21 +366,116 @@ codeunit 93283 "LT UMM Unchanged Modify Tests"
             if CommitFirst then
                 Commit();
             AddN();
-            Commit();
-            case Write of
-                'modify':
-                    begin
-                        B.N += 10;
-                        B.Modify();
-                    end;
-                'delete':
-                    B.Delete();
-                'rename':
-                    B.Rename('Z');
-            end;
+            if not CommitFirst then
+                Commit();
+            WriteRow(B, HowToWrite);
             Error(Stored());
         end;
         exit(Outcome());
+    end;
+
+    // C gets the content of B, another variable adds 1 to N, C writes.
+    local procedure Move(How: Text; HowToWrite: Text): Text
+    var
+        B: Record "LT UMM Row";
+        C: Record "LT UMM Row";
+    begin
+        Seed();
+        asserterror
+        begin
+            B.Get('K');
+            case How of
+                'tffresh':
+                    begin
+                        B.Modify();
+                        C.TransferFields(B);
+                    end;
+                'tfcleared':
+                    begin
+                        C.Get('K');
+                        Clear(C);
+                        B.Modify();
+                        C.TransferFields(B);
+                    end;
+                'tfread':
+                    begin
+                        C.Get('K');
+                        B.Modify();
+                        C.TransferFields(B);
+                    end;
+                'tfreadother':
+                    begin
+                        C.Get('X');
+                        B.Modify();
+                        C.TransferFields(B);
+                    end;
+                'tfreadnone':
+                    begin
+                        C.Get('K');
+                        C.TransferFields(B);
+                    end;
+                'tfown':
+                    begin
+                        C.Get('K');
+                        C.Modify();
+                        C.TransferFields(B);
+                    end;
+                'tfnokey':
+                    begin
+                        C.Get('K');
+                        B.Modify();
+                        C.TransferFields(B, false);
+                    end;
+                'tfownnokey':
+                    begin
+                        C.Get('K');
+                        C.Modify();
+                        C.TransferFields(B, false);
+                    end;
+                'copy':
+                    begin
+                        B.Modify();
+                        C.Copy(B);
+                    end;
+                'copybefore':
+                    begin
+                        C.Copy(B);
+                        B.Modify();
+                    end;
+                'init':
+                    begin
+                        B.Modify();
+                        B.Init();
+                        C := B;
+                    end;
+                'commitread':
+                    begin
+                        B.Modify();
+                        Commit();
+                        B.Get('K');
+                        C := B;
+                    end;
+            end;
+            AddN();
+            WriteRow(C, HowToWrite);
+            Error(Stored());
+        end;
+        exit(Outcome());
+    end;
+
+    local procedure WriteRow(var R: Record "LT UMM Row"; HowToWrite: Text)
+    begin
+        case HowToWrite of
+            'modify':
+                begin
+                    R.N += 10;
+                    R.Modify();
+                end;
+            'delete':
+                R.Delete();
+            'rename':
+                R.Rename('Z');
+        end;
     end;
 
     local procedure ModifyByValue(B: Record "LT UMM Row")
