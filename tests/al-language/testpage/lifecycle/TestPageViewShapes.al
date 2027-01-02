@@ -277,7 +277,7 @@ codeunit 87983 "TP View Shape Tests"
         Row.Delete();
         Log.Take();
         Pg.View().Invoke();
-#if BC28PLUS // BC 27 reads the whole list again and stands on its first row
+#if BC28PLUS and not BC29PLUS // BC 27.5 and 29.0 read the whole list again and stand on its first row, 28.5 does not
         Assert.AreEqual('2R1;', Pg.Day.Value() + Log.Take(), 'what the page shows and logs');
 #else
         Assert.AreEqual('1R1;R1;R2;R4;R5;R6;R1;', Pg.Day.Value() + Log.Take(), 'what the page shows and logs');
@@ -374,7 +374,7 @@ codeunit 87983 "TP View Shape Tests"
         Row.Rename(9);
         Log.Take();
         Pg.View().Invoke();
-#if BC28PLUS // BC 27 reads the whole list again and stands on its first row
+#if BC28PLUS and not BC29PLUS // BC 27.5 and 29.0 read the whole list again and stand on its first row, 28.5 does not
         Assert.AreEqual('2R1;', Pg.Day.Value() + Log.Take(), 'what the page shows and logs');
 #else
         Assert.AreEqual('1R1;R1;R2;R4;R5;R6;R9;R1;', Pg.Day.Value() + Log.Take(), 'what the page shows and logs');
