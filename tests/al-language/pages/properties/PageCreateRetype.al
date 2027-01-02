@@ -23,7 +23,7 @@ table 90031 "RPM RT Host"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 96150 "RPM RT Log"
+codeunit 96656 "RPM RT Log"
 {
     SingleInstance = true;
 
@@ -115,7 +115,7 @@ page 90032 "RPM RT Launcher"
     }
 }
 
-codeunit 96151 "RPM Create Retype"
+codeunit 96657 "RPM Create Retype"
 {
     Subtype = Test;
     TestPermissions = Disabled;
