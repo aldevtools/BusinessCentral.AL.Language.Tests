@@ -68,22 +68,25 @@
 //     Walk_Refill2_ (every second day): P to 1 21, P to 59 then F 3, then L 197, then N past the last row held 137.
 //     HostTriggers_ (days 200, opens on 100): no walk 100, P to 79 79, P to 1 59, short refill then P to 1 -.
 //     PartTrigger_ (days 200, opens on 100): no walk 100, P to 79 79, P to 1 59, short refill then P to 1 -.
-//   Observe round: the Close_Long_ tests with Next2 to Next39, Next_HostNext_Next and OKNotInvoked at the end of the codeunit record
-//   what BC does and assert nothing yet. M<k> in a script is k part Next(). OKNotInvoked: the handler reads P.OK().Visible() and returns.
-//   Observe round: the Previous2_AssertEquals, Previous2_PageClose and Previous2_OKInvoke tests at the end of the codeunit record
-//   what BC does and assert nothing yet. Q<day> in a script is a successful part "Day No.".AssertEquals(<day>).
-//   Observe round: the Walk_ tests with LaterShortLoad, ThirdShortLoad and LaterExactLoad and the ShortRefill_ tests with 21Rows and
-//   40Rows at the end of the codeunit record what BC does and assert nothing yet. They open on day 46, 66 and 61 of 200, with 25, 45
-//   and 40 rows above the rows held, and go on calling Previous() after it answers No.
+//     Close_Long, the part's Next() 2, 3, 19, 20, 21, 39 times: 102, 103, 119, 120, 121, 139. Next, host Next, Next: 102.
+//     Two Previous(), then AssertEquals(98) on the part: 98; P.OK() read but not invoked (RunModal): 98; P.OK().Invoke() on
+//     OpenEdit: 98.
+//     Walk_ going on after Previous() answered No, to day 1 and past it: LaterShortLoad 2, ThirdShortLoad 2, LaterExactLoad 2.
+//     ShortRefill_ from day 1: to 21 rows 11, to 40 rows 6.
 //   Rows above those held are read 20 at a time when Previous() leaves the top row held. The first such call answers Yes. A
 //   second one in the same walk answers No although it reads the next rows, and the call after it answers Yes (named
 //   PreviousNoOnALaterRead_); so does the third (Close_NearEnd_*_Previous65).
 //   The Next() that moves onto the last row held already reads further rows; the Next() before it does not.
 //   The close triggers of the host or of the part run after the close has read its row.
+//   The second read of rows above (full, short or ending on the first row) and the third (full or short) answer No. On the first
+//   row Previous() answers No and runs no trigger, except that after a read that ended exactly on that row the first such call
+//   runs OnNextRecord(-1) once (Walk_*_LaterExactLoad). The part's Next() keeps answering Yes over its later reads.
+//   P.Close() in a Page.RunModal handler: the run fails with "The RunModal procedure could not close the page 77492 as it has
+//   already been closed." (Close_Long_RunModal_Previous2_PageClose, which still only observes what ran).
+//   The tests from Next2 on in this list were observed on BC 28.5 and 29.0; 27.5 is checked by the run of these assertions.
 //   Not measured: a descending view, Cancel, a second host row filtered out, Page.Run, OpenView, the other hosts of this file,
-//   more than one part Next() before the close on the Close_ views, a walk that goes on after a Previous() answered No (but for
-//   one more call, and Close_NearEnd_*_Previous65), a second refill or update after a walk, and the part's own
-//   CurrPage.Update from a host action on these views.
+//   a fourth read of rows above, a second refill or update after a walk, and the part's own CurrPage.Update from a host action
+//   on these views.
 // BC versions: 27-29
 
 // The reported lines extension's shape: OnOpenPage sets Flag, modify() hides a column while Flag, two added columns show while
@@ -4333,132 +4336,216 @@ codeunit 77693 "PAG RFW Moves Tests"
         CallStep('okNotInvoked', '');
     end;
 
+    // CLAIM: the part opens on day 100; the part's Next() is called 2 times, answers Yes 2 times, and ends on day 102;
+    //  the close reads day 102.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Close_Long_RunModal_Next2()
+    procedure Close_Long_RunModal_Next2_CloseReadsDay102()
     begin
         InitializeCalls('M2', 200, 100, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M2', '101 102 |102|1020|306|');
+        Observer.Expect('03_closed', '|R102;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100; the part's Next() is called 3 times, answers Yes 3 times, and ends on day 103;
+    //  the close reads day 103.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Close_Long_RunModal_Next3()
+    procedure Close_Long_RunModal_Next3_CloseReadsDay103()
     begin
         InitializeCalls('M3', 200, 100, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M3', '101 102 103 |103|1030|309|');
+        Observer.Expect('03_closed', '|R103;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100; the part's Next() is called 19 times, answers Yes 19 times, and ends on day
+    //  119 (at day 119 it answers Yes and reads further rows); the close reads day 119.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Close_Long_RunModal_Next19()
+    procedure Close_Long_RunModal_Next19_CloseReadsDay119()
     begin
         InitializeCalls('M19', 200, 100, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M19', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119{R118;R119;+120..139;} |119|1190|357|');
+        Observer.Expect('03_closed', '|R119;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100; the part's Next() is called 20 times, answers Yes 20 times, and ends on day
+    //  120 (at day 119 it answers Yes and reads further rows); the close reads day 120.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Close_Long_RunModal_Next20()
+    procedure Close_Long_RunModal_Next20_CloseReadsDay120()
     begin
         InitializeCalls('M20', 200, 100, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M20', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119{R118;R119;+120..139;} 120 |120|1200|360|');
+        Observer.Expect('03_closed', '|R120;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100; the part's Next() is called 21 times, answers Yes 21 times, and ends on day
+    //  121 (at day 119 it answers Yes and reads further rows); the close reads day 121.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Close_Long_RunModal_Next21()
+    procedure Close_Long_RunModal_Next21_CloseReadsDay121()
     begin
         InitializeCalls('M21', 200, 100, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M21', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119{R118;R119;+120..139;} 120 121 |121|1210|363|');
+        Observer.Expect('03_closed', '|R121;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100; the part's Next() is called 39 times, answers Yes 39 times, and ends on day
+    //  139 (at day 119 it answers Yes and reads further rows, at day 139 it answers Yes and reads further rows); the
+    //  close reads day 139.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Close_Long_RunModal_Next39()
+    procedure Close_Long_RunModal_Next39_CloseReadsDay139()
     begin
         InitializeCalls('M39', 200, 100, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M39', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119{R118;R119;+120..139;} 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139{R138;R139;+140..159;} |139|1390|417|');
+        Observer.Expect('03_closed', '|R139;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100; the part's Next() answers Yes on day 101, running no trigger; the host's
+    //  Next() answers Yes on day 101, reading rows; the part's Next() answers Yes on day 102, running no trigger; the
+    //  close reads day 102.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Close_Long_RunModal_Next_HostNext_Next()
+    procedure Close_Long_RunModal_Next_HostNext_Next_CloseReadsDay102()
     begin
         InitializeCalls('N,HN,N', 200, 100, 2, false);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_N', 'Yes|101|1010|303|');
+        Observer.Expect('03_HN', 'Yes|101|1010|303|U(G/0):80;R101;F(=>)=Y:101;R101;+102..120;R101;-100..81;');
+        Observer.Expect('04_N', 'Yes|102|1020|306|');
+        Observer.Expect('05_closed', '|R102;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100 after reading its rows twice; the part's Next() is called 2 times, answers Yes
+    //  2 times, and ends on day 102; the close reads day 102.
     [Test]
-    procedure Close_Long_OpenEdit_Next2()
+    procedure Close_Long_OpenEdit_Next2_CloseReadsDay102()
     begin
         InitializeCalls('M2', 200, 100, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;R100;F(=>)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M2', '101 102 |102|1020|306|');
+        Observer.Expect('03_closed', '|R102;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100 after reading its rows twice; the part's Next() is called 3 times, answers Yes
+    //  3 times, and ends on day 103; the close reads day 103.
     [Test]
-    procedure Close_Long_OpenEdit_Next3()
+    procedure Close_Long_OpenEdit_Next3_CloseReadsDay103()
     begin
         InitializeCalls('M3', 200, 100, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;R100;F(=>)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M3', '101 102 103 |103|1030|309|');
+        Observer.Expect('03_closed', '|R103;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100 after reading its rows twice; the part's Next() is called 19 times, answers Yes
+    //  19 times, and ends on day 119 (at day 119 it answers Yes and reads further rows); the close reads day 119.
     [Test]
-    procedure Close_Long_OpenEdit_Next19()
+    procedure Close_Long_OpenEdit_Next19_CloseReadsDay119()
     begin
         InitializeCalls('M19', 200, 100, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;R100;F(=>)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M19', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119{R118;R119;+120..139;} |119|1190|357|');
+        Observer.Expect('03_closed', '|R119;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100 after reading its rows twice; the part's Next() is called 20 times, answers Yes
+    //  20 times, and ends on day 120 (at day 119 it answers Yes and reads further rows); the close reads day 120.
     [Test]
-    procedure Close_Long_OpenEdit_Next20()
+    procedure Close_Long_OpenEdit_Next20_CloseReadsDay120()
     begin
         InitializeCalls('M20', 200, 100, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;R100;F(=>)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M20', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119{R118;R119;+120..139;} 120 |120|1200|360|');
+        Observer.Expect('03_closed', '|R120;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100 after reading its rows twice; the part's Next() is called 21 times, answers Yes
+    //  21 times, and ends on day 121 (at day 119 it answers Yes and reads further rows); the close reads day 121.
     [Test]
-    procedure Close_Long_OpenEdit_Next21()
+    procedure Close_Long_OpenEdit_Next21_CloseReadsDay121()
     begin
         InitializeCalls('M21', 200, 100, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;R100;F(=>)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M21', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119{R118;R119;+120..139;} 120 121 |121|1210|363|');
+        Observer.Expect('03_closed', '|R121;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100 after reading its rows twice; the part's Next() is called 39 times, answers Yes
+    //  39 times, and ends on day 139 (at day 119 it answers Yes and reads further rows, at day 139 it answers Yes and
+    //  reads further rows); the close reads day 139.
     [Test]
-    procedure Close_Long_OpenEdit_Next39()
+    procedure Close_Long_OpenEdit_Next39_CloseReadsDay139()
     begin
         InitializeCalls('M39', 200, 100, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;R100;F(=>)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_M39', '101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119{R118;R119;+120..139;} 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139{R138;R139;+140..159;} |139|1390|417|');
+        Observer.Expect('03_closed', '|R139;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100 after reading its rows twice; the part's Next() answers Yes on day 101, running
+    //  no trigger; the host's Next() answers Yes on day 101, reading rows; the part's Next() answers Yes on day 102,
+    //  running no trigger; the close reads day 102.
     [Test]
-    procedure Close_Long_OpenEdit_Next_HostNext_Next()
+    procedure Close_Long_OpenEdit_Next_HostNext_Next_CloseReadsDay102()
     begin
         InitializeCalls('N,HN,N', 200, 100, 2, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;R100;F(=>)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_N', 'Yes|101|1010|303|');
+        Observer.Expect('03_HN', 'Yes|101|1010|303|U(G/0):80;R101;F(=>)=Y:101;R101;+102..120;R101;-100..81;');
+        Observer.Expect('04_N', 'Yes|102|1020|306|');
+        Observer.Expect('05_closed', '|R102;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100; Previous() is called 2 times, answers Yes 2 times, and ends on day 98; the
+    //  handler reads P.OK().Visible(), does not invoke it and returns, running no trigger; the close reads day 98.
     [Test]
     [HandlerFunctions('HandlerOKNotInvoked')]
-    procedure Close_Long_RunModal_Previous2_OKNotInvoked()
+    procedure Close_Long_RunModal_Previous2_OKNotInvoked_CloseReadsDay98()
     begin
         InitializeCalls('P2', 200, 100, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_P2', '99 98 |98|980|294|');
+        Observer.Expect('03_okNotInvoked', '|');
+        Observer.Expect('04_closed', '|R98;');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
@@ -4479,21 +4566,34 @@ codeunit 77693 "PAG RFW Moves Tests"
         CallStep('closed', '');
     end;
 
+    // CLAIM: the part opens on day 100; Previous() is called 2 times, answers Yes 2 times, and ends on day 98; the
+    //  part's "Day No.".AssertEquals(98) succeeds, running no trigger; the close reads day 98.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Close_Long_RunModal_Previous2_AssertEquals()
+    procedure Close_Long_RunModal_Previous2_AssertEquals_CloseReadsDay98()
     begin
         InitializeCalls('P2,Q98', 200, 100, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_P2', '99 98 |98|980|294|');
+        Observer.Expect('03_Q98', '|');
+        Observer.Expect('04_closed', '|R98;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 100 after reading its rows twice; Previous() is called 2 times, answers Yes 2
+    //  times, and ends on day 98; the part's "Day No.".AssertEquals(98) succeeds, running no trigger; the close reads
+    //  day 98.
     [Test]
-    procedure Close_Long_OpenEdit_Previous2_AssertEquals()
+    procedure Close_Long_OpenEdit_Previous2_AssertEquals_CloseReadsDay98()
     begin
         InitializeCalls('P2,Q98', 200, 100, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;R100;F(=>)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_P2', '99 98 |98|980|294|');
+        Observer.Expect('03_Q98', '|');
+        Observer.Expect('04_closed', '|R98;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4501,100 +4601,193 @@ codeunit 77693 "PAG RFW Moves Tests"
     procedure Close_Long_RunModal_Previous2_PageClose()
     begin
         InitializeCalls('P2', 200, 100, 1, true);
-        CallsRunModal();
+        asserterror CallsRunModal();
+        CallStep('error', GetLastErrorText());
         Observer.Finish();
     end;
 
+    // CLAIM: the part opens on day 100 after reading its rows twice; Previous() is called 2 times, answers Yes 2
+    //  times, and ends on day 98; after P.OK().Invoke() the close reads day 98.
     [Test]
-    procedure Close_Long_OpenEdit_Previous2_OKInvoke()
+    procedure Close_Long_OpenEdit_Previous2_OKInvoke_CloseReadsDay98()
     begin
         InitializeCalls('P2', 200, 100, 1, false);
         CallsOpenEditOKInvoke();
-        Observer.Finish();
+        Observer.Expect('01_open', '100|1000|300|O;U(G/0):0;F(=><)=Y:100;R100;+101..119;R100;-99..80;R100;F(=>)=Y:100;R100;+101..119;R100;-99..80;');
+        Observer.Expect('02_P2', '99 98 |98|980|294|');
+        Observer.Expect('03_closed', '|R98;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 46; after the update asked by the host control the part stands on day 46;
+    //  Previous() is called 50 times, answers Yes 45 times and No 5 times, and ends on day 1 (at day 25 it answers Yes
+    //  and reads further rows, at day 6 it answers No and reads further rows); the part's Next() answers Yes on day 2,
+    //  running no trigger; the close reads day 2.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Walk_RunModal_LaterShortLoad()
+    procedure Walk_RunModal_LaterShortLoad_PreviousNoOnALaterRead_CloseReadsDay2()
     begin
         InitializeCalls('A,P50,N', 200, 46, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '46|460|138|O;U(G/0):0;F(=><)=Y:46;R46;+47..65;R46;-45..26;');
+        Observer.Expect('02_A', '46|460|138|A(V):26;R46;F(=>)=Y:46;R46;+47..65;R46;-45..26;');
+        Observer.Expect('03_P50', '45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25{-25..6;} 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 !6{-5..1;N(-1)=0:1;} 5 4 3 2 1 !1 !1 !1 !1 |1|10|3|');
+        Observer.Expect('04_N', 'Yes|2|20|6|');
+        Observer.Expect('05_closed', '|R2;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 66; after the update asked by the host control the part stands on day 66;
+    //  Previous() is called 70 times, answers Yes 65 times and No 5 times, and ends on day 1 (at day 45 it answers Yes
+    //  and reads further rows, at day 26 it answers No and reads further rows, at day 6 it answers No and reads further
+    //  rows); the part's Next() answers Yes on day 2, running no trigger; the close reads day 2.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Walk_RunModal_ThirdShortLoad()
+    procedure Walk_RunModal_ThirdShortLoad_PreviousNoOnALaterRead_CloseReadsDay2()
     begin
         InitializeCalls('A,P70,N', 200, 66, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '66|660|198|O;U(G/0):0;F(=><)=Y:66;R66;+67..85;R66;-65..46;');
+        Observer.Expect('02_A', '66|660|198|A(V):46;R66;F(=>)=Y:66;R66;+67..85;R66;-65..46;');
+        Observer.Expect('03_P70', '65 64 63 62 61 60 59 58 57 56 55 54 53 52 51 50 49 48 47 46 45{-45..26;} 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 !26{-25..6;} 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 !6{-5..1;N(-1)=0:1;} 5 4 3 2 1 !1 !1 !1 |1|10|3|');
+        Observer.Expect('04_N', 'Yes|2|20|6|');
+        Observer.Expect('05_closed', '|R2;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 61; after the update asked by the host control the part stands on day 61;
+    //  Previous() is called 63 times, answers Yes 60 times and No 3 times, and ends on day 1 (at day 40 it answers Yes
+    //  and reads further rows, at day 21 it answers No and reads further rows); the part's Next() answers Yes on day 2,
+    //  running no trigger; the close reads day 2.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure Walk_RunModal_LaterExactLoad()
+    procedure Walk_RunModal_LaterExactLoad_PreviousNoOnALaterRead_CloseReadsDay2()
     begin
         InitializeCalls('A,P63,N', 200, 61, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '61|610|183|O;U(G/0):0;F(=><)=Y:61;R61;+62..80;R61;-60..41;');
+        Observer.Expect('02_A', '61|610|183|A(V):41;R61;F(=>)=Y:61;R61;+62..80;R61;-60..41;');
+        Observer.Expect('03_P63', '60 59 58 57 56 55 54 53 52 51 50 49 48 47 46 45 44 43 42 41 40{-40..21;} 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 !21{-20..1;} 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 !1{N(-1)=0:1;} !1 |1|10|3|');
+        Observer.Expect('04_N', 'Yes|2|20|6|');
+        Observer.Expect('05_closed', '|R2;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 1; after SetValue refilling the part to 21 rows the part stands on day 1;
+    //  Previous() is called once, answers Yes 0 times and No once, and ends on day 1; the part's Next() answers Yes on
+    //  day 11, running no trigger; the close reads day 11.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure ShortRefill_RunModal_21Rows_FromFirstRow()
+    procedure ShortRefill_RunModal_21Rows_FromFirstRow_CloseReadsDay11()
     begin
         InitializeCalls('R10,B,N', 201, 1, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '1|10|3|O;U(G/0):0;F(=><)=Y:1;R1;+2..20;R1;N(-1)=0:1;');
+        Observer.Expect('02_R10', '1|10|3|U(V/10):1;F(=>)=Y:1;R1;+11..11;+21..21;+31..31;+41..41;+51..51;+61..61;+71..71;+81..81;+91..91;+101..101;+111..111;+121..121;+131..131;+141..141;+151..151;+161..161;+171..171;+181..181;+191..191;R1;N(-1)=0:1;');
+        Observer.Expect('03_B', '!1 |1|10|3|');
+        Observer.Expect('04_N', 'Yes|11|110|33|');
+        Observer.Expect('05_closed', '|R11;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 1; after SetValue refilling the part to 40 rows the part stands on day 1;
+    //  Previous() is called once, answers Yes 0 times and No once, and ends on day 1; the part's Next() answers Yes on
+    //  day 6, running no trigger; the close reads day 6.
     [Test]
     [HandlerFunctions('HandlerCalls')]
-    procedure ShortRefill_RunModal_40Rows_FromFirstRow()
+    procedure ShortRefill_RunModal_40Rows_FromFirstRow_CloseReadsDay6()
     begin
         InitializeCalls('R5,B,N', 200, 1, 1, true);
         CallsRunModal();
-        Observer.Finish();
+        Observer.Expect('01_open', '1|10|3|O;U(G/0):0;F(=><)=Y:1;R1;+2..20;R1;N(-1)=0:1;');
+        Observer.Expect('02_R5', '1|10|3|U(V/5):1;F(=>)=Y:1;R1;+6..6;+11..11;+16..16;+21..21;+26..26;+31..31;+36..36;+41..41;+46..46;+51..51;+56..56;+61..61;+66..66;+71..71;+76..76;+81..81;+86..86;+91..91;+96..96;R1;N(-1)=0:1;');
+        Observer.Expect('03_B', '!1 |1|10|3|');
+        Observer.Expect('04_N', 'Yes|6|60|18|');
+        Observer.Expect('05_closed', '|R6;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 46 after reading its rows twice; after the update asked by the host control the
+    //  part stands on day 46; Previous() is called 50 times, answers Yes 45 times and No 5 times, and ends on day 1 (at
+    //  day 25 it answers Yes and reads further rows, at day 6 it answers No and reads further rows); the part's Next()
+    //  answers Yes on day 2, running no trigger; the close reads day 2.
     [Test]
-    procedure Walk_OpenEdit_LaterShortLoad()
+    procedure Walk_OpenEdit_LaterShortLoad_PreviousNoOnALaterRead_CloseReadsDay2()
     begin
         InitializeCalls('A,P50,N', 200, 46, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '46|460|138|O;U(G/0):0;F(=><)=Y:46;R46;+47..65;R46;-45..26;R46;F(=>)=Y:46;R46;+47..65;R46;-45..26;');
+        Observer.Expect('02_A', '46|460|138|A(V):26;R46;F(=>)=Y:46;R46;+47..65;R46;-45..26;');
+        Observer.Expect('03_P50', '45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25{-25..6;} 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 !6{-5..1;N(-1)=0:1;} 5 4 3 2 1 !1 !1 !1 !1 |1|10|3|');
+        Observer.Expect('04_N', 'Yes|2|20|6|');
+        Observer.Expect('05_closed', '|R2;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 66 after reading its rows twice; after the update asked by the host control the
+    //  part stands on day 66; Previous() is called 70 times, answers Yes 65 times and No 5 times, and ends on day 1 (at
+    //  day 45 it answers Yes and reads further rows, at day 26 it answers No and reads further rows, at day 6 it
+    //  answers No and reads further rows); the part's Next() answers Yes on day 2, running no trigger; the close reads
+    //  day 2.
     [Test]
-    procedure Walk_OpenEdit_ThirdShortLoad()
+    procedure Walk_OpenEdit_ThirdShortLoad_PreviousNoOnALaterRead_CloseReadsDay2()
     begin
         InitializeCalls('A,P70,N', 200, 66, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '66|660|198|O;U(G/0):0;F(=><)=Y:66;R66;+67..85;R66;-65..46;R66;F(=>)=Y:66;R66;+67..85;R66;-65..46;');
+        Observer.Expect('02_A', '66|660|198|A(V):46;R66;F(=>)=Y:66;R66;+67..85;R66;-65..46;');
+        Observer.Expect('03_P70', '65 64 63 62 61 60 59 58 57 56 55 54 53 52 51 50 49 48 47 46 45{-45..26;} 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 !26{-25..6;} 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 !6{-5..1;N(-1)=0:1;} 5 4 3 2 1 !1 !1 !1 |1|10|3|');
+        Observer.Expect('04_N', 'Yes|2|20|6|');
+        Observer.Expect('05_closed', '|R2;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 61 after reading its rows twice; after the update asked by the host control the
+    //  part stands on day 61; Previous() is called 63 times, answers Yes 60 times and No 3 times, and ends on day 1 (at
+    //  day 40 it answers Yes and reads further rows, at day 21 it answers No and reads further rows); the part's Next()
+    //  answers Yes on day 2, running no trigger; the close reads day 2.
     [Test]
-    procedure Walk_OpenEdit_LaterExactLoad()
+    procedure Walk_OpenEdit_LaterExactLoad_PreviousNoOnALaterRead_CloseReadsDay2()
     begin
         InitializeCalls('A,P63,N', 200, 61, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '61|610|183|O;U(G/0):0;F(=><)=Y:61;R61;+62..80;R61;-60..41;R61;F(=>)=Y:61;R61;+62..80;R61;-60..41;');
+        Observer.Expect('02_A', '61|610|183|A(V):41;R61;F(=>)=Y:61;R61;+62..80;R61;-60..41;');
+        Observer.Expect('03_P63', '60 59 58 57 56 55 54 53 52 51 50 49 48 47 46 45 44 43 42 41 40{-40..21;} 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 !21{-20..1;} 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 !1{N(-1)=0:1;} !1 |1|10|3|');
+        Observer.Expect('04_N', 'Yes|2|20|6|');
+        Observer.Expect('05_closed', '|R2;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 1 after reading its rows twice; after SetValue refilling the part to 21 rows the
+    //  part stands on day 1; Previous() is called once, answers Yes 0 times and No once, and ends on day 1; the part's
+    //  Next() answers Yes on day 11, running no trigger; the close reads day 11.
     [Test]
-    procedure ShortRefill_OpenEdit_21Rows_FromFirstRow()
+    procedure ShortRefill_OpenEdit_21Rows_FromFirstRow_CloseReadsDay11()
     begin
         InitializeCalls('R10,B,N', 201, 1, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '1|10|3|O;U(G/0):0;F(=><)=Y:1;R1;+2..20;R1;N(-1)=0:1;F(=>)=Y:1;R1;+2..20;R1;N(-1)=0:1;');
+        Observer.Expect('02_R10', '1|10|3|U(V/10):1;F(=>)=Y:1;R1;+11..11;+21..21;+31..31;+41..41;+51..51;+61..61;+71..71;+81..81;+91..91;+101..101;+111..111;+121..121;+131..131;+141..141;+151..151;+161..161;+171..171;+181..181;+191..191;R1;N(-1)=0:1;');
+        Observer.Expect('03_B', '!1 |1|10|3|');
+        Observer.Expect('04_N', 'Yes|11|110|33|');
+        Observer.Expect('05_closed', '|R11;');
+        Observer.Verify();
     end;
 
+    // CLAIM: the part opens on day 1 after reading its rows twice; after SetValue refilling the part to 40 rows the
+    //  part stands on day 1; Previous() is called once, answers Yes 0 times and No once, and ends on day 1; the part's
+    //  Next() answers Yes on day 6, running no trigger; the close reads day 6.
     [Test]
-    procedure ShortRefill_OpenEdit_40Rows_FromFirstRow()
+    procedure ShortRefill_OpenEdit_40Rows_FromFirstRow_CloseReadsDay6()
     begin
         InitializeCalls('R5,B,N', 200, 1, 1, false);
         CallsOpenEdit();
-        Observer.Finish();
+        Observer.Expect('01_open', '1|10|3|O;U(G/0):0;F(=><)=Y:1;R1;+2..20;R1;N(-1)=0:1;F(=>)=Y:1;R1;+2..20;R1;N(-1)=0:1;');
+        Observer.Expect('02_R5', '1|10|3|U(V/5):1;F(=>)=Y:1;R1;+6..6;+11..11;+16..16;+21..21;+26..26;+31..31;+36..36;+41..41;+46..46;+51..51;+56..56;+61..61;+66..66;+71..71;+76..76;+81..81;+86..86;+91..91;+96..96;R1;N(-1)=0:1;');
+        Observer.Expect('03_B', '!1 |1|10|3|');
+        Observer.Expect('04_N', 'Yes|6|60|18|');
+        Observer.Expect('05_closed', '|R6;');
+        Observer.Verify();
     end;
 }
