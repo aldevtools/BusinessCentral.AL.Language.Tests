@@ -7,6 +7,7 @@ Format and Evaluate of every type, format strings and AutoFormat.
 - (area folder itself): 86 AL files that are about the area as a whole or were not given a topic yet.
 - `autoformat/`: AutoFormatType and AutoFormatExpression (7 AL files).
 - `../datatypes/fieldref/record/`: Format of a Record, RecordRef and FieldRef, also as a %n argument of StrSubstNo, Message and Error (1 AL file).
+- `format-length/`: Format with a Length argument, per type, with and without format strings, including FieldClass values with a <Number> or <Text> element.
 - `format-matrix/`: Format with every standard format number and a list of format-string elements, and Evaluate (boolean and statement form, format 0 and 9), for every simple type, also through FieldRef (28 AL files). `FMOptionBlank*.al` (4 files) cover blank option members (" ", "" and an unquoted empty member at the first, middle and last position and two blanks) as an Option variable, an Option table field and an Enum.
 - `../datatypes/system/format/FMCollections.al`: Format of a List, of the Keys() and Values() of a Dictionary, of a Dictionary, and of a Variant holding a List or a Dictionary, with standard format numbers and lengths, and of a List, a Dictionary and such Variants with format strings.
 
