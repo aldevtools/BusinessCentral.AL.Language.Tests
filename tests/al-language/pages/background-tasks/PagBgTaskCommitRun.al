@@ -6,7 +6,7 @@
 // BC versions: 27.5+
 
 // local object: the page needs a source table whose committed row the worker reads.
-table 68872 "PAG BgTx Row"
+table 68974 "PAG BgTx Row"
 {
     DataClassification = SystemMetadata;
 
@@ -23,7 +23,7 @@ table 68872 "PAG BgTx Row"
 }
 
 // local object: the Run target with a counter that shows whether the caller's variable ran it.
-codeunit 68872 "PAG BgTx Target"
+codeunit 68974 "PAG BgTx Target"
 {
     var
         Counter: Integer;
@@ -156,7 +156,7 @@ codeunit 68874 "PAG BgTx Worker"
 }
 
 // local object: the page that runs the worker.
-page 68872 "PAG BgTx Card"
+page 68974 "PAG BgTx Card"
 {
     PageType = Card;
     SourceTable = "PAG BgTx Row";
