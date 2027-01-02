@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 55426..55432 (PAG RU Box, PAG RU Stock, PAG RU Row,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 69786..69792 (PAG RU Box, PAG RU Stock, PAG RU Row,
 //   PAG RU Log, PAG RU Row Part, PAG RU Box Card, PAG RU Tests)
 // local object: a host record with a FlowField, a host OnAfterGetRecord that fills a temporary ListPart, and a part field
 //   whose OnValidate calls CurrPage.Update() are what is under test.
@@ -15,7 +15,7 @@
 //   SubPageLink, the part on its unfiltered first row, a part action after the change with B reached by Next.
 // BC versions: to be measured by the pull request's CI on 27.5, 28.5 and 29.0.
 
-table 55426 "PAG RU Box"
+table 69786 "PAG RU Box"
 {
     DataClassification = SystemMetadata;
 
@@ -35,7 +35,7 @@ table 55426 "PAG RU Box"
     }
 }
 
-table 55427 "PAG RU Stock"
+table 69787 "PAG RU Stock"
 {
     DataClassification = SystemMetadata;
 
@@ -51,7 +51,7 @@ table 55427 "PAG RU Stock"
     }
 }
 
-table 55428 "PAG RU Row"
+table 69788 "PAG RU Row"
 {
     DataClassification = SystemMetadata;
 
@@ -69,7 +69,7 @@ table 55428 "PAG RU Row"
     }
 }
 
-codeunit 55429 "PAG RU Log"
+codeunit 69789 "PAG RU Log"
 {
     SingleInstance = true;
 
@@ -92,7 +92,7 @@ codeunit 55429 "PAG RU Log"
     end;
 }
 
-page 55430 "PAG RU Row Part"
+page 69790 "PAG RU Row Part"
 {
     PageType = ListPart;
     SourceTable = "PAG RU Row";
@@ -162,7 +162,7 @@ page 55430 "PAG RU Row Part"
         Log: Codeunit "PAG RU Log";
 }
 
-page 55431 "PAG RU Box Card"
+page 69791 "PAG RU Box Card"
 {
     PageType = Card;
     SourceTable = "PAG RU Box";
@@ -191,7 +191,7 @@ page 55431 "PAG RU Box Card"
     end;
 }
 
-codeunit 55432 "PAG RU Tests"
+codeunit 69792 "PAG RU Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
