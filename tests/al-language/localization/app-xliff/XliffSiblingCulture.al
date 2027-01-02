@@ -10,6 +10,10 @@
 //   - Captions_*: FieldCaption of a field with a Caption, Format and RecordRef OptionCaption of an Option field, under GlobalLanguage;
 //   - Report_*: a Label that is a report column, and the labels entry of the report, both from the XML of Report.SaveAs: r*/s* with
 //     CurrReport.Language set in OnAfterGetRecord (GlobalLanguage 1033), g*/h* with GlobalLanguage set and CurrReport.Language 1033.
+//   - <reader>_Read_OwnFiles*, *NeutralFile*, *AnotherApp*, *EnglishFile*: the app tests/al-language-xapp-xliff-order (objects 65194-65196) with
+//     units in up to seven files: the order of the files of one app, and which units count. The texts of the cases are in its XoFixture.al.
+//     Languages: 3079, 1031 and 2055 (de-AT and de-DE file), 1043 and 2067 (nl and nl-NL), 1036 (fr-FR, written for another app), 1040
+//     (it-IT without `original`), 1033 (en-US) and 1030 (no file).
 // Related: app-xliff/TaXliff.al (an app's own file under GlobalLanguage, nl-NL and a language without a file), TranslatedCaptionsDa.al (da-DK).
 codeunit 69976 "LT XS Sibling Tests"
 {
@@ -548,6 +552,237 @@ codeunit 69976 "LT XS Sibling Tests"
         Observer.Expect('h3079', 'AT Section Label');
         Observer.Expect('g2055', 'Source Report Label');
         Observer.Expect('h2055', 'DE Section Label');
+        Observer.Verify();
+    end;
+
+    local procedure FieldCaptionsXo(): Text
+    var
+        Row: Record "LT XO Row";
+    begin
+        exit('All=' + Row.FieldCaption(All) + '|' +
+            'Main=' + Row.FieldCaption(Main) + '|' +
+            'English=' + Row.FieldCaption(English) + '|' +
+            'None=' + Row.FieldCaption("None") + '|' +
+            'Old=' + Row.FieldCaption(Old) + '|' +
+            'NoAttr=' + Row.FieldCaption(NoAttr) + '|' +
+            'No=' + Row.FieldCaption(No) + '|' +
+            'OldOnly=' + Row.FieldCaption(OldOnly) + '|' +
+            'OldEnglish=' + Row.FieldCaption(OldEnglish) + '|');
+    end;
+
+    local procedure EnumCaptionsXo() Result: Text
+    var
+        Kind: Enum "LT XO Kind";
+        Ordinal: Integer;
+    begin
+        foreach Ordinal in Enum::"LT XO Kind".Ordinals() do begin
+            Kind := Enum::"LT XO Kind".FromInteger(Ordinal);
+            Result += Kind.Names().Get(Kind.Ordinals().IndexOf(Ordinal)) + '=' + Format(Kind) + '|';
+        end;
+    end;
+
+    [Test]
+    procedure Label_Read_OwnFiles_CultureThenPrimaryThenEnglish()
+    // CLAIM: the text comes from the file of the language, else from that of its primary language (de-DE), else from the en-US file, else it is the source text; a unit with another source, without translate="yes" or with translate="no" is passed over (a Label)
+    var
+        Observer: Codeunit "Probe Observer";
+        Labels: Codeunit "LT XO Labels";
+    begin
+        GlobalLanguage(3079);
+        Observer.Observe('3079', Labels.ReadLabels());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', Labels.ReadLabels());
+        GlobalLanguage(2055);
+        Observer.Observe('2055', Labels.ReadLabels());
+        GlobalLanguage(1033);
+        Observer.Expect('3079', 'All=de-AT All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1031', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2055', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Label_Read_NeutralFile_PassedOver()
+    // CLAIM: a Label passes over the file of the neutral language (nl) and reads the nl-NL file, under 1043 and 2067 (a Label)
+    var
+        Observer: Codeunit "Probe Observer";
+        Labels: Codeunit "LT XO Labels";
+    begin
+        GlobalLanguage(1043);
+        Observer.Observe('1043', Labels.ReadLabels());
+        GlobalLanguage(2067);
+        Observer.Observe('2067', Labels.ReadLabels());
+        GlobalLanguage(1033);
+        Observer.Expect('1043', 'All=nl-NL All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2067', 'All=nl-NL All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Label_Read_FileOfAnotherApp_EveryUnitCounts()
+    // CLAIM: in a file whose `original` names another app, and in one without `original`, every unit counts, also one with another source, without translate="yes" or with translate="no" (a Label)
+    var
+        Observer: Codeunit "Probe Observer";
+        Labels: Codeunit "LT XO Labels";
+    begin
+        GlobalLanguage(1036);
+        Observer.Observe('1036', Labels.ReadLabels());
+        GlobalLanguage(1040);
+        Observer.Observe('1040', Labels.ReadLabels());
+        GlobalLanguage(1033);
+        Observer.Expect('1036', 'All=fr-FR All|Main=fr-FR Main|English=en-US English|None=Source None|Old=fr-FR Old|NoAttr=fr-FR NoAttr|No=fr-FR No|OldOnly=fr-FR OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1040', 'All=it-IT All|Main=it-IT Main|English=en-US English|None=Source None|Old=it-IT Old|NoAttr=it-IT NoAttr|No=it-IT No|OldOnly=it-IT OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Label_Read_EnglishFile_InEveryLanguage()
+    // CLAIM: the en-US file gives the text in English and in a language without a file of its own; a unit with another source does not count (a Label)
+    var
+        Observer: Codeunit "Probe Observer";
+        Labels: Codeunit "LT XO Labels";
+    begin
+        GlobalLanguage(1033);
+        Observer.Observe('1033', Labels.ReadLabels());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', Labels.ReadLabels());
+        GlobalLanguage(1033);
+        Observer.Expect('1033', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1030', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_Read_OwnFiles_CultureThenPrimaryThenEnglish()
+    // CLAIM: the text comes from the file of the language, else from that of its primary language (de-DE), else from the en-US file, else it is the source text; a unit with another source, without translate="yes" or with translate="no" is passed over (FieldCaption)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(3079);
+        Observer.Observe('3079', FieldCaptionsXo());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', FieldCaptionsXo());
+        GlobalLanguage(2055);
+        Observer.Observe('2055', FieldCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('3079', 'All=de-AT All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1031', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2055', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_Read_NeutralFile_BeforeThePrimaryFile()
+    // CLAIM: the file of the neutral language (nl) is read before the nl-NL file, under 1043 and 2067 (FieldCaption)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(1043);
+        Observer.Observe('1043', FieldCaptionsXo());
+        GlobalLanguage(2067);
+        Observer.Observe('2067', FieldCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('1043', 'All=nl All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2067', 'All=nl All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_Read_FileOfAnotherApp_EveryUnitCounts()
+    // CLAIM: in a file whose `original` names another app, and in one without `original`, every unit counts, also one with another source, without translate="yes" or with translate="no" (FieldCaption)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(1036);
+        Observer.Observe('1036', FieldCaptionsXo());
+        GlobalLanguage(1040);
+        Observer.Observe('1040', FieldCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('1036', 'All=fr-FR All|Main=fr-FR Main|English=en-US English|None=Source None|Old=fr-FR Old|NoAttr=fr-FR NoAttr|No=fr-FR No|OldOnly=fr-FR OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1040', 'All=it-IT All|Main=it-IT Main|English=en-US English|None=Source None|Old=it-IT Old|NoAttr=it-IT NoAttr|No=it-IT No|OldOnly=it-IT OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_Read_EnglishFile_InEveryLanguage()
+    // CLAIM: the en-US file gives the text in English and in a language without a file of its own; a unit with another source does not count (FieldCaption)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(1033);
+        Observer.Observe('1033', FieldCaptionsXo());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', FieldCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('1033', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1030', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumFormat_Read_OwnFiles_CultureThenPrimaryThenEnglish()
+    // CLAIM: the text comes from the file of the language, else from that of its primary language (de-DE), else from the en-US file, else it is the source text; a unit with another source, without translate="yes" or with translate="no" is passed over (Format of an enum value)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(3079);
+        Observer.Observe('3079', EnumCaptionsXo());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', EnumCaptionsXo());
+        GlobalLanguage(2055);
+        Observer.Observe('2055', EnumCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('3079', 'All=de-AT All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1031', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2055', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumFormat_Read_NeutralFile_BeforeThePrimaryFile()
+    // CLAIM: the file of the neutral language (nl) is read before the nl-NL file, under 1043 and 2067 (Format of an enum value)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(1043);
+        Observer.Observe('1043', EnumCaptionsXo());
+        GlobalLanguage(2067);
+        Observer.Observe('2067', EnumCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('1043', 'All=nl All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2067', 'All=nl All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumFormat_Read_FileOfAnotherApp_EveryUnitCounts()
+    // CLAIM: in a file whose `original` names another app, and in one without `original`, every unit counts, also one with another source, without translate="yes" or with translate="no" (Format of an enum value)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(1036);
+        Observer.Observe('1036', EnumCaptionsXo());
+        GlobalLanguage(1040);
+        Observer.Observe('1040', EnumCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('1036', 'All=fr-FR All|Main=fr-FR Main|English=en-US English|None=Source None|Old=fr-FR Old|NoAttr=fr-FR NoAttr|No=fr-FR No|OldOnly=fr-FR OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1040', 'All=it-IT All|Main=it-IT Main|English=en-US English|None=Source None|Old=it-IT Old|NoAttr=it-IT NoAttr|No=it-IT No|OldOnly=it-IT OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumFormat_Read_EnglishFile_InEveryLanguage()
+    // CLAIM: the en-US file gives the text in English and in a language without a file of its own; a unit with another source does not count (Format of an enum value)
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(1033);
+        Observer.Observe('1033', EnumCaptionsXo());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', EnumCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('1033', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1030', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
         Observer.Verify();
     end;
 }

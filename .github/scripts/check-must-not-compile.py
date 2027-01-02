@@ -52,6 +52,7 @@ CORPUS_DEPENDENCIES = {
     "AL Language XApp Xliff DeDe": ("2b8f6a30-91d4-4c75-b3e8-6a05d7f1c924", "Xliff Probe Publisher", "1.0.0.0"),
     "AL Language XApp Xliff De": ("e4a09d57-3c26-48b1-9f7a-d15b82c0a63e", "Xliff Probe Publisher", "1.0.0.0"),
     "AL Language XApp Xliff Both": ("93f5b2c8-7e0a-4d19-a6c4-0b8e1d37f5a2", "Xliff Probe Publisher", "1.0.0.0"),
+    "AL Language XApp Xliff Order": ("c6d2f0a7-58e1-4b39-8d64-1f7a92e3b05c", "Xliff Probe Publisher", "1.0.0.0"),
 }
 
 

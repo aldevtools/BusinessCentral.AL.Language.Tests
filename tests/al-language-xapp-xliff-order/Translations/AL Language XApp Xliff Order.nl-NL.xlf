@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="nl-NL" original="AL Language XApp Xliff Order">
+    <body>
+      <group id="body">
+        <trans-unit id="Codeunit 3522720406 - NamedType 2356613893" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source All</source>
+          <target>nl-NL All</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Labels - NamedType AllLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3522720406 - NamedType 2804900659" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Main</source>
+          <target>nl-NL Main</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Labels - NamedType MainLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3522720406 - NamedType 2300003167" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older Old</source>
+          <target>nl-NL Old</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Labels - NamedType OldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3522720406 - NamedType 311011700" size-unit="char" xml:space="preserve">
+          <source>Source NoAttr</source>
+          <target>nl-NL NoAttr</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Labels - NamedType NoAttrLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3522720406 - NamedType 1314000525" size-unit="char" translate="no" xml:space="preserve">
+          <source>Source No</source>
+          <target>nl-NL No</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Labels - NamedType NoLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3522720406 - NamedType 4188384795" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older OldOnly</source>
+          <target>nl-NL OldOnly</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Labels - NamedType OldOnlyLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 4061582151 - Field 3703598467 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source All</source>
+          <target>nl-NL All</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Row - Field All - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4061582151 - Field 3959405189 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Main</source>
+          <target>nl-NL Main</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Row - Field Main - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4061582151 - Field 3465951825 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older Old</source>
+          <target>nl-NL Old</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Row - Field Old - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4061582151 - Field 3348445198 - Property 2879900210" size-unit="char" xml:space="preserve">
+          <source>Source NoAttr</source>
+          <target>nl-NL NoAttr</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Row - Field NoAttr - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4061582151 - Field 949215307 - Property 2879900210" size-unit="char" translate="no" xml:space="preserve">
+          <source>Source No</source>
+          <target>nl-NL No</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Row - Field No - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4061582151 - Field 3062076717 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older OldOnly</source>
+          <target>nl-NL OldOnly</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Row - Field OldOnly - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2998231129 - EnumValue 3703598467 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source All</source>
+          <target>nl-NL All</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XO Kind - EnumValue All - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2998231129 - EnumValue 3959405189 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Main</source>
+          <target>nl-NL Main</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XO Kind - EnumValue Main - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2998231129 - EnumValue 3465951825 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older Old</source>
+          <target>nl-NL Old</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XO Kind - EnumValue Old - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2998231129 - EnumValue 3348445198 - Property 2879900210" size-unit="char" xml:space="preserve">
+          <source>Source NoAttr</source>
+          <target>nl-NL NoAttr</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XO Kind - EnumValue NoAttr - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2998231129 - EnumValue 949215307 - Property 2879900210" size-unit="char" translate="no" xml:space="preserve">
+          <source>Source No</source>
+          <target>nl-NL No</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XO Kind - EnumValue No - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2998231129 - EnumValue 3062076717 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Older OldOnly</source>
+          <target>nl-NL OldOnly</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XO Kind - EnumValue OldOnly - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>

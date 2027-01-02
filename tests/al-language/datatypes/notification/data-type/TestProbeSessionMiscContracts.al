@@ -509,7 +509,7 @@ codeunit 69815 "PA Misc Contracts"
         // entries were already in that order), 12 since the fixture TX T (cross-app table extension order) did, 17 since the five
         // twin apps (FieldNo cells of table twins) did, 21 since the four Xliff fixture apps (app translation files of sibling
         // cultures) did.
-        O.Expect('dependencies_count', '21');
+        O.Expect('dependencies_count', '22');
         O.Expect('dependency_AL Language XApp C', '{0DF0FADC-D339-4B0F-A1D5-51DC51F10900} Bravo Probe Publisher');
         O.Expect('dependency_AL Language XApp Xliff DeDe', '{2B8F6A30-91D4-4C75-B3E8-6A05D7F1C924} Xliff Probe Publisher');
         O.Expect('dependency_AL Language Coverage Tests Support', '{3F6A9C52-8D1E-4B7A-9C40-5E2B7D1A6F38} AL Language Support');
@@ -523,6 +523,7 @@ codeunit 69815 "PA Misc Contracts"
         O.Expect('dependency_AL Language Twin Ext', '{7A3C0000-0000-0000-0000-000000000005} Ext Twin Publisher');
         O.Expect('dependency_AL Language XApp Xliff DeAt', '{7C1D4E2A-5B93-4F60-8A17-3E9D0C6B2F41} Xliff Probe Publisher');
         O.Expect('dependency_AL Language XApp Xliff Both', '{93F5B2C8-7E0A-4D19-A6C4-0B8E1D37F5A2} Xliff Probe Publisher');
+        O.Expect('dependency_AL Language XApp Xliff Order', '{C6D2F0A7-58E1-4B39-8D64-1F7A92E3B05C} Xliff Probe Publisher');
         O.Expect('dependency_System Application Test Library', '{9856AE4F-D1A7-46EF-89BB-6EF056398228} Microsoft');
         O.Expect('dependency_AL Language TX T', '{B0000000-0000-4000-8000-000000000001} Probe Publisher');
         O.Expect('dependency_Application', '{C1335042-3002-4257-BF8A-75C898CCB1B8} Microsoft');
