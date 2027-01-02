@@ -161,7 +161,8 @@ batch, and the old rules "one claim per codeunit" and "never define an object in
     The required `Restructure keeps every result` check (`.github/scripts/restructure-check.py`) runs on every pull request.
     It compares only on a structural change: a test file deleted, moved or renamed, or a codeunit id, codeunit name or
     `[Test]` procedure name changed in an existing one. A content edit of an existing test does not trigger it. It prints the
-    comparison in the job summary.
+    comparison in the job summary. When master's run used another BC build than the pull request's run, it compares all the
+    same and names both builds; a difference then needs a full master run on the new build to tell its cause.
 
 ---
 

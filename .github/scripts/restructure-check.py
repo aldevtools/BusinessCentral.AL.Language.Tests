@@ -22,8 +22,9 @@ files with the same outcomes (compare-results.py read_leg; the outcomes of all l
 app changes the leg but not the key). A key this run lacks is looked up in tests/rename-map.tsv (facts.py load_map, at
 HEAD); each key it maps to (followed when that key is mapped again) must be in this run with the same outcomes. Only
 suites of this run count (source_run is RUN). A problem: a missing key, a changed outcome, or a version that cannot be
-compared (no base run, the base run lacks the version or ran another BC build than this run). A touched codeunit the
-base run lacks (added after it) is listed, not a problem: it has no outcome to keep.
+compared (no base run, or the base run lacks the version). A base run on another BC build than this run is compared too:
+the note names both builds, and says on a problem that the difference can come from the new build. A touched codeunit
+the base run lacks (added after it) is listed, not a problem: it has no outcome to keep.
 
 Exit 1 on any problem, 0 otherwise. With --github the summary table goes to $GITHUB_STEP_SUMMARY.
 """
@@ -159,10 +160,6 @@ def compare_version(build, now_files, base_ver, base_files, base_build_note, run
     if base_ver is None:
         return {'rows': [], 'compared': 0, 'absent': [], 'note': 'the base run has no results for this BC version',
                 'problem': True}
-    if base_ver.get('bc_build') != build:
-        return {'rows': [], 'compared': 0, 'absent': [], 'problem': True,
-                'note': 'the base run ran BC %s, this run BC %s: run a full master run (CONTRIBUTING.md, "Scheduled '
-                        'full runs") and re-run this check' % (base_ver.get('bc_build'), build)}
     legs = sorted(base_ver.get('legs') or {})
     lacking = [name for name in legs if name not in base_files]
     if lacking:
@@ -170,7 +167,13 @@ def compare_version(build, now_files, base_ver, base_files, base_build_note, run
     base = outcomes([base_files[name] for name in legs])
     now = outcomes([now_files[name] for name in sorted(now_files)], run)
     rows, compared, absent = compare_keys(base, now, set(ids), rmap)
-    return {'rows': rows, 'compared': compared, 'absent': absent, 'note': None, 'problem': bool(rows)}
+    note = None
+    if base_ver.get('bc_build') != build:
+        note = 'the base run ran BC %s, this run BC %s' % (base_ver.get('bc_build'), build)
+        if rows:
+            note += ('; a difference can come from the new build: a full master run on the new build is needed to tell '
+                     '(CONTRIBUTING.md, "Scheduled full runs"), then re-run this check')
+    return {'rows': rows, 'compared': compared, 'absent': absent, 'note': note, 'problem': bool(rows)}
 
 
 def summary(ids, why, base_run, results):
