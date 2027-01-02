@@ -4,8 +4,8 @@
 // BC versions: 27.5+
 // Area: the conversions of "REC FRef Convert Number Tests" at the places next to a plain call on a fresh RecordRef.
 //   FilterTexts_: eight filter texts with one value, three with two values, and SetRange with two values.
-//   ValueCount_: SetFilter with three and ten values, the value that raises at each place, other filter texts, values the text
-//   does not name. BC converts the values in the order the filter text names them. On BC 27.5 only the readings of
+//   ValueCount_: SetFilter with three, ten and a hundred values, the value that raises at each place, a text for a Guid field in
+//   two, three and ten Variants and beside a typed text, other filter texts, values the text does not name. BC converts the values in the order the filter text names them. On BC 27.5 only the readings of
 //   ValueCount_TwoRaise with a Guid and a text show the order: there the error of a text names no text.
 //   State_: a new, a temporary and a stored record, GetTable, filter groups -1, 1, 2 and 6, a FieldRef of a KeyRef, the primary key
 //   field, a Count and a Lookup FlowField, a FlowFilter and a field of a table extension.
@@ -3555,6 +3555,64 @@ codeunit 96108 "REC FRef Convert Call Tests"
         exit('ok: ' + Row.GetFilter("Integer Field"));
     end;
 
+    [TryFunction]
+    local procedure TryTextAndVariant(var F: FieldRef; FilterText: Text; TextFirst: Boolean; T: Text; V: Variant)
+    begin
+        if TextFirst then
+            F.SetFilter(FilterText, T, V)
+        else
+            F.SetFilter(FilterText, V, T);
+    end;
+
+    [TryFunction]
+    local procedure TryHundred(var F: FieldRef; FilterText: Text; V: array[100] of Variant)
+    begin
+        F.SetFilter(FilterText,
+            V[1], V[2], V[3], V[4], V[5], V[6], V[7], V[8], V[9], V[10],
+            V[11], V[12], V[13], V[14], V[15], V[16], V[17], V[18], V[19], V[20],
+            V[21], V[22], V[23], V[24], V[25], V[26], V[27], V[28], V[29], V[30],
+            V[31], V[32], V[33], V[34], V[35], V[36], V[37], V[38], V[39], V[40],
+            V[41], V[42], V[43], V[44], V[45], V[46], V[47], V[48], V[49], V[50],
+            V[51], V[52], V[53], V[54], V[55], V[56], V[57], V[58], V[59], V[60],
+            V[61], V[62], V[63], V[64], V[65], V[66], V[67], V[68], V[69], V[70],
+            V[71], V[72], V[73], V[74], V[75], V[76], V[77], V[78], V[79], V[80],
+            V[81], V[82], V[83], V[84], V[85], V[86], V[87], V[88], V[89], V[90],
+            V[91], V[92], V[93], V[94], V[95], V[96], V[97], V[98], V[99], V[100]);
+    end;
+
+    // On a Guid field: a typed text T and a Variant V, T the first or the second value.
+    local procedure TextAndVariant(FilterText: Text; TextFirst: Boolean; T: Text; V: Variant): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        Ok: Boolean;
+    begin
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo('Guid'));
+        ClearLastError();
+        Ok := TryTextAndVariant(F, FilterText, TextFirst, T, V);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    // On an Integer field: a hundred values, Value at Place, Other at the other places.
+    local procedure HundredValues(FilterText: Text; Place: Integer; Value: Variant; Other: Variant): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        V: array[100] of Variant;
+        I: Integer;
+        Ok: Boolean;
+    begin
+        for I := 1 to 100 do
+            V[I] := Other;
+        V[Place] := Value;
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo('Integer'));
+        ClearLastError();
+        Ok := TryHundred(F, FilterText, V);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
     [Test]
     procedure ValueCount_Three_Text_IntoInteger()
     // CLAIM: a text that is no number for an Integer field, as the first, the second or the third of three values of SetFilter,
@@ -3898,6 +3956,68 @@ codeunit 96108 "REC FRef Convert Call Tests"
         Observer.Expect('or, fifth', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
         Observer.Expect('or, last', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
         Observer.Expect('not equal, last', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('or, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, fifth', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Three_Text_IntoGuid()
+    // CLAIM: a text that is no Guid for a Guid field, as the first, the second or the third of three values of SetFilter, raises
+    //   as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('or, first', ThreeValues('Guid', '%1|%2|%3', 'XY', G, G));
+        Observer.Observe('or, middle', ThreeValues('Guid', '%1|%2|%3', G, 'XY', G));
+        Observer.Observe('or, last', ThreeValues('Guid', '%1|%2|%3', G, G, 'XY'));
+        Observer.Observe('not equal, first', ThreeValues('Guid', '<>%1&<>%2&<>%3', 'XY', G, G));
+        Observer.Observe('not equal, middle', ThreeValues('Guid', '<>%1&<>%2&<>%3', G, 'XY', G));
+        Observer.Observe('not equal, last', ThreeValues('Guid', '<>%1&<>%2&<>%3', G, G, 'XY'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, middle', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, first', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, middle', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('or, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, middle', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, middle', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Ten_Text_IntoGuid()
+    // CLAIM: a text that is no Guid for a Guid field, as the first, the fifth or the last of ten values of SetFilter, raises as a
+    //   single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('or, first', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 1, G));
+        Observer.Observe('or, fifth', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 5, G));
+        Observer.Observe('or, last', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, G));
+        Observer.Observe('not equal, last', TenValues('Guid', '<>%1&<>%2&<>%3&<>%4&<>%5&<>%6&<>%7&<>%8&<>%9&<>%10', 'XY', 10, G));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, fifth', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
 #else
         Observer.Expect('or, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
         Observer.Expect('or, fifth', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
@@ -4506,6 +4626,143 @@ codeunit 96108 "REC FRef Convert Call Tests"
         Observer.Expect('ten, first', 'E: The type NavInteger is unknown. | NotSupportedType');
         Observer.Expect('ten, last', 'E: The type NavInteger is unknown. | NotSupportedType');
 #endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_TextOfGuid()
+    // CLAIM: the text of a Guid in a Variant raises for a Guid field at every place of two, three and ten values of SetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('two, first', TwoValues('Guid', '%1|%2', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', G));
+        Observer.Observe('two, last', TwoValues('Guid', '%1|%2', G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('two, both', TwoValues('Guid', '%1|%2', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('three, first', ThreeValues('Guid', '%1|%2|%3', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', G, G));
+        Observer.Observe('three, middle', ThreeValues('Guid', '%1|%2|%3', G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', G));
+        Observer.Observe('three, last', ThreeValues('Guid', '%1|%2|%3', G, G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('three, not equal', ThreeValues('Guid', '<>%1&<>%2&<>%3', G, G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('ten, first', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 1, G));
+        Observer.Observe('ten, last', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 10, G));
+        Observer.Observe('not named', ThreeValues('Guid', '%1', G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'XY'));
+        Observer.Observe('Guids', ThreeValues('Guid', '%1|%2|%3', G, G, G));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('two, first', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('two, last', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('two, both', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('three, first', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('three, middle', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('three, last', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('three, not equal', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('ten, first', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('ten, last', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('two, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('two, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('two, both', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('three, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('three, middle', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('three, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('three, not equal', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('ten, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('ten, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Expect('not named', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Guids', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Typed_TextIntoGuid()
+    // CLAIM: a typed text for a Guid field is read as a Guid at every place of three and of ten values; a text that is no Guid
+    //   raises.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three, Guids', TypedTexts('Guid', '%1|%2|%3', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('three, first', TypedTexts('Guid', '%1|%2|%3', 'XY', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('three, last', TypedTexts('Guid', '%1|%2|%3', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'XY'));
+        Observer.Observe('ten, Guids', TenTypedTexts('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 1, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('ten, last', TenTypedTexts('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Expect('three, Guids', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('three, first', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('three, last', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('ten, Guids', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('ten, last', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_TypedAndVariant_TextIntoGuid()
+    // CLAIM: of a typed text and a text in a Variant for a Guid field, the typed one is read as a Guid and the one in the Variant
+    //   raises.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('text first, Guid texts', TextAndVariant('%1|%2', true, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('text first, a Guid text and a Guid', TextAndVariant('%1|%2', true, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', G));
+        Observer.Observe('text first, no Guid and a Guid', TextAndVariant('%1|%2', true, 'XY', G));
+        Observer.Observe('text first, range, Guid texts', TextAndVariant('%1..%2', true, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('Variant first, Guid texts', TextAndVariant('%1|%2', false, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('Variant first, a Guid text and a Guid', TextAndVariant('%1|%2', false, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', G));
+        Observer.Observe('Variant first, no Guid and a Guid', TextAndVariant('%1|%2', false, 'XY', G));
+        Observer.Observe('Variant first, range, Guid texts', TextAndVariant('%1..%2', false, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('text first, Guid texts', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('text first, Guid texts', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Expect('text first, a Guid text and a Guid', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('text first, no Guid and a Guid', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('text first, range, Guid texts', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Variant first, Guid texts', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('text first, range, Guid texts', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Variant first, Guid texts', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Expect('Variant first, a Guid text and a Guid', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Variant first, no Guid and a Guid', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('Variant first, range, Guid texts', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('Variant first, range, Guid texts', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Hundred()
+    // CLAIM: SetFilter with a hundred values: %100 is the hundredth value and %10 the tenth.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%100', HundredValues('%100', 100, '7', '5'));
+        Observer.Observe('%10', HundredValues('%10', 10, '7', '5'));
+        Observer.Observe('%1 and %100', HundredValues('%1|%100', 100, '7', '5'));
+        Observer.Observe('%100 and %1', HundredValues('%100|%1', 1, '7', '5'));
+        Observer.Observe('%99', HundredValues('<>%99', 99, '7', '5'));
+        Observer.Observe('%100 raises', HundredValues('%1|%100', 100, 'XY', '5'));
+        Observer.Observe('%100 not named', HundredValues('%1|%10', 100, 'XY', '5'));
+        Observer.Expect('%100', 'ok: 7');
+        Observer.Expect('%10', 'ok: 7');
+        Observer.Expect('%1 and %100', 'ok: 5|7');
+        Observer.Expect('%100 and %1', 'ok: 5|7');
+        Observer.Expect('%99', 'ok: <>7');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('%100 raises', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('%100 raises', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('%100 not named', 'ok: 5|5');
         Observer.Verify();
     end;
 }
