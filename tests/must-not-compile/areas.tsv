@@ -2985,3 +2985,14 @@ stem	area
 6540-copyarray-integer-from-text	collections
 6541-copyarray-integer-from-variant	collections
 6542-array-param-other-element-type	collections
+6740-reserved-member-page-procedures	pages
+6741-reserved-member-page-variables	pages
+6742-reserved-member-page-types	pages
+6743-reserved-member-report	reports
+6744-reserved-member-xmlport	xmlports
+6745-reserved-member-table-and-query	table-objects
+6746-reserved-member-request-page	reports
+6747-reserved-member-obsolete	language
+6748-reserved-member-names-beside	language
+6749-reserved-member-runtime-15	pages
+6750-reserved-member-runtime-14	pages
