@@ -1333,6 +1333,518 @@ codeunit 87887 "TP Option Blank Member"
     end;
 
     [Test]
+    procedure NoRow_First_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'First', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_First_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'First', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_First_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'First', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstCap_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstCap', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstCap_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstCap', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstCap_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstCap', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstSpace_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstSpace', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstSpace_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstSpace', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstSpace_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstSpace', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_MidCap_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###==##=', ReadCard(Pg, 'MidCap', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_MidCap_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##=##=#', ReadCard(Pg, 'MidCap', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_MidCap_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##==#==', ReadCard(Pg, 'MidCap', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_ZeroCap_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'ZeroCap', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_ZeroCap_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'ZeroCap', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_ZeroCap_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'ZeroCap', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstCtl_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstCtl', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstCtl_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstCtl', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstCtl_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstCtl', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstCtlSpace_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstCtlSpace', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstCtlSpace_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstCtlSpace', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstCtlSpace_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstCtlSpace', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_MidCtl_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###==##=', ReadCard(Pg, 'MidCtl', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_MidCtl_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##=##=#', ReadCard(Pg, 'MidCtl', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_MidCtl_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##==#==', ReadCard(Pg, 'MidCtl', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstZero_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstZero', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstZero_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstZero', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstZero_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstZero', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FieldZero_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FieldZero', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FieldZero_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FieldZero', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FieldZero_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FieldZero', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstVar_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstVar', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstVar_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstVar', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_FirstVar_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstVar', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_EnumCall_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'EnumCall', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_EnumCall_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'EnumCall', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_EnumCall_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##==#==', ReadCard(Pg, 'EnumCall', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_EnumBlankCall_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'EnumBlankCall', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_EnumBlankCall_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##===##=', ReadCard(Pg, 'EnumBlankCall', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_EnumBlankCall_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'EnumBlankCall', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_EnumBlank_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'EnumBlank', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_EnumBlank_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##===##=', ReadCard(Pg, 'EnumBlank', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_EnumBlank_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'EnumBlank', 99), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_OtherOpt_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'OtherOpt', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_OtherOpt_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'OtherOpt', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_OtherOpt_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'OtherOpt', 99), 'reads');
+    end;
+
+#if not BC29PLUS // BC 29 shows the OptionCaption of the field of another record
+    [Test]
+    procedure NoRow_OtherCap_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'OtherCap', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_OtherCap_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'OtherCap', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_OtherCap_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##==#==', ReadCard(Pg, 'OtherCap', 99), 'reads');
+    end;
+#endif
+
+    [Test]
+    procedure NoRow_OtherEnum_0_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'OtherEnum', 0), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_OtherEnum_1_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'OtherEnum', 1), 'reads');
+    end;
+
+    [Test]
+    procedure NoRow_OtherEnum_99_Reads()
+    var
+        Pg: TestPage "TP Option Blank Card";
+    begin
+        Initialize();
+        Pg.OpenView();
+        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##==#==', ReadCard(Pg, 'OtherEnum', 99), 'reads');
+    end;
+
+    [Test]
     procedure Card_First_Minus1_Reads()
     var
         Pg: TestPage "TP Option Blank Card";
@@ -1407,36 +1919,6 @@ codeunit 87887 "TP Option Blank Member"
         Store(999);
         Pg.OpenView();
         Assert.AreEqual('999|I:0|N:0|B:false|D:|T:|===#=#==', ReadCard(Pg, 'First', 999), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_First_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'First', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_First_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'First', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_First_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'First', 99), 'reads');
     end;
 
     [Test]
@@ -1517,36 +1999,6 @@ codeunit 87887 "TP Option Blank Member"
     end;
 
     [Test]
-    procedure NoRow_FirstCap_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstCap', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstCap_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstCap', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstCap_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstCap', 99), 'reads');
-    end;
-
-    [Test]
     procedure Card_FirstSpace_Minus1_Reads()
     var
         Pg: TestPage "TP Option Blank Card";
@@ -1621,36 +2073,6 @@ codeunit 87887 "TP Option Blank Member"
         Store(999);
         Pg.OpenView();
         Assert.AreEqual('999|I:0|N:0|B:false|D:|T:|===#=#==', ReadCard(Pg, 'FirstSpace', 999), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstSpace_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstSpace', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstSpace_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstSpace', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstSpace_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstSpace', 99), 'reads');
     end;
 
     [Test]
@@ -1731,36 +2153,6 @@ codeunit 87887 "TP Option Blank Member"
     end;
 
     [Test]
-    procedure NoRow_MidCap_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###==##=', ReadCard(Pg, 'MidCap', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_MidCap_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##=##=#', ReadCard(Pg, 'MidCap', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_MidCap_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##==#==', ReadCard(Pg, 'MidCap', 99), 'reads');
-    end;
-
-    [Test]
     procedure Card_ZeroCap_Minus1_Reads()
     var
         Pg: TestPage "TP Option Blank Card";
@@ -1835,36 +2227,6 @@ codeunit 87887 "TP Option Blank Member"
         Store(999);
         Pg.OpenView();
         Assert.AreEqual('999|I:0|N:0|B:false|D:|T:|===#=#==', ReadCard(Pg, 'ZeroCap', 999), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_ZeroCap_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'ZeroCap', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_ZeroCap_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'ZeroCap', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_ZeroCap_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'ZeroCap', 99), 'reads');
     end;
 
     [Test]
@@ -1945,36 +2307,6 @@ codeunit 87887 "TP Option Blank Member"
     end;
 
     [Test]
-    procedure NoRow_FirstCtl_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstCtl', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstCtl_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstCtl', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstCtl_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstCtl', 99), 'reads');
-    end;
-
-    [Test]
     procedure Card_FirstCtlSpace_Minus1_Reads()
     var
         Pg: TestPage "TP Option Blank Card";
@@ -2049,36 +2381,6 @@ codeunit 87887 "TP Option Blank Member"
         Store(999);
         Pg.OpenView();
         Assert.AreEqual('999|I:0|N:0|B:false|D:|T:|===#=#==', ReadCard(Pg, 'FirstCtlSpace', 999), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstCtlSpace_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstCtlSpace', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstCtlSpace_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstCtlSpace', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstCtlSpace_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstCtlSpace', 99), 'reads');
     end;
 
     [Test]
@@ -2159,36 +2461,6 @@ codeunit 87887 "TP Option Blank Member"
     end;
 
     [Test]
-    procedure NoRow_MidCtl_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###==##=', ReadCard(Pg, 'MidCtl', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_MidCtl_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##=##=#', ReadCard(Pg, 'MidCtl', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_MidCtl_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##==#==', ReadCard(Pg, 'MidCtl', 99), 'reads');
-    end;
-
-    [Test]
     procedure Card_FirstZero_Minus1_Reads()
     var
         Pg: TestPage "TP Option Blank Card";
@@ -2263,36 +2535,6 @@ codeunit 87887 "TP Option Blank Member"
         Store(999);
         Pg.OpenView();
         Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstZero', 999), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstZero_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstZero', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstZero_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstZero', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstZero_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstZero', 99), 'reads');
     end;
 
     [Test]
@@ -2373,36 +2615,6 @@ codeunit 87887 "TP Option Blank Member"
     end;
 
     [Test]
-    procedure NoRow_FieldZero_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FieldZero', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FieldZero_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FieldZero', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FieldZero_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FieldZero', 99), 'reads');
-    end;
-
-    [Test]
     procedure Card_FirstVar_Minus1_Reads()
     var
         Pg: TestPage "TP Option Blank Card";
@@ -2477,36 +2689,6 @@ codeunit 87887 "TP Option Blank Member"
         Store(999);
         Pg.OpenView();
         Assert.AreEqual('999|I:0|N:0|B:false|D:|T:|===#=#==', ReadCard(Pg, 'FirstVar', 999), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstVar_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'FirstVar', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstVar_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'FirstVar', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_FirstVar_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'FirstVar', 99), 'reads');
     end;
 
     [Test]
@@ -2587,36 +2769,6 @@ codeunit 87887 "TP Option Blank Member"
     end;
 
     [Test]
-    procedure NoRow_EnumCall_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'EnumCall', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_EnumCall_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'EnumCall', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_EnumCall_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##==#==', ReadCard(Pg, 'EnumCall', 99), 'reads');
-    end;
-
-    [Test]
     procedure Card_EnumBlankCall_Minus1_Reads()
     var
         Pg: TestPage "TP Option Blank Card";
@@ -2691,36 +2843,6 @@ codeunit 87887 "TP Option Blank Member"
         Store(999);
         Pg.OpenView();
         Assert.AreEqual('999|I:0|N:0|B:false|D:|T:|===#=#==', ReadCard(Pg, 'EnumBlankCall', 999), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_EnumBlankCall_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'EnumBlankCall', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_EnumBlankCall_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##===##=', ReadCard(Pg, 'EnumBlankCall', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_EnumBlankCall_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'EnumBlankCall', 99), 'reads');
     end;
 
     [Test]
@@ -2801,36 +2923,6 @@ codeunit 87887 "TP Option Blank Member"
     end;
 
     [Test]
-    procedure NoRow_EnumBlank_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'EnumBlank', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_EnumBlank_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##===##=', ReadCard(Pg, 'EnumBlank', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_EnumBlank_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'EnumBlank', 99), 'reads');
-    end;
-
-    [Test]
     procedure Card_OtherOpt_Minus1_Reads()
     var
         Pg: TestPage "TP Option Blank Card";
@@ -2905,36 +2997,6 @@ codeunit 87887 "TP Option Blank Member"
         Store(999);
         Pg.OpenView();
         Assert.AreEqual('999|I:0|N:0|B:false|D:|T:|===#=#==', ReadCard(Pg, 'OtherOpt', 999), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_OtherOpt_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#==##=#', ReadCard(Pg, 'OtherOpt', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_OtherOpt_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|##==####', ReadCard(Pg, 'OtherOpt', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_OtherOpt_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=#===#==', ReadCard(Pg, 'OtherOpt', 99), 'reads');
     end;
 
 #if not BC29PLUS // BC 29 shows the OptionCaption of the field of another record
@@ -3014,36 +3076,6 @@ codeunit 87887 "TP Option Blank Member"
         Pg.OpenView();
         Assert.AreEqual('999|I:0|N:0|B:false|D:|T:|==##=#==', ReadCard(Pg, 'OtherCap', 999), 'reads');
     end;
-
-    [Test]
-    procedure NoRow_OtherCap_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'OtherCap', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_OtherCap_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'OtherCap', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_OtherCap_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##==#==', ReadCard(Pg, 'OtherCap', 99), 'reads');
-    end;
 #endif
 
     [Test]
@@ -3121,36 +3153,6 @@ codeunit 87887 "TP Option Blank Member"
         Store(999);
         Pg.OpenView();
         Assert.AreEqual('999|I:0|N:0|B:false|D:|T:|==####=#', ReadCard(Pg, 'OtherEnum', 999), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_OtherEnum_0_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'OtherEnum', 0), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_OtherEnum_1_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|###=####', ReadCard(Pg, 'OtherEnum', 1), 'reads');
-    end;
-
-    [Test]
-    procedure NoRow_OtherEnum_99_Reads()
-    var
-        Pg: TestPage "TP Option Blank Card";
-    begin
-        Initialize();
-        Pg.OpenView();
-        Assert.AreEqual('|I:0|N:0|B:false|D:|T:|=##==#==', ReadCard(Pg, 'OtherEnum', 99), 'reads');
     end;
 
     [Test]
