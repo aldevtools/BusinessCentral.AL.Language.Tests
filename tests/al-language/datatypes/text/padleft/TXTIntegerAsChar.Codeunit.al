@@ -1819,6 +1819,57 @@ codeunit 78095 "TXT Integer As Char Tests"
         Observer.Verify();
     end;
 
+    // Far inside that range: beyond Int64 and beyond Decimal, as Text and as Code.
+    [Test]
+    procedure Pad_VariantErrorTextFiftyDigits()
+    var
+        Value: Text;
+        Fill: Variant;
+    begin
+        Value := '99999999999999999999999999999999999999999999999999';
+        Fill := Value;
+        ObserveBothSides('', Fill);
+        Observer.Expect('left|text', 'The expression Variant cannot be type-converted to a Char value.');
+        Observer.Expect('left|code', 'TypeConversion:Overflow');
+        Observer.Expect('right|text', 'The expression Variant cannot be type-converted to a Char value.');
+        Observer.Expect('right|code', 'TypeConversion:Overflow');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Pad_VariantErrorCodeFiftyDigits()
+    var
+        Value: Code[50];
+        Fill: Variant;
+    begin
+        Value := '99999999999999999999999999999999999999999999999999';
+        Fill := Value;
+        ObserveBothSides('', Fill);
+        Observer.Expect('left|text', 'The expression Variant cannot be type-converted to a Char value.');
+        Observer.Expect('left|code', 'TypeConversion:Overflow');
+        Observer.Expect('right|text', 'The expression Variant cannot be type-converted to a Char value.');
+        Observer.Expect('right|code', 'TypeConversion:Overflow');
+        Observer.Verify();
+    end;
+
+    // Leading zeros do not count: this digit text holds 65.
+    [Test]
+    procedure Pad_VariantTextLeadingZeros()
+    var
+        Value: Text;
+        Fill: Variant;
+        Result: Text;
+    begin
+        Value := '000000000000000000000000000065';
+        Fill := Value;
+        if TryPadLeftVariant(Fill, Result) then
+            Observer.Observe('left', Codes(Result))
+        else
+            Observer.ObserveError('left');
+        Observer.Expect('left', '4: 65 65 97 98');
+        Observer.Verify();
+    end;
+
     // The ends of the digit text ranges with PadRight, as Text and as Code.
     [Test]
     procedure PadRight_VariantDigitTextEnds()
