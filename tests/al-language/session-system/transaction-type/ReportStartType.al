@@ -20,8 +20,8 @@
 //   runner stops there on a local container. SaveAs in a format other than Xml needs a layout.
 //   Measured on BC 28.5 (Docker, Linux); 27.5 and 29.0 are left to CI.
 // BC versions: 27.5+
-// Fixtures used: Probe Observer; own objects 52760 to 52782
-table 52760 "SES ReportType Row"
+// Fixtures used: Probe Observer; own objects 51050 to 51072
+table 51050 "SES ReportType Row"
 {
     DataClassification = SystemMetadata;
 
@@ -45,7 +45,7 @@ table 52760 "SES ReportType Row"
     }
 }
 
-query 52760 "SES ReportType Rows"
+query 51050 "SES ReportType Rows"
 {
     elements
     {
@@ -56,7 +56,7 @@ query 52760 "SES ReportType Rows"
     }
 }
 
-page 52760 "SES ReportType List"
+page 51050 "SES ReportType List"
 {
     PageType = List;
     SourceTable = "SES ReportType Row";
@@ -75,7 +75,7 @@ page 52760 "SES ReportType List"
 }
 
 // Tells the type where it is called, without a database call.
-codeunit 52760 "SES ReportType Publisher"
+codeunit 51050 "SES ReportType Publisher"
 {
     procedure Note(Place: Text)
     begin
@@ -99,7 +99,7 @@ codeunit 52760 "SES ReportType Publisher"
 }
 
 // Bound by the test, no SingleInstance.
-codeunit 52761 "SES ReportType Recorder"
+codeunit 51051 "SES ReportType Recorder"
 {
     EventSubscriberInstance = Manual;
 
@@ -118,7 +118,7 @@ codeunit 52761 "SES ReportType Recorder"
     end;
 }
 
-codeunit 52762 "SES ReportType Caller"
+codeunit 51052 "SES ReportType Caller"
 {
     trigger OnRun()
     begin
@@ -141,7 +141,7 @@ codeunit 52762 "SES ReportType Caller"
     end;
 }
 
-codeunit 52763 "SES ReportType Subscriber"
+codeunit 51053 "SES ReportType Subscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"SES ReportType Publisher", 'OnRunTheReport', '', false, false)]
     local procedure RunOnRunTheReport()
@@ -160,14 +160,14 @@ codeunit 52763 "SES ReportType Subscriber"
     end;
 }
 
-codeunit 52764 "SES ReportType Empty"
+codeunit 51054 "SES ReportType Empty"
 {
     trigger OnRun()
     begin
     end;
 }
 
-codeunit 52765 "SES ReportType Reader"
+codeunit 51055 "SES ReportType Reader"
 {
     trigger OnRun()
     var
@@ -177,7 +177,7 @@ codeunit 52765 "SES ReportType Reader"
     end;
 }
 
-codeunit 52766 "SES ReportType Failing"
+codeunit 51056 "SES ReportType Failing"
 {
     trigger OnRun()
     begin
@@ -186,7 +186,7 @@ codeunit 52766 "SES ReportType Failing"
 }
 
 // What it does in OnPreReport is set by the test, so one report has every content that is code.
-report 52760 "SES ReportType Steps"
+report 51050 "SES ReportType Steps"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -258,13 +258,13 @@ report 52760 "SES ReportType Steps"
     end;
 }
 
-report 52761 "SES ReportType Empty"
+report 51051 "SES ReportType Empty"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
 }
 
-report 52762 "SES ReportType Integer"
+report 51052 "SES ReportType Integer"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -286,7 +286,7 @@ report 52762 "SES ReportType Integer"
         Publisher: Codeunit "SES ReportType Publisher";
 }
 
-report 52763 "SES ReportType Table"
+report 51053 "SES ReportType Table"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -305,7 +305,7 @@ report 52763 "SES ReportType Table"
         Publisher: Codeunit "SES ReportType Publisher";
 }
 
-report 52764 "SES ReportType Init Read"
+report 51054 "SES ReportType Init Read"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -327,7 +327,7 @@ report 52764 "SES ReportType Init Read"
         Publisher: Codeunit "SES ReportType Publisher";
 }
 
-report 52765 "SES ReportType Init Set"
+report 51055 "SES ReportType Init Set"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -347,7 +347,7 @@ report 52765 "SES ReportType Init Set"
         Publisher: Codeunit "SES ReportType Publisher";
 }
 
-report 52769 "SES ReportType Init Fails"
+report 51059 "SES ReportType Init Fails"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -358,7 +358,7 @@ report 52769 "SES ReportType Init Fails"
     end;
 }
 
-report 52770 "SES ReportType Init Quits"
+report 51060 "SES ReportType Init Quits"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -369,7 +369,7 @@ report 52770 "SES ReportType Init Quits"
     end;
 }
 
-report 52766 "SES ReportType Page"
+report 51056 "SES ReportType Page"
 {
     ProcessingOnly = true;
 
@@ -382,7 +382,7 @@ report 52766 "SES ReportType Page"
         Publisher: Codeunit "SES ReportType Publisher";
 }
 
-report 52767 "SES ReportType Dataset"
+report 51057 "SES ReportType Dataset"
 {
     UseRequestPage = false;
 
@@ -404,7 +404,7 @@ report 52767 "SES ReportType Dataset"
         Publisher: Codeunit "SES ReportType Publisher";
 }
 
-report 52768 "SES ReportType Update"
+report 51058 "SES ReportType Update"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -423,7 +423,7 @@ report 52768 "SES ReportType Update"
         Publisher: Codeunit "SES ReportType Publisher";
 }
 
-codeunit 52767 "SES ReportType Later"
+codeunit 51057 "SES ReportType Later"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4051,7 +4051,7 @@ codeunit 52767 "SES ReportType Later"
     end;
 }
 
-codeunit 52768 "SES ReportType First SaveAs"
+codeunit 51058 "SES ReportType First SaveAs"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4100,7 +4100,7 @@ codeunit 52768 "SES ReportType First SaveAs"
     end;
 }
 
-codeunit 52769 "SES ReportType First Page"
+codeunit 51059 "SES ReportType First Page"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4153,7 +4153,7 @@ codeunit 52769 "SES ReportType First Page"
     end;
 }
 
-codeunit 52770 "SES ReportType First Hidden"
+codeunit 51060 "SES ReportType First Hidden"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4200,7 +4200,7 @@ codeunit 52770 "SES ReportType First Hidden"
     end;
 }
 
-codeunit 52771 "SES ReportType First Failing"
+codeunit 51061 "SES ReportType First Failing"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4247,7 +4247,7 @@ codeunit 52771 "SES ReportType First Failing"
     end;
 }
 
-codeunit 52772 "SES ReportType First Bad Init"
+codeunit 51062 "SES ReportType First Bad Init"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4293,7 +4293,7 @@ codeunit 52772 "SES ReportType First Bad Init"
     end;
 }
 
-codeunit 52773 "SES ReportType First Quit"
+codeunit 51063 "SES ReportType First Quit"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4339,7 +4339,7 @@ codeunit 52773 "SES ReportType First Quit"
     end;
 }
 
-codeunit 52774 "SES ReportType First Cancel"
+codeunit 51064 "SES ReportType First Cancel"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4392,7 +4392,7 @@ codeunit 52774 "SES ReportType First Cancel"
     end;
 }
 
-codeunit 52775 "SES ReportType First Pending"
+codeunit 51065 "SES ReportType First Pending"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4441,7 +4441,7 @@ codeunit 52775 "SES ReportType First Pending"
     end;
 }
 
-codeunit 52776 "SES ReportType First Update"
+codeunit 51066 "SES ReportType First Update"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4487,7 +4487,7 @@ codeunit 52776 "SES ReportType First Update"
     end;
 }
 
-codeunit 52777 "SES ReportType First RunPage"
+codeunit 51067 "SES ReportType First RunPage"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4540,7 +4540,7 @@ codeunit 52777 "SES ReportType First RunPage"
     end;
 }
 
-codeunit 52778 "SES ReportType First Guarded"
+codeunit 51068 "SES ReportType First Guarded"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4587,7 +4587,7 @@ codeunit 52778 "SES ReportType First Guarded"
     end;
 }
 
-codeunit 52779 "SES ReportType Set Update"
+codeunit 51069 "SES ReportType Set Update"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4617,7 +4617,7 @@ codeunit 52779 "SES ReportType Set Update"
     end;
 }
 
-codeunit 52780 "SES ReportType Set Browse"
+codeunit 51070 "SES ReportType Set Browse"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4643,7 +4643,7 @@ codeunit 52780 "SES ReportType Set Browse"
     end;
 }
 
-codeunit 52781 "SES ReportType Set Snapshot"
+codeunit 51071 "SES ReportType Set Snapshot"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4673,7 +4673,7 @@ codeunit 52781 "SES ReportType Set Snapshot"
     end;
 }
 
-codeunit 52782 "SES ReportType Set Report"
+codeunit 51072 "SES ReportType Set Report"
 {
     Subtype = Test;
     TestPermissions = Disabled;
