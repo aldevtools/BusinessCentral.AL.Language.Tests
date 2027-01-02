@@ -10,7 +10,7 @@
 // BC versions: 27.5+
 
 // local object: the tests assert its field names, captions and their order.
-table 99963 "REC SetView Word Row"
+table 78894 "REC SetView Word Row"
 {
     DataClassification = SystemMetadata;
 
@@ -34,7 +34,7 @@ table 99963 "REC SetView Word Row"
     }
 }
 
-codeunit 99964 "REC SetView Word Tests"
+codeunit 78895 "REC SetView Word Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
