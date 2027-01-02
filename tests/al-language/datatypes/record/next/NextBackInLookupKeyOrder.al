@@ -4,7 +4,8 @@
 // Area: Next that turns its direction in the order of a lookup and of a -lookup FlowField of a Decimal, when the looked up rows change inside
 //   the loop. Crossed: how the loop starts (FindSet, Find('-'), Find('+'), FindFirst, FindLast), the rows that move (the current one, one read
 //   before, one not read yet), steps of more than one, the end of the table, CalcFields and SetAutoCalcFields, LockTable, the calls that end the set
-//   of rows and those that keep it, a value assigned to the FlowField, a second variable, a filter on the FlowField, other sort orders.
+//   of rows and those that keep it, a value assigned to the FlowField, a second variable, a filter on the FlowField, other sort orders,
+//   a rollback, SetAutoCalcFields of two variables.
 //   A program of short words drives each loop (Step below): n-1 is Next(-1), p3:45 writes the value that puts H3 where 45 belongs (H1 has 50, H2 40,
 //   H3 30, H4 20, H5 10, read in this order). The result lists what each Next answered and the row after it.
 //   Not covered: Find('='), Find('>') and Get inside the loop, a page or a report as the reader.
@@ -811,85 +812,265 @@ codeunit 93093 "REC Next Back Lookup Key"
     end;
 
     [Test]
-    procedure NextBackInLookupKey_EndsTheSetOfRows_MoreCalls_Lookup()
-    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and LockTable of the same variable, a filter in another group, or a call that writes the view, the position, the fields, the load fields or the isolation level ran before.
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Lock_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and LockTable of the same variable ran before: the loop goes on from the value the variable holds.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
     begin
         Initialize();
         Observer.Observe('lock', Walk(false, 'set n1 n1 p3:45 p2:5 lock n-1 n1'));
-        Observer.Observe('filtergroup', Walk(false, 'set n1 n1 p3:45 p2:5 filtergroup n-1 n1'));
-        Observer.Observe('view', Walk(false, 'set n1 n1 p3:45 p2:5 view n-1 n1'));
-        Observer.Observe('copyfilters', Walk(false, 'set n1 n1 p3:45 p2:5 copyfilters n-1 n1'));
-        Observer.Observe('position', Walk(false, 'set n1 n1 p3:45 p2:5 position n-1 n1'));
-        Observer.Observe('loadfields', Walk(false, 'set n1 n1 p3:45 p2:5 loadfields n-1 n1'));
-        Observer.Observe('isolation', Walk(false, 'set n1 n1 p3:45 p2:5 isolation n-1 n1'));
-        Observer.Observe('transfer', Walk(false, 'set n1 n1 p3:45 p2:5 transfer n-1 n1'));
         DeleteCommittedRows();
         Observer.Expect('lock', '1H2 1H3 -1H3 1H4');
-        Observer.Expect('filtergroup', '1H2 1H3 -1H3 1H4');
-        Observer.Expect('view', '1H2 1H3 -1H3 1H4');
-        Observer.Expect('copyfilters', '1H2 1H3 -1H3 1H4');
-        Observer.Expect('position', '1H2 1H3 -1H3 1H4');
-        Observer.Expect('loadfields', '1H2 1H3 -1H2 1H3');
-        Observer.Expect('isolation', '1H2 1H3 -1H3 1H4');
-        Observer.Expect('transfer', '1H2 1H3 -1H3 1H4');
         Observer.Verify();
     end;
 
     [Test]
-    procedure NextBackInLookupKey_EndsTheSetOfRows_MoreCalls_NegatedLookup()
-    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and LockTable of the same variable, a filter in another group, or a call that writes the view, the position, the fields, the load fields or the isolation level ran before.
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Lock_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and LockTable of the same variable ran before: the loop goes on from the value the variable holds.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
     begin
         Initialize();
         Observer.Observe('lock', Walk(true, 'set n1 n1 p3:45 p2:5 lock n-1 n1'));
-        Observer.Observe('filtergroup', Walk(true, 'set n1 n1 p3:45 p2:5 filtergroup n-1 n1'));
-        Observer.Observe('view', Walk(true, 'set n1 n1 p3:45 p2:5 view n-1 n1'));
-        Observer.Observe('copyfilters', Walk(true, 'set n1 n1 p3:45 p2:5 copyfilters n-1 n1'));
-        Observer.Observe('position', Walk(true, 'set n1 n1 p3:45 p2:5 position n-1 n1'));
-        Observer.Observe('loadfields', Walk(true, 'set n1 n1 p3:45 p2:5 loadfields n-1 n1'));
-        Observer.Observe('isolation', Walk(true, 'set n1 n1 p3:45 p2:5 isolation n-1 n1'));
-        Observer.Observe('transfer', Walk(true, 'set n1 n1 p3:45 p2:5 transfer n-1 n1'));
         DeleteCommittedRows();
         Observer.Expect('lock', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Filtergroup_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and a filter in another group ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('filtergroup', Walk(false, 'set n1 n1 p3:45 p2:5 filtergroup n-1 n1'));
+        DeleteCommittedRows();
         Observer.Expect('filtergroup', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Filtergroup_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and a filter in another group ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('filtergroup', Walk(true, 'set n1 n1 p3:45 p2:5 filtergroup n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('filtergroup', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_View_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and SetView with its own view ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('view', Walk(false, 'set n1 n1 p3:45 p2:5 view n-1 n1'));
+        DeleteCommittedRows();
         Observer.Expect('view', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_View_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and SetView with its own view ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('view', Walk(true, 'set n1 n1 p3:45 p2:5 view n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('view', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Copyfilters_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and CopyFilters from a variable without filters ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('copyfilters', Walk(false, 'set n1 n1 p3:45 p2:5 copyfilters n-1 n1'));
+        DeleteCommittedRows();
         Observer.Expect('copyfilters', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Copyfilters_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and CopyFilters from a variable without filters ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('copyfilters', Walk(true, 'set n1 n1 p3:45 p2:5 copyfilters n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('copyfilters', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Position_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and SetPosition with its own position ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('position', Walk(false, 'set n1 n1 p3:45 p2:5 position n-1 n1'));
+        DeleteCommittedRows();
         Observer.Expect('position', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Position_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and SetPosition with its own position ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('position', Walk(true, 'set n1 n1 p3:45 p2:5 position n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('position', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Loadfields_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and SetLoadFields ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('loadfields', Walk(false, 'set n1 n1 p3:45 p2:5 loadfields n-1 n1'));
+        DeleteCommittedRows();
         Observer.Expect('loadfields', '1H2 1H3 -1H2 1H3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Loadfields_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and SetLoadFields ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('loadfields', Walk(true, 'set n1 n1 p3:45 p2:5 loadfields n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('loadfields', '1H2 1H3 -1H2 1H3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Isolation_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and a ReadIsolation ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('isolation', Walk(false, 'set n1 n1 p3:45 p2:5 isolation n-1 n1'));
+        DeleteCommittedRows();
         Observer.Expect('isolation', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Isolation_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and a ReadIsolation ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('isolation', Walk(true, 'set n1 n1 p3:45 p2:5 isolation n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('isolation', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Transfer_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and TransferFields ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('transfer', Walk(false, 'set n1 n1 p3:45 p2:5 transfer n-1 n1'));
+        DeleteCommittedRows();
         Observer.Expect('transfer', '1H2 1H3 -1H3 1H4');
         Observer.Verify();
     end;
 
     [Test]
-    procedure NextBackInLookupKey_KeepsTheSetOfRows_MoreCalls_Lookup()
-    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and Mark, CalcSums or ChangeCompany to the same company ran before.
+    procedure NextBackInLookupKey_EndsTheSetOfRows_Transfer_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and TransferFields ran before: the loop goes on from the value the variable holds.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('transfer', Walk(true, 'set n1 n1 p3:45 p2:5 transfer n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('transfer', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_KeepsTheSetOfRows_Mark_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and Mark ran before: the loop reads the rows again as it read them.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
     begin
         Initialize();
         Observer.Observe('mark', Walk(false, 'set n1 n1 p3:45 p2:5 mark n-1 n-1 n1'));
-        Observer.Observe('calcsums', Walk(false, 'set n1 n1 p3:45 p2:5 calcsums n-1 n-1 n1'));
-        Observer.Observe('company', Walk(false, 'set n1 n1 p3:45 p2:5 company n-1 n-1 n1'));
         DeleteCommittedRows();
         Observer.Expect('mark', '1H2 1H3 -1H2 -1H1 1H2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_KeepsTheSetOfRows_Mark_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and Mark ran before: the loop reads the rows again as it read them.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('mark', Walk(true, 'set n1 n1 p3:45 p2:5 mark n-1 n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('mark', '1H2 1H3 -1H2 -1H1 1H2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_KeepsTheSetOfRows_Calcsums_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and CalcSums ran before: the loop reads the rows again as it read them.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('calcsums', Walk(false, 'set n1 n1 p3:45 p2:5 calcsums n-1 n-1 n1'));
+        DeleteCommittedRows();
         Observer.Expect('calcsums', '1H2 1H3 -1H2 -1H1 1H2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_KeepsTheSetOfRows_Calcsums_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and CalcSums ran before: the loop reads the rows again as it read them.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('calcsums', Walk(true, 'set n1 n1 p3:45 p2:5 calcsums n-1 n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('calcsums', '1H2 1H3 -1H2 -1H1 1H2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_KeepsTheSetOfRows_Company_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and ChangeCompany to the same company ran before: the loop reads the rows again as it read them.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('company', Walk(false, 'set n1 n1 p3:45 p2:5 company n-1 n-1 n1'));
+        DeleteCommittedRows();
         Observer.Expect('company', '1H2 1H3 -1H2 -1H1 1H2');
         Observer.Verify();
     end;
 
     [Test]
-    procedure NextBackInLookupKey_KeepsTheSetOfRows_MoreCalls_NegatedLookup()
-    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and Mark, CalcSums or ChangeCompany to the same company ran before.
+    procedure NextBackInLookupKey_KeepsTheSetOfRows_Company_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and ChangeCompany to the same company ran before: the loop reads the rows again as it read them.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
     begin
         Initialize();
-        Observer.Observe('mark', Walk(true, 'set n1 n1 p3:45 p2:5 mark n-1 n-1 n1'));
-        Observer.Observe('calcsums', Walk(true, 'set n1 n1 p3:45 p2:5 calcsums n-1 n-1 n1'));
         Observer.Observe('company', Walk(true, 'set n1 n1 p3:45 p2:5 company n-1 n-1 n1'));
         DeleteCommittedRows();
-        Observer.Expect('mark', '1H2 1H3 -1H2 -1H1 1H2');
-        Observer.Expect('calcsums', '1H2 1H3 -1H2 -1H1 1H2');
         Observer.Expect('company', '1H2 1H3 -1H2 -1H1 1H2');
         Observer.Verify();
     end;
@@ -1041,6 +1222,186 @@ codeunit 93093 "REC Next Back Lookup Key"
     end;
 
     [Test]
+    procedure NextBackInLookupKey_RolledBack_ReadsTheRowsAsRead_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) after a rollback that took back what the rows were read with: an inserted row, a stored field, a looked up value, a deleted detail row; the rows stay as they were read, also those that no longer exist.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('InsertedRow', Walk(false, 'insert set n1 n1 error n-1 n-1 n1 n1 n1 n1'));
+        Observer.Observe('InsertedRow.Current', Walk(false, 'insert set n1 error n-1 n1 n1'));
+        Observer.Observe('LookedUpRow', Walk(false, 'p1:25 p2:5 set n1 n1 error n-1 n-1 n1 n1 n1 n1'));
+        Observer.Observe('DeletedLookedUpRow', Walk(false, 'd2 set n1 n1 error n-1 n-1 n1 n1 n1'));
+        Observer.Observe('InTheLoop', Walk(false, 'set n1 n1 p3:45 p2:5 error n-1 n-1 n1 n1 n1'));
+        Observer.Observe('StoredField', Walk(false, 'rank99 set n1 error n-1 v n1 v'));
+        Observer.Observe('OtherFlowField', Walk(false, 'x1 autosum set n1 error n-1 v n1 v'));
+        Observer.Observe('SecondVariable', Walk(false, 'insert set n1 n1 error copy gn-1 gn-1 gn1 n-1'));
+        DeleteCommittedRows();
+        Observer.Expect('InsertedRow', '1HM 1H2 -1HM -1H1 1HM 1H2 1H3 1H4');
+        Observer.Expect('InsertedRow.Current', '1HM -1H1 1HM 1H2');
+        Observer.Expect('LookedUpRow', '1H1 1H4 -1H1 -1H3 1H1 1H4 1H5 0H5');
+        Observer.Expect('DeletedLookedUpRow', '1H3 1H4 -1H3 -1H1 1H3 1H4 1H5');
+        Observer.Expect('InTheLoop', '1H2 1H3 -1H2 -1H1 1H2 1H3 1H4');
+        Observer.Expect('StoredField', '1H2 -1H1 (-50 0 99) 1H2 (-40 0 2)');
+        Observer.Expect('OtherFlowField', '1H2 -1H1 (-50 -57 1) 1H2 (-40 -40 2)');
+        Observer.Expect('SecondVariable', '1HM 1H2 -1HMg -1H1g 1HMg -1HM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_RolledBack_ReadsTheRowsAsRead_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) after a rollback that took back what the rows were read with: an inserted row, a stored field, a looked up value, a deleted detail row; the rows stay as they were read, also those that no longer exist.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('InsertedRow', Walk(true, 'insert set n1 n1 error n-1 n-1 n1 n1 n1 n1'));
+        Observer.Observe('InsertedRow.Current', Walk(true, 'insert set n1 error n-1 n1 n1'));
+        Observer.Observe('LookedUpRow', Walk(true, 'p1:25 p2:5 set n1 n1 error n-1 n-1 n1 n1 n1 n1'));
+        Observer.Observe('DeletedLookedUpRow', Walk(true, 'd2 set n1 n1 error n-1 n-1 n1 n1 n1'));
+        Observer.Observe('InTheLoop', Walk(true, 'set n1 n1 p3:45 p2:5 error n-1 n-1 n1 n1 n1'));
+        Observer.Observe('SecondVariable', Walk(true, 'insert set n1 n1 error copy gn-1 gn-1 gn1 n-1'));
+        DeleteCommittedRows();
+        Observer.Expect('InsertedRow', '1HM 1H2 -1HM -1H1 1HM 1H2 1H3 1H4');
+        Observer.Expect('InsertedRow.Current', '1HM -1H1 1HM 1H2');
+        Observer.Expect('LookedUpRow', '1H1 1H4 -1H1 -1H3 1H1 1H4 1H5 0H5');
+        Observer.Expect('DeletedLookedUpRow', '1H3 1H4 -1H3 -1H1 1H3 1H4 1H5');
+        Observer.Expect('InTheLoop', '1H2 1H3 -1H2 -1H1 1H2 1H3 1H4');
+        Observer.Expect('SecondVariable', '1HM 1H2 -1HMg -1H1g 1HMg -1HM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_ValueShown_LookupUnchanged_Lookup()
+    // CLAIM: in the order of a lookup FlowField: the value of another FlowField that SetAutoCalcFields calculates in the row Next(-1) reads again, when that value changed and the one of the key did not.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('Other', Walk(false, 'autosum set n1 n1 x1 x2 x3 n-1 v n-1 v n1 v n1 v n1 v'));
+        DeleteCommittedRows();
+        Observer.Expect('Other', '1H2 1H3 -1H2 (-40 -40 2) -1H1 (-50 -50 1) 1H2 (-40 -40 2) 1H3 (-30 -30 3) 1H4 (-20 -20 4)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_SecondVariable_AutoCalcFields_Assigned_Lookup()
+    // CLAIM: in the order of a lookup FlowField: SetAutoCalcFields of the first variable, of the second one, of both, and of other fields in each: an assignment takes the set of rows along with the fields that the first variable calculates, whatever the second one lists.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('None', Walk(false, 'gkey set n1 n1 p3:45 p2:5 let gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('First', Walk(false, 'autosum gkey set n1 n1 p3:45 p2:5 let gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('None.Second', Walk(false, 'gkey gautosum set n1 n1 p3:45 p2:5 let gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('Both', Walk(false, 'autosum gkey gautosum set n1 n1 p3:45 p2:5 let gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('Different', Walk(false, 'autosum gkey gautokey set n1 n1 p3:45 p2:5 let gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        DeleteCommittedRows();
+        Observer.Expect('None', '1H2 1H3 -1H2g (-40 0 2)g -1H1g (-50 0 1)g 1H2g (-40 0 2)g 1H3g (-30 0 3)g 1H4g (-20 0 4)g -1H2 (-40 0 2)');
+        Observer.Expect('First', '1H2 1H3 -1H2g (-40 -40 2)g -1H1g (-50 -50 1)g 1H2g (-40 -40 2)g 1H3g (-30 -30 3)g 1H4g (-20 -20 4)g -1H2 (-40 -40 2)');
+        Observer.Expect('None.Second', '1H2 1H3 -1H2g (-40 0 2)g -1H1g (-50 0 1)g 1H2g (-40 0 2)g 1H3g (-30 0 3)g 1H4g (-20 0 4)g -1H2 (-40 0 2)');
+        Observer.Expect('Both', '1H2 1H3 -1H2g (-40 -40 2)g -1H1g (-50 -50 1)g 1H2g (-40 -40 2)g 1H3g (-30 -30 3)g 1H4g (-20 -20 4)g -1H2 (-40 -40 2)');
+        Observer.Expect('Different', '1H2 1H3 -1H2g (-40 -40 2)g -1H1g (-50 -50 1)g 1H2g (-40 -40 2)g 1H3g (-30 -30 3)g 1H4g (-20 -20 4)g -1H2 (-40 -40 2)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_SecondVariable_AutoCalcFields_Copy_Lookup()
+    // CLAIM: in the order of a lookup FlowField: SetAutoCalcFields of the first variable, of the second one, of both, and of other fields in each: Record.Copy takes the set of rows along only when both variables list the same fields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('None', Walk(false, 'gkey set n1 n1 p3:45 p2:5 copy gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('First', Walk(false, 'autosum gkey set n1 n1 p3:45 p2:5 copy gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('None.Second', Walk(false, 'gkey gautosum set n1 n1 p3:45 p2:5 copy gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('Both', Walk(false, 'autosum gkey gautosum set n1 n1 p3:45 p2:5 copy gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('Different', Walk(false, 'autosum gkey gautokey set n1 n1 p3:45 p2:5 copy gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        DeleteCommittedRows();
+        Observer.Expect('None', '1H2 1H3 -1H2g (-40 0 2)g -1H1g (-50 0 1)g 1H2g (-40 0 2)g 1H3g (-30 0 3)g 1H4g (-20 0 4)g -1H2 (-40 0 2)');
+        Observer.Expect('First', '1H2 1H3 -1H3g (-45 -45 3)g -1H1g (-50 -50 1)g 1H3g (-45 -45 3)g 1H4g (-20 -20 4)g 1H5g (-10 -10 5)g -1H2 (-40 -40 2)');
+        Observer.Expect('None.Second', '1H2 1H3 -1H3g (-45 0 3)g -1H1g (-50 0 1)g 1H3g (-45 0 3)g 1H4g (-20 0 4)g 1H5g (-10 0 5)g -1H2 (-40 0 2)');
+        Observer.Expect('Both', '1H2 1H3 -1H2g (-40 -40 2)g -1H1g (-50 -50 1)g 1H2g (-40 -40 2)g 1H3g (-30 -30 3)g 1H4g (-20 -20 4)g -1H2 (-40 -40 2)');
+        Observer.Expect('Different', '1H2 1H3 -1H3g (-45 -45 3)g -1H1g (-50 -50 1)g 1H3g (-45 -45 3)g 1H4g (-20 -20 4)g 1H5g (-10 -10 5)g -1H2 (-40 -40 2)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_SecondVariable_AutoCalcFields_SetTable_Lookup()
+    // CLAIM: in the order of a lookup FlowField: SetAutoCalcFields of the first variable, of the second one, of both, and of other fields in each: RecordRef.SetTable takes the set of rows along only when neither variable lists a field.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('None', Walk(false, 'gkey set n1 n1 p3:45 p2:5 settable gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('First', Walk(false, 'autosum gkey set n1 n1 p3:45 p2:5 settable gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('None.Second', Walk(false, 'gkey gautosum set n1 n1 p3:45 p2:5 settable gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('Both', Walk(false, 'autosum gkey gautosum set n1 n1 p3:45 p2:5 settable gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('Different', Walk(false, 'autosum gkey gautokey set n1 n1 p3:45 p2:5 settable gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        DeleteCommittedRows();
+        Observer.Expect('None', '1H2 1H3 -1H2g (-40 0 2)g -1H1g (-50 0 1)g 1H2g (-40 0 2)g 1H3g (-30 0 3)g 1H4g (-20 0 4)g -1H2 (-40 0 2)');
+        Observer.Expect('First', '1H2 1H3 -1H3g (-45 -45 3)g -1H1g (-50 -50 1)g 1H3g (-45 -45 3)g 1H4g (-20 -20 4)g 1H5g (-10 -10 5)g -1H2 (-40 -40 2)');
+        Observer.Expect('None.Second', '1H2 1H3 -1H3g (-45 0 3)g -1H1g (-50 0 1)g 1H3g (-45 0 3)g 1H4g (-20 0 4)g 1H5g (-10 0 5)g -1H2 (-40 0 2)');
+        Observer.Expect('Both', '1H2 1H3 -1H3g (-45 -45 3)g -1H1g (-50 -50 1)g 1H3g (-45 -45 3)g 1H4g (-20 -20 4)g 1H5g (-10 -10 5)g -1H2 (-40 -40 2)');
+        Observer.Expect('Different', '1H2 1H3 -1H3g (-45 -45 3)g -1H1g (-50 -50 1)g 1H3g (-45 -45 3)g 1H4g (-20 -20 4)g 1H5g (-10 -10 5)g -1H2 (-40 -40 2)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_SecondVariable_AutoCalcFields_Variant_Lookup()
+    // CLAIM: in the order of a lookup FlowField: SetAutoCalcFields of the first variable, of the second one, of both, and of other fields in each: an assignment to a Variant and from it takes the set of rows along only when the first variable lists no field.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('None', Walk(false, 'gkey set n1 n1 p3:45 p2:5 variant gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('First', Walk(false, 'autosum gkey set n1 n1 p3:45 p2:5 variant gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('None.Second', Walk(false, 'gkey gautosum set n1 n1 p3:45 p2:5 variant gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('Both', Walk(false, 'autosum gkey gautosum set n1 n1 p3:45 p2:5 variant gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        Observer.Observe('Different', Walk(false, 'autosum gkey gautokey set n1 n1 p3:45 p2:5 variant gn-1 gv gn-1 gv gn1 gv gn1 gv gn1 gv n-1 v'));
+        DeleteCommittedRows();
+        Observer.Expect('None', '1H2 1H3 -1H2g (-40 0 2)g -1H1g (-50 0 1)g 1H2g (-40 0 2)g 1H3g (-30 0 3)g 1H4g (-20 0 4)g -1H2 (-40 0 2)');
+        Observer.Expect('First', '1H2 1H3 -1H3g (-45 0 3)g -1H1g (-50 0 1)g 1H3g (-45 0 3)g 1H4g (-20 0 4)g 1H5g (-10 0 5)g -1H2 (-40 -40 2)');
+        Observer.Expect('None.Second', '1H2 1H3 -1H2g (-40 0 2)g -1H1g (-50 0 1)g 1H2g (-40 0 2)g 1H3g (-30 0 3)g 1H4g (-20 0 4)g -1H2 (-40 0 2)');
+        Observer.Expect('Both', '1H2 1H3 -1H3g (-45 -45 3)g -1H1g (-50 -50 1)g 1H3g (-45 -45 3)g 1H4g (-20 -20 4)g 1H5g (-10 -10 5)g -1H2 (-40 -40 2)');
+        Observer.Expect('Different', '1H2 1H3 -1H3g (-45 0 3)g -1H1g (-50 0 1)g 1H3g (-45 0 3)g 1H4g (-20 0 4)g 1H5g (-10 0 5)g -1H2 (-40 -40 2)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_SecondVariable_AutoCalcFields_AfterTheSet_Lookup()
+    // CLAIM: in the order of a lookup FlowField: a variable that took the set of rows along with an assignment calculates its own fields again once its set has ended.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('Filter', Walk(false, 'autosum gkey gautokey set n1 n1 let p3:45 p2:5 gfilter gn-1 gv gn1 gv'));
+        Observer.Observe('Filter.Other', Walk(false, 'autokey gkey gautosum set n1 n1 let p3:45 p2:5 gfilter gn-1 gv gn1 gv'));
+        DeleteCommittedRows();
+        Observer.Expect('Filter', '1H2 1H3 -1H3g (-45 0 3)g 1H4g (-20 0 4)g');
+        Observer.Expect('Filter.Other', '1H2 1H3 -1H3g (-45 -45 3)g 1H4g (-20 -20 4)g');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_ThroughAVariant_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved after the variable went through a Variant and back: the set of rows stays open only without SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('Plain', Walk(false, 'set n1 n1 p3:45 p2:5 variantback n-1 n-1 n1'));
+        Observer.Observe('AutoCalcFields', Walk(false, 'autosum set n1 n1 p3:45 p2:5 variantback n-1 v n-1 v n1 v'));
+        DeleteCommittedRows();
+        Observer.Expect('Plain', '1H2 1H3 -1H2 -1H1 1H2');
+        Observer.Expect('AutoCalcFields', '1H2 1H3 -1H3 (-45 -45 3) -1H1 (-50 -50 1) 1H3 (-45 -45 3)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_ThroughAVariant_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved after the variable went through a Variant and back: the set of rows stays open only without SetAutoCalcFields.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('Plain', Walk(true, 'set n1 n1 p3:45 p2:5 variantback n-1 n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('Plain', '1H2 1H3 -1H2 -1H1 1H2');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure NextBackInLookupKey_FilterOnTheFlowField_Lookup()
     // CLAIM: in the order of a lookup FlowField: Next(-1) with a filter on the FlowField of the key that a row read before no longer meets.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
@@ -1148,12 +1509,16 @@ codeunit 93093 "REC Next Back Lookup Key"
         case true of
             Word.StartsWith('n') and (Word <> 'none'):
                 Move(H, Word.Substring(2), '', Result);
+            Word = 'gv':
+                Result += StrSubstNo('(%1 %2 %3)g ', G.LkDecF, G.SumF, G.Rank);
             Word.StartsWith('gn'):
                 Move(G, Word.Substring(3), 'g', Result);
             Word.StartsWith('p') and Word.Contains(':'):
                 MoveRow(Negated, Word);
             Word.StartsWith('d') and (StrLen(Word) = 2):
                 DeleteLookedUpRow(Word);
+            Word.StartsWith('x') and (StrLen(Word) = 2):
+                AddLookedUpRow(Negated, Word);
             not (Start(H, Word) or ReadOnlyCall(H, G, Negated, Word) or OrderOrFilter(H, G, Negated, Word)
               or Transaction(H, G, Word) or SecondVariable(H, G, Negated, Word)):
                 Other(H, Negated, Word, Result);
@@ -1191,6 +1556,37 @@ codeunit 93093 "REC Next Back Lookup Key"
         Evaluate(EntryNo, Word.Substring(2));
         D.Get(EntryNo);
         D.Delete();
+    end;
+
+    local procedure AddLookedUpRow(Negated: Boolean; Word: Text)
+    // x2 gives H2 a second row behind its first one: the sum changes, the lookup does not.
+    var
+        D: Record "FFM Ops Detail";
+        OwnerNo: Integer;
+    begin
+        Evaluate(OwnerNo, Word.Substring(2));
+        D.Init();
+        D."Entry No." := 20 + OwnerNo;
+        D.Owner := 'H' + Format(OwnerNo);
+        D.Amt := Signed(Negated, 7);
+        D.Insert();
+    end;
+
+    local procedure InsertRowBetween(Negated: Boolean)
+    // HM belongs between H1 and H2.
+    var
+        D: Record "FFM Ops Detail";
+        H: Record "FFM Ops Header";
+    begin
+        H.Init();
+        H.Code := 'HM';
+        H.Rank := 50;
+        H.Insert();
+        D.Init();
+        D."Entry No." := 11;
+        D.Owner := H.Code;
+        D.Amt := Signed(Negated, 45);
+        D.Insert();
     end;
 
     local procedure Start(var H: Record "FFM Ops Header"; Word: Text): Boolean
@@ -1357,6 +1753,14 @@ codeunit 93093 "REC Next Back Lookup Key"
                     Other.Rank := 3;
                     Other.Modify();
                 end;
+            'rank99':
+                begin
+                    Other.Get('H1');
+                    Other.Rank := 99;
+                    Other.Modify();
+                end;
+            'error':
+                asserterror Error('rolled back');
             'slv':
                 SelectLatestVersion();
             'commit':
@@ -1375,6 +1779,7 @@ codeunit 93093 "REC Next Back Lookup Key"
     local procedure SecondVariable(var H: Record "FFM Ops Header"; var G: Record "FFM Ops Header"; Negated: Boolean; Word: Text): Boolean
     var
         RecRef: RecordRef;
+        Boxed: Variant;
     begin
         case Word of
             'copy':
@@ -1405,6 +1810,22 @@ codeunit 93093 "REC Next Back Lookup Key"
                     G.SetFilter(Rank, '<>77');
                     G := H;
                 end;
+            'variant':
+                begin
+                    Boxed := H;
+                    G := Boxed;
+                end;
+            'variantback':
+                begin
+                    Boxed := H;
+                    H := Boxed;
+                end;
+            'gkey':
+                SetKey(G, Negated);
+            'gautokey':
+                G.SetAutoCalcFields(LkDecF);
+            'gautosum':
+                G.SetAutoCalcFields(SumF);
             'gfilter':
                 G.SetFilter(Rank, '<>77');
             else
@@ -1418,6 +1839,8 @@ codeunit 93093 "REC Next Back Lookup Key"
         case Word of
             'v':
                 Result += StrSubstNo('(%1 %2 %3) ', H.LkDecF, H.SumF, H.Rank);
+            'insert':
+                InsertRowBetween(Negated);
             'rrwalk':
                 Result += WalkRecordRef(H);
             'byvalue':
