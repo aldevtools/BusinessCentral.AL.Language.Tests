@@ -6,7 +6,7 @@
 // Area: a Card or Document opens on a stored row, and the value a part's SubPageLink puts on its blank line fails its validation
 //   (al-runner issue 7392). The test types into the host and the save of that row fails. The matrix:
 //   - the failure: TestField, an empty Error, FieldError, a missing Get, Error, Error after an Insert, OnModifyRecord answers false;
-//   - the row: the one of the host or the typed row of the part beside it;
+//   - the row: the one of the host or the typed row of the part beside it, which has one row or two (`TwoLines`);
 //   - DelayedInsert: on no page, on the part beside it, with AutoSplitKey (`DelayedLine`), or on the host (`DelayedHost`);
 //   - the step that saves: each kind of call on the part with the refused value and on the part beside it, GoToKey, GoToRecord, a
 //     filter, a key, an order and OK of the host, or Close;
@@ -7093,6 +7093,1996 @@ codeunit 56291 "PGF Host Save Error Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Card_DelayedLineError_LinesLast()
+    // CLAIM: The test types error into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedCard Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(error)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_DelayedLineError_TypedAgain_LinesLast()
+    // CLAIM: The test types error into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedCard Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('3 quiet typed');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 quiet typed', '');
+        Observer.Expect('stored 3 quiet typed', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_DelayedLineError_Ok()
+    // CLAIM: The test types error into a row of the other part, which has DelayedInsert, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedCard Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('log 2 ok', 'QMOD(error) QMOD(error)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(error)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_DelayedLineTestField_LinesLast()
+    // CLAIM: The test types testfield into a row of the other part, which has DelayedInsert, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedCard Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'QMOD(testfield)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_DelayedHostError_Ok()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then OK, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedCard Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.OK().Invoke();
+        ObserveSaves('2 ok');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 ok', 'MOD(error,K1) MOD(error,K1)');
+        Observer.Expect('stored 2 ok', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_DelayedHostError_QuietSetValue()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then SetValue on the other part, which has DelayedInsert, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedCard Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('2 quiet setvalue');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('log 2 quiet setvalue', 'MOD(error,K1)');
+        Observer.Expect('stored 2 quiet setvalue', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_DelayedHostError_HostKeyOther()
+    // CLAIM: The test types error into Note of a host with DelayedInsert, then GoToKey of the host to another row, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedCard Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('error');
+        ObserveSaves('1 note');
+        Observer.Observe('2 host key other', Format(P.GoToKey('H2')));
+        ObserveSaves('2 host key other');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 host key other', 'No');
+        Observer.Expect('log 2 host key other', 'MOD(error,K1) MOD(error,K1)');
+        Observer.Expect('stored 2 host key other', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(error,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_DelayedHostTestField_LinesLast()
+    // CLAIM: The test types testfield into Note of a host with DelayedInsert, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF DelayedCard Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Note.SetValue('testfield');
+        ObserveSaves('1 note');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 note', '');
+        Observer.Expect('stored 1 note', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'MOD(testfield,K1)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('log 3 close', 'MOD(testfield,K1)');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_QuietNext()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Next on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('2 quiet next');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet next', 'No');
+        Observer.Expect('log 2 quiet next', 'QMOD(error)');
+        Observer.Expect('stored 2 quiet next', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_LinesLast_QuietNext()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then Next on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('3 quiet next');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet next', 'No');
+        Observer.Expect('log 3 quiet next', '');
+        Observer.Expect('stored 3 quiet next', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_LinesLast_QuietNext_TypedAgain()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then Next on the other part, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('3 quiet next');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet next', 'No');
+        Observer.Expect('log 3 quiet next', '');
+        Observer.Expect('stored 3 quiet next', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_LinesLast_QuietLast_TypedAgain()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then Last on the other part, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet last', Format(P.Quiet.Last()));
+        ObserveSaves('3 quiet last');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet last', 'Yes');
+        Observer.Expect('log 3 quiet last', '');
+        Observer.Expect('stored 3 quiet last', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_SecondLineError_LinesLast_QuietFirst_TypedAgain()
+    // CLAIM: Next on the other part, which has two rows, then the test types error into a row of the other part, then Last on the part with the refused link value, then First on the other part, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        Observer.Observe('1 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('1 quiet next');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        Observer.Observe('4 quiet first', Format(P.Quiet.First()));
+        ObserveSaves('4 quiet first');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('1 quiet next', 'Yes');
+        Observer.Expect('log 1 quiet next', '');
+        Observer.Expect('stored 1 quiet next', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'QMOD(error)');
+        Observer.Expect('stored 3 lines last', 'n1:K1');
+        Observer.Expect('4 quiet first', 'No');
+        Observer.Expect('log 4 quiet first', '');
+        Observer.Expect('stored 4 quiet first', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineTestField_LinesLast_QuietNext()
+    // CLAIM: The test types testfield into a row of the other part, which has two rows, then Last on the part with the refused link value, then Next on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('3 quiet next');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet next', 'No');
+        Observer.Expect('log 3 quiet next', 'QMOD(testfield)');
+        Observer.Expect('stored 3 quiet next', 'n1:K1');
+        Observer.Expect('log 4 close', 'QMOD(testfield)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineVeto_LinesLast_QuietNext_Typed()
+    // CLAIM: The test types veto into a row of the other part, which has two rows, then Last on the part with the refused link value, then Next on the other part, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('veto');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('3 quiet next');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(veto)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet next', 'Yes');
+        Observer.Expect('log 3 quiet next', '');
+        Observer.Expect('stored 3 quiet next', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_QuietNext()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Next on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('2 quiet next');
+        P.Close();
+        ObserveSaves('3 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet next', 'No');
+        Observer.Expect('log 2 quiet next', 'QMOD(error)');
+        Observer.Expect('stored 2 quiet next', 'n1:K1');
+        Observer.Expect('log 3 close', '');
+        Observer.Expect('stored 3 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_LinesLast_QuietNext()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then Next on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('3 quiet next');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet next', 'No');
+        Observer.Expect('log 3 quiet next', '');
+        Observer.Expect('stored 3 quiet next', 'n1:K1');
+        Observer.Expect('log 4 close', '');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_LinesLast_QuietNext_TypedAgain()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then Next on the other part, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('3 quiet next');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet next', 'No');
+        Observer.Expect('log 3 quiet next', '');
+        Observer.Expect('stored 3 quiet next', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_LinesLast_QuietLast_TypedAgain()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then Last on the other part, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet last', Format(P.Quiet.Last()));
+        ObserveSaves('3 quiet last');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet last', 'Yes');
+        Observer.Expect('log 3 quiet last', '');
+        Observer.Expect('stored 3 quiet last', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_SecondLineError_LinesLast_QuietFirst_TypedAgain()
+    // CLAIM: Next on the other part, which has two rows, then the test types error into a row of the other part, then Last on the part with the refused link value, then First on the other part, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        Observer.Observe('1 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('1 quiet next');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        Observer.Observe('4 quiet first', Format(P.Quiet.First()));
+        ObserveSaves('4 quiet first');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('1 quiet next', 'Yes');
+        Observer.Expect('log 1 quiet next', '');
+        Observer.Expect('stored 1 quiet next', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'QMOD(error)');
+        Observer.Expect('stored 3 lines last', 'n1:K1');
+        Observer.Expect('4 quiet first', 'No');
+        Observer.Expect('log 4 quiet first', '');
+        Observer.Expect('stored 4 quiet first', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineTestField_LinesLast_QuietNext()
+    // CLAIM: The test types testfield into a row of the other part, which has two rows, then Last on the part with the refused link value, then Next on the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('3 quiet next');
+        P.Close();
+        ObserveSaves('4 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet next', 'No');
+        Observer.Expect('log 3 quiet next', 'QMOD(testfield)');
+        Observer.Expect('stored 3 quiet next', 'n1:K1');
+        Observer.Expect('log 4 close', 'QMOD(testfield)');
+        Observer.Expect('stored 4 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineVeto_LinesLast_QuietNext_Typed()
+    // CLAIM: The test types veto into a row of the other part, which has two rows, then Last on the part with the refused link value, then Next on the other part, then the test types fine into a row of the other part, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('veto');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('3 quiet next');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(veto)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet next', 'Yes');
+        Observer.Expect('log 3 quiet next', '');
+        Observer.Expect('stored 3 quiet next', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_QuietKeyOther()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then GoToKey of the other part to its second row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet key', Format(P.Quiet.GoToKey('H1', 20000)));
+        ObserveSaves('2 quiet key');
+        Observer.Observe('3 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('3 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        Observer.Observe('5 lines last', Format(P.Lines.Last()));
+        ObserveSaves('5 lines last');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet key', 'No');
+        Observer.Expect('log 2 quiet key', 'QMOD(error)');
+        Observer.Expect('stored 2 quiet key', 'n1:K1');
+        Observer.Expect('3 quiet row', 'error');
+        Observer.Expect('log 3 quiet row', '');
+        Observer.Expect('stored 3 quiet row', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('5 lines last', 'No');
+        Observer.Expect('log 5 lines last', '');
+        Observer.Expect('stored 5 lines last', 'n1:K1');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_QuietFindNext()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then FindNextField on the other part, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet find next', Format(P.Quiet.FindNextField(P.Quiet.Descr, 'quiet')));
+        ObserveSaves('2 quiet find next');
+        Observer.Observe('3 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('3 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        Observer.Observe('5 lines last', Format(P.Lines.Last()));
+        ObserveSaves('5 lines last');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet find next', 'No');
+        Observer.Expect('log 2 quiet find next', 'QMOD(error)');
+        Observer.Expect('stored 2 quiet find next', 'n1:K1');
+        Observer.Expect('3 quiet row', 'error');
+        Observer.Expect('log 3 quiet row', '');
+        Observer.Expect('stored 3 quiet row', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('5 lines last', 'No');
+        Observer.Expect('log 5 lines last', '');
+        Observer.Expect('stored 5 lines last', 'n1:K1');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_LinesLast_QuietKeyOwn()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then GoToKey of the other part to its first row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet key', Format(P.Quiet.GoToKey('H1', 10000)));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet key', 'Yes');
+        Observer.Expect('log 3 quiet key', '');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_LinesLast_QuietKeyOther()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then GoToKey of the other part to its second row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet key', Format(P.Quiet.GoToKey('H1', 20000)));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet key', 'No');
+        Observer.Expect('log 3 quiet key', '');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_LinesLast_QuietKeyMissing_Statement()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then GoToKey of the other part to a row that does not exist, as a statement, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet key', GoToQuietCard(P));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet key', 'TestRowNotFound');
+        Observer.Expect('log 3 quiet key', '');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_LinesLast_QuietRecordOther()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then GoToRecord of the other part to its second row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+        QuietRow: Record "PGF Quiet Row";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        QuietRow.Get('H1', 20000);
+        Observer.Observe('3 quiet record', Format(P.Quiet.GoToRecord(QuietRow)));
+        ObserveSaves('3 quiet record');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet record', 'No');
+        Observer.Expect('log 3 quiet record', '');
+        Observer.Expect('stored 3 quiet record', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineError_LinesLast_QuietFindPrevious()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then FindPreviousField on the other part, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet find previous', Format(P.Quiet.FindPreviousField(P.Quiet.Descr, 'quiet')));
+        ObserveSaves('3 quiet find previous');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet find previous', 'No');
+        Observer.Expect('log 3 quiet find previous', '');
+        Observer.Expect('stored 3 quiet find previous', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineTestField_LinesLast_QuietKeyOther()
+    // CLAIM: The test types testfield into a row of the other part, which has two rows, then Last on the part with the refused link value, then GoToKey of the other part to its second row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet key', Format(P.Quiet.GoToKey('H1', 20000)));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet key', 'No');
+        Observer.Expect('log 3 quiet key', 'QMOD(testfield)');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'testfield');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineNoError_QuietPrevious()
+    // CLAIM: The test types ok into a row of the other part, which has two rows, then Previous on the other part, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet previous', Format(P.Quiet.Previous()));
+        ObserveSaves('2 quiet previous');
+        Observer.Observe('3 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('3 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        Observer.Observe('5 lines last', Format(P.Lines.Last()));
+        ObserveSaves('5 lines last');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet previous', 'No');
+        Observer.Expect('log 2 quiet previous', '');
+        Observer.Expect('stored 2 quiet previous', 'n1:K1');
+        Observer.Expect('3 quiet row', 'x');
+        Observer.Expect('log 3 quiet row', '');
+        Observer.Expect('stored 3 quiet row', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('5 lines last', 'No');
+        Observer.Expect('log 5 lines last', '');
+        Observer.Expect('stored 5 lines last', 'n1:K1 x');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineNoError_QuietKeyOwn()
+    // CLAIM: The test types ok into a row of the other part, which has two rows, then GoToKey of the other part to its first row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet key', Format(P.Quiet.GoToKey('H1', 10000)));
+        ObserveSaves('2 quiet key');
+        Observer.Observe('3 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('3 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        Observer.Observe('5 lines last', Format(P.Lines.Last()));
+        ObserveSaves('5 lines last');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet key', 'Yes');
+        Observer.Expect('log 2 quiet key', '');
+        Observer.Expect('stored 2 quiet key', 'n1:K1');
+        Observer.Expect('3 quiet row', 'x');
+        Observer.Expect('log 3 quiet row', '');
+        Observer.Expect('stored 3 quiet row', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('5 lines last', 'No');
+        Observer.Expect('log 5 lines last', '');
+        Observer.Expect('stored 5 lines last', 'n1:K1 x');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_LineVeto_QuietPrevious()
+    // CLAIM: The test types veto into a row of the other part, which has two rows, then Previous on the other part, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('veto');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet previous', Format(P.Quiet.Previous()));
+        ObserveSaves('2 quiet previous');
+        Observer.Observe('3 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('3 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        Observer.Observe('5 lines last', Format(P.Lines.Last()));
+        ObserveSaves('5 lines last');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet previous', 'No');
+        Observer.Expect('log 2 quiet previous', '');
+        Observer.Expect('stored 2 quiet previous', 'n1:K1');
+        Observer.Expect('3 quiet row', 'veto');
+        Observer.Expect('log 3 quiet row', '');
+        Observer.Expect('stored 3 quiet row', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('5 lines last', 'No');
+        Observer.Expect('log 5 lines last', '');
+        Observer.Expect('stored 5 lines last', 'n1:K1 x');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_SecondLineError_QuietKeyOwn()
+    // CLAIM: Next on the other part, which has two rows, then the test types error into a row of the other part, then GoToKey of the other part to its second row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        Observer.Observe('1 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('1 quiet next');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 quiet key', Format(P.Quiet.GoToKey('H1', 20000)));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('1 quiet next', 'Yes');
+        Observer.Expect('log 1 quiet next', '');
+        Observer.Expect('stored 1 quiet next', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 quiet key', 'Yes');
+        Observer.Expect('log 3 quiet key', 'QMOD(error)');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_SecondLineError_QuietPrevious()
+    // CLAIM: Next on the other part, which has two rows, then the test types error into a row of the other part, then Previous on the other part, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        Observer.Observe('1 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('1 quiet next');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 quiet previous', Format(P.Quiet.Previous()));
+        ObserveSaves('3 quiet previous');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('1 quiet next', 'Yes');
+        Observer.Expect('log 1 quiet next', '');
+        Observer.Expect('stored 1 quiet next', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 quiet previous', 'No');
+        Observer.Expect('log 3 quiet previous', 'QMOD(error)');
+        Observer.Expect('stored 3 quiet previous', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_TwoLines_SecondLineError_LinesLast_QuietKeyOther()
+    // CLAIM: Next on the other part, which has two rows, then the test types error into a row of the other part, then Last on the part with the refused link value, then GoToKey of the other part to its first row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        Observer.Observe('1 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('1 quiet next');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        Observer.Observe('4 quiet key', Format(P.Quiet.GoToKey('H1', 10000)));
+        ObserveSaves('4 quiet key');
+        Observer.Observe('5 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('5 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('6 quiet typed');
+        Observer.Observe('7 lines last', Format(P.Lines.Last()));
+        ObserveSaves('7 lines last');
+        P.Close();
+        ObserveSaves('8 close');
+        Observer.Expect('1 quiet next', 'Yes');
+        Observer.Expect('log 1 quiet next', '');
+        Observer.Expect('stored 1 quiet next', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'QMOD(error)');
+        Observer.Expect('stored 3 lines last', 'n1:K1');
+        Observer.Expect('4 quiet key', 'No');
+        Observer.Expect('log 4 quiet key', '');
+        Observer.Expect('stored 4 quiet key', 'n1:K1');
+        Observer.Expect('5 quiet row', 'error');
+        Observer.Expect('log 5 quiet row', '');
+        Observer.Expect('stored 5 quiet row', 'n1:K1');
+        Observer.Expect('log 6 quiet typed', '');
+        Observer.Expect('stored 6 quiet typed', 'n1:K1');
+        Observer.Expect('7 lines last', 'No');
+        Observer.Expect('log 7 lines last', '');
+        Observer.Expect('stored 7 lines last', 'n1:K1');
+        Observer.Expect('log 8 close', '');
+        Observer.Expect('stored 8 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_OneLine_LineError_QuietLast_QuietKeyMissing()
+    // CLAIM: The test types error into a row of the other part, then Last on the other part, then GoToKey of the other part to a row that does not exist, then its value is read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet last', Format(P.Quiet.Last()));
+        ObserveSaves('2 quiet last');
+        Observer.Observe('3 quiet key', Format(P.Quiet.GoToKey('H1', 99)));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet last', 'Yes');
+        Observer.Expect('log 2 quiet last', '');
+        Observer.Expect('stored 2 quiet last', 'n1:K1');
+        Observer.Expect('3 quiet key', 'No');
+        Observer.Expect('log 3 quiet key', '');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 close', 'QMOD(error)');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_OneLine_LineNoError_QuietLast_QuietPrevious()
+    // CLAIM: The test types ok into a row of the other part, then Last on the other part, then Previous on the other part, then its value is read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Card Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet last', Format(P.Quiet.Last()));
+        ObserveSaves('2 quiet last');
+        Observer.Observe('3 quiet previous', Format(P.Quiet.Previous()));
+        ObserveSaves('3 quiet previous');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet last', 'Yes');
+        Observer.Expect('log 2 quiet last', '');
+        Observer.Expect('stored 2 quiet last', 'n1:K1');
+        Observer.Expect('3 quiet previous', 'No');
+        Observer.Expect('log 3 quiet previous', '');
+        Observer.Expect('stored 3 quiet previous', 'n1:K1');
+        Observer.Expect('4 quiet row', 'x');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_QuietKeyOther()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then GoToKey of the other part to its second row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet key', Format(P.Quiet.GoToKey('H1', 20000)));
+        ObserveSaves('2 quiet key');
+        Observer.Observe('3 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('3 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        Observer.Observe('5 lines last', Format(P.Lines.Last()));
+        ObserveSaves('5 lines last');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet key', 'No');
+        Observer.Expect('log 2 quiet key', 'QMOD(error)');
+        Observer.Expect('stored 2 quiet key', 'n1:K1');
+        Observer.Expect('3 quiet row', 'error');
+        Observer.Expect('log 3 quiet row', '');
+        Observer.Expect('stored 3 quiet row', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('5 lines last', 'No');
+        Observer.Expect('log 5 lines last', '');
+        Observer.Expect('stored 5 lines last', 'n1:K1');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_QuietFindNext()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then FindNextField on the other part, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet find next', Format(P.Quiet.FindNextField(P.Quiet.Descr, 'quiet')));
+        ObserveSaves('2 quiet find next');
+        Observer.Observe('3 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('3 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        Observer.Observe('5 lines last', Format(P.Lines.Last()));
+        ObserveSaves('5 lines last');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet find next', 'No');
+        Observer.Expect('log 2 quiet find next', 'QMOD(error)');
+        Observer.Expect('stored 2 quiet find next', 'n1:K1');
+        Observer.Expect('3 quiet row', 'error');
+        Observer.Expect('log 3 quiet row', '');
+        Observer.Expect('stored 3 quiet row', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('5 lines last', 'No');
+        Observer.Expect('log 5 lines last', '');
+        Observer.Expect('stored 5 lines last', 'n1:K1');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_LinesLast_QuietKeyOwn()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then GoToKey of the other part to its first row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet key', Format(P.Quiet.GoToKey('H1', 10000)));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet key', 'Yes');
+        Observer.Expect('log 3 quiet key', '');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_LinesLast_QuietKeyOther()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then GoToKey of the other part to its second row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet key', Format(P.Quiet.GoToKey('H1', 20000)));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet key', 'No');
+        Observer.Expect('log 3 quiet key', '');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_LinesLast_QuietKeyMissing_Statement()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then GoToKey of the other part to a row that does not exist, as a statement, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet key', GoToQuietDocument(P));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet key', 'TestRowNotFound');
+        Observer.Expect('log 3 quiet key', '');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_LinesLast_QuietRecordOther()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then GoToRecord of the other part to its second row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+        QuietRow: Record "PGF Quiet Row";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        QuietRow.Get('H1', 20000);
+        Observer.Observe('3 quiet record', Format(P.Quiet.GoToRecord(QuietRow)));
+        ObserveSaves('3 quiet record');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet record', 'No');
+        Observer.Expect('log 3 quiet record', '');
+        Observer.Expect('stored 3 quiet record', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineError_LinesLast_QuietFindPrevious()
+    // CLAIM: The test types error into a row of the other part, which has two rows, then Last on the part with the refused link value, then FindPreviousField on the other part, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet find previous', Format(P.Quiet.FindPreviousField(P.Quiet.Descr, 'quiet')));
+        ObserveSaves('3 quiet find previous');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(error)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet find previous', 'No');
+        Observer.Expect('log 3 quiet find previous', '');
+        Observer.Expect('stored 3 quiet find previous', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineTestField_LinesLast_QuietKeyOther()
+    // CLAIM: The test types testfield into a row of the other part, which has two rows, then Last on the part with the refused link value, then GoToKey of the other part to its second row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('testfield');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 lines last', Format(P.Lines.Last()));
+        ObserveSaves('2 lines last');
+        Observer.Observe('3 quiet key', Format(P.Quiet.GoToKey('H1', 20000)));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 lines last', 'No');
+        Observer.Expect('log 2 lines last', 'QMOD(testfield)');
+        Observer.Expect('stored 2 lines last', 'n1:K1');
+        Observer.Expect('3 quiet key', 'No');
+        Observer.Expect('log 3 quiet key', 'QMOD(testfield)');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'testfield');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineNoError_QuietPrevious()
+    // CLAIM: The test types ok into a row of the other part, which has two rows, then Previous on the other part, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet previous', Format(P.Quiet.Previous()));
+        ObserveSaves('2 quiet previous');
+        Observer.Observe('3 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('3 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        Observer.Observe('5 lines last', Format(P.Lines.Last()));
+        ObserveSaves('5 lines last');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet previous', 'No');
+        Observer.Expect('log 2 quiet previous', '');
+        Observer.Expect('stored 2 quiet previous', 'n1:K1');
+        Observer.Expect('3 quiet row', 'x');
+        Observer.Expect('log 3 quiet row', '');
+        Observer.Expect('stored 3 quiet row', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('5 lines last', 'No');
+        Observer.Expect('log 5 lines last', '');
+        Observer.Expect('stored 5 lines last', 'n1:K1 x');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineNoError_QuietKeyOwn()
+    // CLAIM: The test types ok into a row of the other part, which has two rows, then GoToKey of the other part to its first row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet key', Format(P.Quiet.GoToKey('H1', 10000)));
+        ObserveSaves('2 quiet key');
+        Observer.Observe('3 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('3 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        Observer.Observe('5 lines last', Format(P.Lines.Last()));
+        ObserveSaves('5 lines last');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet key', 'Yes');
+        Observer.Expect('log 2 quiet key', '');
+        Observer.Expect('stored 2 quiet key', 'n1:K1');
+        Observer.Expect('3 quiet row', 'x');
+        Observer.Expect('log 3 quiet row', '');
+        Observer.Expect('stored 3 quiet row', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('5 lines last', 'No');
+        Observer.Expect('log 5 lines last', '');
+        Observer.Expect('stored 5 lines last', 'n1:K1 x');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_LineVeto_QuietPrevious()
+    // CLAIM: The test types veto into a row of the other part, which has two rows, then Previous on the other part, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('veto');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet previous', Format(P.Quiet.Previous()));
+        ObserveSaves('2 quiet previous');
+        Observer.Observe('3 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('3 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('4 quiet typed');
+        Observer.Observe('5 lines last', Format(P.Lines.Last()));
+        ObserveSaves('5 lines last');
+        P.Close();
+        ObserveSaves('6 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet previous', 'No');
+        Observer.Expect('log 2 quiet previous', '');
+        Observer.Expect('stored 2 quiet previous', 'n1:K1');
+        Observer.Expect('3 quiet row', 'veto');
+        Observer.Expect('log 3 quiet row', '');
+        Observer.Expect('stored 3 quiet row', 'n1:K1');
+        Observer.Expect('log 4 quiet typed', '');
+        Observer.Expect('stored 4 quiet typed', 'n1:K1');
+        Observer.Expect('5 lines last', 'No');
+        Observer.Expect('log 5 lines last', '');
+        Observer.Expect('stored 5 lines last', 'n1:K1 x');
+        Observer.Expect('log 6 close', '');
+        Observer.Expect('stored 6 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_SecondLineError_QuietKeyOwn()
+    // CLAIM: Next on the other part, which has two rows, then the test types error into a row of the other part, then GoToKey of the other part to its second row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        Observer.Observe('1 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('1 quiet next');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 quiet key', Format(P.Quiet.GoToKey('H1', 20000)));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('1 quiet next', 'Yes');
+        Observer.Expect('log 1 quiet next', '');
+        Observer.Expect('stored 1 quiet next', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 quiet key', 'Yes');
+        Observer.Expect('log 3 quiet key', 'QMOD(error)');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_SecondLineError_QuietPrevious()
+    // CLAIM: Next on the other part, which has two rows, then the test types error into a row of the other part, then Previous on the other part, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        Observer.Observe('1 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('1 quiet next');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 quiet previous', Format(P.Quiet.Previous()));
+        ObserveSaves('3 quiet previous');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('5 quiet typed');
+        Observer.Observe('6 lines last', Format(P.Lines.Last()));
+        ObserveSaves('6 lines last');
+        P.Close();
+        ObserveSaves('7 close');
+        Observer.Expect('1 quiet next', 'Yes');
+        Observer.Expect('log 1 quiet next', '');
+        Observer.Expect('stored 1 quiet next', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 quiet previous', 'No');
+        Observer.Expect('log 3 quiet previous', 'QMOD(error)');
+        Observer.Expect('stored 3 quiet previous', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 quiet typed', '');
+        Observer.Expect('stored 5 quiet typed', 'n1:K1');
+        Observer.Expect('6 lines last', 'No');
+        Observer.Expect('log 6 lines last', '');
+        Observer.Expect('stored 6 lines last', 'n1:K1');
+        Observer.Expect('log 7 close', '');
+        Observer.Expect('stored 7 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_TwoLines_SecondLineError_LinesLast_QuietKeyOther()
+    // CLAIM: Next on the other part, which has two rows, then the test types error into a row of the other part, then Last on the part with the refused link value, then GoToKey of the other part to its first row, then its value is read, then the test types fine into a row of the other part, then Last on the part with the refused link value, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        AddSecondQuietRow();
+        P.OpenEdit();
+        Observer.Observe('1 quiet next', Format(P.Quiet.Next()));
+        ObserveSaves('1 quiet next');
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('2 quiet typed');
+        Observer.Observe('3 lines last', Format(P.Lines.Last()));
+        ObserveSaves('3 lines last');
+        Observer.Observe('4 quiet key', Format(P.Quiet.GoToKey('H1', 10000)));
+        ObserveSaves('4 quiet key');
+        Observer.Observe('5 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('5 quiet row');
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('6 quiet typed');
+        Observer.Observe('7 lines last', Format(P.Lines.Last()));
+        ObserveSaves('7 lines last');
+        P.Close();
+        ObserveSaves('8 close');
+        Observer.Expect('1 quiet next', 'Yes');
+        Observer.Expect('log 1 quiet next', '');
+        Observer.Expect('stored 1 quiet next', 'n1:K1');
+        Observer.Expect('log 2 quiet typed', '');
+        Observer.Expect('stored 2 quiet typed', 'n1:K1');
+        Observer.Expect('3 lines last', 'No');
+        Observer.Expect('log 3 lines last', 'QMOD(error)');
+        Observer.Expect('stored 3 lines last', 'n1:K1');
+        Observer.Expect('4 quiet key', 'No');
+        Observer.Expect('log 4 quiet key', '');
+        Observer.Expect('stored 4 quiet key', 'n1:K1');
+        Observer.Expect('5 quiet row', 'error');
+        Observer.Expect('log 5 quiet row', '');
+        Observer.Expect('stored 5 quiet row', 'n1:K1');
+        Observer.Expect('log 6 quiet typed', '');
+        Observer.Expect('stored 6 quiet typed', 'n1:K1');
+        Observer.Expect('7 lines last', 'No');
+        Observer.Expect('log 7 lines last', '');
+        Observer.Expect('stored 7 lines last', 'n1:K1');
+        Observer.Expect('log 8 close', '');
+        Observer.Expect('stored 8 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_OneLine_LineError_QuietLast_QuietKeyMissing()
+    // CLAIM: The test types error into a row of the other part, then Last on the other part, then GoToKey of the other part to a row that does not exist, then its value is read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('error');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet last', Format(P.Quiet.Last()));
+        ObserveSaves('2 quiet last');
+        Observer.Observe('3 quiet key', Format(P.Quiet.GoToKey('H1', 99)));
+        ObserveSaves('3 quiet key');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet last', 'Yes');
+        Observer.Expect('log 2 quiet last', '');
+        Observer.Expect('stored 2 quiet last', 'n1:K1');
+        Observer.Expect('3 quiet key', 'No');
+        Observer.Expect('log 3 quiet key', '');
+        Observer.Expect('stored 3 quiet key', 'n1:K1');
+        Observer.Expect('4 quiet row', 'error');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 close', 'QMOD(error)');
+        Observer.Expect('stored 5 close', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_OneLine_LineNoError_QuietLast_QuietPrevious()
+    // CLAIM: The test types ok into a row of the other part, then Last on the other part, then Previous on the other part, then its value is read, then Close: the save of the typed row runs at the steps whose log is not empty and no error of it reaches the test.
+    var
+        P: TestPage "PGF Document Save Host";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Quiet.Descr.SetValue('x');
+        ObserveSaves('1 quiet typed');
+        Observer.Observe('2 quiet last', Format(P.Quiet.Last()));
+        ObserveSaves('2 quiet last');
+        Observer.Observe('3 quiet previous', Format(P.Quiet.Previous()));
+        ObserveSaves('3 quiet previous');
+        Observer.Observe('4 quiet row', P.Quiet.Descr.Value());
+        ObserveSaves('4 quiet row');
+        P.Close();
+        ObserveSaves('5 close');
+        Observer.Expect('log 1 quiet typed', '');
+        Observer.Expect('stored 1 quiet typed', 'n1:K1');
+        Observer.Expect('2 quiet last', 'Yes');
+        Observer.Expect('log 2 quiet last', '');
+        Observer.Expect('stored 2 quiet last', 'n1:K1');
+        Observer.Expect('3 quiet previous', 'No');
+        Observer.Expect('log 3 quiet previous', '');
+        Observer.Expect('stored 3 quiet previous', 'n1:K1');
+        Observer.Expect('4 quiet row', 'x');
+        Observer.Expect('log 4 quiet row', '');
+        Observer.Expect('stored 4 quiet row', 'n1:K1');
+        Observer.Expect('log 5 close', '');
+        Observer.Expect('stored 5 close', 'n1:K1 x');
+        Observer.Verify();
+    end;
+
+    local procedure GoToQuietCard(var P: TestPage "PGF Card Save Host"): Text
+    begin
+        if TryGoToQuietCard(P) then
+            exit('done');
+        exit(GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryGoToQuietCard(var P: TestPage "PGF Card Save Host")
+    begin
+        P.Quiet.GoToKey('H1', 99);
+    end;
+
     local procedure GoToCard(var P: TestPage "PGF Card Save Host"; ByRecord: Boolean): Text
     begin
         if TryGoToCard(P, ByRecord) then
@@ -7139,6 +9129,19 @@ codeunit 56291 "PGF Host Save Error Tests"
             P.Lines.Descr.Value := 'x'
         else
             P.Lines.Descr.SetValue('x');
+    end;
+
+    local procedure GoToQuietDocument(var P: TestPage "PGF Document Save Host"): Text
+    begin
+        if TryGoToQuietDocument(P) then
+            exit('done');
+        exit(GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryGoToQuietDocument(var P: TestPage "PGF Document Save Host")
+    begin
+        P.Quiet.GoToKey('H1', 99);
     end;
 
     local procedure GoToDocument(var P: TestPage "PGF Document Save Host"; ByRecord: Boolean): Text
@@ -7204,6 +9207,17 @@ codeunit 56291 "PGF Host Save Error Tests"
         if not QuietRow.IsEmpty() then
             Stored += ' x';
         Observer.Observe('stored ' + StepName, Stored);
+    end;
+
+    local procedure AddSecondQuietRow()
+    var
+        QuietRow: Record "PGF Quiet Row";
+    begin
+        QuietRow."Head Code" := 'H1';
+        QuietRow."Line No." := 20000;
+        QuietRow.Descr := 'quiet';
+        QuietRow.Insert();
+        Commit();
     end;
 
     local procedure Initialize()
@@ -7455,6 +9469,50 @@ page 56296 "PGF DelayedHost Save Host"
                 SubPageLink = "Head Code" = field("Code");
             }
             part(Quiet; "PGF Quiet Save Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        OpenedInTest := SaveLog.CurrentTest();
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        exit(SaveLog.Save(OpenedInTest, Rec));
+    end;
+
+    var
+        SaveLog: Codeunit "PGF Host Save Log";
+        OpenedInTest: Integer;
+}
+
+// local object: its OnModifyRecord, which fails, is under test.
+page 56297 "PGF DelayedCard Save Host"
+{
+    PageType = Card;
+    DelayedInsert = true;
+    SourceTable = "PGF Host Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Kind; Rec.Kind) { ApplicationArea = All; }
+            part(Lines; "PGF Link Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+            }
+            part(Quiet; "PGF Delayed Save Part")
             {
                 ApplicationArea = All;
                 SubPageLink = "Head Code" = field("Code");
