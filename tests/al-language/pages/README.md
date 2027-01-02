@@ -17,7 +17,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `control-trigger-row/`: what a page shows and saves after a drill-down, assist edit, lookup or action trigger changed its row, or did not, and which page properties decide it (18 AL files).
 - `controls/`: page controls and their properties (11 AL files).
 - `../objects/page/properties/visible/`: visibility of cues (1 AL file).
-- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (27 AL files).
+- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (28 AL files).
 - `delegated-validation/`: saving a new Document before variable validation delegates a stored-header lookup.
 - `../datatypes/page/update/`: a page that is open when its rows are deleted (1 AL file).
 - `../datatypes/testpage/data-type/`: moving through a page after its rows are deleted (1 AL file).
